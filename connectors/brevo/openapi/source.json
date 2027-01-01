@@ -1,0 +1,13 @@
+{
+  "spec_url": "https://api.brevo.com/v3/swagger_definition_v3.yml",
+  "docs_urls": [
+    "https://developers.brevo.com/reference/getting-started-1",
+    "https://developers.brevo.com/docs/api-limits",
+    "https://developers.brevo.com/docs/how-to-use-webhooks"
+  ],
+  "format": "json",
+  "last_sync": "2027-01-01",
+  "sha256": "934787d3a2d45a3c5dbbdf21e0cc3de0608e59e7b9680304ae462022656a1668",
+  "api_version": "3.0.0",
+  "etag": "W/\"161dbc-1a29d497de8\""
+}
