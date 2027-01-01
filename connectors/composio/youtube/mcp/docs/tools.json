@@ -1,0 +1,1511 @@
+{
+  "schema_version": "1.0.0",
+  "module": "youtube",
+  "version": "0.1.0",
+  "title": "Ferramentas MCP do YouTube pelo Composio",
+  "description": "Referência completa das ferramentas MCP para leitura de canal, vídeos, playlists, comentários, analytics, legendas e gerenciamento protegido do YouTube via Composio.",
+  "groups": [
+    {
+      "name": "comments",
+      "description": "Grupo isolado para publicar, responder e editar comentários públicos na internet.",
+      "isolated": true,
+      "default": false,
+      "enable": "youtubemcp.WithComments() + sdkmcp.AllowWrite() + sdkmcp.WithGroups(\"comments\")",
+      "tools": [
+        "youtube_post_comment",
+        "youtube_reply_comment",
+        "youtube_update_comment"
+      ]
+    },
+    {
+      "name": "default",
+      "description": "Perfil padrão somente leitura para contas, canais, estatísticas, vídeos, busca, playlists, comentários, analytics e legendas.",
+      "isolated": false,
+      "default": true,
+      "enable": "habilitado por padrão",
+      "tools": [
+        "youtube_get_channel_statistics",
+        "youtube_get_video_details",
+        "youtube_list_accounts",
+        "youtube_list_caption_tracks",
+        "youtube_list_channel_videos",
+        "youtube_list_channels",
+        "youtube_list_comment_replies",
+        "youtube_list_comments",
+        "youtube_list_playlist_items",
+        "youtube_list_playlists",
+        "youtube_query_analytics",
+        "youtube_search"
+      ]
+    },
+    {
+      "name": "delete",
+      "description": "Grupo isolado para exclusão permanente de vídeos, playlists, itens de playlist e comentários.",
+      "isolated": true,
+      "default": false,
+      "enable": "youtubemcp.WithDelete() + sdkmcp.AllowDelete() + sdkmcp.WithGroups(\"delete\")",
+      "tools": [
+        "youtube_delete_comment",
+        "youtube_delete_playlist",
+        "youtube_delete_playlist_item",
+        "youtube_delete_video"
+      ]
+    },
+    {
+      "name": "publish",
+      "description": "Grupo isolado para alterar visibilidade e publicação de vídeos (public, unlisted, private).",
+      "isolated": true,
+      "default": false,
+      "enable": "youtubemcp.WithPublish() + sdkmcp.AllowWrite() + sdkmcp.WithGroups(\"publish\")",
+      "tools": [
+        "youtube_set_video_privacy"
+      ]
+    },
+    {
+      "name": "write",
+      "description": "Escritas sob confirmação para playlists e metadados de vídeo (sem alterar privacidade).",
+      "isolated": false,
+      "default": false,
+      "enable": "sdkmcp.AllowWrite() + sdkmcp.WithGroups(\"write\")",
+      "tools": [
+        "youtube_add_video_to_playlist",
+        "youtube_create_playlist",
+        "youtube_update_playlist",
+        "youtube_update_video_metadata"
+      ]
+    }
+  ],
+  "tools": [
+    {
+      "name": "youtube_add_video_to_playlist",
+      "local_name": "add_video_to_playlist",
+      "description": "Adiciona um vídeo a uma playlist mostrando ambos pelo nome na prévia.",
+      "example_prompt": "adicione o vídeo vid_001 na playlist PL_001",
+      "group": "write",
+      "default": false,
+      "permission": "write",
+      "confirmation": {
+        "required": true,
+        "example_preview": "Add video to playlist on account \"canal\" (\"Canal Principal\")\nVideo: \"SDKs em Go na Prática\" (vid_001)\nPlaylist: \"Série Go SDK\" (PL_001, visibility: public)\nWARNING: Target playlist is PUBLIC on the internet."
+      },
+      "enable": "sdkmcp.AllowWrite() + sdkmcp.WithGroups(\"write\")",
+      "methods": [
+        "Client.AddVideoToPlaylist"
+      ],
+      "params": [
+        {
+          "name": "account",
+          "type": "string",
+          "required": false,
+          "description": "Apelido da conta YouTube cadastrada para o usuário autenticado; obrigatório quando há mais de uma conta.",
+          "example": "canal"
+        },
+        {
+          "name": "playlist_id",
+          "type": "string",
+          "required": true,
+          "description": "Identificador da playlist no YouTube.",
+          "example": "PL_001"
+        },
+        {
+          "name": "position",
+          "type": "integer",
+          "required": false,
+          "description": "Posição baseada em zero onde inserir o vídeo na playlist.",
+          "example": "0"
+        },
+        {
+          "name": "video_id",
+          "type": "string",
+          "required": true,
+          "description": "Identificador do vídeo no YouTube.",
+          "example": "vid_001"
+        }
+      ],
+      "returns": {
+        "description": "Item criado na playlist.",
+        "fields": [
+          {
+            "name": "playlist_item_id",
+            "type": "string",
+            "description": "ID do item criado."
+          },
+          {
+            "name": "status",
+            "type": "string",
+            "description": "Estado da operação."
+          }
+        ]
+      }
+    },
+    {
+      "name": "youtube_create_playlist",
+      "local_name": "create_playlist",
+      "description": "Cria uma playlist no canal sob confirmação humana com aviso quando pública.",
+      "example_prompt": "crie uma playlist privada chamada Série MCP em Go",
+      "group": "write",
+      "default": false,
+      "permission": "write",
+      "confirmation": {
+        "required": true,
+        "example_preview": "Create YouTube playlist on account \"canal\" (\"Canal Principal\")\nTitle: \"Série MCP em Go\"\nPrivacy: private\n--- BEGIN Description (1 lines, 26 chars) ---\n\u003e Aulas sobre servidores MCP\n--- END Description ---"
+      },
+      "enable": "sdkmcp.AllowWrite() + sdkmcp.WithGroups(\"write\")",
+      "methods": [
+        "Client.CreatePlaylist"
+      ],
+      "params": [
+        {
+          "name": "account",
+          "type": "string",
+          "required": false,
+          "description": "Apelido da conta YouTube cadastrada para o usuário autenticado; obrigatório quando há mais de uma conta.",
+          "example": "canal"
+        },
+        {
+          "name": "description",
+          "type": "string",
+          "required": false,
+          "description": "Descrição do vídeo ou da playlist (até 5000 caracteres).",
+          "example": "Aulas práticas em Go"
+        },
+        {
+          "name": "privacy_status",
+          "type": "string",
+          "required": false,
+          "description": "Visibilidade da playlist ou do vídeo no YouTube.",
+          "example": "private"
+        },
+        {
+          "name": "title",
+          "type": "string",
+          "required": true,
+          "description": "Título do vídeo (até 100 caracteres) ou da playlist (até 150 caracteres).",
+          "example": "SDKs em Go na Prática"
+        }
+      ],
+      "returns": {
+        "description": "Playlist criada.",
+        "fields": [
+          {
+            "name": "playlist_id",
+            "type": "string",
+            "description": "ID da playlist criada."
+          },
+          {
+            "name": "status",
+            "type": "string",
+            "description": "Estado da operação."
+          }
+        ]
+      }
+    },
+    {
+      "name": "youtube_delete_comment",
+      "local_name": "delete_comment",
+      "description": "Apaga permanentemente um comentário (informando quantas respostas somem) no grupo isolado delete.",
+      "example_prompt": "apague o comentário comment_001",
+      "group": "delete",
+      "isolated": true,
+      "default": false,
+      "permission": "delete",
+      "confirmation": {
+        "required": true,
+        "example_preview": "PERMANENTLY DELETE YouTube comment comment_001 on account \"canal\" (\"Canal Principal\")\nAuthor: \"Ana Silva\"\n--- BEGIN Comment text (1 lines, 15 chars) ---\n\u003e Excelente aula!\n--- END Comment text ---\nReplies that will also be permanently deleted: 2\nWARNING: This action is irreversible; the comment and any replies cannot be recovered."
+      },
+      "enable": "youtubemcp.WithDelete() + sdkmcp.AllowDelete() + sdkmcp.WithGroups(\"delete\")",
+      "methods": [
+        "Client.DeleteComment"
+      ],
+      "params": [
+        {
+          "name": "account",
+          "type": "string",
+          "required": false,
+          "description": "Apelido da conta YouTube cadastrada para o usuário autenticado; obrigatório quando há mais de uma conta.",
+          "example": "canal"
+        },
+        {
+          "name": "comment_id",
+          "type": "string",
+          "required": true,
+          "description": "Identificador do comentário no YouTube.",
+          "example": "comment_001"
+        }
+      ],
+      "returns": {
+        "description": "Confirmação da exclusão do comentário.",
+        "fields": [
+          {
+            "name": "comment_id",
+            "type": "string",
+            "description": "ID do comentário apagado."
+          },
+          {
+            "name": "deleted",
+            "type": "boolean",
+            "description": "Confirmação de exclusão."
+          }
+        ]
+      }
+    },
+    {
+      "name": "youtube_delete_playlist",
+      "local_name": "delete_playlist",
+      "description": "Apaga permanentemente uma playlist do próprio canal no grupo isolado delete.",
+      "example_prompt": "apague a playlist PL_001",
+      "group": "delete",
+      "isolated": true,
+      "default": false,
+      "permission": "delete",
+      "confirmation": {
+        "required": true,
+        "example_preview": "PERMANENTLY DELETE YouTube playlist on account \"canal\" (\"Canal Principal\")\nPlaylist: \"Série Go SDK\" (PL_001)\nVisibility: public\nPlaylist entries that will be removed: 5 (underlying videos remain on YouTube)\nWARNING: This action is irreversible; the playlist itself cannot be recovered."
+      },
+      "enable": "youtubemcp.WithDelete() + sdkmcp.AllowDelete() + sdkmcp.WithGroups(\"delete\")",
+      "methods": [
+        "Client.DeletePlaylist"
+      ],
+      "params": [
+        {
+          "name": "account",
+          "type": "string",
+          "required": false,
+          "description": "Apelido da conta YouTube cadastrada para o usuário autenticado; obrigatório quando há mais de uma conta.",
+          "example": "canal"
+        },
+        {
+          "name": "playlist_id",
+          "type": "string",
+          "required": true,
+          "description": "Identificador da playlist no YouTube.",
+          "example": "PL_001"
+        }
+      ],
+      "returns": {
+        "description": "Confirmação da exclusão da playlist.",
+        "fields": [
+          {
+            "name": "playlist_id",
+            "type": "string",
+            "description": "ID da playlist apagada."
+          },
+          {
+            "name": "deleted",
+            "type": "boolean",
+            "description": "Confirmação de exclusão."
+          }
+        ]
+      }
+    },
+    {
+      "name": "youtube_delete_playlist_item",
+      "local_name": "delete_playlist_item",
+      "description": "Remove um item de uma playlist no grupo isolado delete.",
+      "example_prompt": "remova o item PLI_001 da playlist PL_001",
+      "group": "delete",
+      "isolated": true,
+      "default": false,
+      "permission": "delete",
+      "confirmation": {
+        "required": true,
+        "example_preview": "Remove item from YouTube playlist on account \"canal\" (\"Canal Principal\")\nPlaylist: \"Série Go SDK\" (PL_001)\nPlaylist item: PLI_001 (video vid_001, \"SDKs em Go na Prática\")\nThe video itself remains on YouTube; only this playlist entry is removed."
+      },
+      "enable": "youtubemcp.WithDelete() + sdkmcp.AllowDelete() + sdkmcp.WithGroups(\"delete\")",
+      "methods": [
+        "Client.DeletePlaylistItem"
+      ],
+      "params": [
+        {
+          "name": "account",
+          "type": "string",
+          "required": false,
+          "description": "Apelido da conta YouTube cadastrada para o usuário autenticado; obrigatório quando há mais de uma conta.",
+          "example": "canal"
+        },
+        {
+          "name": "playlist_id",
+          "type": "string",
+          "required": true,
+          "description": "Identificador da playlist no YouTube.",
+          "example": "PL_001"
+        },
+        {
+          "name": "playlist_item_id",
+          "type": "string",
+          "required": true,
+          "description": "Identificador do item dentro da playlist.",
+          "example": "PLI_001"
+        }
+      ],
+      "returns": {
+        "description": "Confirmação da remoção do item.",
+        "fields": [
+          {
+            "name": "playlist_item_id",
+            "type": "string",
+            "description": "ID do item removido."
+          },
+          {
+            "name": "deleted",
+            "type": "boolean",
+            "description": "Confirmação de remoção."
+          }
+        ]
+      }
+    },
+    {
+      "name": "youtube_delete_video",
+      "local_name": "delete_video",
+      "description": "Apaga permanentemente um vídeo do próprio canal no grupo isolado delete.",
+      "example_prompt": "apague permanentemente o vídeo vid_001",
+      "group": "delete",
+      "isolated": true,
+      "default": false,
+      "permission": "delete",
+      "confirmation": {
+        "required": true,
+        "example_preview": "PERMANENTLY DELETE YouTube video on account \"canal\" (\"Canal Principal\")\nVideo: \"SDKs em Go na Prática\" (vid_001)\nVisibility: public\nViews that will be lost: 3200\nComments that will be lost: 15\nWARNING: This action is irreversible; the video, its URL, views, and comments cannot be recovered."
+      },
+      "enable": "youtubemcp.WithDelete() + sdkmcp.AllowDelete() + sdkmcp.WithGroups(\"delete\")",
+      "methods": [
+        "Client.DeleteVideo"
+      ],
+      "params": [
+        {
+          "name": "account",
+          "type": "string",
+          "required": false,
+          "description": "Apelido da conta YouTube cadastrada para o usuário autenticado; obrigatório quando há mais de uma conta.",
+          "example": "canal"
+        },
+        {
+          "name": "video_id",
+          "type": "string",
+          "required": true,
+          "description": "Identificador do vídeo no YouTube.",
+          "example": "vid_001"
+        }
+      ],
+      "returns": {
+        "description": "Confirmação da exclusão do vídeo.",
+        "fields": [
+          {
+            "name": "video_id",
+            "type": "string",
+            "description": "ID do vídeo apagado."
+          },
+          {
+            "name": "deleted",
+            "type": "boolean",
+            "description": "Confirmação de exclusão."
+          }
+        ]
+      }
+    },
+    {
+      "name": "youtube_get_channel_statistics",
+      "local_name": "get_channel_statistics",
+      "description": "Consulta estatísticas de inscritos, visualizações e vídeos de um canal.",
+      "example_prompt": "mostre as estatísticas do meu canal do YouTube",
+      "group": "default",
+      "default": true,
+      "permission": "read",
+      "confirmation": {
+        "required": false
+      },
+      "enable": "Ligada no perfil padrão.",
+      "methods": [
+        "Client.GetChannelStatistics"
+      ],
+      "params": [
+        {
+          "name": "account",
+          "type": "string",
+          "required": false,
+          "description": "Apelido da conta YouTube cadastrada para o usuário autenticado; obrigatório quando há mais de uma conta.",
+          "example": "canal"
+        },
+        {
+          "name": "channel_id",
+          "type": "string",
+          "required": false,
+          "description": "Identificador do canal no YouTube.",
+          "example": "UC1234567890123456789012"
+        },
+        {
+          "name": "handle",
+          "type": "string",
+          "required": false,
+          "description": "Handle do canal no YouTube (com ou sem @).",
+          "example": "@promovaweb"
+        }
+      ],
+      "returns": {
+        "description": "Estatísticas do canal.",
+        "fields": [
+          {
+            "name": "channel_id",
+            "type": "string",
+            "description": "ID do canal."
+          },
+          {
+            "name": "statistics",
+            "type": "object",
+            "description": "Contadores do canal."
+          }
+        ]
+      }
+    },
+    {
+      "name": "youtube_get_video_details",
+      "local_name": "get_video_details",
+      "description": "Busca detalhes, status e métricas de 1 a 50 vídeos por ID exato.",
+      "example_prompt": "mostre os detalhes e métricas do vídeo vid_001",
+      "group": "default",
+      "default": true,
+      "permission": "read",
+      "confirmation": {
+        "required": false
+      },
+      "enable": "Ligada no perfil padrão.",
+      "methods": [
+        "Client.GetVideoDetailsBatch"
+      ],
+      "params": [
+        {
+          "name": "account",
+          "type": "string",
+          "required": false,
+          "description": "Apelido da conta YouTube cadastrada para o usuário autenticado; obrigatório quando há mais de uma conta.",
+          "example": "canal"
+        },
+        {
+          "name": "video_ids",
+          "type": "array",
+          "required": true,
+          "description": "Lista de 1 a 50 identificadores de vídeos no YouTube.",
+          "example": "[\"vid_001\"]"
+        }
+      ],
+      "returns": {
+        "description": "Detalhes dos vídeos.",
+        "fields": [
+          {
+            "name": "videos",
+            "type": "array",
+            "description": "Vídeos encontrados."
+          },
+          {
+            "name": "missing_ids",
+            "type": "array",
+            "description": "IDs pedidos não retornados."
+          }
+        ]
+      }
+    },
+    {
+      "name": "youtube_list_accounts",
+      "local_name": "list_accounts",
+      "description": "Lista apelidos e rótulos das contas YouTube cadastradas para o usuário autenticado.",
+      "example_prompt": "quais contas do YouTube estão configuradas?",
+      "group": "default",
+      "default": true,
+      "permission": "read",
+      "confirmation": {
+        "required": false
+      },
+      "enable": "Ligada no perfil padrão.",
+      "params": [],
+      "returns": {
+        "description": "Lista de contas cadastradas.",
+        "fields": [
+          {
+            "name": "accounts",
+            "type": "array",
+            "description": "Apelidos e rótulos."
+          },
+          {
+            "name": "count",
+            "type": "integer",
+            "description": "Quantidade de contas."
+          },
+          {
+            "name": "complete",
+            "type": "boolean",
+            "description": "Indica lista completa."
+          }
+        ]
+      }
+    },
+    {
+      "name": "youtube_list_caption_tracks",
+      "local_name": "list_caption_tracks",
+      "description": "Lista faixas de legenda disponíveis em um vídeo sem baixar arquivos binários.",
+      "example_prompt": "quais legendas existem no vídeo vid_001?",
+      "group": "default",
+      "default": true,
+      "permission": "read",
+      "confirmation": {
+        "required": false
+      },
+      "enable": "Ligada no perfil padrão.",
+      "methods": [
+        "Client.ListCaptionTracks"
+      ],
+      "params": [
+        {
+          "name": "account",
+          "type": "string",
+          "required": false,
+          "description": "Apelido da conta YouTube cadastrada para o usuário autenticado; obrigatório quando há mais de uma conta.",
+          "example": "canal"
+        },
+        {
+          "name": "video_id",
+          "type": "string",
+          "required": true,
+          "description": "Identificador do vídeo no YouTube.",
+          "example": "vid_001"
+        }
+      ],
+      "returns": {
+        "description": "Faixas de legenda.",
+        "fields": [
+          {
+            "name": "tracks",
+            "type": "array",
+            "description": "Lista de faixas."
+          }
+        ]
+      }
+    },
+    {
+      "name": "youtube_list_channel_videos",
+      "local_name": "list_channel_videos",
+      "description": "Lista vídeos de um canal com paginação fiel e títulos marcados como Untrusted.",
+      "example_prompt": "liste os vídeos do canal UC1234567890123456789012",
+      "group": "default",
+      "default": true,
+      "permission": "read",
+      "confirmation": {
+        "required": false
+      },
+      "enable": "Ligada no perfil padrão.",
+      "methods": [
+        "Client.ListChannelVideos"
+      ],
+      "params": [
+        {
+          "name": "account",
+          "type": "string",
+          "required": false,
+          "description": "Apelido da conta YouTube cadastrada para o usuário autenticado; obrigatório quando há mais de uma conta.",
+          "example": "canal"
+        },
+        {
+          "name": "channel_id",
+          "type": "string",
+          "required": false,
+          "description": "Identificador do canal no YouTube.",
+          "example": "UC1234567890123456789012"
+        },
+        {
+          "name": "limit",
+          "type": "integer",
+          "required": false,
+          "description": "Quantidade máxima de itens por página (1 a 50, padrão 20).",
+          "example": "20"
+        },
+        {
+          "name": "page_token",
+          "type": "string",
+          "required": false,
+          "description": "Token de paginação retornado na chamada anterior.",
+          "example": "CDIQAA"
+        }
+      ],
+      "returns": {
+        "description": "Vídeos do canal.",
+        "fields": [
+          {
+            "name": "videos",
+            "type": "array",
+            "description": "Lista de vídeos."
+          },
+          {
+            "name": "complete",
+            "type": "boolean",
+            "description": "Indica se não há próxima página."
+          }
+        ]
+      }
+    },
+    {
+      "name": "youtube_list_channels",
+      "local_name": "list_channels",
+      "description": "Lista canais do YouTube (próprio, por ID ou por handle) com textos marcados como Untrusted.",
+      "example_prompt": "liste os canais da minha conta do YouTube",
+      "group": "default",
+      "default": true,
+      "permission": "read",
+      "confirmation": {
+        "required": false
+      },
+      "enable": "Ligada no perfil padrão.",
+      "methods": [
+        "Client.ListChannels"
+      ],
+      "params": [
+        {
+          "name": "account",
+          "type": "string",
+          "required": false,
+          "description": "Apelido da conta YouTube cadastrada para o usuário autenticado; obrigatório quando há mais de uma conta.",
+          "example": "canal"
+        },
+        {
+          "name": "channel_id",
+          "type": "string",
+          "required": false,
+          "description": "Identificador do canal no YouTube.",
+          "example": "UC1234567890123456789012"
+        },
+        {
+          "name": "handle",
+          "type": "string",
+          "required": false,
+          "description": "Handle do canal no YouTube (com ou sem @).",
+          "example": "@promovaweb"
+        },
+        {
+          "name": "limit",
+          "type": "integer",
+          "required": false,
+          "description": "Quantidade máxima de itens por página (1 a 50, padrão 20).",
+          "example": "20"
+        },
+        {
+          "name": "page_token",
+          "type": "string",
+          "required": false,
+          "description": "Token de paginação retornado na chamada anterior.",
+          "example": "CDIQAA"
+        }
+      ],
+      "returns": {
+        "description": "Canais encontrados.",
+        "fields": [
+          {
+            "name": "channels",
+            "type": "array",
+            "description": "Lista de canais."
+          },
+          {
+            "name": "complete",
+            "type": "boolean",
+            "description": "Indica se não há próxima página."
+          }
+        ]
+      }
+    },
+    {
+      "name": "youtube_list_comment_replies",
+      "local_name": "list_comment_replies",
+      "description": "Lista respostas de um comentário principal com textos marcados como Untrusted.",
+      "example_prompt": "liste as respostas do comentário comment_001",
+      "group": "default",
+      "default": true,
+      "permission": "read",
+      "confirmation": {
+        "required": false
+      },
+      "enable": "Ligada no perfil padrão.",
+      "methods": [
+        "Client.ListCommentReplies"
+      ],
+      "params": [
+        {
+          "name": "account",
+          "type": "string",
+          "required": false,
+          "description": "Apelido da conta YouTube cadastrada para o usuário autenticado; obrigatório quando há mais de uma conta.",
+          "example": "canal"
+        },
+        {
+          "name": "limit",
+          "type": "integer",
+          "required": false,
+          "description": "Quantidade máxima de itens por página (1 a 50, padrão 20).",
+          "example": "20"
+        },
+        {
+          "name": "page_token",
+          "type": "string",
+          "required": false,
+          "description": "Token de paginação retornado na chamada anterior.",
+          "example": "CDIQAA"
+        },
+        {
+          "name": "parent_id",
+          "type": "string",
+          "required": true,
+          "description": "Identificador do comentário principal (top-level) ao qual responder ou listar respostas.",
+          "example": "comment_001"
+        }
+      ],
+      "returns": {
+        "description": "Respostas retornadas.",
+        "fields": [
+          {
+            "name": "replies",
+            "type": "array",
+            "description": "Lista de respostas."
+          },
+          {
+            "name": "complete",
+            "type": "boolean",
+            "description": "Indica se não há próxima página."
+          }
+        ]
+      }
+    },
+    {
+      "name": "youtube_list_comments",
+      "local_name": "list_comments",
+      "description": "Lista comentários principais de um vídeo ou canal com textos marcados como Untrusted.",
+      "example_prompt": "liste os comentários do vídeo vid_001",
+      "group": "default",
+      "default": true,
+      "permission": "read",
+      "confirmation": {
+        "required": false
+      },
+      "enable": "Ligada no perfil padrão.",
+      "methods": [
+        "Client.ListCommentThreads"
+      ],
+      "params": [
+        {
+          "name": "account",
+          "type": "string",
+          "required": false,
+          "description": "Apelido da conta YouTube cadastrada para o usuário autenticado; obrigatório quando há mais de uma conta.",
+          "example": "canal"
+        },
+        {
+          "name": "channel_id",
+          "type": "string",
+          "required": false,
+          "description": "Identificador do canal no YouTube.",
+          "example": "UC1234567890123456789012"
+        },
+        {
+          "name": "limit",
+          "type": "integer",
+          "required": false,
+          "description": "Quantidade máxima de itens por página (1 a 50, padrão 20).",
+          "example": "20"
+        },
+        {
+          "name": "order",
+          "type": "string",
+          "required": false,
+          "description": "Ordem de classificação dos resultados.",
+          "example": "relevance"
+        },
+        {
+          "name": "page_token",
+          "type": "string",
+          "required": false,
+          "description": "Token de paginação retornado na chamada anterior.",
+          "example": "CDIQAA"
+        },
+        {
+          "name": "search_terms",
+          "type": "string",
+          "required": false,
+          "description": "Filtro opcional por texto dentro dos comentários.",
+          "example": "dúvida"
+        },
+        {
+          "name": "video_id",
+          "type": "string",
+          "required": false,
+          "description": "Identificador do vídeo no YouTube.",
+          "example": "vid_001"
+        }
+      ],
+      "returns": {
+        "description": "Comentários retornados.",
+        "fields": [
+          {
+            "name": "comments",
+            "type": "array",
+            "description": "Lista de comentários."
+          },
+          {
+            "name": "complete",
+            "type": "boolean",
+            "description": "Indica se não há próxima página."
+          }
+        ]
+      }
+    },
+    {
+      "name": "youtube_list_playlist_items",
+      "local_name": "list_playlist_items",
+      "description": "Lista os vídeos de uma playlist com paginação fiel.",
+      "example_prompt": "liste os vídeos da playlist PL_001",
+      "group": "default",
+      "default": true,
+      "permission": "read",
+      "confirmation": {
+        "required": false
+      },
+      "enable": "Ligada no perfil padrão.",
+      "methods": [
+        "Client.ListPlaylistItems"
+      ],
+      "params": [
+        {
+          "name": "account",
+          "type": "string",
+          "required": false,
+          "description": "Apelido da conta YouTube cadastrada para o usuário autenticado; obrigatório quando há mais de uma conta.",
+          "example": "canal"
+        },
+        {
+          "name": "limit",
+          "type": "integer",
+          "required": false,
+          "description": "Quantidade máxima de itens por página (1 a 50, padrão 20).",
+          "example": "20"
+        },
+        {
+          "name": "page_token",
+          "type": "string",
+          "required": false,
+          "description": "Token de paginação retornado na chamada anterior.",
+          "example": "CDIQAA"
+        },
+        {
+          "name": "playlist_id",
+          "type": "string",
+          "required": true,
+          "description": "Identificador da playlist no YouTube.",
+          "example": "PL_001"
+        }
+      ],
+      "returns": {
+        "description": "Itens da playlist.",
+        "fields": [
+          {
+            "name": "items",
+            "type": "array",
+            "description": "Vídeos da playlist."
+          },
+          {
+            "name": "complete",
+            "type": "boolean",
+            "description": "Indica se não há próxima página."
+          }
+        ]
+      }
+    },
+    {
+      "name": "youtube_list_playlists",
+      "local_name": "list_playlists",
+      "description": "Lista playlists do canal autenticado ou consulta uma playlist específica por ID.",
+      "example_prompt": "liste as playlists do meu canal do YouTube",
+      "group": "default",
+      "default": true,
+      "permission": "read",
+      "confirmation": {
+        "required": false
+      },
+      "enable": "Ligada no perfil padrão.",
+      "methods": [
+        "Client.GetPlaylistsByID",
+        "Client.ListUserPlaylists"
+      ],
+      "params": [
+        {
+          "name": "account",
+          "type": "string",
+          "required": false,
+          "description": "Apelido da conta YouTube cadastrada para o usuário autenticado; obrigatório quando há mais de uma conta.",
+          "example": "canal"
+        },
+        {
+          "name": "limit",
+          "type": "integer",
+          "required": false,
+          "description": "Quantidade máxima de itens por página (1 a 50, padrão 20).",
+          "example": "20"
+        },
+        {
+          "name": "page_token",
+          "type": "string",
+          "required": false,
+          "description": "Token de paginação retornado na chamada anterior.",
+          "example": "CDIQAA"
+        },
+        {
+          "name": "playlist_id",
+          "type": "string",
+          "required": false,
+          "description": "Identificador da playlist no YouTube.",
+          "example": "PL_001"
+        }
+      ],
+      "returns": {
+        "description": "Playlists retornadas.",
+        "fields": [
+          {
+            "name": "playlists",
+            "type": "array",
+            "description": "Lista de playlists."
+          },
+          {
+            "name": "complete",
+            "type": "boolean",
+            "description": "Indica se não há próxima página."
+          }
+        ]
+      }
+    },
+    {
+      "name": "youtube_post_comment",
+      "local_name": "post_comment",
+      "description": "Publica um comentário principal público em um vídeo no grupo isolado comments.",
+      "example_prompt": "poste um comentário no vídeo vid_001",
+      "group": "comments",
+      "isolated": true,
+      "default": false,
+      "permission": "write",
+      "confirmation": {
+        "required": true,
+        "example_preview": "Post PUBLIC YouTube comment on account \"canal\" (\"Canal Principal\")\nVideo: \"SDKs em Go na Prática\" (vid_001)\nChannel: \"Canal Promovaweb\"\nWARNING: This comment will be posted PUBLICLY on the internet.\n--- BEGIN Comment text (1 lines, 21 chars) ---\n\u003e Excelente explicação!\n--- END Comment text ---"
+      },
+      "enable": "youtubemcp.WithComments() + sdkmcp.AllowWrite() + sdkmcp.WithGroups(\"comments\")",
+      "methods": [
+        "Client.CreateComment"
+      ],
+      "params": [
+        {
+          "name": "account",
+          "type": "string",
+          "required": false,
+          "description": "Apelido da conta YouTube cadastrada para o usuário autenticado; obrigatório quando há mais de uma conta.",
+          "example": "canal"
+        },
+        {
+          "name": "text",
+          "type": "string",
+          "required": true,
+          "description": "Texto do comentário ou resposta (até 10000 caracteres).",
+          "example": "Excelente aula!"
+        },
+        {
+          "name": "video_id",
+          "type": "string",
+          "required": true,
+          "description": "Identificador do vídeo no YouTube.",
+          "example": "vid_001"
+        }
+      ],
+      "returns": {
+        "description": "Comentário publicado.",
+        "fields": [
+          {
+            "name": "comment_id",
+            "type": "string",
+            "description": "ID do comentário criado."
+          }
+        ]
+      }
+    },
+    {
+      "name": "youtube_query_analytics",
+      "local_name": "query_analytics",
+      "description": "Consulta métricas e dimensões do YouTube Analytics para o período informado.",
+      "example_prompt": "consulte as visualizações do canal de 2027-01-01 a 2027-01-10",
+      "group": "default",
+      "default": true,
+      "permission": "read",
+      "confirmation": {
+        "required": false
+      },
+      "enable": "Ligada no perfil padrão.",
+      "methods": [
+        "Client.QueryAnalytics"
+      ],
+      "params": [
+        {
+          "name": "account",
+          "type": "string",
+          "required": false,
+          "description": "Apelido da conta YouTube cadastrada para o usuário autenticado; obrigatório quando há mais de uma conta.",
+          "example": "canal"
+        },
+        {
+          "name": "dimensions",
+          "type": "string",
+          "required": false,
+          "description": "Dimensões separadas por vírgula para agrupar no YouTube Analytics.",
+          "example": "day"
+        },
+        {
+          "name": "end_date",
+          "type": "string",
+          "required": true,
+          "description": "Data final no formato YYYY-MM-DD.",
+          "example": "2027-01-10"
+        },
+        {
+          "name": "filters",
+          "type": "string",
+          "required": false,
+          "description": "Expressão de filtro do YouTube Analytics.",
+          "example": "video==vid_001"
+        },
+        {
+          "name": "ids",
+          "type": "string",
+          "required": false,
+          "description": "Escopo do canal no YouTube Analytics (padrão channel==MINE).",
+          "example": "channel==MINE"
+        },
+        {
+          "name": "limit",
+          "type": "integer",
+          "required": false,
+          "description": "Quantidade máxima de itens por página (1 a 50, padrão 20).",
+          "example": "20"
+        },
+        {
+          "name": "metrics",
+          "type": "string",
+          "required": true,
+          "description": "Métricas separadas por vírgula para consultar no YouTube Analytics.",
+          "example": "views,estimatedMinutesWatched"
+        },
+        {
+          "name": "sort",
+          "type": "string",
+          "required": false,
+          "description": "Campo de ordenação do YouTube Analytics.",
+          "example": "-views"
+        },
+        {
+          "name": "start_date",
+          "type": "string",
+          "required": true,
+          "description": "Data inicial no formato YYYY-MM-DD.",
+          "example": "2027-01-01"
+        }
+      ],
+      "returns": {
+        "description": "Tabela de métricas do Analytics.",
+        "fields": [
+          {
+            "name": "columns",
+            "type": "array",
+            "description": "Cabeçalhos das colunas."
+          },
+          {
+            "name": "rows",
+            "type": "array",
+            "description": "Linhas de métricas."
+          }
+        ]
+      }
+    },
+    {
+      "name": "youtube_reply_comment",
+      "local_name": "reply_comment",
+      "description": "Publica uma resposta pública a um comentário existente no grupo isolado comments.",
+      "example_prompt": "responda ao comentário comment_001",
+      "group": "comments",
+      "isolated": true,
+      "default": false,
+      "permission": "write",
+      "confirmation": {
+        "required": true,
+        "example_preview": "Reply PUBLICLY to YouTube comment comment_001 on account \"canal\" (\"Canal Principal\")\nParent author: \"Ana Silva\"\n--- BEGIN Parent comment (1 lines, 15 chars) ---\n\u003e Excelente aula!\n--- END Parent comment ---\nWARNING: This reply will be posted PUBLICLY on the internet.\n--- BEGIN Reply text (1 lines, 22 chars) ---\n\u003e Obrigado pelo retorno!\n--- END Reply text ---"
+      },
+      "enable": "youtubemcp.WithComments() + sdkmcp.AllowWrite() + sdkmcp.WithGroups(\"comments\")",
+      "methods": [
+        "Client.CreateCommentReply"
+      ],
+      "params": [
+        {
+          "name": "account",
+          "type": "string",
+          "required": false,
+          "description": "Apelido da conta YouTube cadastrada para o usuário autenticado; obrigatório quando há mais de uma conta.",
+          "example": "canal"
+        },
+        {
+          "name": "parent_id",
+          "type": "string",
+          "required": true,
+          "description": "Identificador do comentário principal (top-level) ao qual responder ou listar respostas.",
+          "example": "comment_001"
+        },
+        {
+          "name": "text",
+          "type": "string",
+          "required": true,
+          "description": "Texto do comentário ou resposta (até 10000 caracteres).",
+          "example": "Excelente aula!"
+        }
+      ],
+      "returns": {
+        "description": "Resposta publicada.",
+        "fields": [
+          {
+            "name": "comment_id",
+            "type": "string",
+            "description": "ID da resposta criada."
+          }
+        ]
+      }
+    },
+    {
+      "name": "youtube_search",
+      "local_name": "search",
+      "description": "Busca vídeos, canais ou playlists no YouTube com textos marcados como Untrusted.",
+      "example_prompt": "busque vídeos sobre golang sdk no YouTube",
+      "group": "default",
+      "default": true,
+      "permission": "read",
+      "confirmation": {
+        "required": false
+      },
+      "enable": "Ligada no perfil padrão.",
+      "methods": [
+        "Client.Search"
+      ],
+      "params": [
+        {
+          "name": "account",
+          "type": "string",
+          "required": false,
+          "description": "Apelido da conta YouTube cadastrada para o usuário autenticado; obrigatório quando há mais de uma conta.",
+          "example": "canal"
+        },
+        {
+          "name": "channel_id",
+          "type": "string",
+          "required": false,
+          "description": "Identificador do canal no YouTube.",
+          "example": "UC1234567890123456789012"
+        },
+        {
+          "name": "limit",
+          "type": "integer",
+          "required": false,
+          "description": "Quantidade máxima de itens por página (1 a 50, padrão 20).",
+          "example": "20"
+        },
+        {
+          "name": "order",
+          "type": "string",
+          "required": false,
+          "description": "Ordem de classificação dos resultados.",
+          "example": "relevance"
+        },
+        {
+          "name": "page_token",
+          "type": "string",
+          "required": false,
+          "description": "Token de paginação retornado na chamada anterior.",
+          "example": "CDIQAA"
+        },
+        {
+          "name": "query",
+          "type": "string",
+          "required": true,
+          "description": "Termo de busca no YouTube.",
+          "example": "golang sdk"
+        },
+        {
+          "name": "type",
+          "type": "string",
+          "required": false,
+          "description": "Tipo de recurso na busca do YouTube.",
+          "example": "video"
+        }
+      ],
+      "returns": {
+        "description": "Resultados da busca.",
+        "fields": [
+          {
+            "name": "items",
+            "type": "array",
+            "description": "Itens retornados."
+          },
+          {
+            "name": "complete",
+            "type": "boolean",
+            "description": "Indica se não há próxima página."
+          }
+        ]
+      }
+    },
+    {
+      "name": "youtube_set_video_privacy",
+      "local_name": "set_video_privacy",
+      "description": "Altera a visibilidade/publicação de um vídeo do próprio canal no grupo isolado publish.",
+      "example_prompt": "mude a privacidade do vídeo vid_001 para unlisted",
+      "group": "publish",
+      "isolated": true,
+      "default": false,
+      "permission": "write",
+      "confirmation": {
+        "required": true,
+        "example_preview": "Change YouTube video visibility on account \"canal\" (\"Canal Principal\")\nVideo: \"SDKs em Go na Prática\" (vid_001)\nPrivacy: public -\u003e unlisted\nSettings that may be reset or affected by videos.update (current values):\n- license: creativeCommon (default if omitted: youtube)\n- embeddable: true (default if omitted: false)\n- publicStatsViewable: true (default if omitted: false)\n- defaultAudioLanguage: pt-BR (default if omitted: en-US)\nNote: This tool cannot send license, embeddable, publicStatsViewable, defaultAudioLanguage, or publishAt through the underlying update call. Check these settings in YouTube Studio after confirming."
+      },
+      "enable": "youtubemcp.WithPublish() + sdkmcp.AllowWrite() + sdkmcp.WithGroups(\"publish\")",
+      "methods": [
+        "Client.UpdateVideo"
+      ],
+      "params": [
+        {
+          "name": "account",
+          "type": "string",
+          "required": false,
+          "description": "Apelido da conta YouTube cadastrada para o usuário autenticado; obrigatório quando há mais de uma conta.",
+          "example": "canal"
+        },
+        {
+          "name": "privacy_status",
+          "type": "string",
+          "required": true,
+          "description": "Visibilidade da playlist ou do vídeo no YouTube.",
+          "example": "private"
+        },
+        {
+          "name": "video_id",
+          "type": "string",
+          "required": true,
+          "description": "Identificador do vídeo no YouTube.",
+          "example": "vid_001"
+        }
+      ],
+      "returns": {
+        "description": "Resultado da mudança de privacidade.",
+        "fields": [
+          {
+            "name": "video_id",
+            "type": "string",
+            "description": "ID do vídeo."
+          },
+          {
+            "name": "privacy_status",
+            "type": "string",
+            "description": "Nova privacidade."
+          }
+        ]
+      }
+    },
+    {
+      "name": "youtube_update_comment",
+      "local_name": "update_comment",
+      "description": "Edita um comentário público existente com antes e depois no grupo isolado comments.",
+      "example_prompt": "edite o texto do comentário comment_001",
+      "group": "comments",
+      "isolated": true,
+      "default": false,
+      "permission": "write",
+      "confirmation": {
+        "required": true,
+        "example_preview": "Edit PUBLIC YouTube comment comment_001 on account \"canal\" (\"Canal Principal\")\nAuthor: \"Ana Silva\"\nWARNING: Edited comment remains PUBLIC on the internet.\n--- BEGIN Before (1 lines, 15 chars) ---\n\u003e Excelente aula!\n--- END Before ---\n--- BEGIN After (1 lines, 26 chars) ---\n\u003e Excelente aula atualizada!\n--- END After ---"
+      },
+      "enable": "youtubemcp.WithComments() + sdkmcp.AllowWrite() + sdkmcp.WithGroups(\"comments\")",
+      "methods": [
+        "Client.UpdateComment"
+      ],
+      "params": [
+        {
+          "name": "account",
+          "type": "string",
+          "required": false,
+          "description": "Apelido da conta YouTube cadastrada para o usuário autenticado; obrigatório quando há mais de uma conta.",
+          "example": "canal"
+        },
+        {
+          "name": "comment_id",
+          "type": "string",
+          "required": true,
+          "description": "Identificador do comentário no YouTube.",
+          "example": "comment_001"
+        },
+        {
+          "name": "text",
+          "type": "string",
+          "required": true,
+          "description": "Texto do comentário ou resposta (até 10000 caracteres).",
+          "example": "Excelente aula!"
+        }
+      ],
+      "returns": {
+        "description": "Comentário atualizado.",
+        "fields": [
+          {
+            "name": "comment_id",
+            "type": "string",
+            "description": "ID do comentário."
+          }
+        ]
+      }
+    },
+    {
+      "name": "youtube_update_playlist",
+      "local_name": "update_playlist",
+      "description": "Atualiza título, descrição ou privacidade de uma playlist preservando campos existentes.",
+      "example_prompt": "renomeie a playlist PL_001 para Série Go SDK Atualizada",
+      "group": "write",
+      "default": false,
+      "permission": "write",
+      "confirmation": {
+        "required": true,
+        "example_preview": "Update YouTube playlist \"Série Go SDK\" (PL_001) on account \"canal\" (\"Canal Principal\")\nTitle: \"Série Go SDK\" -\u003e \"Série Go SDK Atualizada\"\nWARNING: This playlist is or will be PUBLIC on the internet.\nAll other existing playlist fields will be preserved."
+      },
+      "enable": "sdkmcp.AllowWrite() + sdkmcp.WithGroups(\"write\")",
+      "methods": [
+        "Client.UpdatePlaylist"
+      ],
+      "params": [
+        {
+          "name": "account",
+          "type": "string",
+          "required": false,
+          "description": "Apelido da conta YouTube cadastrada para o usuário autenticado; obrigatório quando há mais de uma conta.",
+          "example": "canal"
+        },
+        {
+          "name": "description",
+          "type": "string",
+          "required": false,
+          "description": "Descrição do vídeo ou da playlist (até 5000 caracteres).",
+          "example": "Aulas práticas em Go"
+        },
+        {
+          "name": "playlist_id",
+          "type": "string",
+          "required": true,
+          "description": "Identificador da playlist no YouTube.",
+          "example": "PL_001"
+        },
+        {
+          "name": "privacy_status",
+          "type": "string",
+          "required": false,
+          "description": "Visibilidade da playlist ou do vídeo no YouTube.",
+          "example": "private"
+        },
+        {
+          "name": "title",
+          "type": "string",
+          "required": false,
+          "description": "Título do vídeo (até 100 caracteres) ou da playlist (até 150 caracteres).",
+          "example": "SDKs em Go na Prática"
+        }
+      ],
+      "returns": {
+        "description": "Playlist atualizada.",
+        "fields": [
+          {
+            "name": "playlist_id",
+            "type": "string",
+            "description": "ID da playlist."
+          },
+          {
+            "name": "status",
+            "type": "string",
+            "description": "Estado da operação."
+          }
+        ]
+      }
+    },
+    {
+      "name": "youtube_update_video_metadata",
+      "local_name": "update_video_metadata",
+      "description": "Atualiza título, descrição, tags ou categoria de um vídeo do próprio canal sem alterar privacidade, relatando unrequested_changes.",
+      "example_prompt": "atualize o título do vídeo vid_001",
+      "group": "write",
+      "default": false,
+      "permission": "write",
+      "confirmation": {
+        "required": true,
+        "example_preview": "Update YouTube video metadata for \"SDKs em Go na Prática\" (vid_001) on account \"canal\" (\"Canal Principal\")\nCurrent visibility (unchanged): public\nTitle: \"SDKs em Go na Prática\" -\u003e \"SDKs em Go na Prática (Atualizado)\"\nWARNING: This video is PUBLIC on the internet; metadata changes are immediately visible.\nSettings that may be reset or affected by videos.update (current values):\n- license: creativeCommon (default if omitted: youtube)\n- embeddable: true (default if omitted: false)\n- publicStatsViewable: true (default if omitted: false)\n- defaultAudioLanguage: pt-BR (default if omitted: en-US)\nNote: This tool cannot send license, embeddable, publicStatsViewable, defaultAudioLanguage, or publishAt through the underlying update call. Check these settings in YouTube Studio after confirming."
+      },
+      "enable": "sdkmcp.AllowWrite() + sdkmcp.WithGroups(\"write\")",
+      "methods": [
+        "Client.UpdateVideo"
+      ],
+      "params": [
+        {
+          "name": "account",
+          "type": "string",
+          "required": false,
+          "description": "Apelido da conta YouTube cadastrada para o usuário autenticado; obrigatório quando há mais de uma conta.",
+          "example": "canal"
+        },
+        {
+          "name": "category_id",
+          "type": "string",
+          "required": false,
+          "description": "Identificador da categoria do vídeo no YouTube.",
+          "example": "28"
+        },
+        {
+          "name": "description",
+          "type": "string",
+          "required": false,
+          "description": "Descrição do vídeo ou da playlist (até 5000 caracteres).",
+          "example": "Aulas práticas em Go"
+        },
+        {
+          "name": "tags",
+          "type": "array",
+          "required": false,
+          "description": "Lista de tags do vídeo (soma total até 500 caracteres).",
+          "example": "[\"golang\", \"sdk\"]"
+        },
+        {
+          "name": "title",
+          "type": "string",
+          "required": false,
+          "description": "Título do vídeo (até 100 caracteres) ou da playlist (até 150 caracteres).",
+          "example": "SDKs em Go na Prática"
+        },
+        {
+          "name": "video_id",
+          "type": "string",
+          "required": true,
+          "description": "Identificador do vídeo no YouTube.",
+          "example": "vid_001"
+        }
+      ],
+      "returns": {
+        "description": "Resultado da edição e conferência pós-edição.",
+        "fields": [
+          {
+            "name": "video_id",
+            "type": "string",
+            "description": "ID do vídeo."
+          },
+          {
+            "name": "unrequested_changes",
+            "type": "object",
+            "description": "Campos alterados sem pedido detectados na releitura."
+          }
+        ]
+      }
+    }
+  ]
+}

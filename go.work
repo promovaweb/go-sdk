@@ -39,6 +39,8 @@ use (
 	./connectors/composio/slack/mcp
 	./connectors/composio/tiktok
 	./connectors/composio/tiktok/mcp
+	./connectors/composio/youtube
+	./connectors/composio/youtube/mcp
 	./connectors/eduzz
 	./connectors/herdr
 	./connectors/hotmart
@@ -102,3 +104,5 @@ replace github.com/promovaweb/go-sdk/connectors/composio/notion v0.5.0 => ./conn
 replace github.com/promovaweb/go-sdk/connectors/composio/slack v0.5.0 => ./connectors/composio/slack
 
 replace github.com/promovaweb/go-sdk/connectors/composio/tiktok v0.5.0 => ./connectors/composio/tiktok
+
+replace github.com/promovaweb/go-sdk/connectors/composio/youtube v0.5.0 => ./connectors/composio/youtube
