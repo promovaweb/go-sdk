@@ -48,12 +48,20 @@ Escolha a skill conforme o objetivo da tarefa:
 - **Full-Stack Go Starter Kit**: combine `identity`, `tenant`, `mcp`, `mcp/store/sqlite` e `server` para entregar API `/api/v1`, OpenAPI, SPA embutido e endpoint `/mcp` no mesmo binário.
 - **Laravel Go**: integre `identity` e `tenant` nos middlewares `net/http`, e exponha ferramentas de domínio via `mcp` e `server`.
 
-## Obrigatoriedade do `sdk-spec`
+## Obrigatoriedade do `sdk-spec` e fluxo de branches
 
 No repositório `promovaweb/go-sdk`, toda alteração nasce em uma spec numerada em
-`sdkspec/NNNN-slug.md` antes de editar código, documentação ou ativos visuais.
+`sdkspec/NNNN-slug.md` antes de editar código, documentação ou ativos visuais,
+mantendo uma linha do tempo única e sequencial (sem subpasta `imported/`).
 Consulte a skill `sdk-spec` e o índice `SDKSPEC.md` antes de iniciar qualquer
 mudança.
+
+Regras operacionais de entrega:
+
+- **Branches e CI:** desenvolva em `dev` (1 commit por módulo ou connector), abra PR de `dev` para `staging` (aguarde a CI verde e faça merge) e depois abra PR de `staging` para `main` (aguarde a CI verde, faça merge e publique as tags sincronizadas e a GitHub Release). Nunca desenvolva direto na `main`.
+- **Skills sempre atualizadas:** toda capacidade nova ou modificada recebe ou atualiza sua skill em `skills/`, compatível com Antigravity (`agy`), Claude Code e Codex.
+- **Marca e mascote:** ativos institucionais ficam em `brand/logo/` e o mascote fica separado em `brand/mascot/`.
+- **Automação:** scripts auxiliares usam exclusivamente Node.js.
 
 ## Verificação padrão
 
