@@ -6,6 +6,7 @@ use (
 	./mcp
 	./mcp/store/sqlite
 	./tenant
+	./tui
 	./vault
 )
 
