@@ -5,6 +5,7 @@ use (
 	./identity
 	./mcp
 	./mcp/store/sqlite
+	./server
 	./tenant
 	./tui
 	./vault
