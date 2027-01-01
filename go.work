@@ -4,6 +4,7 @@ use (
 	./cli
 	./connectors/asaas
 	./connectors/asaas/mcp
+	./connectors/clickup
 	./connectors/hotmart
 	./connectors/hotmart/mcp
 	./connectors/orkesio

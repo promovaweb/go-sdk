@@ -1,0 +1,21 @@
+{
+  "spec_url": "https://developer.clickup.com/openapi/clickup-api-v2-reference.json",
+  "extra_specs": [
+    "openapi/v3.json"
+  ],
+  "overrides": "openapi/overrides.json",
+  "docs_urls": [
+    "https://developer.clickup.com/",
+    "https://developer.clickup.com/openapi/ClickUp_PUBLIC_API_V3.yaml",
+    "https://developer.clickup.com/docs/authentication",
+    "https://developer.clickup.com/docs/rate-limits",
+    "https://developer.clickup.com/docs/webhooks",
+    "https://developer.clickup.com/docs/webhooksignature",
+    "https://developer.clickup.com/docs/attachments"
+  ],
+  "format": "json",
+  "last_sync": "2027-01-01T00:00:00Z",
+  "sha256": "6e301a1cd7eccc553216fc4d0c11286bcb5ab8a1acea43266c4aa91739b4f0f4",
+  "api_version": "2.0+3.0",
+  "etag": ""
+}
