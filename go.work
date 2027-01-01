@@ -9,6 +9,7 @@ use (
 	./connectors/hotmart
 	./connectors/hotmart/mcp
 	./connectors/mautic
+	./connectors/n8n
 	./connectors/orkesio
 	./connectors/orkesio/mcp
 	./identity
