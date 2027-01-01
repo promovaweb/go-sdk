@@ -1,0 +1,36 @@
+{
+  "upstream_url": "https://developers.eduzz.com/api/openapi",
+  "upstream_sha256": "5d05c72e5bf5e5cb44e81d30f2f4b8a3592c2fd5587dde58cfd4115b8e407eb4",
+  "patches": [
+    {
+      "id": "openapi-version-3.1",
+      "reason": "A especificacao oficial declara openapi 3.2.0; normalizamos para 3.1.0 para compatibilidade com validadores OpenAPI 3.0/3.1 e gosdk.",
+      "source": "https://developers.eduzz.com/api/openapi"
+    },
+    {
+      "id": "path-params-braces",
+      "reason": "A especificacao oficial usa sintaxe :param do Express em 63 caminhos em vez de {param} do padrao OpenAPI.",
+      "source": "https://developers.eduzz.com/api/openapi"
+    },
+    {
+      "id": "oauth2-flows-and-scopes",
+      "reason": "O securityScheme oficial declara apenas flows.implicit sem tokenUrl e com scopes vazios; corrigido para authorizationCode e clientCredentials com os 33 escopos declarados em security.",
+      "source": "https://developers.eduzz.com/docs/api/app-token"
+    },
+    {
+      "id": "error-response-schemas",
+      "reason": "Respostas de erro (4xx/5xx) em 74 entradas copiam o schema de sucesso 2xx no OpenAPI oficial; substituidas pelo formato oficial de erro (message, code, link, errors, debug).",
+      "source": "https://developers.eduzz.com/docs/api/response"
+    },
+    {
+      "id": "list-response-wrappers",
+      "reason": "Endpoints de listagem (/myeduzz/v1/subscriptions, /myeduzz/v1/subscriptions/{id}/invoices, /myeduzz/v1/products/{id}/campaigns|offers|partners, /nutror/v1/courses, /nutror/v1/courses/{courseId}/modules, /safevideo/v1/medias, /webhook/v1/subscription, /webhook/v1/origin) omitem o envelope paginado ou array no schema, embora os exemplos oficiais no proprio OpenAPI retornem pagina, items ou array.",
+      "source": "https://developers.eduzz.com/api/openapi"
+    },
+    {
+      "id": "heycamp-member-name-type",
+      "reason": "GET /heycamp/v1/members/{memberId}/community/{communityId} declara name como number no schema, mas o exemplo oficial retorna string (\"Teste 2\").",
+      "source": "https://developers.eduzz.com/api/openapi"
+    }
+  ]
+}

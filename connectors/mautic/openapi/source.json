@@ -1,0 +1,13 @@
+{
+  "spec_url": "",
+  "docs_urls": [
+    "https://github.com/mautic/mautic/tree/7.3.0",
+    "https://github.com/mautic/developer-documentation-new/tree/7.3/docs/rest_api",
+    "https://developer.mautic.org/docs/en/rest_api/getting_started.html"
+  ],
+  "format": "json",
+  "last_sync": "2027-01-01",
+  "sha256": "7ce2378dc91f1b0d38b9cb89c604812d1344601f0794e288a8a5e5254724a769",
+  "api_version": "7.3.0",
+  "etag": ""
+}

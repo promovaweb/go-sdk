@@ -1,0 +1,16 @@
+# Exceções justificadas para gosdk check names.
+# ObjectTypeService (atalhos Contacts, Companies, Deals, Tickets e Notes)
+# delega diretamente ao motor genérico ObjectsService e compartilha os mesmos
+# tipos de pedido de propósito, conforme a arquitetura do CRM Objects da HubSpot.
+shared-type ObjectTypeService.ObjectListParams ObjectTypeService is a shortcut delegating directly to ObjectsService for standard CRM object types
+shared-type ObjectTypeService.ObjectGetParams ObjectTypeService is a shortcut delegating directly to ObjectsService for standard CRM object types
+shared-type CreateObjectParams ObjectTypeService is a shortcut delegating directly to ObjectsService for standard CRM object types
+shared-type UpdateObjectParams ObjectTypeService is a shortcut delegating directly to ObjectsService for standard CRM object types
+shared-type BatchCreateObjectsParams ObjectTypeService is a shortcut delegating directly to ObjectsService for standard CRM object types
+shared-type BatchReadObjectsParams ObjectTypeService is a shortcut delegating directly to ObjectsService for standard CRM object types
+shared-type BatchUpdateObjectsParams ObjectTypeService is a shortcut delegating directly to ObjectsService for standard CRM object types
+shared-type BatchUpsertObjectsParams ObjectTypeService is a shortcut delegating directly to ObjectsService for standard CRM object types
+shared-type BatchArchiveObjectsParams ObjectTypeService is a shortcut delegating directly to ObjectsService for standard CRM object types
+shared-type SearchObjectsParams ObjectTypeService is a shortcut delegating directly to ObjectsService for standard CRM object types
+shared-type MergeObjectsParams ObjectTypeService is a shortcut delegating directly to ObjectsService for standard CRM object types
+shared-type GDPRDeleteParams ObjectTypeService is a shortcut delegating directly to ObjectsService for standard CRM object types

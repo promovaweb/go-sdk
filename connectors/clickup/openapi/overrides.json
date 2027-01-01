@@ -1,0 +1,31 @@
+{
+  "add_operations": [],
+  "remove_operations": [],
+  "add_fields": [],
+  "remove_fields": [],
+  "schema_overrides": [
+    {
+      "id": "query_object_filters",
+      "operations": [
+        "GET /v2/list/{list_id}/task",
+        "GET /v2/task/{task_id}",
+        "GET /v2/team/{team_Id}/task"
+      ],
+      "field": "query:custom_fields",
+      "reason": "The official v2 OpenAPI spec declares custom_fields as an array of strings, but the official documentation examples and real API accept a JSON-encoded array of filter objects ([{\"field_id\":\"...\",\"operator\":\"=\",\"value\":\"...\"}]).",
+      "link": "https://developer.clickup.com/reference/gettasks"
+    },
+    {
+      "id": "nullable_task_dates",
+      "operations": [
+        "PUT /v2/task/{task_id}"
+      ],
+      "fields": [
+        "body:start_date",
+        "body:due_date"
+      ],
+      "reason": "The official v2 OpenAPI spec types start_date and due_date as non-nullable int64, but sending JSON null is the documented contract to clear task dates.",
+      "link": "https://developer.clickup.com/reference/updatetask"
+    }
+  ]
+}

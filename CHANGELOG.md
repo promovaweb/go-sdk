@@ -7,6 +7,22 @@ e este projeto adere ao [Versionamento Semântico](https://semver.org/lang/pt-BR
 
 ## [Unreleased]
 
+## [0.4.0] - 2027-01-01
+
+### Added
+- 10 novos connectors diretos em biblioteca padrão pura (zero dependências externas):
+  - `connectors/clickup/v0.4.0` (APIs v2 e v3, 211 operações)
+  - `connectors/chatwoot/v0.4.0` (APIs Application, Platform e Public, 163 operações)
+  - `connectors/mautic/v0.4.0` (API REST, 363 rotas)
+  - `connectors/n8n/v0.4.0` (API pública, 227 operações)
+  - `connectors/supabase/v0.4.0` (Management API, 176 operações, filas e Edge Functions)
+  - `connectors/brevo/v0.4.0` (API v3, 326 operações)
+  - `connectors/hubspot/v0.4.0` (CRM essencial, 53 operações)
+  - `connectors/todoist/v0.4.0` (API v1, 126 operações)
+  - `connectors/eduzz/v0.4.0` (113 operações, OAuth e webhooks)
+  - `connectors/herdr/v0.4.0` (cliente do herdr-core para terminais, eventos e tela)
+- Referências sob demanda na skill `skills/go-sdk/references/connectors/` para todos os 10 connectors.
+
 ## [0.3.0] - 2027-01-01
 
 ### Added

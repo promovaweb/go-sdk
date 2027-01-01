@@ -1,0 +1,2183 @@
+{
+  "schema_version": 1,
+  "sdk": {
+    "name": "hubspot-sdk-go",
+    "title": "HubSpot SDK para Go",
+    "description": "SDK da Promovaweb para você integrar a HubSpot no seu sistema desenvolvido em Go.",
+    "install": "go get github.com/promovaweb/go-sdk/connectors/hubspot"
+  },
+  "common_params": {
+    "ctx": "Contexto Go usado para cancelamento e prazo máximo da requisição.",
+    "opts": "Opções de paginação ou configuração aceitas pela operação."
+  },
+  "common_errors": [
+    {
+      "name": "ErrBadRequest",
+      "description": "A HubSpot recusou o formato ou os valores enviados (HTTP 400). Revise propriedades obrigatórias, nomes internos de campos e operadores antes de tentar de novo."
+    },
+    {
+      "name": "ErrUnauthorized",
+      "description": "O token de acesso está ausente, vencido ou inválido (HTTP 401). Renove o token OAuth ou confira o Private App token em HUBSPOT_ACCESS_TOKEN."
+    },
+    {
+      "name": "ErrForbidden",
+      "description": "O aplicativo não possui o escopo necessário para acessar este recurso do CRM (HTTP 403). Habilite o escopo correspondente no app da HubSpot."
+    },
+    {
+      "name": "ErrNotFound",
+      "description": "O registro, arquivo, pipeline ou assinatura informado não existe ou foi removido (HTTP 404). Confirme o tipo de objeto e o identificador antes de repetir."
+    },
+    {
+      "name": "ErrConflict",
+      "description": "Já existe um registro com o mesmo valor em uma propriedade única ou houve conflito de alteração (HTTP 409). Busque o registro existente ou use BatchUpsert."
+    },
+    {
+      "name": "ErrRateLimited",
+      "description": "A conta atingiu o limite de requisições por segundo ou diário da HubSpot (HTTP 429). Aguarde o prazo de Retry-After ou reduza o ritmo das chamadas."
+    },
+    {
+      "name": "ErrServer",
+      "description": "A API da HubSpot respondeu com erro interno temporário (HTTP 5xx). Leituras repetem sozinhas; em criações ou alterações, consulte o CRM antes de reenviar para evitar duplicidade."
+    },
+    {
+      "name": "ErrWriteResponseUnreadable",
+      "description": "A HubSpot aceitou a escrita com HTTP 2xx, mas a resposta veio ilegível ou acima do limite configurado. Confira o registro no CRM antes de enviar de novo."
+    }
+  ],
+  "constants": {
+    "DefaultWebhookTolerance": "Janela padrão de 5 minutos usada por VerifyWebhookSignatureV3 para rejeitar webhooks antigos (proteção contra replay).",
+    "MaxSearchResults": "Limite máximo de 10.000 registros que a API de busca do CRM da HubSpot devolve em uma mesma consulta.",
+    "WebhookSignatureV2Header": "Nome do cabeçalho HTTP (\"X-HubSpot-Signature\") que carrega a assinatura legada v2 dos webhooks.",
+    "WebhookSignatureV3Header": "Nome do cabeçalho HTTP (\"X-HubSpot-Signature-v3\") que carrega a assinatura HMAC-SHA256 v3 recomendada.",
+    "WebhookTimestampHeader": "Nome do cabeçalho HTTP (\"X-HubSpot-Request-Timestamp\") com o instante em milissegundos usado na validação v3."
+  },
+  "errors": {
+    "ErrInvalidSignature": "A assinatura ou o timestamp do webhook da HubSpot está ausente, vencido (fora da janela de 5 minutos) ou inválido. Rejeite a requisição HTTP sem processar os eventos.",
+    "ErrMissingCredentials": "Nenhuma credencial foi encontrada em NewClientFromEnv. Defina HUBSPOT_ACCESS_TOKEN ou informe WithAccessToken/WithAuth.",
+    "ErrPartialSuccess": "A operação em lote retornou HTTP 207 Multi-Status: parte dos itens foi processada e parte falhou. Inspecione BatchResult.Results e BatchResult.Errors para tratar apenas os itens com erro.",
+    "ErrRedactedToken": "O TokenStore devolveu o texto \"[REDACTED]\" no lugar do token real. Salve tok.AccessToken.Reveal() e tok.RefreshToken.Reveal() em cofre seguro e reconstrua com NewSecret ao carregar.",
+    "ErrResponseTooLarge": "O corpo da resposta excedeu o limite definido em WithMaxResponseBytes. Aumente o limite apenas se esperar respostas maiores.",
+    "ErrSearchLimitReached": "A busca do CRM atingiu o teto fixo de 10.000 resultados da HubSpot e ainda existem mais registros. Divida a consulta por faixas de data ou filtros mais restritos."
+  },
+  "services": {
+    "Associations": "Leitura, criação, remoção em lote e listagem de rótulos de vínculos entre objetos do CRM (Associations v4).",
+    "Files": "Envio em streaming, busca, metadados, atualização, exclusão e geração de URLs assinadas temporárias no File Manager (Files v3).",
+    "Notes": "Atalho tipado (ObjectTypeService) para notas do CRM; a mesma interface também é exposta em client.Contacts, client.Companies, client.Deals e client.Tickets.",
+    "OAuth": "Troca de código OAuth 2.0, renovação, inspeção de escopos e revogação de refresh tokens (OAuth v1).",
+    "Objects": "Operações genéricas de CRM Objects v3 para qualquer tipo de objeto (contatos, empresas, negócios, tickets, notas ou objetos customizados).",
+    "Owners": "Consulta de proprietários do CRM (usuários e filas) para atribuição de registros (Owners v3).",
+    "Pipelines": "Gestão de funis (pipelines) e estágios de negócios, tickets e objetos customizados (Pipelines v3).",
+    "Properties": "Criação, consulta, edição e arquivamento de definições de propriedades do CRM (Properties v3).",
+    "Webhooks": "Configuração da URL de destino, controle de concorrência e assinaturas de eventos de webhook de um aplicativo HubSpot (Webhooks v3)."
+  },
+  "types": {
+    "APIVersions": {
+      "description": "Versões da API aplicadas na montagem dos caminhos de cada domínio da HubSpot.",
+      "fields": {
+        "Associations": "Segmento de versão para vínculos entre objetos (padrão \"v4\").",
+        "Files": "Versão usada nas operações do File Manager (padrão \"v3\").",
+        "OAuth": "Versão usada nas rotas de emissão e inspeção OAuth (padrão \"v1\").",
+        "Objects": "Segmento de versão aplicado às rotas de registros do CRM (padrão \"v3\", ou data como \"2026-03\").",
+        "Owners": "Versão adotada ao consultar proprietários e times da conta (padrão \"v3\").",
+        "Pipelines": "Versão configurada para funis e estágios de negócios e tickets (padrão \"v3\").",
+        "Properties": "Versão aplicada ao catálogo e edição de definições de campos (padrão \"v3\").",
+        "Webhooks": "Versão usada na gestão de assinaturas e configurações de webhook (padrão \"v3\")."
+      }
+    },
+    "AccessTokenInfo": {
+      "description": "Metadados e escopos de um access token OAuth consultado na HubSpot.",
+      "fields": {
+        "AppID": "ID do aplicativo OAuth na HubSpot.",
+        "ExpiresIn": "Tempo restante de validade em segundos.",
+        "HubDomain": "Domínio da conta HubSpot.",
+        "HubID": "ID numérico do portal HubSpot.",
+        "IsPrivateDistribution": "Indica se o aplicativo é de distribuição privada.",
+        "Scopes": "Lista de escopos OAuth concedidos.",
+        "SignedAccessToken": "Metadados adicionais do token assinado, quando presentes.",
+        "Token": "Access token inspecionado, encapsulado em Secret.",
+        "TokenType": "Tipo do token (normalmente \"access\").",
+        "User": "Email do usuário autorizador, quando presente.",
+        "UserID": "ID do usuário HubSpot autorizador."
+      }
+    },
+    "AssociationRecord": {
+      "description": "Par de objetos vinculados e rótulos aplicados devolvidos ao criar associações.",
+      "fields": {
+        "FromObjectID": "Identificador do registro de origem.",
+        "FromObjectTypeID": "Identificador do tipo do objeto de origem.",
+        "Labels": "Lista de rótulos aplicados entre os dois registros.",
+        "ToObjectID": "Identificador do registro destino.",
+        "ToObjectTypeID": "Identificador do tipo do objeto destino."
+      }
+    },
+    "AssociationSpec": {
+      "description": "Identifica categoria e TypeID numérico de uma associação a criar.",
+      "fields": {
+        "AssociationCategory": "Categoria do vínculo (\"HUBSPOT_DEFINED\", \"USER_DEFINED\" ou \"INTEGRATOR_DEFINED\").",
+        "AssociationTypeID": "Identificador numérico do tipo de associação."
+      }
+    },
+    "AssociationType": {
+      "description": "Definição de um tipo ou rótulo de associação na API Associations v4.",
+      "fields": {
+        "Category": "Categoria da associação (\"HUBSPOT_DEFINED\", \"USER_DEFINED\" ou \"INTEGRATOR_DEFINED\").",
+        "FromObjectTypeID": "Identificador opcional do tipo de objeto de origem.",
+        "Label": "Rótulo legível opcional (vazio nos vínculos padrão sem rótulo).",
+        "ToObjectTypeID": "Identificador opcional do tipo de objeto destino.",
+        "TypeID": "Identificador numérico do tipo de associação."
+      }
+    },
+    "BatchArchiveAssociationInput": {
+      "description": "Define um registro de origem e os registros destino cujas associações serão removidas em lote.",
+      "fields": {
+        "From": "Referência do objeto de origem.",
+        "To": "Lista de objetos destino a desvincular."
+      }
+    },
+    "BatchArchiveAssociationsParams": {
+      "description": "Payload para remoção em lote de associações.",
+      "fields": {
+        "Inputs": "Lista de pares origem-destinos a desvincular."
+      }
+    },
+    "BatchArchiveObjectsParams": {
+      "description": "Payload com os IDs dos objetos do CRM a arquivar em lote.",
+      "fields": {
+        "Inputs": "Lista de referências de IDs a enviar para a lixeira."
+      }
+    },
+    "BatchCreateAssociationInput": {
+      "description": "Define uma associação rotulada dentro de uma criação em lote.",
+      "fields": {
+        "From": "Referência do objeto de origem.",
+        "To": "Referência do objeto destino.",
+        "Types": "Especificações de categoria e TypeID a aplicar."
+      }
+    },
+    "BatchCreateAssociationsParams": {
+      "description": "Payload para criação em lote de associações.",
+      "fields": {
+        "Inputs": "Lista de associações a criar no lote."
+      }
+    },
+    "BatchCreateObjectInput": {
+      "description": "Registro individual dentro de uma chamada BatchCreate de objetos.",
+      "fields": {
+        "Associations": "Associações opcionais criadas junto com o registro.",
+        "ObjectWriteTraceID": "Identificador opcional de correlação ecoado na resposta do lote.",
+        "Properties": "Propriedades iniciais gravadas no novo registro."
+      }
+    },
+    "BatchCreateObjectsParams": {
+      "description": "Payload para criar até 100 registros do CRM em lote.",
+      "fields": {
+        "Inputs": "Lista de registros a criar."
+      }
+    },
+    "BatchError": {
+      "description": "Erro individual devolvido em uma resposta HTTP 207 Multi-Status de operação em lote.",
+      "fields": {
+        "Category": "Categoria do erro na HubSpot.",
+        "Context": "Mapa de contexto adicional sobre os itens que falharam.",
+        "Errors": "Lista de erros detalhados por campo.",
+        "ID": "Identificador opcional associado ao erro.",
+        "Links": "Links de documentação retornados pela HubSpot.",
+        "Message": "Mensagem legível descrevendo a falha.",
+        "Status": "Estado do erro (normalmente \"error\").",
+        "SubCategory": "Subcategoria opcional em JSON bruto."
+      }
+    },
+    "BatchReadAssociationInput": {
+      "description": "Identifica um objeto de origem (e cursor opcional) para leitura em lote de associações.",
+      "fields": {
+        "After": "Cursor de paginação opcional quando o objeto possui muitas associações.",
+        "ID": "Identificador do registro de origem no CRM."
+      }
+    },
+    "BatchReadAssociationsParams": {
+      "description": "Payload para leitura em lote de associações.",
+      "fields": {
+        "Inputs": "Lista de registros de origem a consultar."
+      }
+    },
+    "BatchReadObjectsParams": {
+      "description": "Payload e projeção de campos para leitura em lote de registros do CRM.",
+      "fields": {
+        "IDProperty": "Propriedade única opcional usada em Inputs no lugar do ID numérico.",
+        "Inputs": "Lista de IDs (ou valores da propriedade única) a consultar.",
+        "Properties": "Nomes internos das propriedades a retornar.",
+        "PropertiesWithHistory": "Nomes internos das propriedades cujo histórico deve ser incluído."
+      }
+    },
+    "BatchResult": {
+      "description": "Envelope retornado pelas operações em lote da HubSpot (HTTP 200, 201 ou 207).",
+      "fields": {
+        "CompletedAt": "Instante em que a HubSpot concluiu o processamento.",
+        "Errors": "Lista de falhas individuais em respostas HTTP 207.",
+        "Links": "URLs relacionadas retornadas pela HubSpot.",
+        "NumErrors": "Quantidade de itens com falha em respostas HTTP 207.",
+        "RequestedAt": "Instante em que o lote foi solicitado.",
+        "Results": "Itens processados com sucesso devolvidos pelo servidor.",
+        "StartedAt": "Instante em que a HubSpot iniciou o processamento.",
+        "Status": "Estado final do lote (\"COMPLETE\", \"PENDING\", etc.)."
+      }
+    },
+    "BatchUpdateObjectInput": {
+      "description": "Registro individual dentro de BatchUpdate ou BatchUpsert.",
+      "fields": {
+        "ID": "ID do registro ou valor da propriedade única indicada em IDProperty.",
+        "IDProperty": "Propriedade única opcional usada para localizar o registro.",
+        "ObjectWriteTraceID": "Identificador opcional de correlação ecoado na resposta do lote.",
+        "Properties": "Propriedades a gravar no registro."
+      }
+    },
+    "BatchUpdateObjectsParams": {
+      "description": "Payload para atualizar até 100 registros do CRM em lote.",
+      "fields": {
+        "Inputs": "Lista de atualizações de registro."
+      }
+    },
+    "BatchUpsertObjectsParams": {
+      "description": "Payload para criar ou atualizar até 100 registros por propriedade única em lote.",
+      "fields": {
+        "Inputs": "Lista de registros a criar ou atualizar."
+      }
+    },
+    "CreateAssociationInput": {
+      "description": "Associação criada atomicamente junto com um novo objeto do CRM.",
+      "fields": {
+        "To": "Referência do registro destino.",
+        "Types": "Lista de especificações de associação a aplicar."
+      }
+    },
+    "CreateObjectParams": {
+      "description": "Payload para criar um objeto do CRM.",
+      "fields": {
+        "Associations": "Associações opcionais criadas junto com o registro.",
+        "Properties": "Mapa de propriedades iniciais do novo registro."
+      }
+    },
+    "CreatePipelineParams": {
+      "description": "Payload para criar um novo pipeline no CRM.",
+      "fields": {
+        "DisplayOrder": "Posição de exibição do pipeline na interface.",
+        "Label": "Nome legível do pipeline.",
+        "PipelineID": "Identificador customizado opcional para o pipeline.",
+        "Stages": "Estágios iniciais criados junto com o pipeline."
+      }
+    },
+    "CreatePropertyParams": {
+      "description": "Payload para criar uma propriedade do CRM (o campo Type não pode ser mudado depois).",
+      "fields": {
+        "CalculationFormula": "Fórmula usada em propriedades calculadas.",
+        "CurrencyPropertyName": "Nome da propriedade de moeda associada.",
+        "DataSensitivity": "Classificação de sensibilidade de dados na HubSpot.",
+        "Description": "Texto explicativo opcional sobre o uso da propriedade.",
+        "DisplayOrder": "Posição opcional da propriedade dentro do grupo.",
+        "ExternalOptions": "Quando true, indica que as opções são gerenciadas externamente.",
+        "FieldType": "Tipo de campo exibido nos formulários e telas.",
+        "FormField": "Quando true, permite usar a propriedade em formulários.",
+        "GroupName": "Nome interno do grupo onde a propriedade será organizada.",
+        "HasUniqueValue": "Quando true, impede valores duplicados entre registros.",
+        "Hidden": "Quando true, oculta a propriedade na interface.",
+        "Label": "Rótulo exibido na interface da HubSpot.",
+        "Name": "Nome interno da propriedade (letras minúsculas, dígitos e sublinhado).",
+        "NumberDisplayHint": "Formato de exibição de valores numéricos.",
+        "Options": "Opções selecionáveis quando a propriedade for de enumeração.",
+        "ReferencedObjectType": "Tipo de objeto referenciado em propriedades de referência.",
+        "ShowCurrencySymbol": "Quando true, exibe o símbolo monetário junto ao número.",
+        "TextDisplayHint": "Formato de exibição de valores de texto.",
+        "Type": "Tipo de dado da propriedade (imutável após criação)."
+      }
+    },
+    "CreateStageParams": {
+      "description": "Payload para criar um estágio em um pipeline.",
+      "fields": {
+        "DisplayOrder": "Posição do estágio dentro do pipeline.",
+        "Label": "Nome legível do estágio.",
+        "Metadata": "Atributos extras do estágio (como probability ou ticketState).",
+        "StageID": "Identificador customizado opcional para o estágio."
+      }
+    },
+    "CreateWebhookSubscriptionParams": {
+      "description": "Payload para criar uma assinatura de evento de webhook em um aplicativo.",
+      "fields": {
+        "Active": "Define se a assinatura já nasce ativa (true) ou pausada (false).",
+        "EventType": "Tipo de evento HubSpot a assinar.",
+        "EventTypeName": "Nome opcional de tipo de evento customizado.",
+        "ObjectTypeID": "ID do tipo de objeto para eventos de objetos customizados.",
+        "PropertyName": "Nome interno da propriedade monitorada em assinaturas propertyChange."
+      }
+    },
+    "Decimal": {
+      "description": "Valor numérico decimal exato em base 10 usado para valores monetários e propriedades numéricas sem erro de ponto flutuante."
+    },
+    "DeletePipelineParams": {
+      "description": "Opções de verificação antes de excluir um pipeline.",
+      "fields": {
+        "ValidateDealStageUsagesBeforeDelete": "Quando true, verifica se há negócios usando estágios do funil.",
+        "ValidateReferencesBeforeDelete": "Quando true, verifica referências antes de permitir a exclusão."
+      }
+    },
+    "DeleteStageParams": {
+      "description": "Opções de verificação antes de excluir um estágio de pipeline.",
+      "fields": {
+        "ValidateReferencesBeforeDelete": "Quando true, verifica referências antes de excluir o estágio."
+      }
+    },
+    "Environment": {
+      "description": "Ambiente alvo da API da HubSpot.",
+      "enum": {
+        "production": "Ambiente de produção da HubSpot.",
+        "sandbox": "Conta sandbox ou de desenvolvimento da HubSpot."
+      }
+    },
+    "ErrorItem": {
+      "description": "Detalhe de erro por campo dentro de uma resposta de erro da HubSpot.",
+      "fields": {
+        "Code": "Código de máquina do erro, quando informado.",
+        "Context": "Detalhes extras em chave-lista.",
+        "Description": "Descrição legível do problema no campo.",
+        "Field": "Nome do campo de entrada associado ao erro.",
+        "SubCategory": "Subcategoria do erro na HubSpot."
+      }
+    },
+    "ExchangeTokenParams": {
+      "description": "Parâmetros para trocar um código de autorização OAuth 2.0 por tokens.",
+      "fields": {
+        "ClientID": "Client ID do aplicativo OAuth na HubSpot.",
+        "ClientSecret": "Client Secret do aplicativo encapsulado em Secret.",
+        "Code": "Código de autorização de uso único encapsulado em Secret.",
+        "CodeVerifier": "Verificador PKCE opcional encapsulado em Secret.",
+        "RedirectURI": "URI de redirecionamento cadastrada no aplicativo.",
+        "Scope": "Escopos solicitados opcionalmente."
+      }
+    },
+    "File": {
+      "description": "Arquivo armazenado no File Manager da HubSpot (Files v3).",
+      "fields": {
+        "Access": "Nível de visibilidade do arquivo (PRIVATE, PUBLIC_INDEXABLE, etc.).",
+        "AllowsAnonymousAccess": "Indica se o arquivo pode ser acessado sem autenticação.",
+        "Archived": "Indica se o arquivo está arquivado.",
+        "ArchivedAt": "Data e hora do arquivamento, quando aplicável.",
+        "CreatedAt": "Data e hora de envio do arquivo.",
+        "DefaultHostingURL": "URL padrão de hospedagem no CDN.",
+        "Encoding": "Codificação de texto detectada, quando aplicável.",
+        "ExpiresAt": "Timestamp Unix em milissegundos de expiração do arquivo.",
+        "Extension": "Extensão do arquivo (como \"pdf\" ou \"png\").",
+        "FileMD5": "Hash MD5 do arquivo reportado pela HubSpot.",
+        "Height": "Altura da imagem em pixels, quando aplicável.",
+        "ID": "Identificador numérico em texto do arquivo.",
+        "IsUsableInContent": "Indica se o arquivo pode ser embutido em CMS e emails.",
+        "Name": "Nome do arquivo sem extensão.",
+        "ParentFolderID": "ID da pasta que contém o arquivo.",
+        "Path": "Caminho completo do arquivo no File Manager.",
+        "Size": "Tamanho do arquivo em bytes.",
+        "SourceGroup": "Grupo de origem do arquivo.",
+        "Type": "Categoria do arquivo na HubSpot (como \"IMG\" ou \"DOCUMENT\").",
+        "URL": "URL principal de acesso ao arquivo.",
+        "UpdatedAt": "Data e hora da última atualização.",
+        "Width": "Largura da imagem em pixels, quando aplicável."
+      }
+    },
+    "FileGetParams": {
+      "description": "Parâmetros de consulta ao buscar metadados de um arquivo.",
+      "fields": {
+        "Properties": "Lista de propriedades do arquivo a incluir."
+      }
+    },
+    "FileSearchParams": {
+      "description": "Filtros e paginação para busca de arquivos no File Manager.",
+      "fields": {
+        "After": "Cursor para avançar para a próxima página.",
+        "AllowsAnonymousAccess": "Filtra por permissão de acesso anônimo.",
+        "Before": "Cursor para voltar à página anterior.",
+        "CreatedAt": "Filtra pela data exata de criação.",
+        "CreatedAtGte": "Filtra arquivos criados a partir desta data.",
+        "CreatedAtLte": "Filtra arquivos criados até esta data.",
+        "Encoding": "Filtra pela codificação de texto.",
+        "ExpiresAt": "Filtra pela data exata de expiração.",
+        "ExpiresAtGte": "Filtra arquivos que expiram a partir desta data.",
+        "ExpiresAtLte": "Filtra arquivos que expiram até esta data.",
+        "Extension": "Filtra pela extensão do arquivo.",
+        "FileMD5": "Filtra pelo checksum MD5 exato.",
+        "Height": "Filtra imagens pela altura exata em pixels.",
+        "HeightGte": "Filtra imagens com altura mínima em pixels.",
+        "HeightLte": "Filtra imagens com altura máxima em pixels.",
+        "IDGte": "Filtra arquivos com ID maior ou igual ao informado.",
+        "IDLte": "Filtra arquivos com ID menor ou igual ao informado.",
+        "IDs": "Filtra por lista específica de IDs de arquivo.",
+        "IsUsableInContent": "Filtra por disponibilidade para uso em CMS e email.",
+        "Limit": "Quantidade máxima de arquivos por página (até 100).",
+        "Name": "Filtra pelo nome do arquivo.",
+        "ParentFolderIDs": "Filtra por IDs de pastas contenedoras.",
+        "Path": "Filtra pelo caminho exato no File Manager.",
+        "Properties": "Propriedades de arquivo a retornar em cada item.",
+        "Size": "Filtra pelo tamanho exato em bytes.",
+        "SizeGte": "Filtra arquivos com tamanho maior ou igual em bytes.",
+        "SizeLte": "Filtra arquivos com tamanho menor ou igual em bytes.",
+        "Sort": "Critérios de ordenação (por exemplo, \"-createdAt\").",
+        "Type": "Filtra pela categoria de arquivo na HubSpot.",
+        "URL": "Filtra pela URL do arquivo.",
+        "UpdatedAt": "Filtra pela data exata de atualização.",
+        "UpdatedAtGte": "Filtra arquivos atualizados a partir desta data.",
+        "UpdatedAtLte": "Filtra arquivos atualizados até esta data.",
+        "Width": "Filtra imagens pela largura exata em pixels.",
+        "WidthGte": "Filtra imagens com largura mínima em pixels.",
+        "WidthLte": "Filtra imagens com largura máxima em pixels."
+      }
+    },
+    "FileUploadOptions": {
+      "description": "Configurações de visibilidade, validade e duplicidade enviadas no upload de arquivos.",
+      "fields": {
+        "Access": "Nível de acesso do arquivo (\"PRIVATE\", \"PUBLIC_INDEXABLE\", \"PUBLIC_NOT_INDEXABLE\", \"HIDDEN_PRIVATE\", etc.).",
+        "DuplicateValidationScope": "Abrangência da checagem de duplicidade (\"EXACT_FOLDER\" ou \"ENTIRE_PORTAL\").",
+        "DuplicateValidationStrategy": "Comportamento ao detectar duplicata (\"NONE\", \"REJECT\" ou \"RETURN_EXISTING\").",
+        "Overwrite": "Quando true, substitui arquivo existente com o mesmo nome.",
+        "TTL": "Tempo de vida opcional em formato ISO-8601 (por exemplo, \"P3M\")."
+      }
+    },
+    "GDPRDeleteParams": {
+      "description": "Identifica o registro alvo de exclusão permanente por GDPR/LGPD.",
+      "fields": {
+        "IDProperty": "Propriedade única opcional (como \"email\") usada para localizar o registro.",
+        "ObjectID": "ID do registro ou valor da propriedade única quando IDProperty é preenchido."
+      }
+    },
+    "ListOptions": {
+      "description": "Opções de paginação por cursor usadas em listagens.",
+      "fields": {
+        "After": "Cursor devolvido em Page.NextCursor na página anterior.",
+        "Limit": "Quantidade máxima de itens por página (até 100 na maioria das rotas)."
+      }
+    },
+    "MemoryTokenStore": {
+      "description": "Armazenamento em memória seguro para concorrência que guarda o Token OAuth atual."
+    },
+    "MergeObjectsParams": {
+      "description": "Identifica o registro sobrevivente e o registro secundário a incorporar na fusão.",
+      "fields": {
+        "ObjectIDToMerge": "ID do registro secundário que será incorporado ao principal.",
+        "PrimaryObjectID": "ID do registro principal que permanecerá ativo."
+      }
+    },
+    "OAuthTokenResult": {
+      "description": "Tokens devolvidos pelo endpoint /oauth/v1/token com valores sensíveis em Secret.",
+      "fields": {
+        "AccessToken": "Access token OAuth 2.0 encapsulado em Secret.",
+        "ExpiresIn": "Tempo de validade do access token em segundos (normalmente 1800).",
+        "HubID": "ID do portal HubSpot, quando retornado.",
+        "IDToken": "ID token OpenID Connect opcional encapsulado em Secret.",
+        "RefreshToken": "Refresh token OAuth 2.0 encapsulado em Secret.",
+        "Scopes": "Lista de escopos concedidos, quando retornada.",
+        "TokenType": "Tipo do token (normalmente \"bearer\").",
+        "TokenUse": "Classificação de uso do token.",
+        "UserID": "ID do usuário autorizador, quando retornado."
+      }
+    },
+    "Object": {
+      "description": "Registro do CRM da HubSpot (contato, empresa, negócio, ticket, nota ou objeto customizado).",
+      "fields": {
+        "Archived": "Indica se o registro está na lixeira.",
+        "ArchivedAt": "Data e hora em que o registro foi arquivado, quando aplicável.",
+        "Associations": "Coleções de registros associados quando solicitadas na consulta.",
+        "CreatedAt": "Data e hora de criação do registro.",
+        "ID": "Identificador numérico em texto atribuído pela HubSpot.",
+        "New": "Indica em BatchUpsert se o registro foi criado agora em vez de atualizado.",
+        "ObjectWriteTraceID": "Identificador de correlação ecoado em operações de lote.",
+        "Properties": "Mapa tipado com os valores das propriedades do registro.",
+        "PropertiesWithHistory": "Histórico de valores por propriedade quando solicitado.",
+        "URL": "Endereço web opcional do registro na interface da HubSpot.",
+        "UpdatedAt": "Data e hora da última atualização do registro.",
+        "Warnings": "Avisos não fatais devolvidos junto com o registro."
+      }
+    },
+    "ObjectGetParams": {
+      "description": "Parâmetros de consulta ao buscar um único registro do CRM.",
+      "fields": {
+        "Archived": "Quando true, permite consultar o registro mesmo arquivado.",
+        "Associations": "Tipos de objetos associados a incluir na resposta.",
+        "IDProperty": "Nome de propriedade única (como \"email\") usada no lugar do ID numérico.",
+        "Properties": "Nomes internos das propriedades a incluir.",
+        "PropertiesWithHistory": "Nomes das propriedades cujo histórico completo deve vir na resposta."
+      }
+    },
+    "ObjectIDRef": {
+      "description": "Referência simples a um objeto do CRM pelo seu ID.",
+      "fields": {
+        "ID": "Identificador do registro no CRM."
+      }
+    },
+    "ObjectListParams": {
+      "description": "Parâmetros de listagem paginada de registros do CRM.",
+      "fields": {
+        "After": "Cursor devolvido na página anterior para avançar.",
+        "Archived": "Quando true, lista apenas registros arquivados na lixeira.",
+        "Associations": "Tipos de objetos associados a incluir em cada registro.",
+        "Limit": "Quantidade máxima de registros por página (até 100).",
+        "Properties": "Nomes internos das propriedades a retornar em cada registro.",
+        "PropertiesWithHistory": "Nomes das propriedades cujo histórico deve acompanhar cada registro."
+      }
+    },
+    "ObjectWarning": {
+      "description": "Aviso não fatal anexado a um registro na resposta do CRM.",
+      "fields": {
+        "Category": "Categoria do aviso informado pela HubSpot.",
+        "Context": "Detalhes extras em chave-lista sobre o aviso.",
+        "Message": "Explicação legível da condição de aviso."
+      }
+    },
+    "Owner": {
+      "description": "Proprietário do CRM (usuário ou fila) atribuível a registros.",
+      "fields": {
+        "Archived": "Indica se o proprietário está arquivado.",
+        "CreatedAt": "Data e hora de criação do proprietário.",
+        "Email": "Endereço de email do proprietário, quando disponível.",
+        "FirstName": "Primeiro nome do proprietário.",
+        "ID": "Identificador do proprietário na HubSpot.",
+        "LastName": "Sobrenome do proprietário.",
+        "Teams": "Times da HubSpot aos quais o proprietário pertence.",
+        "Type": "Tipo do proprietário (\"PERSON\" ou \"QUEUE\").",
+        "UpdatedAt": "Data e hora da última atualização.",
+        "UserID": "Identificador de usuário ativo na HubSpot.",
+        "UserIDIncludingInactive": "Identificador de usuário incluindo contas desativadas."
+      }
+    },
+    "OwnerGetParams": {
+      "description": "Parâmetros de consulta ao buscar um proprietário do CRM.",
+      "fields": {
+        "Archived": "Quando true, retorna o proprietário mesmo se arquivado.",
+        "IDProperty": "Define se o identificador passado é \"id\" (owner ID) ou \"userId\"."
+      }
+    },
+    "OwnerListParams": {
+      "description": "Parâmetros de listagem paginada de proprietários do CRM.",
+      "fields": {
+        "After": "Cursor de paginação da página anterior.",
+        "Archived": "Quando true, lista apenas proprietários arquivados.",
+        "Email": "Filtra proprietários por endereço de email exato.",
+        "Limit": "Quantidade máxima de proprietários por página (até 500)."
+      }
+    },
+    "OwnerTeam": {
+      "description": "Vínculo de um proprietário a um time na HubSpot.",
+      "fields": {
+        "ID": "Identificador do time.",
+        "Name": "Nome de exibição do time.",
+        "Primary": "Indica se este é o time principal do proprietário."
+      }
+    },
+    "Page": {
+      "description": "Página única retornada pelas listagens paginadas da HubSpot.",
+      "fields": {
+        "Paging": "Links e cursores para navegar entre páginas.",
+        "Results": "Recursos retornados nesta página."
+      }
+    },
+    "Paging": {
+      "description": "Links de paginação por cursor retornados pela HubSpot.",
+      "fields": {
+        "Next": "Cursor e link para a próxima página, quando existir.",
+        "Prev": "Cursor e link para a página anterior, quando existir."
+      }
+    },
+    "PagingLink": {
+      "description": "Cursor para avançar para a próxima página.",
+      "fields": {
+        "After": "Valor passado no parâmetro after da próxima chamada.",
+        "Link": "URL completa opcional da próxima página."
+      }
+    },
+    "Pipeline": {
+      "description": "Funil (pipeline) de negócios, tickets ou objeto customizado no CRM.",
+      "fields": {
+        "Archived": "Indica se o pipeline está arquivado.",
+        "ArchivedAt": "Data e hora do arquivamento, quando aplicável.",
+        "CreatedAt": "Data e hora de criação do pipeline.",
+        "DisplayOrder": "Ordem de exibição na interface da HubSpot.",
+        "ID": "Identificador do pipeline.",
+        "Label": "Nome legível do pipeline.",
+        "Stages": "Estágios ordenados pertencentes ao pipeline.",
+        "UpdatedAt": "Data e hora da última atualização."
+      }
+    },
+    "PipelineStage": {
+      "description": "Estágio individual dentro de um pipeline do CRM.",
+      "fields": {
+        "Archived": "Indica se o estágio está arquivado.",
+        "ArchivedAt": "Data e hora do arquivamento, quando aplicável.",
+        "CreatedAt": "Data e hora de criação do estágio.",
+        "DisplayOrder": "Posição do estágio no funil.",
+        "ID": "Identificador do estágio.",
+        "Label": "Nome legível do estágio.",
+        "Metadata": "Mapa de atributos do estágio (como probability ou isClosed).",
+        "UpdatedAt": "Data e hora da última atualização.",
+        "WritePermissions": "Regra de quem pode mover registros para este estágio."
+      }
+    },
+    "PrevPagingLink": {
+      "description": "Cursor para retornar à página anterior.",
+      "fields": {
+        "Before": "Valor passado no parâmetro before para voltar.",
+        "Link": "URL completa opcional da página anterior."
+      }
+    },
+    "Property": {
+      "description": "Definição de esquema de uma propriedade de objeto no CRM.",
+      "fields": {
+        "Archived": "Indica se a propriedade está arquivada.",
+        "ArchivedAt": "Data e hora do arquivamento, quando aplicável.",
+        "Calculated": "Indica se a HubSpot calcula o valor automaticamente.",
+        "CalculationFormula": "Fórmula de cálculo quando Calculated é true.",
+        "CreatedAt": "Data e hora de criação da propriedade.",
+        "CreatedUserID": "ID do usuário que criou a propriedade.",
+        "CurrencyPropertyName": "Propriedade de moeda vinculada a este campo.",
+        "DataSensitivity": "Nível de sensibilidade de dados configurado.",
+        "DateDisplayHint": "Regra de formatação visual para datas.",
+        "Description": "Explicação do propósito da propriedade.",
+        "DisplayOrder": "Posição de exibição dentro do grupo.",
+        "ExternalOptions": "Indica se as opções vêm de uma fonte externa.",
+        "FieldType": "Controle visual usado para editar a propriedade.",
+        "FormField": "Indica se pode ser incluída em formulários.",
+        "GroupName": "Nome interno do grupo da propriedade.",
+        "HasUniqueValue": "Indica se os valores precisam ser únicos entre registros.",
+        "Hidden": "Indica se a propriedade está oculta na interface.",
+        "HubSpotDefined": "Indica se é uma propriedade nativa da HubSpot.",
+        "Label": "Rótulo legível exibido na interface da HubSpot.",
+        "ModificationMetadata": "Regras de imutabilidade e arquivamento da propriedade.",
+        "Name": "Nome interno usado nas requisições da API.",
+        "NumberDisplayHint": "Regra de formatação visual para números.",
+        "Options": "Opções disponíveis em propriedades do tipo enumeração.",
+        "ReferencedObjectType": "Tipo de objeto destino em propriedades de referência.",
+        "SensitiveDataCategories": "Categorias de dados sensíveis marcadas na propriedade.",
+        "ShowCurrencySymbol": "Indica se exibe símbolo monetário.",
+        "TextDisplayHint": "Regra de formatação visual para texto.",
+        "Type": "Tipo de dado (\"string\", \"number\", \"date\", \"datetime\", \"enumeration\", \"bool\", \"object_coordinates\" ou \"json\").",
+        "UpdatedAt": "Data e hora da última alteração.",
+        "UpdatedUserID": "ID do usuário que alterou a propriedade por último."
+      }
+    },
+    "PropertyGetParams": {
+      "description": "Parâmetros de consulta ao buscar uma definição de propriedade.",
+      "fields": {
+        "Archived": "Quando true, retorna a propriedade mesmo arquivada.",
+        "DataSensitivity": "Filtra pelo nível de sensibilidade de dados.",
+        "Locale": "Idioma opcional para rótulos traduzidos.",
+        "Properties": "Filtra quais metadados da definição vêm na resposta."
+      }
+    },
+    "PropertyListParams": {
+      "description": "Parâmetros de listagem das definições de propriedades de um objeto.",
+      "fields": {
+        "Archived": "Quando true, lista apenas propriedades arquivadas.",
+        "DataSensitivity": "Filtra pelo nível de sensibilidade de dados.",
+        "Locale": "Idioma opcional para rótulos traduzidos.",
+        "Properties": "Filtra quais metadados das definições vêm na resposta."
+      }
+    },
+    "PropertyModificationMetadata": {
+      "description": "Restrições de edição e arquivamento de uma propriedade.",
+      "fields": {
+        "Archivable": "Indica se a propriedade pode ser arquivada.",
+        "ReadOnlyDefinition": "Indica se a definição da propriedade é somente leitura.",
+        "ReadOnlyOptions": "Indica se as opções de enumeração são somente leitura.",
+        "ReadOnlyValue": "Indica se o valor nos registros é somente leitura."
+      }
+    },
+    "PropertyOption": {
+      "description": "Opção selecionável de uma propriedade do tipo enumeração.",
+      "fields": {
+        "Description": "Descrição opcional da opção.",
+        "DisplayOrder": "Posição da opção na lista suspensa.",
+        "Hidden": "Quando true, oculta a opção para novas seleções.",
+        "Label": "Rótulo exibido ao usuário na interface.",
+        "Value": "Valor interno gravado nos registros do CRM."
+      }
+    },
+    "RefreshTokenConfig": {
+      "description": "Configuração da fonte de tokens OAuth 2.0 com renovação automática criada por NewRefreshTokenSource.",
+      "fields": {
+        "ClientID": "Client ID do aplicativo OAuth.",
+        "ClientSecret": "Client Secret encapsulado em Secret.",
+        "ExpirySkew": "Antecedência de renovação antes do vencimento do token (padrão 30 segundos).",
+        "HTTPClient": "Cliente HTTP opcional usado nas chamadas ao endpoint de token.",
+        "InitialToken": "Access token inicial opcional para aquecer o cache.",
+        "MaxResponseBytes": "Limite de tamanho da resposta do endpoint de token (padrão 1 MiB).",
+        "Now": "Função opcional de relógio para testes (padrão time.Now).",
+        "RefreshToken": "Refresh token inicial encapsulado em Secret (opcional se Store já o contiver).",
+        "Store": "Armazenamento persistente opcional para salvar tokens renovados.",
+        "Timeout": "Prazo máximo por chamada de renovação (padrão 30 segundos).",
+        "TokenURL": "URL do endpoint OAuth de tokens (padrão https://api.hubapi.com/oauth/v1/token)."
+      }
+    },
+    "RefreshTokenInfo": {
+      "description": "Metadados e escopos de um refresh token OAuth consultado na HubSpot.",
+      "fields": {
+        "ClientID": "Client ID do aplicativo OAuth.",
+        "HubDomain": "Domínio da conta HubSpot.",
+        "HubID": "ID do portal HubSpot.",
+        "Scopes": "Lista de escopos concedidos ao refresh token.",
+        "Token": "Refresh token inspecionado, encapsulado em Secret.",
+        "TokenType": "Tipo do token (normalmente \"refresh\").",
+        "User": "Email do usuário autorizador, quando presente.",
+        "UserID": "ID do usuário HubSpot autorizador."
+      }
+    },
+    "RefreshTokenParams": {
+      "description": "Parâmetros para renovar um access token OAuth 2.0 via refresh token.",
+      "fields": {
+        "ClientID": "Client ID do aplicativo OAuth.",
+        "ClientSecret": "Client Secret do aplicativo encapsulado em Secret.",
+        "RefreshToken": "Refresh token atual encapsulado em Secret.",
+        "Scope": "Escopos solicitados opcionalmente na renovação."
+      }
+    },
+    "RetryPolicy": {
+      "description": "Política de novas tentativas automáticas para falhas temporárias em operações de leitura.",
+      "fields": {
+        "MaxAttempts": "Número total de tentativas incluindo a inicial (1 desativa repetições).",
+        "MaxDelay": "Teto de espera para backoff e Retry-After.",
+        "MinDelay": "Espera inicial usada no backoff exponencial."
+      }
+    },
+    "SearchFilter": {
+      "description": "Condição individual sobre uma propriedade dentro de um SearchFilterGroup.",
+      "fields": {
+        "HighValue": "Limite superior usado no operador BETWEEN.",
+        "Operator": "Operador de comparação da HubSpot (EQ, NEQ, GT, GTE, LT, LTE, BETWEEN, IN, NOT_IN, HAS_PROPERTY, NOT_HAS_PROPERTY, CONTAINS_TOKEN ou NOT_CONTAINS_TOKEN).",
+        "PropertyName": "Nome interno da propriedade filtrada.",
+        "Value": "Valor de comparação para operadores de valor único.",
+        "Values": "Lista de valores usada nos operadores IN e NOT_IN."
+      }
+    },
+    "SearchFilterGroup": {
+      "description": "Grupo de filtros combinados com E lógico (vários grupos são combinados com OU lógico).",
+      "fields": {
+        "Filters": "Condições combinadas com E lógico dentro do grupo."
+      }
+    },
+    "SearchObjectsParams": {
+      "description": "Parâmetros de busca filtrada, ordenada ou textual na CRM Search API.",
+      "fields": {
+        "After": "Cursor retornado na página anterior da busca.",
+        "FilterGroups": "Grupos de filtros combinados entre si com OU lógico.",
+        "Limit": "Quantidade máxima de resultados por página (até 100).",
+        "Properties": "Propriedades a retornar em cada objeto encontrado.",
+        "Query": "Texto livre opcional para busca full-text.",
+        "Sorts": "Expressões de ordenação por propriedade (por exemplo, \"createdate\" ou \"-amount\")."
+      }
+    },
+    "SearchObjectsResult": {
+      "description": "Página devolvida pela CRM Search API com a contagem total de correspondências.",
+      "fields": {
+        "Paging": "Links e cursores para avançar ou voltar na paginação.",
+        "Results": "Lista de objetos retornados nesta página.",
+        "Total": "Total de registros correspondentes reportado pela HubSpot."
+      }
+    },
+    "Secret": {
+      "description": "Invólucro para credenciais sensíveis que imprime sempre \"[REDACTED]\" em logs, formatação e JSON."
+    },
+    "SignedAccessToken": {
+      "description": "Metadados assinados de um access token embutidos em AccessTokenInfo.",
+      "fields": {
+        "AppID": "ID do aplicativo HubSpot.",
+        "AppInstallID": "Identificador único da instalação do aplicativo.",
+        "Audience": "Destinatário (audience) do token.",
+        "ExpiresAt": "Timestamp Unix em milissegundos de expiração.",
+        "HubID": "ID do portal HubSpot.",
+        "Hublet": "Região (hublet) onde a conta HubSpot está hospedada.",
+        "InstallingUserID": "ID do usuário que instalou o aplicativo.",
+        "IsPrivateDistribution": "Indica se o aplicativo é de distribuição privada.",
+        "IsServiceAccount": "Indica se o token pertence a uma conta de serviço.",
+        "IsUserLevel": "Indica se o token tem escopo de usuário.",
+        "NewSignature": "Assinatura rotacionada do token encapsulada em Secret.",
+        "ScopeToScopeGroupPks": "Mapeamento interno de escopos para grupos.",
+        "Scopes": "Escopos separados por vírgula.",
+        "Signature": "Assinatura atual do token encapsulada em Secret.",
+        "TrialScopeToScopeGroupPks": "Mapeamento interno dos escopos de avaliação.",
+        "TrialScopes": "Escopos temporários de avaliação.",
+        "UserID": "ID do usuário HubSpot."
+      }
+    },
+    "SignedURL": {
+      "description": "URL assinada temporária para download de arquivo privado, protegida em Secret.",
+      "fields": {
+        "ExpiresAt": "Data e hora em que o link temporário expira.",
+        "Extension": "Extensão do arquivo.",
+        "Height": "Altura da imagem em pixels, quando aplicável.",
+        "Name": "Nome do arquivo.",
+        "Size": "Tamanho do arquivo em bytes.",
+        "Type": "Categoria do arquivo na HubSpot.",
+        "URL": "Link temporário de download encapsulado em Secret.",
+        "Width": "Largura da imagem em pixels, quando aplicável."
+      }
+    },
+    "SignedURLParams": {
+      "description": "Parâmetros para geração de URL assinada temporária.",
+      "fields": {
+        "ExpirationSeconds": "Tempo de validade do link em segundos.",
+        "Size": "Tamanho opcional de redimensionamento de imagem (\"thumb\", \"medium\", \"high\" ou \"preview\").",
+        "Upscale": "Quando true, permite ampliar imagens menores que o preset escolhido."
+      }
+    },
+    "Token": {
+      "description": "Par de tokens OAuth 2.0 e instante de expiração gerenciados pelo TokenStore.",
+      "fields": {
+        "AccessToken": "Access token Bearer encapsulado em Secret.",
+        "Expiry": "Instante a partir do qual o AccessToken deve ser renovado.",
+        "RefreshToken": "Refresh token opcional encapsulado em Secret.",
+        "TokenType": "Tipo do token (normalmente \"bearer\")."
+      }
+    },
+    "UpdateFileParams": {
+      "description": "Campos opcionais para alterar metadados de um arquivo no File Manager.",
+      "fields": {
+        "Access": "Novo nível de visibilidade do arquivo.",
+        "ClearExpires": "Quando true, remove a data de expiração configurada.",
+        "ExpiresAt": "Nova data de expiração em formato ISO-8601.",
+        "IsUsableInContent": "Alterna se o arquivo pode ser usado em CMS e email.",
+        "Name": "Novo nome do arquivo.",
+        "ParentFolderID": "Move o arquivo para outra pasta pelo ID.",
+        "ParentFolderPath": "Move o arquivo para outra pasta pelo caminho."
+      }
+    },
+    "UpdateObjectParams": {
+      "description": "Payload de atualização parcial de propriedades de um objeto do CRM.",
+      "fields": {
+        "Properties": "Propriedades e novos valores a gravar no registro."
+      }
+    },
+    "UpdatePipelineParams": {
+      "description": "Campos opcionais para atualização parcial de um pipeline.",
+      "fields": {
+        "Archived": "Define se o pipeline fica arquivado ou ativo.",
+        "DisplayOrder": "Nova posição de exibição na interface.",
+        "Label": "Novo nome legível do pipeline."
+      }
+    },
+    "UpdatePropertyParams": {
+      "description": "Campos opcionais para atualização de uma propriedade existente.",
+      "fields": {
+        "CalculationFormula": "Atualiza a fórmula de cálculo.",
+        "CurrencyPropertyName": "Atualiza a propriedade de moeda vinculada.",
+        "Description": "Nova descrição da propriedade.",
+        "DisplayOrder": "Nova ordem de exibição no grupo.",
+        "FieldType": "Novo controle visual do campo.",
+        "FormField": "Alterna a disponibilidade em formulários.",
+        "GroupName": "Novo grupo interno da propriedade.",
+        "Hidden": "Alterna a visibilidade do campo na interface.",
+        "Label": "Novo rótulo exibido na interface.",
+        "NumberDisplayHint": "Atualiza a formatação numérica.",
+        "Options": "Nova lista de opções para enumeração.",
+        "ShowCurrencySymbol": "Alterna a exibição do símbolo monetário.",
+        "TextDisplayHint": "Atualiza a formatação de texto.",
+        "Type": "Tipo de dado informado quando exigido pela API."
+      }
+    },
+    "UpdateStageParams": {
+      "description": "Campos opcionais para atualização parcial de um estágio de pipeline.",
+      "fields": {
+        "Archived": "Define se o estágio fica arquivado ou ativo.",
+        "DisplayOrder": "Nova posição do estágio no funil.",
+        "Label": "Novo nome legível do estágio.",
+        "Metadata": "Novo mapa de metadados do estágio."
+      }
+    },
+    "UpdateWebhookSettingsParams": {
+      "description": "Payload para configurar a URL pública e o limite de concorrência de webhooks de um aplicativo.",
+      "fields": {
+        "TargetURL": "URL pública HTTPS que receberá as entregas da HubSpot.",
+        "Throttling": "Limite máximo de requisições simultâneas enviadas ao servidor."
+      }
+    },
+    "UpdateWebhookSubscriptionParams": {
+      "description": "Payload para ativar ou pausar uma assinatura de webhook.",
+      "fields": {
+        "Active": "Ativa (true) ou pausa (false) a assinatura.",
+        "Enabled": "Alias aceito pela HubSpot para alternar o estado da assinatura."
+      }
+    },
+    "UploadFileParams": {
+      "description": "Parâmetros de envio em streaming multipart de um arquivo (FolderID e FolderPath são mutuamente exclusivos).",
+      "fields": {
+        "CharsetHunch": "Dica opcional de codificação para arquivos de texto.",
+        "ContentType": "Tipo MIME opcional (padrão \"application/octet-stream\").",
+        "FileName": "Nome do arquivo enviado no formulário multipart (obrigatório).",
+        "FolderID": "ID da pasta destino (não pode ser usado junto com FolderPath).",
+        "FolderPath": "Caminho da pasta destino (não pode ser usado junto com FolderID).",
+        "IdleTimeout": "Tempo limite de inatividade por trecho durante o envio em streaming.",
+        "Options": "Configurações de visibilidade, TTL e duplicidade do arquivo.",
+        "Reader": "Fluxo io.Reader com o conteúdo do arquivo (não é fechado pelo SDK)."
+      }
+    },
+    "WebhookEvent": {
+      "description": "Evento individual contido no array JSON entregue pelos webhooks da HubSpot.",
+      "fields": {
+        "AppID": "Identificador do aplicativo HubSpot, quando presente.",
+        "AttemptNumber": "Contador da tentativa de entrega começando em 0.",
+        "ChangeFlag": "Sinalizador complementar sobre o tipo de mudança.",
+        "ChangeSource": "Origem da alteração que disparou o evento.",
+        "EventID": "Identificador numérico único do evento.",
+        "ObjectID": "ID do objeto do CRM afetado pelo evento.",
+        "OccurredAt": "Timestamp Unix em milissegundos do momento do evento.",
+        "PortalID": "Identificador da conta (portal) HubSpot de origem.",
+        "PropertyName": "Nome interno da propriedade alterada em eventos propertyChange.",
+        "PropertyValue": "Novo valor da propriedade em eventos propertyChange.",
+        "SourceID": "Identificador do usuário ou integração que causou a mudança.",
+        "SubscriptionID": "Identificador da assinatura que disparou o evento.",
+        "SubscriptionType": "Tipo do evento (por exemplo, \"contact.propertyChange\")."
+      }
+    },
+    "WebhookSettings": {
+      "description": "Configuração global de entrega de webhooks de um aplicativo HubSpot.",
+      "fields": {
+        "CreatedAt": "Data e hora de criação da configuração.",
+        "TargetURL": "Endpoint HTTPS configurado para receber os eventos.",
+        "Throttling": "Limites de concorrência das entregas.",
+        "UpdatedAt": "Data e hora da última atualização."
+      }
+    },
+    "WebhookSubscription": {
+      "description": "Assinatura individual de evento de webhook configurada em um aplicativo.",
+      "fields": {
+        "Active": "Indica se a assinatura está ativa.",
+        "CreatedAt": "Data e hora de criação da assinatura.",
+        "EventType": "Tipo de evento assinado (por exemplo, \"contact.propertyChange\").",
+        "EventTypeName": "Nome opcional do tipo de evento customizado.",
+        "ID": "Identificador numérico em texto da assinatura.",
+        "ObjectTypeID": "Identificador do tipo de objeto customizado, quando aplicável.",
+        "PropertyName": "Propriedade monitorada em assinaturas propertyChange.",
+        "UpdatedAt": "Data e hora da última atualização."
+      }
+    },
+    "WebhookThrottling": {
+      "description": "Controle de concorrência de entregas HTTP de webhook para um aplicativo.",
+      "fields": {
+        "MaxConcurrentRequests": "Número máximo de requisições HTTP simultâneas enviadas pela HubSpot."
+      }
+    }
+  },
+  "entries": {
+    "APIKeyHeader": {
+      "example": "auth := hubspot.APIKeyHeader(\"X-Gateway-Key\", hubspot.NewSecret(\"chave-exemplo\"))\n_ = auth",
+      "params": {
+        "key": "Valor da chave encapsulado em Secret.",
+        "name": "Nome do cabeçalho HTTP."
+      },
+      "returns": "Retorna o Authenticator que envia a chave pelo cabeçalho escolhido.",
+      "summary": "Cria um autenticador que envia uma chave em um cabeçalho HTTP específico.",
+      "when": "Use apenas em gateways ou proxies que exijam um cabeçalho personalizado de chave."
+    },
+    "APIKeyQuery": {
+      "example": "auth := hubspot.APIKeyQuery(\"api_key\", hubspot.NewSecret(\"chave-exemplo\"))\n_ = auth",
+      "params": {
+        "key": "Valor da chave encapsulado em Secret.",
+        "name": "Nome do parâmetro de query."
+      },
+      "returns": "Entrega o Authenticator que anexa a chave na query string.",
+      "summary": "Cria um autenticador que anexa uma chave como parâmetro de query na URL.",
+      "when": "Use apenas se um proxy intermediário exigir autenticação por parâmetro de URL."
+    },
+    "Associations.All": {
+      "example": "for target, err := range client.Associations.All(ctx, \"contacts\", \"101\", \"companies\", hubspot.ListOptions{Limit: 100}) {\n\tif err != nil {\n\t\treturn err\n\t}\n\tfmt.Println(target.ToObjectID)\n}",
+      "params": {
+        "id": "Identificador do registro de origem.",
+        "objectType": "Tipo do objeto de origem (por exemplo, \"contacts\" ou \"deals\").",
+        "toObjectType": "Tipo do objeto destino vinculado (por exemplo, \"companies\")."
+      },
+      "returns": "Devolve iter.Seq2[AssociationTarget, error] emitindo cada registro associado.",
+      "route_reason": "Iterador Go que pagina Associations.List automaticamente.",
+      "summary": "Percorre todas as páginas de associações de um registro de origem para um tipo de objeto destino.",
+      "when": "Use com for range quando precisar listar todos os vínculos sem controlar paginação manual.",
+      "mcp_excluded_reason": "Iterador Go de paginação automática; no MCP a consulta usa hubspot_list_associations com cursor."
+    },
+    "Associations.BatchArchive": {
+      "errors": [
+        {
+          "description": "Parte dos pares falhou em HTTP 207. Inspecione BatchResult.Errors para reprocessar apenas as falhas.",
+          "name": "ErrPartialSuccess"
+        }
+      ],
+      "example": "res, _, err := client.Associations.BatchArchive(ctx, \"contacts\", \"companies\", hubspot.BatchArchiveAssociationsParams{\n\tInputs: []hubspot.BatchArchiveAssociationInput{\n\t\t{From: hubspot.ObjectIDRef{ID: \"101\"}, To: []hubspot.ObjectIDRef{{ID: \"202\"}}},\n\t},\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(res.Status)",
+      "http_method": "POST",
+      "http_path": "/crm/v4/associations/{fromType}/{toType}/batch/archive",
+      "params": {
+        "fromType": "Tipo do objeto de origem.",
+        "toType": "Tipo do objeto destino."
+      },
+      "returns": "Devolve BatchResult[json.RawMessage] (vazio em HTTP 204 ou com erros parciais em HTTP 207).",
+      "summary": "Remove em lote associações entre pares de objetos do CRM em chamada única (não repete em falha).",
+      "when": "Use para desvincular vários pares de registros de uma vez; trate ErrPartialSuccess em HTTP 207.",
+      "mcp_excluded_reason": "Remoção em massa de associações fica fora do MCP para evitar desvinculação acidental em lote."
+    },
+    "Associations.BatchCreate": {
+      "errors": [
+        {
+          "description": "Alguns vínculos do lote falharam em HTTP 207. Leia BatchResult.Errors para identificar os itens rejeitados.",
+          "name": "ErrPartialSuccess"
+        }
+      ],
+      "example": "res, _, err := client.Associations.BatchCreate(ctx, \"contacts\", \"companies\", hubspot.BatchCreateAssociationsParams{\n\tInputs: []hubspot.BatchCreateAssociationInput{\n\t\t{\n\t\t\tFrom:  hubspot.ObjectIDRef{ID: \"101\"},\n\t\t\tTo:    hubspot.ObjectIDRef{ID: \"202\"},\n\t\t\tTypes: []hubspot.AssociationSpec{{AssociationCategory: \"HUBSPOT_DEFINED\", AssociationTypeID: 1}},\n\t\t},\n\t},\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(len(res.Results))",
+      "http_method": "POST",
+      "http_path": "/crm/v4/associations/{fromType}/{toType}/batch/create",
+      "params": {
+        "fromType": "Tipo do objeto de origem.",
+        "toType": "Tipo do objeto destino."
+      },
+      "returns": "Devolve BatchResult[AssociationRecord] com os vínculos criados e eventuais erros parciais.",
+      "summary": "Cria em lote associações tipadas com rótulos entre objetos do CRM (sem repetição automática em falha).",
+      "when": "Use ao vincular dezenas de contatos a empresas ou negócios em uma única requisição.",
+      "mcp_excluded_reason": "Criação em massa de associações fica fora do MCP; use hubspot_associate_records com confirmação."
+    },
+    "Associations.BatchRead": {
+      "example": "res, _, err := client.Associations.BatchRead(ctx, \"contacts\", \"companies\", hubspot.BatchReadAssociationsParams{\n\tInputs: []hubspot.BatchReadAssociationInput{{ID: \"101\"}, {ID: \"102\"}},\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(len(res.Results))",
+      "http_method": "POST",
+      "http_path": "/crm/v4/associations/{fromType}/{toType}/batch/read",
+      "params": {
+        "fromType": "Tipo do objeto de origem.",
+        "toType": "Tipo do objeto destino."
+      },
+      "returns": "Devolve BatchResult[BatchReadAssociationResult] com os destinos encontrados por registro de origem.",
+      "summary": "Lê em lote as associações de vários registros de origem para um tipo destino (somente leitura, com retry automático).",
+      "when": "Use para buscar de uma só vez os vínculos de vários contatos ou negócios sem fazer uma chamada por ID.",
+      "mcp_excluded_reason": "Leitura em lote de associações é usada internamente ou substituída por hubspot_list_associations."
+    },
+    "Associations.Create": {
+      "example": "rec, _, err := client.Associations.Create(ctx, \"contacts\", \"101\", \"companies\", \"202\", []hubspot.AssociationSpec{\n\t{AssociationCategory: \"HUBSPOT_DEFINED\", AssociationTypeID: 1},\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(rec.FromObjectID, rec.ToObjectID)",
+      "http_method": "PUT",
+      "http_path": "/crm/v4/objects/{fromType}/{fromID}/associations/{toType}/{toID}",
+      "params": {
+        "fromID": "ID do registro de origem.",
+        "fromType": "Tipo do objeto de origem.",
+        "toID": "ID do registro destino.",
+        "toType": "Tipo do objeto destino."
+      },
+      "returns": "Devolve AssociationRecord com os rótulos aplicados.",
+      "summary": "Cria um ou mais vínculos tipados (com rótulos específicos) entre dois registros do CRM em chamada única.",
+      "when": "Use quando o relacionamento exige um rótulo explícito (como \"Decisor\" ou \"Empresa Principal\").",
+      "mcp_excluded_reason": "Associação com rótulos personalizados fica fora do escopo enxuto do MCP; use hubspot_associate_records para associações padrão."
+    },
+    "Associations.CreateDefault": {
+      "example": "res, _, err := client.Associations.CreateDefault(ctx, \"contacts\", \"101\", \"companies\", \"202\")\nif err != nil {\n\treturn err\n}\nfmt.Println(res.Status)",
+      "http_method": "PUT",
+      "http_path": "/crm/v4/objects/{fromType}/{fromID}/associations/default/{toType}/{toID}",
+      "params": {
+        "fromID": "ID do registro de origem.",
+        "fromType": "Tipo do objeto de origem.",
+        "toID": "ID do registro destino.",
+        "toType": "Tipo do objeto destino."
+      },
+      "returns": "Devolve BatchResult[DefaultAssociationItem] confirmando o vínculo padrão criado.",
+      "summary": "Cria a associação padrão (sem rótulo customizado) entre dois registros do CRM sem repetição automática.",
+      "when": "Use quando basta ligar dois registros sem informar AssociationTypeID manualmente."
+    },
+    "Associations.Delete": {
+      "example": "if _, err := client.Associations.Delete(ctx, \"contacts\", \"101\", \"companies\", \"202\"); err != nil {\n\treturn err\n}",
+      "http_method": "DELETE",
+      "http_path": "/crm/v4/objects/{fromType}/{fromID}/associations/{toType}/{toID}",
+      "params": {
+        "fromID": "ID do registro de origem.",
+        "fromType": "Tipo do objeto de origem.",
+        "toID": "ID do registro destino.",
+        "toType": "Tipo do objeto destino."
+      },
+      "returns": "Retorna o *Response HTTP confirmando a remoção dos vínculos.",
+      "summary": "Remove todas as associações existentes entre dois registros do CRM em chamada única não repetida.",
+      "when": "Use para desvincular completamente um par de registros.",
+      "mcp_excluded_reason": "Remoção direta de associações fica fora do escopo enxuto do MCP; gerencie pelo painel ou SDK."
+    },
+    "Associations.List": {
+      "example": "page, _, err := client.Associations.List(ctx, \"contacts\", \"101\", \"companies\", hubspot.ListOptions{Limit: 50})\nif err != nil {\n\treturn err\n}\nfmt.Println(len(page.Results))",
+      "http_method": "GET",
+      "http_path": "/crm/v4/objects/{objectType}/{id}/associations/{toObjectType}",
+      "params": {
+        "id": "ID do registro de origem.",
+        "objectType": "Tipo do objeto de origem.",
+        "toObjectType": "Tipo do objeto destino."
+      },
+      "returns": "Devolve Page[AssociationTarget] com os destinos e cursor da próxima página.",
+      "summary": "Lista uma página de registros associados a partir de um objeto de origem.",
+      "when": "Use para paginação controlada por cursor dos vínculos de um registro."
+    },
+    "Associations.ListLabels": {
+      "example": "labels, _, err := client.Associations.ListLabels(ctx, \"contacts\", \"companies\")\nif err != nil {\n\treturn err\n}\nfmt.Println(len(labels))",
+      "http_method": "GET",
+      "http_path": "/crm/associations/v4/{fromType}/{toType}/labels",
+      "params": {
+        "fromType": "Tipo do objeto de origem.",
+        "toType": "Tipo do objeto destino."
+      },
+      "returns": "Devolve a lista de AssociationType disponíveis para o par informado.",
+      "summary": "Lista todas as definições de tipos e rótulos de associação disponíveis entre dois tipos de objeto.",
+      "when": "Use para descobrir os valores válidos de AssociationCategory e AssociationTypeID antes de criar vínculos rotulados."
+    },
+    "BasicAuth": {
+      "example": "auth := hubspot.BasicAuth(\"usuario-exemplo\", hubspot.NewSecret(\"senha-exemplo\"))\n_ = auth",
+      "params": {
+        "pass": "Senha encapsulada em Secret.",
+        "user": "Nome de usuário HTTP Basic."
+      },
+      "returns": "Retorna o Authenticator que adiciona o cabeçalho Authorization Basic.",
+      "summary": "Cria um autenticador HTTP Basic para requisições que passam por proxies autenticados.",
+      "when": "Use quando um intermediário exigir credenciais HTTP Basic."
+    },
+    "BearerAuth": {
+      "example": "auth := hubspot.BearerAuth(hubspot.NewSecret(\"pat-na1-exemplo-001\"))\n_ = auth",
+      "params": {
+        "token": "Token de acesso encapsulado em Secret."
+      },
+      "returns": "Fornece o Authenticator que injeta o token Bearer no cabeçalho Authorization.",
+      "summary": "Cria um autenticador que envia o cabeçalho Authorization no formato Bearer.",
+      "when": "Use para configurar manualmente a autenticação Bearer via WithAuth."
+    },
+    "DefaultAPIVersions": {
+      "example": "vers := hubspot.DefaultAPIVersions()\nvers.Objects = \"2026-03\"\nfmt.Println(vers.Objects, vers.Associations)",
+      "returns": "Devolve APIVersions com os padrões da biblioteca.",
+      "summary": "Retorna a estrutura APIVersions preenchida com as versões estáveis padrão de cada domínio (v3, v4 e v1).",
+      "when": "Use como ponto de partida ao ajustar apenas um domínio em WithAPIVersions."
+    },
+    "DefaultRetryPolicy": {
+      "example": "policy := hubspot.DefaultRetryPolicy()\npolicy.MaxAttempts = 4\nfmt.Println(policy.MaxAttempts)",
+      "returns": "Devolve RetryPolicy com os valores padrão do cliente.",
+      "summary": "Retorna a política padrão de novas tentativas (até 3 tentativas com backoff exponencial de 200ms a 5s).",
+      "when": "Use como base para ajustar um único campo da política padrão antes de chamar WithRetry."
+    },
+    "Files.Delete": {
+      "example": "if _, err := client.Files.Delete(ctx, \"file_exemplo_001\"); err != nil {\n\treturn err\n}",
+      "http_method": "DELETE",
+      "http_path": "/files/v3/files/{id}",
+      "params": {
+        "id": "Identificador numérico em texto do arquivo na HubSpot."
+      },
+      "returns": "Retorna o *Response HTTP confirmando a exclusão do arquivo.",
+      "summary": "Exclui um arquivo do File Manager da HubSpot sem repetição automática.",
+      "when": "Use para remover definitivamente um arquivo armazenado que não deve mais ficar disponível.",
+      "mcp_excluded_reason": "Exclusão de arquivos hospedados pode quebrar links públicos e fica fora do MCP."
+    },
+    "Files.Get": {
+      "example": "f, _, err := client.Files.Get(ctx, \"file_exemplo_001\", hubspot.FileGetParams{Properties: []string{\"name\", \"path\"}})\nif err != nil {\n\treturn err\n}\nfmt.Println(f.Name, f.Access)",
+      "http_method": "GET",
+      "http_path": "/files/v3/files/{id}",
+      "params": {
+        "id": "Identificador do arquivo na HubSpot."
+      },
+      "returns": "Devolve File com os metadados do arquivo.",
+      "summary": "Consulta os metadados de um arquivo específico no File Manager pelo ID.",
+      "when": "Use para verificar tamanho, caminho, nível de acesso ou expiração de um arquivo já enviado.",
+      "mcp_excluded_reason": "Metadados essenciais de arquivos já vêm em hubspot_search_files."
+    },
+    "Files.GetSignedURL": {
+      "example": "signed, _, err := client.Files.GetSignedURL(ctx, \"file_exemplo_001\", hubspot.SignedURLParams{ExpirationSeconds: 300})\nif err != nil {\n\treturn err\n}\nfmt.Println(signed.ExpiresAt, signed.URL.String())",
+      "http_method": "GET",
+      "http_path": "/files/v3/files/{id}/signed-url",
+      "params": {
+        "id": "Identificador do arquivo privado na HubSpot."
+      },
+      "returns": "Devolve SignedURL contendo a URL protegida em Secret e o horário de expiração.",
+      "summary": "Gera uma URL assinada temporária para download de um arquivo privado (encapsulada em Secret para não vazar em logs).",
+      "when": "Use para entregar acesso temporário a anexos privados sem torná-los públicos no File Manager.",
+      "mcp_excluded_reason": "Geração de URL assinada temporária expõe credencial de acesso a arquivo privado e fica fora do MCP."
+    },
+    "Files.Search": {
+      "example": "page, _, err := client.Files.Search(ctx, hubspot.FileSearchParams{Extension: \"pdf\", Limit: 20})\nif err != nil {\n\treturn err\n}\nfmt.Println(len(page.Results))",
+      "http_method": "GET",
+      "http_path": "/files/v3/files/search",
+      "returns": "Devolve Page[File] com os arquivos encontrados e cursor da próxima página.",
+      "summary": "Busca arquivos no File Manager por pasta, nome, extensão, tipo ou datas e retorna uma página.",
+      "when": "Use para localizar arquivos existentes com controle manual de paginação."
+    },
+    "Files.SearchAll": {
+      "example": "for f, err := range client.Files.SearchAll(ctx, hubspot.FileSearchParams{Extension: \"pdf\", Limit: 50}) {\n\tif err != nil {\n\t\treturn err\n\t}\n\tfmt.Println(f.ID, f.Name)\n}",
+      "returns": "Devolve iter.Seq2[File, error] emitindo cada arquivo encontrado.",
+      "route_reason": "Iterador Go que pagina Files.Search automaticamente.",
+      "summary": "Itera por todas as páginas de arquivos que correspondem aos filtros informados.",
+      "when": "Use com for range para percorrer todo o resultado de uma busca no File Manager.",
+      "mcp_excluded_reason": "Iterador Go de paginação automática; no MCP a busca usa hubspot_search_files com cursor."
+    },
+    "Files.Update": {
+      "example": "access := \"PRIVATE\"\nf, _, err := client.Files.Update(ctx, \"file_exemplo_001\", hubspot.UpdateFileParams{Access: &access})\nif err != nil {\n\treturn err\n}\nfmt.Println(f.ID, f.Access)",
+      "http_method": "PATCH",
+      "http_path": "/files/v3/files/{id}",
+      "params": {
+        "id": "Identificador do arquivo a atualizar."
+      },
+      "returns": "Devolve File com os metadados atualizados.",
+      "summary": "Atualiza metadados editáveis de um arquivo (nome, pasta, acesso ou expiração) em chamada única.",
+      "when": "Use para mover um arquivo de pasta, alterar sua visibilidade ou definir data de expiração.",
+      "mcp_excluded_reason": "Alteração de visibilidade e metadados de arquivos é administrativa e fica fora do MCP."
+    },
+    "Files.Upload": {
+      "example": "f, _, err := client.Files.Upload(ctx, hubspot.UploadFileParams{\n\tReader:      strings.NewReader(\"proposta comercial de exemplo\"),\n\tFileName:    \"proposta.txt\",\n\tContentType: \"text/plain\",\n\tFolderPath:  \"/propostas\",\n\tOptions:     hubspot.FileUploadOptions{Access: \"PRIVATE\"},\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(f.ID, f.Path)",
+      "http_method": "POST",
+      "http_path": "/files/v3/files",
+      "returns": "Devolve File com o ID e metadados do arquivo enviado.",
+      "summary": "Envia um arquivo em streaming via multipart/form-data sem carregar todo o conteúdo em memória (sem retry automático).",
+      "when": "Use para subir PDFs, imagens ou documentos ao File Manager definindo pasta (FolderID ou FolderPath, nunca ambos) e nível de acesso.",
+      "mcp_excluded_reason": "Upload binário em multipart fica fora do escopo textual do MCP."
+    },
+    "NewClient": {
+      "example": "c, err := hubspot.NewClient(\n\thubspot.WithAccessToken(hubspot.NewSecret(\"pat-na1-exemplo-001\")),\n)\nif err != nil {\n\treturn err\n}\n_ = c",
+      "returns": "Devolve *Client configurado ou erro de validação das opções.",
+      "summary": "Constrói um cliente HubSpot pronto para uso concorrente a partir das opções informadas.",
+      "when": "Use quando quiser configurar token, ambiente e opções diretamente no código Go."
+    },
+    "NewClientFromEnv": {
+      "errors": [
+        {
+          "description": "HUBSPOT_ACCESS_TOKEN não está definido e nenhuma opção de autenticação foi passada. Configure a variável ou passe WithAccessToken/WithAuth.",
+          "name": "ErrMissingCredentials"
+        }
+      ],
+      "example": "c, err := hubspot.NewClientFromEnv(hubspot.WithTimeout(20 * time.Second))\nif err != nil {\n\treturn err\n}\n_ = c",
+      "returns": "Devolve *Client configurado ou ErrMissingCredentials se nenhum token for informado.",
+      "summary": "Constrói um cliente lendo HUBSPOT_ACCESS_TOKEN, HUBSPOT_ENVIRONMENT, HUBSPOT_BASE_URL e HUBSPOT_TIMEOUT.",
+      "when": "Use em serviços e workers que carregam credenciais por variáveis de ambiente."
+    },
+    "NewMemoryTokenStore": {
+      "example": "store := hubspot.NewMemoryTokenStore(hubspot.Token{\n\tAccessToken:  hubspot.NewSecret(\"access-exemplo\"),\n\tRefreshToken: hubspot.NewSecret(\"refresh-exemplo\"),\n\tTokenType:    \"bearer\",\n})\n_ = store",
+      "returns": "Devolve *MemoryTokenStore inicializado com o token fornecido.",
+      "summary": "Cria um armazenamento em memória seguro para concorrência que guarda o token OAuth atual.",
+      "when": "Use em testes ou aplicações de processo único junto com NewRefreshTokenSource."
+    },
+    "NewProperties": {
+      "example": "props := hubspot.NewProperties(map[string]string{\n\t\"email\":     \"ana@example.com\",\n\t\"firstname\": \"Ana\",\n})\nfmt.Println(props.String(\"email\"))",
+      "params": {
+        "values": "Mapa de nome interno da propriedade para valor em texto."
+      },
+      "returns": "Devolve Properties pronto para uso em CreateObjectParams ou UpdateObjectParams.",
+      "summary": "Constrói um mapa Properties do CRM a partir de um map[string]string comum.",
+      "when": "Use ao montar o payload de criação ou atualização de contatos, empresas, negócios, tickets ou notas."
+    },
+    "NewRefreshTokenSource": {
+      "example": "src, err := hubspot.NewRefreshTokenSource(hubspot.RefreshTokenConfig{\n\tClientID:     \"client_exemplo_001\",\n\tClientSecret: hubspot.NewSecret(\"segredo_exemplo\"),\n\tRefreshToken: hubspot.NewSecret(\"refresh_exemplo\"),\n})\nif err != nil {\n\treturn err\n}\n_ = hubspot.TokenAuth(src)",
+      "returns": "Devolve TokenSource para uso com TokenAuth ou erro de configuração.",
+      "summary": "Cria uma fonte de tokens OAuth 2.0 segura para concorrência que renova o access token sob demanda com single-flight.",
+      "when": "Use em aplicativos OAuth da HubSpot para renovar tokens automaticamente antes de vencerem e persistir via TokenStore."
+    },
+    "NewSecret": {
+      "example": "sec := hubspot.NewSecret(\"pat-na1-exemplo-001\")\nfmt.Println(sec.String())",
+      "params": {
+        "value": "Texto sensível a proteger contra impressão acidental."
+      },
+      "returns": "Devolve Secret contendo o valor protegido.",
+      "summary": "Encapsula uma credencial sensível em Secret para impedir vazamento em logs, erros e JSON.",
+      "when": "Use sempre que precisar passar tokens, client secrets ou códigos OAuth para o SDK."
+    },
+    "NoRetry": {
+      "example": "c, err := hubspot.NewClient(\n\thubspot.WithAccessToken(hubspot.NewSecret(\"pat-na1-exemplo-001\")),\n\thubspot.WithRetry(hubspot.NoRetry()),\n)\nif err != nil {\n\treturn err\n}\n_ = c",
+      "returns": "Devolve RetryPolicy com MaxAttempts igual a 1.",
+      "summary": "Retorna uma política que executa apenas uma tentativa por requisição, sem repetições automáticas.",
+      "when": "Use com WithRetry quando quiser falhar imediatamente em erros temporários de rede ou 429/5xx."
+    },
+    "Notes.All": {
+      "example": "for note, err := range client.Notes.All(ctx, hubspot.ObjectListParams{Limit: 100, Properties: []string{\"hs_note_body\"}}) {\n\tif err != nil {\n\t\treturn err\n\t}\n\tfmt.Println(note.ID)\n}",
+      "returns": "Devolve iter.Seq2[Object, error] emitindo cada registro do tipo.",
+      "route_reason": "Iterador Go que pagina Notes.List automaticamente.",
+      "summary": "Itera por todas as páginas de notas (ou do objeto fixado em Contacts, Companies, Deals e Tickets).",
+      "when": "Use com for range quando já estiver operando pelo atalho tipado client.Notes (ou client.Contacts, client.Companies, client.Deals, client.Tickets).",
+      "mcp_excluded_reason": "Atalho Go iterador de Objects.All para notas; no MCP as notas são consultadas via hubspot_get_contact_history e hubspot_list_associations."
+    },
+    "Notes.Archive": {
+      "example": "if _, err := client.Notes.Archive(ctx, \"501\"); err != nil {\n\treturn err\n}",
+      "http_method": "DELETE",
+      "http_path": "/crm/v3/objects/{objectType}/{id}",
+      "params": {
+        "id": "Identificador do registro a arquivar."
+      },
+      "returns": "Retorna o *Response HTTP confirmando que a nota foi movida para a lixeira.",
+      "summary": "Move uma nota (ou registro do atalho tipado) para a lixeira sem repetição automática.",
+      "when": "Use para arquivar um registro sem informar objectType manualmente.",
+      "mcp_excluded_reason": "Atalho Go de Objects.Archive para notas; arquivamento no MCP cobre contatos, empresas, negócios e tickets no grupo isolado archive_merge."
+    },
+    "Notes.BatchArchive": {
+      "example": "if _, err := client.Notes.BatchArchive(ctx, hubspot.BatchArchiveObjectsParams{\n\tInputs: []hubspot.ObjectIDRef{{ID: \"501\"}, {ID: \"502\"}},\n}); err != nil {\n\treturn err\n}",
+      "http_method": "POST",
+      "http_path": "/crm/v3/objects/{objectType}/batch/archive",
+      "returns": "Retorna o *Response HTTP confirmando o arquivamento do lote.",
+      "summary": "Arquiva até 100 notas (ou registros do atalho tipado) em uma chamada sem retry.",
+      "when": "Use para arquivar em lote registros acessados via client.Notes, client.Contacts, client.Companies, client.Deals ou client.Tickets.",
+      "mcp_excluded_reason": "Atalho Go de Objects.BatchArchive para notas; fora do escopo enxuto do MCP."
+    },
+    "Notes.BatchCreate": {
+      "errors": [
+        {
+          "description": "Alguns itens do lote falharam em HTTP 207. Revise BatchResult.Errors antes de reenviar.",
+          "name": "ErrPartialSuccess"
+        }
+      ],
+      "example": "res, _, err := client.Notes.BatchCreate(ctx, hubspot.BatchCreateObjectsParams{\n\tInputs: []hubspot.BatchCreateObjectInput{\n\t\t{Properties: hubspot.NewProperties(map[string]string{\"hs_note_body\": \"Retorno agendado para sexta.\"})},\n\t},\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(len(res.Results))",
+      "http_method": "POST",
+      "http_path": "/crm/v3/objects/{objectType}/batch/create",
+      "returns": "Entrega BatchResult[Object] com as notas criadas e o detalhe de falhas quando HTTP 207 ocorre.",
+      "summary": "Cria até 100 notas (ou registros do atalho tipado) em uma única chamada não repetida.",
+      "when": "Use para gravar um lote de registros sem precisar repetir o nome do objeto.",
+      "mcp_excluded_reason": "Criação em massa de notas fica fora do MCP; use hubspot_add_note com confirmação."
+    },
+    "Notes.BatchRead": {
+      "example": "res, _, err := client.Notes.BatchRead(ctx, hubspot.BatchReadObjectsParams{\n\tInputs:     []hubspot.ObjectIDRef{{ID: \"501\"}},\n\tProperties: []string{\"hs_note_body\"},\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(len(res.Results))",
+      "http_method": "POST",
+      "http_path": "/crm/v3/objects/{objectType}/batch/read",
+      "returns": "Devolve BatchResult[Object] com os registros recuperados.",
+      "summary": "Lê até 100 notas (ou registros do atalho tipado) por ID ou propriedade única em uma chamada (com retry automático).",
+      "when": "Use para recuperar vários registros de um mesmo atalho tipado de uma só vez.",
+      "mcp_excluded_reason": "Atalho Go de Objects.BatchRead para notas; no MCP as notas associadas vêm em hubspot_get_contact_history."
+    },
+    "Notes.BatchUpdate": {
+      "errors": [
+        {
+          "description": "Parte das atualizações falhou em HTTP 207. Inspecione BatchResult.Errors.",
+          "name": "ErrPartialSuccess"
+        }
+      ],
+      "example": "res, _, err := client.Notes.BatchUpdate(ctx, hubspot.BatchUpdateObjectsParams{\n\tInputs: []hubspot.BatchUpdateObjectInput{\n\t\t{ID: \"501\", Properties: hubspot.NewProperties(map[string]string{\"hs_note_body\": \"Resumo atualizado da reunião.\"})},\n\t},\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(len(res.Results))",
+      "http_method": "POST",
+      "http_path": "/crm/v3/objects/{objectType}/batch/update",
+      "returns": "Entrega BatchResult[Object] com as notas alteradas e o detalhamento de falhas em HTTP 207.",
+      "summary": "Atualiza até 100 notas (ou registros do atalho tipado) em uma única chamada não repetida.",
+      "when": "Use para editar propriedades de vários registros existentes pelo atalho tipado.",
+      "mcp_excluded_reason": "Atualização em massa de notas fica fora do escopo enxuto do MCP."
+    },
+    "Notes.BatchUpsert": {
+      "errors": [
+        {
+          "description": "Alguns itens falharam em HTTP 207. Verifique BatchResult.Errors.",
+          "name": "ErrPartialSuccess"
+        }
+      ],
+      "example": "res, _, err := client.Contacts.BatchUpsert(ctx, hubspot.BatchUpsertObjectsParams{\n\tInputs: []hubspot.BatchUpdateObjectInput{\n\t\t{ID: \"carlos@example.com\", IDProperty: \"email\", Properties: hubspot.NewProperties(map[string]string{\"firstname\": \"Carlos\"})},\n\t},\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(len(res.Results))",
+      "http_method": "POST",
+      "http_path": "/crm/v3/objects/{objectType}/batch/upsert",
+      "returns": "Devolve BatchResult[Object] com os registros processados.",
+      "summary": "Cria ou atualiza até 100 registros do atalho tipado por propriedade única em uma chamada sem retry.",
+      "when": "Use para sincronizar lotes via client.Contacts, client.Companies, client.Deals, client.Tickets ou client.Notes.",
+      "mcp_excluded_reason": "Upsert em massa de notas fica fora do MCP."
+    },
+    "Notes.Create": {
+      "example": "note, _, err := client.Notes.Create(ctx, hubspot.CreateObjectParams{\n\tProperties: hubspot.NewProperties(map[string]string{\"hs_note_body\": \"Cliente aprovou proposta inicial.\"}),\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(note.ID)",
+      "http_method": "POST",
+      "http_path": "/crm/v3/objects/{objectType}",
+      "returns": "Devolve o Object criado.",
+      "summary": "Cria uma nova nota (ou registro do atalho tipado) sem repetição automática.",
+      "when": "Use para registrar uma nota ou criar um contato, empresa, negócio ou ticket pelo atalho dedicado.",
+      "mcp_excluded_reason": "Atalho Go de Objects.Create para notas; no MCP a criação e associação de notas usa hubspot_add_note com confirmação."
+    },
+    "Notes.GDPRDelete": {
+      "example": "if _, err := client.Notes.GDPRDelete(ctx, hubspot.GDPRDeleteParams{ObjectID: \"501\"}); err != nil {\n\treturn err\n}",
+      "http_method": "POST",
+      "http_path": "/crm/v3/objects/{objectType}/gdpr-delete",
+      "returns": "Retorna o *Response HTTP confirmando a eliminação permanente do registro.",
+      "summary": "Exclui permanentemente um registro do atalho tipado em conformidade com GDPR/LGPD (irreversível e sem retry).",
+      "when": "Use apenas para atender solicitações definitivas de eliminação de dados.",
+      "mcp_excluded_reason": "Exclusão permanente irreversível LGPD/GDPR fica fora do MCP."
+    },
+    "Notes.Get": {
+      "example": "note, _, err := client.Notes.Get(ctx, \"501\", hubspot.ObjectGetParams{Properties: []string{\"hs_note_body\"}})\nif err != nil {\n\treturn err\n}\nfmt.Println(note.Properties.String(\"hs_note_body\"))",
+      "http_method": "GET",
+      "http_path": "/crm/v3/objects/{objectType}/{id}",
+      "params": {
+        "id": "ID do registro ou valor da propriedade única em IDProperty."
+      },
+      "returns": "Devolve o Object encontrado.",
+      "summary": "Consulta uma nota (ou registro do atalho tipado) por ID ou propriedade única.",
+      "when": "Use para ler os detalhes de um registro específico pelo atalho tipado.",
+      "mcp_excluded_reason": "Atalho Go de Objects.Get para notas; no MCP a leitura de nota usa hubspot_get_record com object_type=notes."
+    },
+    "Notes.List": {
+      "example": "page, _, err := client.Notes.List(ctx, hubspot.ObjectListParams{Limit: 20, Properties: []string{\"hs_note_body\"}})\nif err != nil {\n\treturn err\n}\nfmt.Println(len(page.Results))",
+      "http_method": "GET",
+      "http_path": "/crm/v3/objects/{objectType}",
+      "returns": "Devolve Page[Object] com os registros e o cursor da próxima página.",
+      "summary": "Lista uma página de notas (ou registros do atalho tipado) com cursor.",
+      "when": "Use para paginar registros sob controle manual via client.Notes, client.Contacts, client.Companies, client.Deals ou client.Tickets.",
+      "mcp_excluded_reason": "Listagem irrestrita de todas as notas fica fora do MCP; consulte pelo contato via hubspot_get_contact_history."
+    },
+    "Notes.Merge": {
+      "example": "merged, _, err := client.Notes.Merge(ctx, hubspot.MergeObjectsParams{\n\tPrimaryObjectID: \"501\",\n\tObjectIDToMerge: \"502\",\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(merged.ID)",
+      "http_method": "POST",
+      "http_path": "/crm/v3/objects/{objectType}/merge",
+      "returns": "Devolve o Object sobrevivente após a fusão.",
+      "summary": "Funde dois registros do atalho tipado em um único sobrevivente. Ação irreversível que nunca repete sozinha.",
+      "when": "Use para unir duplicatas de contatos, empresas, negócios, tickets ou notas.",
+      "mcp_excluded_reason": "Fusão de notas não é suportada no MCP."
+    },
+    "Notes.Search": {
+      "example": "res, _, err := client.Notes.Search(ctx, hubspot.SearchObjectsParams{\n\tQuery:      \"proposta\",\n\tProperties: []string{\"hs_note_body\"},\n\tLimit:      10,\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(res.Total)",
+      "http_method": "POST",
+      "http_path": "/crm/v3/objects/{objectType}/search",
+      "returns": "Devolve SearchObjectsResult com total e registros da página.",
+      "summary": "Executa uma busca filtrada no atalho tipado (POST somente leitura, com retry automático).",
+      "when": "Use para consultar notas, contatos, empresas, negócios ou tickets com filtros e ordenação.",
+      "mcp_excluded_reason": "Atalho Go de Objects.Search para notas; no MCP consulte notas associadas via hubspot_get_contact_history."
+    },
+    "Notes.SearchAll": {
+      "errors": [
+        {
+          "description": "Há mais de 10.000 correspondências na HubSpot. Restrinja o filtro por período.",
+          "name": "ErrSearchLimitReached"
+        }
+      ],
+      "example": "for note, err := range client.Notes.SearchAll(ctx, hubspot.SearchObjectsParams{Query: \"proposta\", Limit: 50}) {\n\tif err != nil {\n\t\treturn err\n\t}\n\tfmt.Println(note.ID)\n}",
+      "returns": "Devolve iter.Seq2[Object, error] emitindo cada registro encontrado.",
+      "route_reason": "Iterador Go que pagina Notes.Search automaticamente até o limite de 10.000 resultados.",
+      "summary": "Itera por todos os resultados de uma busca no atalho tipado até o limite de 10.000 registros.",
+      "when": "Use com for range para percorrer buscas filtradas em client.Notes, client.Contacts, client.Companies, client.Deals ou client.Tickets.",
+      "mcp_excluded_reason": "Iterador Go de busca de notas; fora do MCP."
+    },
+    "Notes.Update": {
+      "example": "note, _, err := client.Notes.Update(ctx, \"501\", hubspot.UpdateObjectParams{\n\tProperties: hubspot.NewProperties(map[string]string{\"hs_note_body\": \"Proposta revisada e enviada.\"}),\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(note.ID)",
+      "http_method": "PATCH",
+      "http_path": "/crm/v3/objects/{objectType}/{id}",
+      "params": {
+        "id": "ID do registro ou valor da propriedade única definida em IDProperty."
+      },
+      "returns": "Devolve o Object atualizado.",
+      "summary": "Atualiza propriedades de uma nota (ou registro do atalho tipado) sem repetição automática.",
+      "when": "Use para alterar o texto de uma nota ou propriedades de um registro pelo atalho tipado.",
+      "mcp_excluded_reason": "Edição retroativa de notas fica fora do escopo enxuto do MCP."
+    },
+    "OAuth.DeleteRefreshToken": {
+      "example": "if _, err := client.OAuth.DeleteRefreshToken(ctx, hubspot.NewSecret(\"refresh-token-exemplo\")); err != nil {\n\treturn err\n}",
+      "http_method": "DELETE",
+      "http_path": "/oauth/v1/refresh-tokens/{token}",
+      "params": {
+        "token": "Refresh token a revogar, encapsulado em Secret."
+      },
+      "returns": "Retorna o *Response HTTP confirmando a revogação do refresh token.",
+      "summary": "Revoga permanentemente um refresh token OAuth 2.0 na HubSpot, mascarando o token em logs e erros.",
+      "when": "Use ao desconectar uma conta HubSpot do seu aplicativo ou encerrar uma instalação.",
+      "mcp_excluded_reason": "Revogação de refresh token exige passagem do token bruto, que nunca deve transitar no MCP."
+    },
+    "OAuth.ExchangeToken": {
+      "example": "tok, _, err := client.OAuth.ExchangeToken(ctx, hubspot.ExchangeTokenParams{\n\tClientID:     \"client_exemplo_001\",\n\tClientSecret: hubspot.NewSecret(\"segredo_exemplo\"),\n\tRedirectURI:  \"https://app.example.com/oauth/callback\",\n\tCode:         hubspot.NewSecret(\"codigo_exemplo_001\"),\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(tok.ExpiresIn)",
+      "http_method": "POST",
+      "http_path": "/oauth/v1/token",
+      "returns": "Devolve OAuthTokenResult com os tokens encapsulados em Secret e o tempo de validade.",
+      "summary": "Troca um código de autorização OAuth 2.0 de uso único por access token e refresh token. Nunca repete sozinha e oculta credenciais em erros.",
+      "when": "Use no callback OAuth logo após o usuário autorizar seu aplicativo na HubSpot.",
+      "mcp_excluded_reason": "Troca de código OAuth manipula client_secret e tokens de acesso que nunca devem passar pelo MCP."
+    },
+    "OAuth.GetAccessTokenInfo": {
+      "example": "info, _, err := client.OAuth.GetAccessTokenInfo(ctx, hubspot.NewSecret(\"access-token-exemplo\"))\nif err != nil {\n\treturn err\n}\nfmt.Println(info.HubID, len(info.Scopes))",
+      "http_method": "GET",
+      "http_path": "/oauth/v1/access-tokens/{token}",
+      "params": {
+        "token": "Access token OAuth a inspecionar, encapsulado em Secret."
+      },
+      "returns": "Devolve AccessTokenInfo com portal, domínio, usuário e escopos.",
+      "summary": "Consulta metadados, portal (HubID), usuário e escopos de um access token OAuth (o token é mascarado em logs e erros).",
+      "when": "Use para verificar a qual conta HubSpot um access token pertence e quais escopos foram concedidos.",
+      "mcp_excluded_reason": "Exige token de acesso bruto como argumento, que nunca deve passar pelo MCP."
+    },
+    "OAuth.GetRefreshTokenInfo": {
+      "example": "info, _, err := client.OAuth.GetRefreshTokenInfo(ctx, hubspot.NewSecret(\"refresh-token-exemplo\"))\nif err != nil {\n\treturn err\n}\nfmt.Println(info.HubID, info.HubDomain)",
+      "http_method": "GET",
+      "http_path": "/oauth/v1/refresh-tokens/{token}",
+      "params": {
+        "token": "Refresh token OAuth a inspecionar, encapsulado em Secret."
+      },
+      "returns": "Devolve RefreshTokenInfo com portal, domínio e escopos.",
+      "summary": "Consulta metadados, portal e escopos de um refresh token OAuth (o token é mascarado em logs e erros).",
+      "when": "Use para validar um refresh token armazenado antes de usá-lo ou exibir dados da conta conectada.",
+      "mcp_excluded_reason": "Exige refresh token bruto como argumento, que nunca deve passar pelo MCP."
+    },
+    "OAuth.RefreshToken": {
+      "example": "tok, _, err := client.OAuth.RefreshToken(ctx, hubspot.RefreshTokenParams{\n\tClientID:     \"client_exemplo_001\",\n\tClientSecret: hubspot.NewSecret(\"segredo_exemplo\"),\n\tRefreshToken: hubspot.NewSecret(\"refresh-token-exemplo\"),\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(tok.ExpiresIn)",
+      "http_method": "POST",
+      "http_path": "/oauth/v1/token",
+      "returns": "Devolve OAuthTokenResult com o novo access token e prazo de validade.",
+      "summary": "Solicita um novo access token usando um refresh token OAuth 2.0. Nunca repete sozinha e oculta credenciais em erros.",
+      "when": "Use quando quiser renovar manualmente um token; para renovação automática concorrente, prefira NewRefreshTokenSource.",
+      "mcp_excluded_reason": "Renovação OAuth manipula refresh_token e client_secret que nunca devem passar pelo MCP."
+    },
+    "Objects.All": {
+      "example": "for obj, err := range client.Objects.All(ctx, \"contacts\", hubspot.ObjectListParams{Limit: 100, Properties: []string{\"email\"}}) {\n\tif err != nil {\n\t\treturn err\n\t}\n\tfmt.Println(obj.ID)\n}",
+      "params": {
+        "objectType": "Nome interno ou ID do tipo de objeto (por exemplo, \"contacts\", \"deals\" ou \"2-123456\")."
+      },
+      "returns": "Devolve iter.Seq2[Object, error] emitindo cada registro.",
+      "route_reason": "Iterador Go que pagina Objects.List automaticamente.",
+      "summary": "Percorre todas as páginas de registros de qualquer tipo de objeto do CRM.",
+      "when": "Use com for range para sincronizar todos os registros de um objeto padrão ou customizado sem gerenciar cursores.",
+      "mcp_excluded_reason": "Iterador Go de paginação automática; no MCP a consulta usa hubspot_search_records com cursor e limite explícito."
+    },
+    "Objects.Archive": {
+      "example": "if _, err := client.Objects.Archive(ctx, \"contacts\", \"101\"); err != nil {\n\treturn err\n}",
+      "http_method": "DELETE",
+      "http_path": "/crm/v3/objects/{objectType}/{id}",
+      "params": {
+        "id": "Identificador numérico em texto do registro a arquivar.",
+        "objectType": "Tipo do objeto do CRM."
+      },
+      "returns": "Confirma o arquivamento retornando o *Response HTTP.",
+      "summary": "Move um registro do CRM para a lixeira (soft delete), sem repetição automática.",
+      "when": "Use para arquivar um registro mantendo possibilidade de restauração temporária na lixeira da HubSpot."
+    },
+    "Objects.BatchArchive": {
+      "example": "if _, err := client.Objects.BatchArchive(ctx, \"contacts\", hubspot.BatchArchiveObjectsParams{\n\tInputs: []hubspot.ObjectIDRef{{ID: \"101\"}, {ID: \"102\"}},\n}); err != nil {\n\treturn err\n}",
+      "http_method": "POST",
+      "http_path": "/crm/v3/objects/{objectType}/batch/archive",
+      "params": {
+        "objectType": "Tipo do objeto do CRM."
+      },
+      "returns": "Confirma o arquivamento em lote retornando o *Response HTTP.",
+      "summary": "Arquiva até 100 registros do CRM na lixeira em uma única chamada não repetida.",
+      "when": "Use ao arquivar vários registros de uma vez em rotinas de limpeza."
+    },
+    "Objects.BatchCreate": {
+      "errors": [
+        {
+          "description": "Alguns registros do lote falharam em HTTP 207. Inspecione BatchResult.Errors para corrigir e reenviar apenas os que falharam.",
+          "name": "ErrPartialSuccess"
+        }
+      ],
+      "example": "res, _, err := client.Objects.BatchCreate(ctx, \"contacts\", hubspot.BatchCreateObjectsParams{\n\tInputs: []hubspot.BatchCreateObjectInput{\n\t\t{Properties: hubspot.NewProperties(map[string]string{\"email\": \"joao@example.com\", \"firstname\": \"João\"})},\n\t},\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(len(res.Results))",
+      "http_method": "POST",
+      "http_path": "/crm/v3/objects/{objectType}/batch/create",
+      "params": {
+        "objectType": "Tipo do objeto do CRM."
+      },
+      "returns": "Retorna BatchResult[Object] listando os registros criados e, em HTTP 207, os erros por item.",
+      "summary": "Cria até 100 registros do CRM em uma única chamada. Nunca repete sozinha; em HTTP 207 devolve BatchResult e ErrPartialSuccess.",
+      "when": "Use para importar lotes de registros reduzindo consumo de limite de requisições.",
+      "mcp_excluded_reason": "Criação em massa de registros fica fora do MCP para evitar poluição em lote do CRM; use hubspot_create_record."
+    },
+    "Objects.BatchRead": {
+      "example": "res, _, err := client.Objects.BatchRead(ctx, \"contacts\", hubspot.BatchReadObjectsParams{\n\tInputs:     []hubspot.ObjectIDRef{{ID: \"101\"}, {ID: \"102\"}},\n\tProperties: []string{\"email\", \"firstname\"},\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(len(res.Results))",
+      "http_method": "POST",
+      "http_path": "/crm/v3/objects/{objectType}/batch/read",
+      "params": {
+        "objectType": "Tipo do objeto do CRM."
+      },
+      "returns": "Devolve BatchResult[Object] com os registros encontrados.",
+      "summary": "Lê até 100 registros do CRM por ID ou propriedade única em uma única chamada (somente leitura, com retry automático).",
+      "when": "Use para buscar vários registros conhecidos de uma vez sem fazer chamadas individuais."
+    },
+    "Objects.BatchUpdate": {
+      "errors": [
+        {
+          "description": "Parte das atualizações falhou em HTTP 207. Confira BatchResult.Errors para identificar os IDs com erro.",
+          "name": "ErrPartialSuccess"
+        }
+      ],
+      "example": "res, _, err := client.Objects.BatchUpdate(ctx, \"contacts\", hubspot.BatchUpdateObjectsParams{\n\tInputs: []hubspot.BatchUpdateObjectInput{\n\t\t{ID: \"101\", Properties: hubspot.NewProperties(map[string]string{\"lifecyclestage\": \"customer\"})},\n\t},\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(len(res.Results))",
+      "http_method": "POST",
+      "http_path": "/crm/v3/objects/{objectType}/batch/update",
+      "params": {
+        "objectType": "Tipo do objeto do CRM."
+      },
+      "returns": "Retorna BatchResult[Object] trazendo os registros atualizados e falhas individuais em HTTP 207.",
+      "summary": "Atualiza propriedades de até 100 registros do CRM em uma chamada. Nunca repete sozinha; em HTTP 207 devolve ErrPartialSuccess.",
+      "when": "Use para atualizar em lote registros que já existem na HubSpot."
+    },
+    "Objects.BatchUpsert": {
+      "errors": [
+        {
+          "description": "Parte dos itens do upsert falhou em HTTP 207. Leia BatchResult.Errors para tratar as falhas.",
+          "name": "ErrPartialSuccess"
+        }
+      ],
+      "example": "res, _, err := client.Objects.BatchUpsert(ctx, \"contacts\", hubspot.BatchUpsertObjectsParams{\n\tInputs: []hubspot.BatchUpdateObjectInput{\n\t\t{ID: \"ana@example.com\", IDProperty: \"email\", Properties: hubspot.NewProperties(map[string]string{\"firstname\": \"Ana\"})},\n\t},\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(len(res.Results))",
+      "http_method": "POST",
+      "http_path": "/crm/v3/objects/{objectType}/batch/upsert",
+      "params": {
+        "objectType": "Tipo do objeto do CRM."
+      },
+      "returns": "Devolve BatchResult[Object] indicando em Object.New quais registros foram criados.",
+      "summary": "Cria ou atualiza até 100 registros do CRM com base em uma propriedade única (como email). Nunca repete sozinha; em HTTP 207 devolve ErrPartialSuccess.",
+      "when": "Use em sincronizações idempotentes por chave externa ou email sem precisar checar antes se o registro existe.",
+      "mcp_excluded_reason": "Upsert em massa por propriedade única pode sobrescrever registros silenciosamente; use hubspot_batch_update_records com IDs verificados."
+    },
+    "Objects.Create": {
+      "example": "obj, _, err := client.Objects.Create(ctx, \"contacts\", hubspot.CreateObjectParams{\n\tProperties: hubspot.NewProperties(map[string]string{\"email\": \"maria@example.com\", \"firstname\": \"Maria\"}),\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(obj.ID)",
+      "http_method": "POST",
+      "http_path": "/crm/v3/objects/{objectType}",
+      "params": {
+        "objectType": "Tipo do objeto do CRM."
+      },
+      "returns": "Devolve o Object criado com ID atribuído pela HubSpot.",
+      "summary": "Cria um novo registro de qualquer tipo de objeto do CRM, opcionalmente já vinculado a outros objetos (sem repetição automática).",
+      "when": "Use para cadastrar um registro novo (como objeto customizado ou objeto padrão pelo nome)."
+    },
+    "Objects.GDPRDelete": {
+      "example": "if _, err := client.Objects.GDPRDelete(ctx, \"contacts\", hubspot.GDPRDeleteParams{\n\tObjectID:   \"ana@example.com\",\n\tIDProperty: \"email\",\n}); err != nil {\n\treturn err\n}",
+      "http_method": "POST",
+      "http_path": "/crm/v3/objects/{objectType}/gdpr-delete",
+      "params": {
+        "objectType": "Tipo do objeto do CRM."
+      },
+      "returns": "Entrega o *Response HTTP confirmando a exclusão definitiva GDPR.",
+      "summary": "Exclui permanentemente um registro e seus dados em conformidade com GDPR/LGPD (ação irreversível e sem retry).",
+      "when": "Use apenas quando houver pedido formal de exclusão definitiva de dados pessoais; o registro não pode ser recuperado.",
+      "mcp_excluded_reason": "Exclusão permanente irreversível LGPD/GDPR fica fora do MCP; execute pelo painel da HubSpot ou SDK com governança."
+    },
+    "Objects.Get": {
+      "example": "obj, _, err := client.Objects.Get(ctx, \"contacts\", \"101\", hubspot.ObjectGetParams{Properties: []string{\"email\", \"firstname\"}})\nif err != nil {\n\treturn err\n}\nfmt.Println(obj.Properties.String(\"email\"))",
+      "http_method": "GET",
+      "http_path": "/crm/v3/objects/{objectType}/{id}",
+      "params": {
+        "id": "ID do registro ou valor da propriedade única definida em IDProperty.",
+        "objectType": "Tipo do objeto do CRM."
+      },
+      "returns": "Devolve o Object encontrado.",
+      "summary": "Consulta um registro do CRM por ID ou propriedade única (quando IDProperty é informado, o valor de id é mascarado em logs e erros).",
+      "when": "Use para ler propriedades, histórico ou associações de um registro específico."
+    },
+    "Objects.List": {
+      "example": "page, _, err := client.Objects.List(ctx, \"contacts\", hubspot.ObjectListParams{Limit: 25, Properties: []string{\"email\"}})\nif err != nil {\n\treturn err\n}\nfmt.Println(len(page.Results))",
+      "http_method": "GET",
+      "http_path": "/crm/v3/objects/{objectType}",
+      "params": {
+        "objectType": "Tipo do objeto do CRM."
+      },
+      "returns": "Devolve Page[Object] com os registros da página e cursor.",
+      "summary": "Lista uma página de registros de um tipo de objeto do CRM com cursor.",
+      "when": "Use para paginar registros sob controle manual escolhendo quais propriedades e associações retornar.",
+      "mcp_excluded_reason": "Listagem irrestrita de toda a base CRM fica fora do MCP; use hubspot_search_records com filtros."
+    },
+    "Objects.Merge": {
+      "example": "merged, _, err := client.Objects.Merge(ctx, \"contacts\", hubspot.MergeObjectsParams{\n\tPrimaryObjectID: \"101\",\n\tObjectIDToMerge: \"102\",\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(merged.ID)",
+      "http_method": "POST",
+      "http_path": "/crm/v3/objects/{objectType}/merge",
+      "params": {
+        "objectType": "Tipo do objeto do CRM."
+      },
+      "returns": "Devolve o Object sobrevivente após a fusão.",
+      "summary": "Funde dois registros do CRM em um único registro principal. Ação irreversível que nunca repete sozinha.",
+      "when": "Use para deduplicar registros mantendo PrimaryObjectID como registro sobrevivente."
+    },
+    "Objects.Search": {
+      "example": "res, _, err := client.Objects.Search(ctx, \"contacts\", hubspot.SearchObjectsParams{\n\tFilterGroups: []hubspot.SearchFilterGroup{{Filters: []hubspot.SearchFilter{{PropertyName: \"email\", Operator: \"EQ\", Value: \"ana@example.com\"}}}},\n\tProperties:   []string{\"email\", \"firstname\"},\n\tLimit:        10,\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(res.Total, len(res.Results))",
+      "http_method": "POST",
+      "http_path": "/crm/v3/objects/{objectType}/search",
+      "params": {
+        "objectType": "Tipo do objeto do CRM."
+      },
+      "returns": "Devolve SearchObjectsResult com total de correspondências, página atual e cursor.",
+      "summary": "Executa uma consulta filtrada e ordenada na CRM Search API (POST somente leitura, com retry automático).",
+      "when": "Use para localizar registros por combinações de filtros, ordenação ou busca textual, respeitando o limite de 10.000 resultados."
+    },
+    "Objects.SearchAll": {
+      "errors": [
+        {
+          "description": "A consulta ultrapassou 10.000 registros na HubSpot. Quebre a busca em janelas menores (por exemplo, faixas de createdate).",
+          "name": "ErrSearchLimitReached"
+        }
+      ],
+      "example": "for obj, err := range client.Objects.SearchAll(ctx, \"deals\", hubspot.SearchObjectsParams{\n\tFilterGroups: []hubspot.SearchFilterGroup{{Filters: []hubspot.SearchFilter{{PropertyName: \"dealstage\", Operator: \"EQ\", Value: \"closedwon\"}}}},\n\tLimit:        100,\n}) {\n\tif err != nil {\n\t\treturn err\n\t}\n\tfmt.Println(obj.ID)\n}",
+      "params": {
+        "objectType": "Tipo do objeto do CRM."
+      },
+      "returns": "Devolve iter.Seq2[Object, error] emitindo cada registro encontrado.",
+      "route_reason": "Iterador Go que pagina Objects.Search automaticamente até o limite de 10.000 resultados.",
+      "summary": "Itera por todas as páginas de uma busca no CRM até o teto fixo de 10.000 registros (retorna ErrSearchLimitReached se houver mais).",
+      "when": "Use com for range para percorrer todos os resultados de uma busca filtrada no CRM.",
+      "mcp_excluded_reason": "Iterador Go de paginação automática (teto de 10.000); no MCP use hubspot_search_records com paginação controlada."
+    },
+    "Objects.Update": {
+      "example": "obj, _, err := client.Objects.Update(ctx, \"contacts\", \"101\", hubspot.UpdateObjectParams{\n\tProperties: hubspot.NewProperties(map[string]string{\"jobtitle\": \"Diretora Comercial\"}),\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(obj.ID)",
+      "http_method": "PATCH",
+      "http_path": "/crm/v3/objects/{objectType}/{id}",
+      "params": {
+        "id": "ID do registro ou valor da propriedade única definida em IDProperty.",
+        "objectType": "Tipo do objeto do CRM."
+      },
+      "returns": "Devolve o Object atualizado.",
+      "summary": "Atualiza propriedades de um registro existente do CRM. Nunca repete sozinha; mascara id em logs quando IDProperty é usado.",
+      "when": "Use para alterar uma ou mais propriedades de um registro já cadastrado."
+    },
+    "Owners.All": {
+      "example": "for owner, err := range client.Owners.All(ctx, hubspot.OwnerListParams{Limit: 100}) {\n\tif err != nil {\n\t\treturn err\n\t}\n\tfmt.Println(owner.ID, owner.Email)\n}",
+      "returns": "Devolve iter.Seq2[Owner, error] emitindo cada proprietário encontrado.",
+      "route_reason": "Iterador Go que pagina Owners.List automaticamente.",
+      "summary": "Percorre todas as páginas de proprietários (usuários e filas) do CRM.",
+      "when": "Use com for range para montar o catálogo completo de responsáveis disponíveis para atribuição.",
+      "mcp_excluded_reason": "Iterador Go de paginação automática; no MCP use hubspot_list_owners com cursor."
+    },
+    "Owners.Get": {
+      "example": "owner, _, err := client.Owners.Get(ctx, \"4001\", hubspot.OwnerGetParams{IDProperty: \"id\"})\nif err != nil {\n\treturn err\n}\nfmt.Println(owner.FirstName, owner.LastName)",
+      "http_method": "GET",
+      "http_path": "/crm/v3/owners/{id}",
+      "params": {
+        "id": "ID do proprietário ou do usuário HubSpot conforme IDProperty."
+      },
+      "returns": "Devolve Owner com dados do usuário ou fila e seus times.",
+      "summary": "Consulta um proprietário do CRM pelo owner ID ou pelo user ID (quando IDProperty é \"userId\").",
+      "when": "Use para obter nome, email e times de um responsável específico."
+    },
+    "Owners.List": {
+      "example": "page, _, err := client.Owners.List(ctx, hubspot.OwnerListParams{Email: \"vendedor@example.com\", Limit: 20})\nif err != nil {\n\treturn err\n}\nfmt.Println(len(page.Results))",
+      "http_method": "GET",
+      "http_path": "/crm/v3/owners",
+      "returns": "Devolve Page[Owner] com os proprietários encontrados e cursor da próxima página.",
+      "summary": "Lista uma página de proprietários do CRM, com filtro opcional por email ou arquivados.",
+      "when": "Use para buscar um responsável por email exato ou paginar proprietários sob controle manual."
+    },
+    "ParseDecimal": {
+      "example": "val, err := hubspot.ParseDecimal(\"1499.90\")\nif err != nil {\n\treturn err\n}\nfmt.Println(val.String())",
+      "params": {
+        "s": "Número decimal em texto (rejeita NaN, Inf e notação científica)."
+      },
+      "returns": "Devolve Decimal validado ou erro de formato.",
+      "summary": "Valida e converte uma string numérica base 10 em Decimal exato (sem imprecisão de float64).",
+      "when": "Use ao ler ou validar valores monetários e quantidades de negócios do CRM."
+    },
+    "ParseEnvironment": {
+      "example": "env, err := hubspot.ParseEnvironment(\"sandbox\")\nif err != nil {\n\treturn err\n}\nfmt.Println(env)",
+      "params": {
+        "raw": "Texto do ambiente (ignora espaços e maiúsculas/minúsculas)."
+      },
+      "returns": "Devolve Environment validado ou erro listando os valores aceitos.",
+      "summary": "Normaliza e valida o nome de um ambiente HubSpot (\"production\" ou \"sandbox\").",
+      "when": "Use ao ler o ambiente de arquivos de configuração ou flags de linha de comando."
+    },
+    "ParseWebhookEvents": {
+      "errors": [
+        {
+          "description": "Assinatura v3 ausente, inválida ou fora da janela de replay. Responda HTTP 401/403 e descarte o payload.",
+          "name": "ErrInvalidSignature"
+        }
+      ],
+      "example": "rawBody := []byte(`[{\"eventId\":1,\"subscriptionId\":2,\"portalId\":3,\"occurredAt\":1700000000000,\"subscriptionType\":\"contact.creation\"}]`)\nevents, err := hubspot.ParseWebhookEvents(\n\tr.Method,\n\tr.URL.String(),\n\trawBody,\n\tr.Header,\n\thubspot.NewSecret(\"segredo-app-exemplo\"),\n\thubspot.WithWebhookRequestURL(\"https://app.example.com/webhooks/hubspot\"),\n)\nif err != nil {\n\treturn err\n}\nfmt.Println(len(events))",
+      "params": {
+        "clientSecret": "Client Secret do aplicativo HubSpot encapsulado em Secret.",
+        "header": "Cabeçalhos HTTP recebidos (r.Header).",
+        "method": "Método HTTP da requisição recebida (normalmente r.Method).",
+        "payload": "Corpo bruto em bytes lido da requisição antes de qualquer alteração.",
+        "requestURI": "URL completa pública chamada pela HubSpot (por exemplo, r.URL.String() ou sobrescrita via WithWebhookRequestURL)."
+      },
+      "returns": "Devolve a lista de WebhookEvent decodificada ou ErrInvalidSignature se a assinatura ou o timestamp falharem.",
+      "summary": "Valida a assinatura v3 do webhook da HubSpot e decodifica o array JSON de eventos recebidos.",
+      "when": "Use no handler HTTP do seu endpoint de webhook para autenticar a origem e ler os eventos em um único passo."
+    },
+    "Pipelines.Create": {
+      "example": "p, _, err := client.Pipelines.Create(ctx, \"deals\", hubspot.CreatePipelineParams{\n\tLabel:        \"Vendas B2B\",\n\tDisplayOrder: 1,\n\tStages: []hubspot.CreateStageParams{\n\t\t{Label: \"Qualificação\", DisplayOrder: 0, Metadata: map[string]string{\"probability\": \"0.2\"}},\n\t},\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(p.ID)",
+      "http_method": "POST",
+      "http_path": "/crm/v3/pipelines/{objectType}",
+      "params": {
+        "objectType": "Tipo do objeto do pipeline (por exemplo, \"deals\" ou \"tickets\")."
+      },
+      "returns": "Devolve o Pipeline criado com seus estágios.",
+      "summary": "Cria um novo funil (pipeline) com seus estágios iniciais para negócios, tickets ou objeto customizado (sem retry automático).",
+      "when": "Use ao estruturar um novo funil comercial ou de atendimento na HubSpot.",
+      "mcp_excluded_reason": "Criação de funis altera o esquema do CRM e fica fora do MCP."
+    },
+    "Pipelines.CreateStage": {
+      "example": "st, _, err := client.Pipelines.CreateStage(ctx, \"deals\", \"default\", hubspot.CreateStageParams{\n\tLabel:        \"Negociação\",\n\tDisplayOrder: 3,\n\tMetadata:     map[string]string{\"probability\": \"0.6\"},\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(st.ID)",
+      "http_method": "POST",
+      "http_path": "/crm/v3/pipelines/{objectType}/{pipelineID}/stages",
+      "params": {
+        "objectType": "Tipo do objeto do pipeline.",
+        "pipelineID": "Identificador do pipeline."
+      },
+      "returns": "Devolve o PipelineStage criado.",
+      "summary": "Adiciona um novo estágio a um pipeline existente em chamada única.",
+      "when": "Use para inserir uma nova etapa no funil de negócios ou tickets.",
+      "mcp_excluded_reason": "Criação de etapas altera o esquema do CRM e fica fora do MCP."
+    },
+    "Pipelines.Delete": {
+      "example": "if _, err := client.Pipelines.Delete(ctx, \"deals\", \"pipe_exemplo_001\", hubspot.DeletePipelineParams{\n\tValidateReferencesBeforeDelete: true,\n}); err != nil {\n\treturn err\n}",
+      "http_method": "DELETE",
+      "http_path": "/crm/v3/pipelines/{objectType}/{pipelineID}",
+      "params": {
+        "objectType": "Tipo do objeto do pipeline.",
+        "pipelineID": "Identificador do pipeline a excluir."
+      },
+      "returns": "Retorna o *Response HTTP confirmando a exclusão do funil.",
+      "summary": "Exclui um pipeline do CRM sem repetição automática.",
+      "when": "Use para remover um funil sem registros ativos, ativando validações de referência quando necessário.",
+      "mcp_excluded_reason": "Exclusão de funis é administração destrutiva de esquema e fica fora do MCP."
+    },
+    "Pipelines.DeleteStage": {
+      "example": "if _, err := client.Pipelines.DeleteStage(ctx, \"deals\", \"default\", \"stage_exemplo_001\", hubspot.DeleteStageParams{\n\tValidateReferencesBeforeDelete: true,\n}); err != nil {\n\treturn err\n}",
+      "http_method": "DELETE",
+      "http_path": "/crm/v3/pipelines/{objectType}/{pipelineID}/stages/{stageID}",
+      "params": {
+        "objectType": "Tipo do objeto do pipeline.",
+        "pipelineID": "Identificador do pipeline.",
+        "stageID": "Identificador do estágio a excluir."
+      },
+      "returns": "Retorna o *Response HTTP confirmando a exclusão do estágio.",
+      "summary": "Exclui um estágio de um pipeline do CRM sem repetição automática.",
+      "when": "Use para remover uma etapa obsoleta do funil após mover os registros existentes.",
+      "mcp_excluded_reason": "Exclusão de etapas é administração destrutiva de esquema e fica fora do MCP."
+    },
+    "Pipelines.Get": {
+      "example": "p, _, err := client.Pipelines.Get(ctx, \"deals\", \"default\")\nif err != nil {\n\treturn err\n}\nfmt.Println(p.Label, len(p.Stages))",
+      "http_method": "GET",
+      "http_path": "/crm/v3/pipelines/{objectType}/{pipelineID}",
+      "params": {
+        "objectType": "Tipo do objeto do pipeline.",
+        "pipelineID": "Identificador do pipeline."
+      },
+      "returns": "Devolve o Pipeline encontrado.",
+      "summary": "Consulta os detalhes e a lista ordenada de estágios de um pipeline específico.",
+      "when": "Use para inspecionar um funil conhecido pelo ID.",
+      "mcp_excluded_reason": "Detalhes completos de funis e etapas já são retornados por hubspot_list_pipelines."
+    },
+    "Pipelines.List": {
+      "example": "pipes, _, err := client.Pipelines.List(ctx, \"deals\")\nif err != nil {\n\treturn err\n}\nfmt.Println(len(pipes))",
+      "http_method": "GET",
+      "http_path": "/crm/v3/pipelines/{objectType}",
+      "params": {
+        "objectType": "Tipo do objeto do CRM."
+      },
+      "returns": "Devolve a lista completa de Pipeline do objeto.",
+      "summary": "Lista todos os pipelines configurados para um tipo de objeto (como \"deals\" ou \"tickets\").",
+      "when": "Use para mapear IDs de funis e estágios antes de criar ou mover negócios e tickets."
+    },
+    "Pipelines.ListStages": {
+      "example": "stages, _, err := client.Pipelines.ListStages(ctx, \"deals\", \"default\")\nif err != nil {\n\treturn err\n}\nfmt.Println(len(stages))",
+      "http_method": "GET",
+      "http_path": "/crm/v3/pipelines/{objectType}/{pipelineID}/stages",
+      "params": {
+        "objectType": "Tipo do objeto do pipeline.",
+        "pipelineID": "Identificador do pipeline."
+      },
+      "returns": "Devolve a lista de PipelineStage do funil.",
+      "summary": "Lista todos os estágios pertencentes a um pipeline específico.",
+      "when": "Use para obter IDs, probabilidades e ordem das etapas de um funil.",
+      "mcp_excluded_reason": "Todas as etapas de cada funil já vêm incluídas em hubspot_list_pipelines."
+    },
+    "Pipelines.Update": {
+      "example": "label := \"Vendas Enterprise\"\np, _, err := client.Pipelines.Update(ctx, \"deals\", \"default\", hubspot.UpdatePipelineParams{Label: &label})\nif err != nil {\n\treturn err\n}\nfmt.Println(p.Label)",
+      "http_method": "PATCH",
+      "http_path": "/crm/v3/pipelines/{objectType}/{pipelineID}",
+      "params": {
+        "objectType": "Tipo do objeto do pipeline.",
+        "pipelineID": "Identificador do pipeline a atualizar."
+      },
+      "returns": "Devolve o Pipeline atualizado.",
+      "summary": "Atualiza parcialmente nome, ordem de exibição ou arquivamento de um pipeline sem retry.",
+      "when": "Use para renomear ou reordenar um funil existente.",
+      "mcp_excluded_reason": "Alteração de esquema de funis é administrativa e fica fora do MCP."
+    },
+    "Pipelines.UpdateStage": {
+      "example": "label := \"Proposta Enviada\"\nst, _, err := client.Pipelines.UpdateStage(ctx, \"deals\", \"default\", \"stage_exemplo_001\", hubspot.UpdateStageParams{Label: &label})\nif err != nil {\n\treturn err\n}\nfmt.Println(st.Label)",
+      "http_method": "PATCH",
+      "http_path": "/crm/v3/pipelines/{objectType}/{pipelineID}/stages/{stageID}",
+      "params": {
+        "objectType": "Tipo do objeto do pipeline.",
+        "pipelineID": "Identificador do pipeline.",
+        "stageID": "Identificador do estágio a atualizar."
+      },
+      "returns": "Devolve o PipelineStage atualizado.",
+      "summary": "Atualiza parcialmente rótulo, ordem, metadados ou arquivamento de um estágio de pipeline sem retry.",
+      "when": "Use para ajustar probabilidade, nome ou posição de uma etapa no funil.",
+      "mcp_excluded_reason": "Alteração de esquema de etapas é administrativa e fica fora do MCP."
+    },
+    "Properties.Create": {
+      "example": "prop, _, err := client.Properties.Create(ctx, \"contacts\", hubspot.CreatePropertyParams{\n\tName:      \"codigo_erp\",\n\tLabel:     \"Código ERP\",\n\tType:      \"string\",\n\tFieldType: \"text\",\n\tGroupName: \"contactinformation\",\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(prop.Name)",
+      "http_method": "POST",
+      "http_path": "/crm/v3/properties/{objectType}",
+      "params": {
+        "objectType": "Tipo do objeto onde a propriedade será criada."
+      },
+      "returns": "Devolve a Property criada.",
+      "summary": "Cria uma nova definição de propriedade customizada em um tipo de objeto do CRM. Nunca repete sozinha (o Type é imutável após a criação).",
+      "when": "Use para provisionar campos próprios exigidos pela sua integração antes de sincronizar registros.",
+      "mcp_excluded_reason": "Criação de propriedades altera o esquema do CRM e fica fora do MCP."
+    },
+    "Properties.Delete": {
+      "example": "if _, err := client.Properties.Delete(ctx, \"contacts\", \"codigo_erp\"); err != nil {\n\treturn err\n}",
+      "http_method": "DELETE",
+      "http_path": "/crm/v3/properties/{objectType}/{propertyName}",
+      "params": {
+        "objectType": "Tipo do objeto do CRM.",
+        "propertyName": "Nome interno da propriedade a arquivar."
+      },
+      "returns": "Retorna o *Response HTTP confirmando o arquivamento da propriedade.",
+      "summary": "Arquiva (remove) uma definição de propriedade do CRM sem repetição automática.",
+      "when": "Use para remover propriedades customizadas que não devem mais aparecer nos registros.",
+      "mcp_excluded_reason": "Exclusão de propriedades é administração destrutiva de esquema e fica fora do MCP."
+    },
+    "Properties.Get": {
+      "example": "prop, _, err := client.Properties.Get(ctx, \"contacts\", \"email\", hubspot.PropertyGetParams{Locale: \"pt-BR\"})\nif err != nil {\n\treturn err\n}\nfmt.Println(prop.Label, prop.Type)",
+      "http_method": "GET",
+      "http_path": "/crm/v3/properties/{objectType}/{propertyName}",
+      "params": {
+        "objectType": "Tipo do objeto do CRM.",
+        "propertyName": "Nome interno da propriedade consultada."
+      },
+      "returns": "Devolve a definição de Property encontrada.",
+      "summary": "Consulta o esquema completo de uma propriedade do CRM pelo nome interno.",
+      "when": "Use para inspecionar tipo, opções de enumeração e restrições de edição de um campo.",
+      "mcp_excluded_reason": "Definições e sinalização de sensibilidade já vêm em hubspot_list_properties."
+    },
+    "Properties.List": {
+      "example": "props, _, err := client.Properties.List(ctx, \"contacts\", hubspot.PropertyListParams{Locale: \"pt-BR\"})\nif err != nil {\n\treturn err\n}\nfmt.Println(len(props))",
+      "http_method": "GET",
+      "http_path": "/crm/v3/properties/{objectType}",
+      "params": {
+        "objectType": "Tipo do objeto do CRM."
+      },
+      "returns": "Devolve a lista de Property configuradas no objeto.",
+      "summary": "Lista todas as definições de propriedades de um tipo de objeto do CRM.",
+      "when": "Use para descobrir os nomes internos válidos de campos antes de ler ou gravar objetos."
+    },
+    "Properties.Update": {
+      "example": "label := \"Código no ERP\"\nprop, _, err := client.Properties.Update(ctx, \"contacts\", \"codigo_erp\", hubspot.UpdatePropertyParams{Label: &label})\nif err != nil {\n\treturn err\n}\nfmt.Println(prop.Label)",
+      "http_method": "PATCH",
+      "http_path": "/crm/v3/properties/{objectType}/{propertyName}",
+      "params": {
+        "objectType": "Tipo do objeto do CRM.",
+        "propertyName": "Nome interno da propriedade a atualizar."
+      },
+      "returns": "Devolve a Property atualizada.",
+      "summary": "Atualiza atributos editáveis (rótulo, descrição, opções, grupo ou visibilidade) de uma propriedade existente sem retry.",
+      "when": "Use para adicionar novas opções a uma enumeração ou ajustar rótulos sem recriar o campo.",
+      "mcp_excluded_reason": "Alteração de esquema de propriedades é administrativa e fica fora do MCP."
+    },
+    "TokenAuth": {
+      "example": "src, err := hubspot.NewRefreshTokenSource(hubspot.RefreshTokenConfig{\n\tClientID:     \"client_exemplo_001\",\n\tClientSecret: hubspot.NewSecret(\"segredo_exemplo\"),\n\tRefreshToken: hubspot.NewSecret(\"refresh_exemplo\"),\n})\nif err != nil {\n\treturn err\n}\nauth := hubspot.TokenAuth(src)\n_ = auth",
+      "params": {
+        "source": "Fonte de tokens OAuth (por exemplo, retorno de NewRefreshTokenSource)."
+      },
+      "returns": "Devolve Authenticator pronto para WithAuth.",
+      "summary": "Cria um autenticador que obtém um Bearer token de um TokenSource a cada requisição e invalida o cache em HTTP 401.",
+      "when": "Use junto com NewRefreshTokenSource para manter a autenticação OAuth 2.0 sempre válida."
+    },
+    "VerifyWebhookSignatureV2": {
+      "errors": [
+        {
+          "description": "Cabeçalho X-HubSpot-Signature ausente ou divergente. Rejeite a requisição.",
+          "name": "ErrInvalidSignature"
+        }
+      ],
+      "example": "if err := hubspot.VerifyWebhookSignatureV2(\n\tr.Method,\n\tr.URL.String(),\n\t[]byte(\"[]\"),\n\tr.Header,\n\thubspot.NewSecret(\"segredo-app-exemplo\"),\n); err != nil {\n\treturn err\n}",
+      "params": {
+        "clientSecret": "Client Secret do aplicativo HubSpot encapsulado em Secret.",
+        "header": "Cabeçalhos HTTP da requisição (r.Header).",
+        "method": "Método HTTP da requisição recebida (r.Method).",
+        "payload": "Corpo bruto da requisição em bytes.",
+        "requestURI": "URL pública usada no cálculo da assinatura."
+      },
+      "returns": "Devolve nil quando a assinatura v2 confere ou ErrInvalidSignature caso contrário.",
+      "summary": "Valida a assinatura legada X-HubSpot-Signature (v2) em tempo constante usando SHA-256.",
+      "when": "Use apenas ao manter integrações antigas que ainda recebem assinatura v2; em integrações novas prefira VerifyWebhookSignatureV3."
+    },
+    "VerifyWebhookSignatureV3": {
+      "errors": [
+        {
+          "description": "Assinatura HMAC-SHA256 inválida ou timestamp vencido. Rejeite a entrega.",
+          "name": "ErrInvalidSignature"
+        }
+      ],
+      "example": "if err := hubspot.VerifyWebhookSignatureV3(\n\tr.Method,\n\tr.URL.String(),\n\t[]byte(\"[]\"),\n\tr.Header,\n\thubspot.NewSecret(\"segredo-app-exemplo\"),\n); err != nil {\n\treturn err\n}",
+      "params": {
+        "clientSecret": "Client Secret do aplicativo HubSpot encapsulado em Secret.",
+        "header": "Cabeçalhos HTTP da requisição (r.Header).",
+        "method": "Método HTTP da requisição recebida (r.Method).",
+        "payload": "Corpo bruto da requisição em bytes.",
+        "requestURI": "URL pública completa chamada pela HubSpot."
+      },
+      "returns": "Devolve nil quando assinatura e timestamp são válidos ou ErrInvalidSignature se falharem.",
+      "summary": "Valida a assinatura X-HubSpot-Signature-v3 (HMAC-SHA256) em tempo constante e rejeita timestamps fora da janela de replay.",
+      "when": "Use quando quiser validar a autenticidade de um webhook v3 antes de decodificar o corpo por conta própria."
+    },
+    "Webhooks.CreateSubscription": {
+      "example": "active := true\nsub, _, err := client.Webhooks.CreateSubscription(ctx, \"12345\", hubspot.CreateWebhookSubscriptionParams{\n\tEventType:    \"contact.propertyChange\",\n\tPropertyName: \"email\",\n\tActive:       &active,\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(sub.ID)",
+      "http_method": "POST",
+      "http_path": "/webhooks/v3/{appID}/subscriptions",
+      "params": {
+        "appID": "Identificador numérico em texto do aplicativo HubSpot."
+      },
+      "returns": "Devolve a WebhookSubscription criada.",
+      "summary": "Cria uma nova assinatura de evento de webhook em um aplicativo HubSpot sem repetição automática.",
+      "when": "Use para passar a receber notificações quando contatos, empresas ou negócios forem criados ou alterados.",
+      "mcp_excluded_reason": "Criação de assinaturas de webhook altera roteamento de eventos e fica fora do MCP."
+    },
+    "Webhooks.DeleteSubscription": {
+      "example": "if _, err := client.Webhooks.DeleteSubscription(ctx, \"12345\", \"9001\"); err != nil {\n\treturn err\n}",
+      "http_method": "DELETE",
+      "http_path": "/webhooks/v3/{appID}/subscriptions/{subscriptionID}",
+      "params": {
+        "appID": "Identificador do aplicativo HubSpot.",
+        "subscriptionID": "Identificador da assinatura a remover."
+      },
+      "returns": "Retorna o *Response HTTP confirmando a exclusão da assinatura.",
+      "summary": "Exclui permanentemente uma assinatura de webhook do aplicativo (ação irreversível, sem retry).",
+      "when": "Use para cancelar de vez a assinatura de um tipo de evento.",
+      "mcp_excluded_reason": "Remoção de assinaturas de webhook interrompe integrações e fica fora do MCP."
+    },
+    "Webhooks.GetSettings": {
+      "example": "st, _, err := client.Webhooks.GetSettings(ctx, \"12345\")\nif err != nil {\n\treturn err\n}\nfmt.Println(st.TargetURL, st.Throttling.MaxConcurrentRequests)",
+      "http_method": "GET",
+      "http_path": "/webhooks/v3/{appID}/settings",
+      "params": {
+        "appID": "Identificador do aplicativo HubSpot."
+      },
+      "returns": "Devolve WebhookSettings com TargetURL e Throttling.",
+      "summary": "Consulta a URL pública de destino e o limite de concorrência configurados para webhooks de um aplicativo.",
+      "when": "Use para auditar qual endpoint está recebendo eventos da HubSpot e quantas requisições simultâneas estão permitidas.",
+      "mcp_excluded_reason": "Configurações e URLs internas de webhooks ficam fora do escopo do MCP."
+    },
+    "Webhooks.ListSubscriptions": {
+      "example": "subs, _, err := client.Webhooks.ListSubscriptions(ctx, \"12345\")\nif err != nil {\n\treturn err\n}\nfmt.Println(len(subs))",
+      "http_method": "GET",
+      "http_path": "/webhooks/v3/{appID}/subscriptions",
+      "params": {
+        "appID": "Identificador do aplicativo HubSpot."
+      },
+      "returns": "Devolve a lista de WebhookSubscription do aplicativo.",
+      "summary": "Lista todas as assinaturas de eventos de webhook configuradas em um aplicativo HubSpot.",
+      "when": "Use para conferir quais eventos estão ativos ou pausados antes de alterar assinaturas.",
+      "mcp_excluded_reason": "Gestão de assinaturas de webhooks é administrativa e fica fora do MCP."
+    },
+    "Webhooks.UpdateSettings": {
+      "example": "st, _, err := client.Webhooks.UpdateSettings(ctx, \"12345\", hubspot.UpdateWebhookSettingsParams{\n\tTargetURL:  \"https://app.example.com/webhooks/hubspot\",\n\tThrottling: hubspot.WebhookThrottling{MaxConcurrentRequests: 10},\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(st.TargetURL)",
+      "http_method": "PUT",
+      "http_path": "/webhooks/v3/{appID}/settings",
+      "params": {
+        "appID": "Identificador do aplicativo HubSpot."
+      },
+      "returns": "Devolve WebhookSettings atualizado.",
+      "summary": "Atualiza a URL pública HTTPS de destino e o limite de concorrência de entrega de webhooks do aplicativo sem retry.",
+      "when": "Use para apontar o aplicativo para um novo servidor receptor ou ajustar o limite de entregas simultâneas.",
+      "mcp_excluded_reason": "Alteração de URL de destino de webhooks pode redirecionar eventos do CRM e fica fora do MCP."
+    },
+    "Webhooks.UpdateSubscription": {
+      "example": "active := false\nsub, _, err := client.Webhooks.UpdateSubscription(ctx, \"12345\", \"9001\", hubspot.UpdateWebhookSubscriptionParams{Active: &active})\nif err != nil {\n\treturn err\n}\nfmt.Println(sub.Active)",
+      "http_method": "PATCH",
+      "http_path": "/webhooks/v3/{appID}/subscriptions/{subscriptionID}",
+      "params": {
+        "appID": "Identificador do aplicativo HubSpot.",
+        "subscriptionID": "Identificador da assinatura a atualizar."
+      },
+      "returns": "Devolve a WebhookSubscription atualizada.",
+      "summary": "Ativa ou pausa uma assinatura de webhook existente sem repetição automática.",
+      "when": "Use para suspender temporariamente entregas de um evento sem apagar a assinatura.",
+      "mcp_excluded_reason": "Alteração de assinaturas de webhook altera roteamento de eventos e fica fora do MCP."
+    },
+    "WithAPIVersions": {
+      "example": "client, err := hubspot.NewClient(\n\thubspot.WithAccessToken(hubspot.NewSecret(\"pat-na1-exemplo-001\")),\n\thubspot.WithAPIVersions(hubspot.APIVersions{Objects: \"2026-03\"}),\n)\nif err != nil {\n\treturn err\n}\n_ = client",
+      "returns": "Configura as versões de API na construção do cliente.",
+      "summary": "Sobrescreve os segmentos de versão da API da HubSpot por domínio (numéricos como \"v3\" ou por data como \"2026-03\").",
+      "when": "Use ao migrar gradualmente um domínio para versões baseadas em data sem mudar chamadas do SDK."
+    },
+    "WithAccessToken": {
+      "example": "client, err := hubspot.NewClient(\n\thubspot.WithAccessToken(hubspot.NewSecret(\"pat-na1-exemplo-001\")),\n)\nif err != nil {\n\treturn err\n}\n_ = client",
+      "params": {
+        "token": "Token de acesso encapsulado em Secret para não vazar em logs."
+      },
+      "returns": "Retorna a Option que injeta o token Bearer no cliente.",
+      "summary": "Configura autenticação Bearer com token de Private App, Project App ou OAuth 2.0.",
+      "when": "Use quando sua integração usa um token fixo de Private App ou um access token já emitido."
+    },
+    "WithAuth": {
+      "example": "client, err := hubspot.NewClient(\n\thubspot.WithAuth(hubspot.BearerAuth(hubspot.NewSecret(\"pat-na1-exemplo-001\"))),\n)\nif err != nil {\n\treturn err\n}\n_ = client",
+      "params": {
+        "auth": "Implementação de Authenticator aplicada a cada chamada."
+      },
+      "returns": "Entrega a Option responsável por registrar o autenticador.",
+      "summary": "Define um autenticador customizado aplicado em cada tentativa de requisição HTTP.",
+      "when": "Use para ligar TokenAuth com renovação automática de OAuth 2.0 ou outro esquema de autenticação."
+    },
+    "WithBaseURL": {
+      "example": "client, err := hubspot.NewClient(\n\thubspot.WithBaseURL(\"https://api.hubapi.com\"),\n\thubspot.WithAccessToken(hubspot.NewSecret(\"pat-na1-exemplo-001\")),\n)\nif err != nil {\n\treturn err\n}\n_ = client",
+      "params": {
+        "rawURL": "URL base sem query string nem fragmento."
+      },
+      "returns": "Produz a Option que troca o endereço base das chamadas.",
+      "summary": "Substitui o endereço base da API da HubSpot (exige HTTPS, salvo localhost em testes).",
+      "when": "Use para apontar para um proxy corporativo, região específica ou servidor de testes local."
+    },
+    "WithEnvironment": {
+      "example": "client, err := hubspot.NewClient(\n\thubspot.WithEnvironment(hubspot.Sandbox),\n\thubspot.WithAccessToken(hubspot.NewSecret(\"pat-na1-exemplo-001\")),\n)\nif err != nil {\n\treturn err\n}\n_ = client",
+      "params": {
+        "env": "Ambiente alvo (hubspot.Production ou hubspot.Sandbox)."
+      },
+      "returns": "Fornece a Option que fixa o ambiente de destino.",
+      "summary": "Seleciona o ambiente de execução da HubSpot (Production ou Sandbox).",
+      "when": "Use para distinguir explicitamente contas de produção e sandbox quando não informar WithBaseURL."
+    },
+    "WithHTTPClient": {
+      "example": "hc := &http.Client{Transport: http.DefaultTransport}\nclient, err := hubspot.NewClient(\n\thubspot.WithHTTPClient(hc),\n\thubspot.WithAccessToken(hubspot.NewSecret(\"pat-na1-exemplo-001\")),\n)\nif err != nil {\n\treturn err\n}\n_ = client",
+      "params": {
+        "hc": "Cliente HTTP base cujos campos Transport e Jar são reaproveitados."
+      },
+      "returns": "Option que substitui o transporte HTTP usado pelo cliente.",
+      "summary": "Fornece um *http.Client base (copiado internamente sem alterar o original) para customizar transporte e TLS.",
+      "when": "Use quando precisar de Transport próprio, proxy HTTP ou pool de conexões ajustado."
+    },
+    "WithHeader": {
+      "example": "client, err := hubspot.NewClient(\n\thubspot.WithAccessToken(hubspot.NewSecret(\"pat-na1-exemplo-001\")),\n\thubspot.WithHeader(\"X-App-Trace\", \"crm-sync\"),\n)\nif err != nil {\n\treturn err\n}\n_ = client",
+      "params": {
+        "name": "Nome do cabeçalho HTTP (não aceita Authorization, Host nem Content-Length).",
+        "value": "Valor enviado no cabeçalho."
+      },
+      "returns": "Cria a Option que acrescenta o cabeçalho fixo ao cliente.",
+      "summary": "Adiciona um cabeçalho HTTP padrão em todas as requisições enviadas pelo cliente.",
+      "when": "Use para propagar cabeçalhos de rastreamento ou identificação exigidos pelo seu gateway."
+    },
+    "WithLogger": {
+      "example": "client, err := hubspot.NewClient(\n\thubspot.WithLogger(slog.Default()),\n\thubspot.WithAccessToken(hubspot.NewSecret(\"pat-na1-exemplo-001\")),\n)\nif err != nil {\n\treturn err\n}\n_ = client",
+      "params": {
+        "logger": "Instância de *slog.Logger usada nos logs de diagnóstico."
+      },
+      "returns": "Option que ativa o registro estruturado de depuração.",
+      "summary": "Configura um *slog.Logger para registrar resumos em nível Debug sem expor cabeçalhos, corpos ou query strings.",
+      "when": "Use para depurar latência e códigos HTTP das chamadas à HubSpot sem vazar dados pessoais ou tokens."
+    },
+    "WithMaxResponseBytes": {
+      "example": "client, err := hubspot.NewClient(\n\thubspot.WithMaxResponseBytes(4 << 20),\n\thubspot.WithAccessToken(hubspot.NewSecret(\"pat-na1-exemplo-001\")),\n)\nif err != nil {\n\treturn err\n}\n_ = client",
+      "params": {
+        "n": "Limite máximo em bytes para cada resposta."
+      },
+      "returns": "Option que ajusta o teto de leitura de respostas.",
+      "summary": "Limita o tamanho máximo em bytes aceito ao ler o corpo de uma resposta HTTP.",
+      "when": "Use para proteger a memória da aplicação ou elevar o teto em respostas volumosas de lotes."
+    },
+    "WithRetry": {
+      "example": "client, err := hubspot.NewClient(\n\thubspot.WithRetry(hubspot.RetryPolicy{MaxAttempts: 2, MinDelay: 200 * time.Millisecond, MaxDelay: 2 * time.Second}),\n\thubspot.WithAccessToken(hubspot.NewSecret(\"pat-na1-exemplo-001\")),\n)\nif err != nil {\n\treturn err\n}\n_ = client",
+      "returns": "Option que aplica a política de repetição escolhida.",
+      "summary": "Define a política de novas tentativas para falhas temporárias em operações de leitura.",
+      "when": "Use para ajustar atrasos de backoff ou desativar repetições com NoRetry."
+    },
+    "WithTimeout": {
+      "example": "client, err := hubspot.NewClient(\n\thubspot.WithTimeout(15 * time.Second),\n\thubspot.WithAccessToken(hubspot.NewSecret(\"pat-na1-exemplo-001\")),\n)\nif err != nil {\n\treturn err\n}\n_ = client",
+      "params": {
+        "d": "Duração máxima permitida por tentativa."
+      },
+      "returns": "Option que configura o prazo máximo de cada tentativa.",
+      "summary": "Define o tempo máximo por tentativa HTTP (envio da requisição e leitura da resposta).",
+      "when": "Use para encurtar ou estender o prazo padrão de cada chamada à API."
+    },
+    "WithUserAgent": {
+      "example": "client, err := hubspot.NewClient(\n\thubspot.WithUserAgent(\"meu-crm/1.0\"),\n\thubspot.WithAccessToken(hubspot.NewSecret(\"pat-na1-exemplo-001\")),\n)\nif err != nil {\n\treturn err\n}\n_ = client",
+      "params": {
+        "ua": "Texto completo enviado no cabeçalho User-Agent."
+      },
+      "returns": "Option que define o texto do cabeçalho User-Agent.",
+      "summary": "Sobrescreve o cabeçalho User-Agent padrão (\"hubspot-sdk-go/<Version>\") enviado nas requisições.",
+      "when": "Use para identificar sua aplicação nos logs de tráfego e auditoria."
+    },
+    "WithWebhookClock": {
+      "example": "opt := hubspot.WithWebhookClock(func() time.Time { return time.Unix(1700000000, 0) })\n_ = opt",
+      "params": {
+        "now": "Função que retorna o instante atual (time.Time)."
+      },
+      "returns": "Devolve uma WebhookOption para uso em VerifyWebhookSignatureV3 ou ParseWebhookEvents.",
+      "summary": "Injeta uma função de relógio usada na checagem de validade do timestamp do webhook.",
+      "when": "Use em testes automatizados para fixar o instante atual ao validar webhooks v3."
+    },
+    "WithWebhookRequestURL": {
+      "example": "opt := hubspot.WithWebhookRequestURL(\"https://app.example.com/webhooks/hubspot\")\n_ = opt",
+      "params": {
+        "rawURL": "URL pública exata cadastrada no app da HubSpot."
+      },
+      "returns": "Devolve uma WebhookOption para uso em VerifyWebhookSignatureV3, VerifyWebhookSignatureV2 ou ParseWebhookEvents.",
+      "summary": "Sobrescreve a URL pública completa considerada na verificação de assinatura de webhooks.",
+      "when": "Use quando sua aplicação roda atrás de proxy reverso ou load balancer e r.URL não traz o domínio HTTPS externo."
+    },
+    "WithWebhookTolerance": {
+      "example": "opt := hubspot.WithWebhookTolerance(3 * time.Minute)\n_ = opt",
+      "params": {
+        "d": "Duração máxima aceita para o timestamp do webhook."
+      },
+      "returns": "Devolve uma WebhookOption para uso em VerifyWebhookSignatureV3 ou ParseWebhookEvents.",
+      "summary": "Ajusta a janela máxima de idade aceita para o timestamp do webhook v3 (padrão de 5 minutos).",
+      "when": "Use se precisar tolerar pequenas diferenças de relógio; valores menores ou iguais a zero mantêm o padrão de 5 minutos."
+    }
+  }
+}

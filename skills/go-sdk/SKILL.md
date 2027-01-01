@@ -20,6 +20,16 @@ Skill única do monorepo multi-módulo `github.com/promovaweb/go-sdk`. Carregue 
 | Connector Asaas (API v3 + MCP com isolamento financeiro) | [references/connectors/asaas.md](references/connectors/asaas.md) |
 | Connector Orkesio (API nova `*.orkesio.dev` + SSE + Webhooks + MCP) | [references/connectors/orkesio.md](references/connectors/orkesio.md) |
 | Connector Hotmart (Developers API + OAuth 2.0 + Webhooks v2 + MCP) | [references/connectors/hotmart.md](references/connectors/hotmart.md) |
+| Connector ClickUp (APIs v2 e v3, 211 operações, anexos e webhooks) | [references/connectors/clickup.md](references/connectors/clickup.md) |
+| Connector Chatwoot (Application, Platform e Public APIs, 163 operações) | [references/connectors/chatwoot.md](references/connectors/chatwoot.md) |
+| Connector Mautic (API REST completa, 363 rotas, webhooks e arquivos) | [references/connectors/mautic.md](references/connectors/mautic.md) |
+| Connector n8n (API pública, 227 operações e disparo de webhooks) | [references/connectors/n8n.md](references/connectors/n8n.md) |
+| Connector Supabase (Management API, 176 operações, filas e Edge Functions) | [references/connectors/supabase.md](references/connectors/supabase.md) |
+| Connector Brevo (API v3, 326 operações e conferência de webhooks) | [references/connectors/brevo.md](references/connectors/brevo.md) |
+| Connector HubSpot (CRM essencial, 53 operações, arquivos, OAuth e webhooks) | [references/connectors/hubspot.md](references/connectors/hubspot.md) |
+| Connector Todoist (API v1, 126 operações, sync em lote e webhooks) | [references/connectors/todoist.md](references/connectors/todoist.md) |
+| Connector Eduzz (113 operações, OAuth e 70 eventos de webhook) | [references/connectors/eduzz.md](references/connectors/eduzz.md) |
+| Connector Herdr Core (terminais, eventos e tela ao vivo) | [references/connectors/herdr.md](references/connectors/herdr.md) |
 
 ## Arquitetura multi-módulo e isolamento
 
