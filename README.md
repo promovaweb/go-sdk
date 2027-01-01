@@ -2,94 +2,92 @@
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="assets/logo-dark.svg" />
     <source media="(prefers-color-scheme: light)" srcset="assets/logo-light.svg" />
-    <img src="assets/logo-light.svg" alt="Promovaweb Go SDK" width="280" />
+    <img src="assets/logo-light.svg" alt="Promovaweb Go SDK" width="320" />
   </picture>
 </p>
 
-<h1 align="center">Promovaweb Go SDK</h1>
+<h3 align="center">Kit de Desenvolvimento em Go com Baterias Inclusas para Agentes</h3>
 
 <p align="center">
-  <img src="assets/mascot.png" alt="Mascote Go Gopher com óculos da Promovaweb" width="96" />
+  <img src="assets/mascot.png" alt="Mascote Go Gopher com óculos da Promovaweb" width="108" />
 </p>
 
-Monorepo multi-módulo em Go da [Promovaweb](https://github.com/promovaweb), projetado com isolamento estrito de dependências por pacote (`go.mod` independente em cada subdiretório).
+<p align="center">
+  <a href="https://go.dev/"><img src="https://img.shields.io/badge/Go-1.27+-00ADD8?style=flat-square&logo=go&logoColor=white" alt="Go 1.27+" /></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/Licença-MIT-14E0C8?style=flat-square" alt="Licença MIT" /></a>
+  <a href="COMECE-COM-AGENTE.md"><img src="https://img.shields.io/badge/Agentes-Antigravity%20%7C%20Claude%20%7C%20Codex-00161E?style=flat-square" alt="Compatível com Agentes" /></a>
+  <a href="https://promovaweb.com/discord"><img src="https://img.shields.io/badge/Discord-Comunidade%20Promovaweb-5865F2?style=flat-square&logo=discord&logoColor=white" alt="Discord Promovaweb" /></a>
+</p>
 
-## Filosofia e isolamento por módulo
+---
 
-Cada pacote neste repositório possui seu próprio `go.mod` e versionamento sincronizado (`<módulo>/vX.Y.Z`). Isso garante que um serviço ou CLI possa importar apenas o módulo desejado sem puxar dependências transitivas de outros componentes do SDK.
+Construa **CLIs profissionais**, **interfaces de terminal (TUI)**, **servidores MCP seguros**, **APIs REST com OpenAPI** e **integrações com sistemas externos** em Go — sem reinventar autenticação, multi-tenancy, cofre de credenciais ou protocolos de IA a cada novo projeto.
 
-## Estrutura de módulos
+O **Promovaweb Go SDK** reúne blocos independentes, testados 100% offline e prontos para você (ou o seu agente de IA) montar ferramentas e aplicações Go em produção muito mais rápido.
 
-| Módulo | Import path | Dependências externas | Descrição |
-| --- | --- | --- | --- |
-| `identity` | `github.com/promovaweb/go-sdk/identity` | Nenhuma (stdlib pura) | Modelo imutável de ator/identidade e helpers de `context.Context`. |
-| `tenant` | `github.com/promovaweb/go-sdk/tenant` | Nenhuma (stdlib pura) | Contexto multi-tenant *fail-closed*, validação de ID e middleware `net/http`. |
-| `vault` | `github.com/promovaweb/go-sdk/vault` | Mínimas (`toml`, `x/crypto`) | Cofre cifrado de credenciais (AES-256-GCM), rotação de chave e `settings.toml`. |
-| `mcp` | `github.com/promovaweb/go-sdk/mcp` | `modelcontextprotocol/go-sdk`, `jwt`, `x/crypto` | Servidor MCP stdio/HTTP, OAuth 2.1, permissões, confirmação, Resources, Prompts, Completion, `Catalog()` e `CallTool` in-process. |
-| `mcp/store/sqlite` | `github.com/promovaweb/go-sdk/mcp/store/sqlite` | `modernc.org/sqlite` | Persistência SQLite para OAuth e confirmações do `mcp`. |
-| `cli` | `github.com/promovaweb/go-sdk/cli` | `spf13/cobra`, `x/term` | Motor CLI com OpenCLI, `--json`, `--skill`, completion e exit codes tipados. |
-| `tui` | `github.com/promovaweb/go-sdk/tui` | `charm.land/*` v2 | Motor visual Bubble Tea v2 com shell, componentes, overlays, tema modern unix e harness por frame. |
-| `server` | `github.com/promovaweb/go-sdk/server` | `go-sdk/mcp` | Servidor HTTP com `/api/v1`, OpenAPI, SPA embutido via `fs.FS` e montagem direta de `go-sdk/mcp`. |
+---
 
-## Requisitos
+## Por que usar o Promovaweb Go SDK?
 
-- Go `1.27` ou superior
-- Node.js (apenas para scripts auxiliares de release)
+- **Baterias inclusas, zero peso morto:** cada capacidade vive em seu próprio módulo Go (`go.mod` independente). Precisa só de identidade e multi-tenancy? Puxa zero dependências externas. Precisa de um servidor MCP? Nunca puxa interface de terminal nem CLI junto.
+- **Feito para trabalhar com agentes de IA:** acompanha uma única skill oficial (`skills/go-sdk`) com referências sob demanda compatível com **Antigravity (`agy`)**, **Claude Code** e **Codex** — sem poluir a lista de skills do seu agente.
+- **Segurança pronta de fábrica:** multi-tenancy *fail-closed*, cofre cifrado AES-256-GCM com rotação de chave mestra, OAuth 2.1 completo, permissões em duas camadas e confirmação vinculada à prévia antes de ações sensíveis.
+- **Um ecossistema, três formas de entregar:** funciona perfeitamente em ferramentas de terminal (**Termfy Go**), aplicações web (**Full-Stack Go**) e projetos em **Laravel Go**.
+- **Confiável e previsível:** toda a suíte de testes roda 100% offline com detector de race conditions (`go test -race ./...`), sem depender de credenciais reais nem chamadas externas.
 
-## Uso básico
+---
 
-Instale somente os módulos necessários no seu projeto:
+## O que já vem pronto
+
+| Bloco | O que resolve no seu projeto | Peso |
+| --- | --- | --- |
+| **Identity (`identity`)** | Representa usuários, serviços e agentes com papéis, escopos e propagação segura no contexto. | Biblioteca padrão do Go (zero deps) |
+| **Tenant (`tenant`)** | Isolamento multi-tenant *fail-closed* com validação de ID e middleware HTTP pronto. | Biblioteca padrão do Go (zero deps) |
+| **Vault (`vault`)** | Cofre cifrado AES-256-GCM para credenciais multiconta, rotação de chave, mascaramento em logs e `settings.toml`. | Mínimo (`toml`, `x/crypto`) |
+| **MCP (`mcp` + `mcp/store/sqlite`)** | Servidor MCP (stdio e Streamable HTTP) com OAuth 2.1, permissões, confirmações, Resources, Prompts, Completion, `Catalog()` e execução in-process. | Isolado (sem CLI nem TUI) |
+| **CLI (`cli`)** | Motor completo para CLIs modernas com saída `--json`, descrição OpenCLI, documentação embutida `--skill`, autocomplete e códigos de saída padronizados. | Somente motor CLI |
+| **TUI (`tui`)** | Motor visual em Bubble Tea v2 com shell, componentes, overlays, tema *modern unix* e testes por frame. | Somente motor visual |
+| **Server (`server`)** | Servidor HTTP com `/api/v1`, OpenAPI automático, front-end SPA embutido e endpoint `/mcp` unificados. | Construído sobre `go-sdk/mcp` |
+
+> **Próximas etapas do ecossistema:** connectors diretos de APIs (Asaas, Orkesio, Hotmart, ClickUp, Chatwoot, Mautic, n8n, Supabase, Brevo, HubSpot, Todoist, Eduzz, Herdr e suíte Composio), CLI `gosdk` e módulos de domínio reutilizáveis.
+
+---
+
+## Comece em 1 minuto com seu agente de IA
+
+Você não precisa decorar pacotes nem configurar boilerplate na mão. Instale a skill oficial no seu agente (**Antigravity**, **Claude Code** ou **Codex**):
+
+```bash
+npx skills add promovaweb/go-sdk
+```
+
+Depois, abra o guia passo a passo com tudo o que seu agente consegue fazer por você e prompts prontos para copiar e colar:
+
+👉 **[Leia o Guia Completo: Comece com seu Agente (`COMECE-COM-AGENTE.md`)](COMECE-COM-AGENTE.md)**
+
+---
+
+## Instalação manual (Go 1.27+)
+
+Instale apenas os blocos que o seu projeto precisa:
 
 ```bash
 go get github.com/promovaweb/go-sdk/identity
 go get github.com/promovaweb/go-sdk/tenant
 go get github.com/promovaweb/go-sdk/vault
+go get github.com/promovaweb/go-sdk/mcp
+go get github.com/promovaweb/go-sdk/cli
+go get github.com/promovaweb/go-sdk/tui
+go get github.com/promovaweb/go-sdk/server
 ```
 
-Exemplo com `identity` e `tenant`:
+---
 
-```go
-package main
+## Comunidade e Colaboração
 
-import (
-	"context"
-	"fmt"
-
-	"github.com/promovaweb/go-sdk/identity"
-	"github.com/promovaweb/go-sdk/tenant"
-)
-
-func main() {
-	ctx, err := tenant.WithTenant(context.Background(), "acme-prod")
-	if err != nil {
-		panic(err)
-	}
-
-	ctx = identity.WithActor(ctx, identity.Actor{
-		ID:       "usr_123",
-		Type:     identity.TypeUser,
-		TenantID: "acme-prod",
-		Roles:    []string{"admin"},
-	})
-
-	tenantID, _ := tenant.Require(ctx)
-	actor := identity.MustFromContext(ctx)
-	fmt.Printf("tenant=%s actor=%s admin=%v\n", tenantID, actor.ID, actor.HasRole("admin"))
-}
-```
-
-## Desenvolvimento local
-
-Este repositório usa `go.work` para facilitar o desenvolvimento conjunto de todos os módulos:
-
-```bash
-make modules   # Lista todos os módulos (go.mod) do monorepo
-make test      # Executa go test -race ./... em cada módulo
-make vet       # Executa go vet ./... em cada módulo
-make fmt       # Executa gofmt em todos os arquivos Go
-```
-
-Consulte [CONTRIBUTING.md](CONTRIBUTING.md) para detalhes de contribuição e convenções.
+- **Comunidade Promovaweb:** tire dúvidas, compartilhe o que construiu e acompanhe as novidades no [Discord da Promovaweb](https://promovaweb.com/discord).
+- **Formações e Planos:** conheça os programas e ecossistema completo em [promovaweb.com/planos](https://promovaweb.com/planos).
+- **Relatar bugs ou sugerir melhorias:** a colaboração externa acontece exclusivamente via **Issues**. Veja detalhes em [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Licença
 
