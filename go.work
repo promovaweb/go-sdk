@@ -2,6 +2,8 @@ go 1.27
 
 use (
 	./cli
+	./connectors/hotmart
+	./connectors/hotmart/mcp
 	./identity
 	./mcp
 	./mcp/store/sqlite
@@ -16,3 +18,5 @@ replace (
 	github.com/promovaweb/go-sdk/mcp v0.2.0 => ./mcp
 	github.com/promovaweb/go-sdk/tenant v0.1.0 => ./tenant
 )
+
+replace github.com/promovaweb/go-sdk/connectors/hotmart v0.3.0 => ./connectors/hotmart
