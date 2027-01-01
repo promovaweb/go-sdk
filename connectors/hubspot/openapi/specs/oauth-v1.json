@@ -1,0 +1,722 @@
+{
+  "openapi" : "3.0.1",
+  "info" : {
+    "title" : "Auth Oauth",
+    "version" : "v1",
+    "x-hubspot-product-tier-requirements" : {
+      "marketing" : "FREE",
+      "sales" : "FREE",
+      "service" : "FREE",
+      "cms" : "FREE",
+      "commerce" : "FREE",
+      "crmHub" : "FREE",
+      "dataHub" : "FREE"
+    }
+  },
+  "servers" : [ {
+    "url" : "https://api.hubapi.com"
+  } ],
+  "tags" : [ {
+    "name" : "Access_Tokens"
+  }, {
+    "name" : "Basic"
+  }, {
+    "name" : "Refresh_Tokens"
+  }, {
+    "name" : "Tokens"
+  } ],
+  "paths" : {
+    "/oauth/.well-known/challenges/{name}" : {
+      "get" : {
+        "tags" : [ "Basic" ],
+        "operationId" : "get-/oauth/.well-known/challenges/{name}_/oauth/.well-known/challenges/{name}",
+        "parameters" : [ {
+          "name" : "name",
+          "in" : "path",
+          "required" : true,
+          "style" : "simple",
+          "explode" : false,
+          "schema" : {
+            "pattern" : "[A-Za-z0-9._-]+",
+            "type" : "string",
+            "example" : null
+          }
+        } ],
+        "responses" : {
+          "default" : {
+            "description" : "",
+            "$ref" : "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/oauth/.well-known/challenges/{name}/{challenge}" : {
+      "get" : {
+        "tags" : [ "Basic" ],
+        "operationId" : "get-/oauth/.well-known/challenges/{name}/{challenge}_/oauth/.well-known/challenges/{name}/{challenge}",
+        "parameters" : [ {
+          "name" : "challenge",
+          "in" : "path",
+          "required" : true,
+          "style" : "simple",
+          "explode" : false,
+          "schema" : {
+            "pattern" : "[A-Za-z0-9._-]+",
+            "type" : "string",
+            "example" : null
+          }
+        }, {
+          "name" : "name",
+          "in" : "path",
+          "required" : true,
+          "style" : "simple",
+          "explode" : false,
+          "schema" : {
+            "pattern" : "[A-Za-z0-9._-]+",
+            "type" : "string",
+            "example" : null
+          }
+        } ],
+        "responses" : {
+          "default" : {
+            "description" : "",
+            "$ref" : "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/oauth/v1/access-tokens/{token}" : {
+      "get" : {
+        "tags" : [ "Access_Tokens" ],
+        "operationId" : "get-/oauth/v1/access-tokens/{token}_get",
+        "parameters" : [ {
+          "name" : "token",
+          "in" : "path",
+          "required" : true,
+          "style" : "simple",
+          "explode" : false,
+          "schema" : {
+            "type" : "string",
+            "example" : null
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "successful operation",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AccessTokenInfoResponse"
+                },
+                "example" : null
+              }
+            }
+          },
+          "default" : {
+            "description" : "",
+            "$ref" : "#/components/responses/Error"
+          }
+        },
+        "deprecated" : true
+      }
+    },
+    "/oauth/v1/refresh-tokens/{token}" : {
+      "get" : {
+        "tags" : [ "Refresh_Tokens" ],
+        "operationId" : "get-/oauth/v1/refresh-tokens/{token}_get",
+        "parameters" : [ {
+          "name" : "token",
+          "in" : "path",
+          "required" : true,
+          "style" : "simple",
+          "explode" : false,
+          "schema" : {
+            "type" : "string",
+            "example" : null
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "successful operation",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/RefreshTokenInfoResponse"
+                },
+                "example" : null
+              }
+            }
+          },
+          "default" : {
+            "description" : "",
+            "$ref" : "#/components/responses/Error"
+          }
+        },
+        "deprecated" : true
+      },
+      "delete" : {
+        "tags" : [ "Refresh_Tokens" ],
+        "operationId" : "delete-/oauth/v1/refresh-tokens/{token}_archive",
+        "parameters" : [ {
+          "name" : "token",
+          "in" : "path",
+          "required" : true,
+          "style" : "simple",
+          "explode" : false,
+          "schema" : {
+            "type" : "string",
+            "example" : null
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No content",
+            "content" : { }
+          },
+          "default" : {
+            "description" : "",
+            "$ref" : "#/components/responses/Error"
+          }
+        },
+        "deprecated" : true
+      }
+    },
+    "/oauth/v1/token" : {
+      "post" : {
+        "tags" : [ "Tokens" ],
+        "summary" : "OAuth token endpoint",
+        "description" : "Authenticates a client and returns access and refresh tokens.",
+        "operationId" : "post-/oauth/v1/token_create",
+        "parameters" : [ {
+          "name" : "client_secret",
+          "in" : "query",
+          "required" : false,
+          "style" : "form",
+          "explode" : true,
+          "schema" : {
+            "type" : "string",
+            "example" : null
+          }
+        }, {
+          "name" : "refresh_token",
+          "in" : "query",
+          "required" : false,
+          "style" : "form",
+          "explode" : true,
+          "schema" : {
+            "type" : "string",
+            "example" : null
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/x-www-form-urlencoded" : {
+              "schema" : {
+                "type" : "object",
+                "properties" : {
+                  "client_id" : {
+                    "type" : "string",
+                    "example" : null
+                  },
+                  "client_secret" : {
+                    "type" : "string",
+                    "example" : null
+                  },
+                  "code" : {
+                    "type" : "string",
+                    "example" : null
+                  },
+                  "code_verifier" : {
+                    "type" : "string",
+                    "example" : null
+                  },
+                  "grant_type" : {
+                    "type" : "string",
+                    "example" : null,
+                    "enum" : [ "authorization_code", "client_credentials", "refresh_token" ]
+                  },
+                  "redirect_uri" : {
+                    "type" : "string",
+                    "example" : null
+                  },
+                  "refresh_token" : {
+                    "type" : "string",
+                    "example" : null
+                  },
+                  "scope" : {
+                    "type" : "string",
+                    "example" : null
+                  }
+                },
+                "example" : null
+              },
+              "example" : null
+            }
+          }
+        },
+        "responses" : {
+          "200" : {
+            "description" : "successful operation",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/TokenResponseIF"
+                },
+                "example" : null
+              }
+            }
+          },
+          "default" : {
+            "description" : "",
+            "$ref" : "#/components/responses/Error"
+          }
+        }
+      }
+    }
+  },
+  "components" : {
+    "schemas" : {
+      "AccessTokenInfoResponse" : {
+        "required" : [ "app_id", "expires_in", "hub_id", "scopes", "token", "token_type", "user_id" ],
+        "type" : "object",
+        "properties" : {
+          "app_id" : {
+            "type" : "integer",
+            "format" : "int32",
+            "example" : null
+          },
+          "expires_in" : {
+            "type" : "integer",
+            "format" : "int64",
+            "example" : null
+          },
+          "hub_domain" : {
+            "type" : "string",
+            "example" : null
+          },
+          "hub_id" : {
+            "type" : "integer",
+            "format" : "int32",
+            "example" : null
+          },
+          "is_private_distribution" : {
+            "type" : "boolean",
+            "example" : null
+          },
+          "scopes" : {
+            "type" : "array",
+            "example" : null,
+            "items" : {
+              "type" : "string",
+              "example" : null
+            }
+          },
+          "signed_access_token" : {
+            "$ref" : "#/components/schemas/SignedAccessToken"
+          },
+          "token" : {
+            "type" : "string",
+            "example" : null
+          },
+          "token_type" : {
+            "type" : "string",
+            "example" : null
+          },
+          "user" : {
+            "type" : "string",
+            "example" : null
+          },
+          "user_id" : {
+            "type" : "integer",
+            "format" : "int32",
+            "example" : null
+          }
+        },
+        "example" : null
+      },
+      "AccessTokenResponse" : {
+        "required" : [ "access_token", "expires_in", "refresh_token", "token_type", "token_use" ],
+        "type" : "object",
+        "properties" : {
+          "access_token" : {
+            "type" : "string",
+            "example" : null
+          },
+          "expires_in" : {
+            "type" : "integer",
+            "format" : "int64",
+            "example" : null
+          },
+          "hub_id" : {
+            "type" : "integer",
+            "format" : "int32",
+            "example" : null
+          },
+          "id_token" : {
+            "type" : "string",
+            "example" : null
+          },
+          "refresh_token" : {
+            "type" : "string",
+            "example" : null
+          },
+          "scopes" : {
+            "type" : "array",
+            "example" : null,
+            "items" : {
+              "type" : "string",
+              "example" : null
+            }
+          },
+          "token_type" : {
+            "type" : "string",
+            "example" : null
+          },
+          "token_use" : {
+            "type" : "string",
+            "example" : null,
+            "default" : "access_token",
+            "enum" : [ "access_token" ]
+          },
+          "user_id" : {
+            "type" : "integer",
+            "format" : "int32",
+            "example" : null
+          }
+        },
+        "example" : null,
+        "x-hubspot-sub-type-impl" : true
+      },
+      "ClientCredentialsTokenResponse" : {
+        "required" : [ "access_token", "expires_in", "token_type", "token_use" ],
+        "type" : "object",
+        "properties" : {
+          "access_token" : {
+            "type" : "string",
+            "example" : null
+          },
+          "expires_in" : {
+            "type" : "integer",
+            "format" : "int64",
+            "example" : null
+          },
+          "hub_id" : {
+            "type" : "integer",
+            "format" : "int32",
+            "example" : null
+          },
+          "id_token" : {
+            "type" : "string",
+            "example" : null
+          },
+          "scopes" : {
+            "type" : "array",
+            "example" : null,
+            "items" : {
+              "type" : "string",
+              "example" : null
+            }
+          },
+          "token_type" : {
+            "type" : "string",
+            "example" : null
+          },
+          "token_use" : {
+            "type" : "string",
+            "example" : null,
+            "default" : "client_credentials",
+            "enum" : [ "client_credentials" ]
+          },
+          "user_id" : {
+            "type" : "integer",
+            "format" : "int32",
+            "example" : null
+          }
+        },
+        "example" : null,
+        "x-hubspot-sub-type-impl" : true
+      },
+      "Error" : {
+        "required" : [ "category", "correlationId", "message" ],
+        "type" : "object",
+        "properties" : {
+          "category" : {
+            "type" : "string",
+            "description" : "The error category",
+            "example" : null
+          },
+          "context" : {
+            "type" : "object",
+            "additionalProperties" : {
+              "type" : "array",
+              "example" : null,
+              "items" : {
+                "type" : "string",
+                "example" : null
+              }
+            },
+            "description" : "Context about the error condition",
+            "example" : "{invalidPropertyName=[propertyValue], missingScopes=[scope1, scope2]}"
+          },
+          "correlationId" : {
+            "type" : "string",
+            "description" : "A unique identifier for the request. Include this value with any error reports or support tickets",
+            "format" : "uuid",
+            "example" : "aeb5f871-7f07-4993-9211-075dc63e7cbf"
+          },
+          "errors" : {
+            "type" : "array",
+            "description" : "further information about the error",
+            "example" : null,
+            "items" : {
+              "$ref" : "#/components/schemas/ErrorDetail"
+            }
+          },
+          "links" : {
+            "type" : "object",
+            "additionalProperties" : {
+              "type" : "string",
+              "example" : null
+            },
+            "description" : "A map of link names to associated URIs containing documentation about the error or recommended remediation steps",
+            "example" : null
+          },
+          "message" : {
+            "type" : "string",
+            "description" : "A human readable message describing the error along with remediation steps where appropriate",
+            "example" : "An error occurred"
+          },
+          "subCategory" : {
+            "type" : "string",
+            "description" : "A specific category that contains more specific detail about the error",
+            "example" : null
+          }
+        },
+        "description" : "Represents an error response returned by the API when an operation fails. This component is used in various endpoints to provide detailed information about the error encountered.",
+        "example" : {
+          "message" : "Invalid input (details will vary based on the error)",
+          "correlationId" : "aeb5f871-7f07-4993-9211-075dc63e7cbf",
+          "category" : "VALIDATION_ERROR",
+          "links" : {
+            "knowledge-base" : "https://www.hubspot.com/products/service/knowledge-base"
+          }
+        }
+      },
+      "ErrorDetail" : {
+        "required" : [ "message" ],
+        "type" : "object",
+        "properties" : {
+          "code" : {
+            "type" : "string",
+            "description" : "The status code associated with the error detail",
+            "example" : null
+          },
+          "context" : {
+            "type" : "object",
+            "additionalProperties" : {
+              "type" : "array",
+              "example" : null,
+              "items" : {
+                "type" : "string",
+                "example" : null
+              }
+            },
+            "description" : "Context about the error condition",
+            "example" : "{missingScopes=[scope1, scope2]}"
+          },
+          "in" : {
+            "type" : "string",
+            "description" : "The name of the field or parameter in which the error was found.",
+            "example" : null
+          },
+          "message" : {
+            "type" : "string",
+            "description" : "A human readable message describing the error along with remediation steps where appropriate",
+            "example" : null
+          },
+          "subCategory" : {
+            "type" : "string",
+            "description" : "A specific category that contains more specific detail about the error",
+            "example" : null
+          }
+        },
+        "description" : "Represents detailed information about an error that occurred in the API. This component is used to provide additional context and specifics about errors, typically as part of an error response.",
+        "example" : null
+      },
+      "RefreshTokenInfoResponse" : {
+        "required" : [ "client_id", "hub_id", "scopes", "token", "token_type", "user_id" ],
+        "type" : "object",
+        "properties" : {
+          "client_id" : {
+            "type" : "string",
+            "example" : null
+          },
+          "hub_domain" : {
+            "type" : "string",
+            "example" : null
+          },
+          "hub_id" : {
+            "type" : "integer",
+            "format" : "int32",
+            "example" : null
+          },
+          "scopes" : {
+            "type" : "array",
+            "example" : null,
+            "items" : {
+              "type" : "string",
+              "example" : null
+            }
+          },
+          "token" : {
+            "type" : "string",
+            "example" : null
+          },
+          "token_type" : {
+            "type" : "string",
+            "example" : null
+          },
+          "user" : {
+            "type" : "string",
+            "example" : null
+          },
+          "user_id" : {
+            "type" : "integer",
+            "format" : "int32",
+            "example" : null
+          }
+        },
+        "example" : null
+      },
+      "SignedAccessToken" : {
+        "required" : [ "appId", "appInstallId", "audience", "expiresAt", "hubId", "hublet", "installingUserId", "isPrivateDistribution", "isServiceAccount", "isUserLevel", "newSignature", "scopeToScopeGroupPks", "scopes", "signature", "trialScopeToScopeGroupPks", "trialScopes", "userId" ],
+        "type" : "object",
+        "properties" : {
+          "appId" : {
+            "type" : "integer",
+            "format" : "int32",
+            "example" : null
+          },
+          "appInstallId" : {
+            "type" : "string",
+            "example" : null
+          },
+          "audience" : {
+            "type" : "string",
+            "example" : null
+          },
+          "expiresAt" : {
+            "type" : "integer",
+            "format" : "int64",
+            "example" : null
+          },
+          "hubId" : {
+            "type" : "integer",
+            "format" : "int32",
+            "example" : null
+          },
+          "hublet" : {
+            "type" : "string",
+            "example" : null
+          },
+          "installingUserId" : {
+            "type" : "integer",
+            "format" : "int32",
+            "example" : null
+          },
+          "isPrivateDistribution" : {
+            "type" : "boolean",
+            "example" : null
+          },
+          "isServiceAccount" : {
+            "type" : "boolean",
+            "example" : null
+          },
+          "isUserLevel" : {
+            "type" : "boolean",
+            "example" : null
+          },
+          "newSignature" : {
+            "type" : "string",
+            "example" : null
+          },
+          "scopeToScopeGroupPks" : {
+            "type" : "string",
+            "example" : null
+          },
+          "scopes" : {
+            "type" : "string",
+            "example" : null
+          },
+          "signature" : {
+            "type" : "string",
+            "example" : null
+          },
+          "trialScopeToScopeGroupPks" : {
+            "type" : "string",
+            "example" : null
+          },
+          "trialScopes" : {
+            "type" : "string",
+            "example" : null
+          },
+          "userId" : {
+            "type" : "integer",
+            "format" : "int32",
+            "example" : null
+          }
+        },
+        "example" : null
+      },
+      "TokenResponseIF" : {
+        "properties" : { },
+        "example" : null,
+        "oneOf" : [ {
+          "$ref" : "#/components/schemas/AccessTokenResponse"
+        }, {
+          "$ref" : "#/components/schemas/ClientCredentialsTokenResponse"
+        } ]
+      }
+    },
+    "responses" : {
+      "Error" : {
+        "description" : "An error occurred.",
+        "content" : {
+          "*/*" : {
+            "schema" : {
+              "$ref" : "#/components/schemas/Error"
+            },
+            "example" : null
+          }
+        }
+      }
+    },
+    "securitySchemes" : {
+      "developer_hapikey" : {
+        "type" : "apiKey",
+        "name" : "hapikey",
+        "in" : "query"
+      },
+      "oauth2" : {
+        "type" : "oauth2",
+        "flows" : {
+          "authorizationCode" : {
+            "authorizationUrl" : "https://app.hubspot.com/oauth/authorize",
+            "tokenUrl" : "https://api.hubapi.com/oauth/v1/token",
+            "scopes" : { }
+          }
+        }
+      }
+    }
+  },
+  "x-hubspot-available-client-libraries" : [ "Node", "Python", "Ruby", "PHP" ],
+  "x-hubspot-product-tier-requirements" : {
+    "marketing" : "FREE",
+    "sales" : "FREE",
+    "service" : "FREE",
+    "cms" : "FREE",
+    "commerce" : "FREE",
+    "crmHub" : "FREE",
+    "dataHub" : "FREE"
+  }
+}

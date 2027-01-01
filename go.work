@@ -8,6 +8,7 @@ use (
 	./connectors/clickup
 	./connectors/hotmart
 	./connectors/hotmart/mcp
+	./connectors/hubspot
 	./connectors/mautic
 	./connectors/n8n
 	./connectors/orkesio

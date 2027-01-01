@@ -1,0 +1,514 @@
+{
+  "add_operations": [
+    {
+      "method": "GET",
+      "path": "/crm/v4/objects/{objectType}/{objectId}/associations/{toObjectType}",
+      "reason": "Official openapi/specs/crm-associations-v4.json contains an upstream dangling $ref #/components/schemas/Void in BatchResponseVoidWithErrors; kept untouched and validated via TestOpenAPIFieldsReflection and openapi-fields."
+    },
+    {
+      "method": "PUT",
+      "path": "/crm/v4/objects/{fromObjectType}/{fromObjectId}/associations/default/{toObjectType}/{toObjectId}",
+      "reason": "Official openapi/specs/crm-associations-v4.json contains an upstream dangling $ref #/components/schemas/Void in BatchResponseVoidWithErrors; kept untouched and validated via TestOpenAPIFieldsReflection and openapi-fields."
+    },
+    {
+      "method": "PUT",
+      "path": "/crm/v4/objects/{objectType}/{objectId}/associations/{toObjectType}/{toObjectId}",
+      "reason": "Official openapi/specs/crm-associations-v4.json contains an upstream dangling $ref #/components/schemas/Void in BatchResponseVoidWithErrors; kept untouched and validated via TestOpenAPIFieldsReflection and openapi-fields."
+    },
+    {
+      "method": "DELETE",
+      "path": "/crm/v4/objects/{objectType}/{objectId}/associations/{toObjectType}/{toObjectId}",
+      "reason": "Official openapi/specs/crm-associations-v4.json contains an upstream dangling $ref #/components/schemas/Void in BatchResponseVoidWithErrors; kept untouched and validated via TestOpenAPIFieldsReflection and openapi-fields."
+    },
+    {
+      "method": "POST",
+      "path": "/crm/v4/associations/{fromObjectType}/{toObjectType}/batch/read",
+      "reason": "Official openapi/specs/crm-associations-v4.json contains an upstream dangling $ref #/components/schemas/Void in BatchResponseVoidWithErrors; kept untouched and validated via TestOpenAPIFieldsReflection and openapi-fields."
+    },
+    {
+      "method": "POST",
+      "path": "/crm/v4/associations/{fromObjectType}/{toObjectType}/batch/create",
+      "reason": "Official openapi/specs/crm-associations-v4.json contains an upstream dangling $ref #/components/schemas/Void in BatchResponseVoidWithErrors; kept untouched and validated via TestOpenAPIFieldsReflection and openapi-fields."
+    },
+    {
+      "method": "POST",
+      "path": "/crm/v4/associations/{fromObjectType}/{toObjectType}/batch/archive",
+      "reason": "Official openapi/specs/crm-associations-v4.json contains an upstream dangling $ref #/components/schemas/Void in BatchResponseVoidWithErrors; kept untouched and validated via TestOpenAPIFieldsReflection and openapi-fields."
+    },
+    {
+      "method": "GET",
+      "path": "/crm/associations/v4/{fromObjectType}/{toObjectType}/labels",
+      "reason": "Official openapi/specs/crm-associations-schema-v4.json contains an upstream dangling $ref #/components/schemas/Void in BatchResponseVoidWithErrors; kept untouched and validated via TestOpenAPIFieldsReflection and openapi-fields."
+    }
+  ],
+  "remove_operations": [
+    {
+      "method": "GET",
+      "path": "/crm/associations/v4/definitions/configurations/all",
+      "reason": "Out of v0.1.0 CRM essential scope (see docs/scope.md)."
+    },
+    {
+      "method": "GET",
+      "path": "/crm/associations/v4/definitions/configurations/{fromObjectType}/{toObjectType}",
+      "reason": "Out of v0.1.0 CRM essential scope (see docs/scope.md)."
+    },
+    {
+      "method": "POST",
+      "path": "/crm/associations/v4/definitions/configurations/{fromObjectType}/{toObjectType}/batch/create",
+      "reason": "Out of v0.1.0 CRM essential scope (see docs/scope.md)."
+    },
+    {
+      "method": "POST",
+      "path": "/crm/associations/v4/definitions/configurations/{fromObjectType}/{toObjectType}/batch/purge",
+      "reason": "Out of v0.1.0 CRM essential scope (see docs/scope.md)."
+    },
+    {
+      "method": "POST",
+      "path": "/crm/associations/v4/definitions/configurations/{fromObjectType}/{toObjectType}/batch/update",
+      "reason": "Out of v0.1.0 CRM essential scope (see docs/scope.md)."
+    },
+    {
+      "method": "POST",
+      "path": "/crm/associations/v4/{fromObjectType}/{toObjectType}/labels",
+      "reason": "Out of v0.1.0 CRM essential scope (see docs/scope.md)."
+    },
+    {
+      "method": "PUT",
+      "path": "/crm/associations/v4/{fromObjectType}/{toObjectType}/labels",
+      "reason": "Out of v0.1.0 CRM essential scope (see docs/scope.md)."
+    },
+    {
+      "method": "DELETE",
+      "path": "/crm/associations/v4/{fromObjectType}/{toObjectType}/labels/{associationTypeId}",
+      "reason": "Out of v0.1.0 CRM essential scope (see docs/scope.md)."
+    },
+    {
+      "method": "POST",
+      "path": "/crm/v4/associations/usage/high-usage-report/{userId}",
+      "reason": "Out of v0.1.0 CRM essential scope (see docs/scope.md)."
+    },
+    {
+      "method": "POST",
+      "path": "/crm/v4/associations/{fromObjectType}/{toObjectType}/batch/associate/default",
+      "reason": "Out of v0.1.0 CRM essential scope (see docs/scope.md)."
+    },
+    {
+      "method": "POST",
+      "path": "/crm/v4/associations/{fromObjectType}/{toObjectType}/batch/labels/archive",
+      "reason": "Out of v0.1.0 CRM essential scope (see docs/scope.md)."
+    },
+    {
+      "method": "GET",
+      "path": "/crm/v3/objects/contacts",
+      "reason": "Covered by generic /crm/v3/objects/{objectType} operations and Contacts shortcut in v0.1.0."
+    },
+    {
+      "method": "POST",
+      "path": "/crm/v3/objects/contacts",
+      "reason": "Covered by generic /crm/v3/objects/{objectType} operations and Contacts shortcut in v0.1.0."
+    },
+    {
+      "method": "POST",
+      "path": "/crm/v3/objects/contacts/batch/archive",
+      "reason": "Covered by generic /crm/v3/objects/{objectType} operations and Contacts shortcut in v0.1.0."
+    },
+    {
+      "method": "POST",
+      "path": "/crm/v3/objects/contacts/batch/create",
+      "reason": "Covered by generic /crm/v3/objects/{objectType} operations and Contacts shortcut in v0.1.0."
+    },
+    {
+      "method": "POST",
+      "path": "/crm/v3/objects/contacts/batch/read",
+      "reason": "Covered by generic /crm/v3/objects/{objectType} operations and Contacts shortcut in v0.1.0."
+    },
+    {
+      "method": "POST",
+      "path": "/crm/v3/objects/contacts/batch/update",
+      "reason": "Covered by generic /crm/v3/objects/{objectType} operations and Contacts shortcut in v0.1.0."
+    },
+    {
+      "method": "POST",
+      "path": "/crm/v3/objects/contacts/batch/upsert",
+      "reason": "Covered by generic /crm/v3/objects/{objectType} operations and Contacts shortcut in v0.1.0."
+    },
+    {
+      "method": "POST",
+      "path": "/crm/v3/objects/contacts/search",
+      "reason": "Covered by generic /crm/v3/objects/{objectType} operations and Contacts shortcut in v0.1.0."
+    },
+    {
+      "method": "GET",
+      "path": "/crm/v3/objects/contacts/{contactId}",
+      "reason": "Covered by generic /crm/v3/objects/{objectType} operations and Contacts shortcut in v0.1.0."
+    },
+    {
+      "method": "PATCH",
+      "path": "/crm/v3/objects/contacts/{contactId}",
+      "reason": "Covered by generic /crm/v3/objects/{objectType} operations and Contacts shortcut in v0.1.0."
+    },
+    {
+      "method": "DELETE",
+      "path": "/crm/v3/objects/contacts/{contactId}",
+      "reason": "Covered by generic /crm/v3/objects/{objectType} operations and Contacts shortcut in v0.1.0."
+    },
+    {
+      "method": "PUT",
+      "path": "/crm/v3/pipelines/{objectType}/{pipelineId}",
+      "reason": "Out of v0.1.0 CRM essential scope (see docs/scope.md)."
+    },
+    {
+      "method": "GET",
+      "path": "/crm/v3/pipelines/{objectType}/{pipelineId}/audit",
+      "reason": "Out of v0.1.0 CRM essential scope (see docs/scope.md)."
+    },
+    {
+      "method": "GET",
+      "path": "/crm/v3/pipelines/{objectType}/{pipelineId}/stages/{stageId}",
+      "reason": "Out of v0.1.0 CRM essential scope (see docs/scope.md)."
+    },
+    {
+      "method": "PUT",
+      "path": "/crm/v3/pipelines/{objectType}/{pipelineId}/stages/{stageId}",
+      "reason": "Out of v0.1.0 CRM essential scope (see docs/scope.md)."
+    },
+    {
+      "method": "GET",
+      "path": "/crm/v3/pipelines/{objectType}/{pipelineId}/stages/{stageId}/audit",
+      "reason": "Out of v0.1.0 CRM essential scope (see docs/scope.md)."
+    },
+    {
+      "method": "POST",
+      "path": "/crm/v3/properties/{objectType}/batch/archive",
+      "reason": "Out of v0.1.0 CRM essential scope (see docs/scope.md)."
+    },
+    {
+      "method": "POST",
+      "path": "/crm/v3/properties/{objectType}/batch/create",
+      "reason": "Out of v0.1.0 CRM essential scope (see docs/scope.md)."
+    },
+    {
+      "method": "POST",
+      "path": "/crm/v3/properties/{objectType}/batch/read",
+      "reason": "Out of v0.1.0 CRM essential scope (see docs/scope.md)."
+    },
+    {
+      "method": "GET",
+      "path": "/crm/v3/properties/{objectType}/groups",
+      "reason": "Out of v0.1.0 CRM essential scope (see docs/scope.md)."
+    },
+    {
+      "method": "POST",
+      "path": "/crm/v3/properties/{objectType}/groups",
+      "reason": "Out of v0.1.0 CRM essential scope (see docs/scope.md)."
+    },
+    {
+      "method": "GET",
+      "path": "/crm/v3/properties/{objectType}/groups/{groupName}",
+      "reason": "Out of v0.1.0 CRM essential scope (see docs/scope.md)."
+    },
+    {
+      "method": "PATCH",
+      "path": "/crm/v3/properties/{objectType}/groups/{groupName}",
+      "reason": "Out of v0.1.0 CRM essential scope (see docs/scope.md)."
+    },
+    {
+      "method": "DELETE",
+      "path": "/crm/v3/properties/{objectType}/groups/{groupName}",
+      "reason": "Out of v0.1.0 CRM essential scope (see docs/scope.md)."
+    },
+    {
+      "method": "POST",
+      "path": "/files/v3/files/import-from-url/async",
+      "reason": "Out of v0.1.0 CRM essential scope (see docs/scope.md)."
+    },
+    {
+      "method": "GET",
+      "path": "/files/v3/files/import-from-url/async/tasks/{taskId}/status",
+      "reason": "Out of v0.1.0 CRM essential scope (see docs/scope.md)."
+    },
+    {
+      "method": "GET",
+      "path": "/files/v3/files/stat/{path}",
+      "reason": "Out of v0.1.0 CRM essential scope (see docs/scope.md)."
+    },
+    {
+      "method": "PUT",
+      "path": "/files/v3/files/{fileId}",
+      "reason": "Out of v0.1.0 CRM essential scope (see docs/scope.md)."
+    },
+    {
+      "method": "GET",
+      "path": "/files/v3/files/{fileId}/download",
+      "reason": "Out of v0.1.0 CRM essential scope (see docs/scope.md)."
+    },
+    {
+      "method": "DELETE",
+      "path": "/files/v3/files/{fileId}/gdpr-delete",
+      "reason": "Out of v0.1.0 CRM essential scope (see docs/scope.md)."
+    },
+    {
+      "method": "POST",
+      "path": "/files/v3/folders",
+      "reason": "Out of v0.1.0 CRM essential scope (see docs/scope.md)."
+    },
+    {
+      "method": "GET",
+      "path": "/files/v3/folders/search",
+      "reason": "Out of v0.1.0 CRM essential scope (see docs/scope.md)."
+    },
+    {
+      "method": "POST",
+      "path": "/files/v3/folders/update/async",
+      "reason": "Out of v0.1.0 CRM essential scope (see docs/scope.md)."
+    },
+    {
+      "method": "GET",
+      "path": "/files/v3/folders/update/async/tasks/{taskId}/status",
+      "reason": "Out of v0.1.0 CRM essential scope (see docs/scope.md)."
+    },
+    {
+      "method": "GET",
+      "path": "/files/v3/folders/{folderId}",
+      "reason": "Out of v0.1.0 CRM essential scope (see docs/scope.md)."
+    },
+    {
+      "method": "PATCH",
+      "path": "/files/v3/folders/{folderId}",
+      "reason": "Out of v0.1.0 CRM essential scope (see docs/scope.md)."
+    },
+    {
+      "method": "DELETE",
+      "path": "/files/v3/folders/{folderId}",
+      "reason": "Out of v0.1.0 CRM essential scope (see docs/scope.md)."
+    },
+    {
+      "method": "GET",
+      "path": "/files/v3/folders/{folderPath}",
+      "reason": "Out of v0.1.0 CRM essential scope (see docs/scope.md)."
+    },
+    {
+      "method": "DELETE",
+      "path": "/files/v3/folders/{folderPath}",
+      "reason": "Out of v0.1.0 CRM essential scope (see docs/scope.md)."
+    },
+    {
+      "method": "GET",
+      "path": "/oauth/.well-known/challenges/{name}",
+      "reason": "Out of v0.1.0 CRM essential scope (see docs/scope.md)."
+    },
+    {
+      "method": "GET",
+      "path": "/oauth/.well-known/challenges/{name}/{challenge}",
+      "reason": "Out of v0.1.0 CRM essential scope (see docs/scope.md)."
+    },
+    {
+      "method": "DELETE",
+      "path": "/webhooks/v3/{appId}/settings",
+      "reason": "Out of v0.1.0 CRM essential scope (see docs/scope.md)."
+    },
+    {
+      "method": "POST",
+      "path": "/webhooks/v3/{appId}/subscriptions/batch/update",
+      "reason": "Out of v0.1.0 CRM essential scope (see docs/scope.md)."
+    },
+    {
+      "method": "GET",
+      "path": "/webhooks/v3/{appId}/subscriptions/{subscriptionId}",
+      "reason": "Out of v0.1.0 CRM essential scope (see docs/scope.md)."
+    }
+  ],
+  "add_fields": [],
+  "remove_fields": [
+    {
+      "method": "GET",
+      "path": "/crm/associations/v4/definitions/configurations/all",
+      "kind": "response",
+      "name": "userEnforcedMaxToObjectIds",
+      "reason": "Operation out of v0.1.0 CRM essential scope (see docs/scope.md)."
+    },
+    {
+      "method": "GET",
+      "path": "/crm/associations/v4/definitions/configurations/{fromObjectType}/{toObjectType}",
+      "kind": "response",
+      "name": "userEnforcedMaxToObjectIds",
+      "reason": "Operation out of v0.1.0 CRM essential scope (see docs/scope.md)."
+    },
+    {
+      "method": "POST",
+      "path": "/crm/associations/v4/definitions/configurations/{fromObjectType}/{toObjectType}/batch/create",
+      "kind": "body",
+      "name": "maxToObjectIds",
+      "reason": "Operation out of v0.1.0 CRM essential scope (see docs/scope.md)."
+    },
+    {
+      "method": "POST",
+      "path": "/crm/associations/v4/definitions/configurations/{fromObjectType}/{toObjectType}/batch/create",
+      "kind": "response",
+      "name": "userEnforcedMaxToObjectIds",
+      "reason": "Operation out of v0.1.0 CRM essential scope (see docs/scope.md)."
+    },
+    {
+      "method": "POST",
+      "path": "/crm/associations/v4/definitions/configurations/{fromObjectType}/{toObjectType}/batch/update",
+      "kind": "body",
+      "name": "maxToObjectIds",
+      "reason": "Operation out of v0.1.0 CRM essential scope (see docs/scope.md)."
+    },
+    {
+      "method": "POST",
+      "path": "/crm/associations/v4/definitions/configurations/{fromObjectType}/{toObjectType}/batch/update",
+      "kind": "response",
+      "name": "userEnforcedMaxToObjectIds",
+      "reason": "Operation out of v0.1.0 CRM essential scope (see docs/scope.md)."
+    },
+    {
+      "method": "POST",
+      "path": "/crm/associations/v4/{fromObjectType}/{toObjectType}/labels",
+      "kind": "body",
+      "name": "inverseLabel",
+      "reason": "Operation out of v0.1.0 CRM essential scope (see docs/scope.md)."
+    },
+    {
+      "method": "PUT",
+      "path": "/crm/associations/v4/{fromObjectType}/{toObjectType}/labels",
+      "kind": "body",
+      "name": "inverseLabel",
+      "reason": "Operation out of v0.1.0 CRM essential scope (see docs/scope.md)."
+    },
+    {
+      "method": "POST",
+      "path": "/crm/v4/associations/usage/high-usage-report/{userId}",
+      "kind": "response",
+      "name": "dateOnly",
+      "reason": "Operation out of v0.1.0 CRM essential scope (see docs/scope.md)."
+    },
+    {
+      "method": "POST",
+      "path": "/crm/v4/associations/usage/high-usage-report/{userId}",
+      "kind": "response",
+      "name": "enqueueTime",
+      "reason": "Operation out of v0.1.0 CRM essential scope (see docs/scope.md)."
+    },
+    {
+      "method": "POST",
+      "path": "/crm/v4/associations/usage/high-usage-report/{userId}",
+      "kind": "response",
+      "name": "timeZoneShift",
+      "reason": "Operation out of v0.1.0 CRM essential scope (see docs/scope.md)."
+    },
+    {
+      "method": "POST",
+      "path": "/crm/v4/associations/usage/high-usage-report/{userId}",
+      "kind": "response",
+      "name": "userEmail",
+      "reason": "Operation out of v0.1.0 CRM essential scope (see docs/scope.md)."
+    },
+    {
+      "method": "GET",
+      "path": "/crm/v3/pipelines/{objectType}/{pipelineId}/audit",
+      "kind": "response",
+      "name": "action",
+      "reason": "Operation out of v0.1.0 CRM essential scope (see docs/scope.md)."
+    },
+    {
+      "method": "GET",
+      "path": "/crm/v3/pipelines/{objectType}/{pipelineId}/audit",
+      "kind": "response",
+      "name": "fromUserId",
+      "reason": "Operation out of v0.1.0 CRM essential scope (see docs/scope.md)."
+    },
+    {
+      "method": "GET",
+      "path": "/crm/v3/pipelines/{objectType}/{pipelineId}/audit",
+      "kind": "response",
+      "name": "identifier",
+      "reason": "Operation out of v0.1.0 CRM essential scope (see docs/scope.md)."
+    },
+    {
+      "method": "GET",
+      "path": "/crm/v3/pipelines/{objectType}/{pipelineId}/audit",
+      "kind": "response",
+      "name": "rawObject",
+      "reason": "Operation out of v0.1.0 CRM essential scope (see docs/scope.md)."
+    },
+    {
+      "method": "GET",
+      "path": "/crm/v3/pipelines/{objectType}/{pipelineId}/stages/{stageId}/audit",
+      "kind": "response",
+      "name": "action",
+      "reason": "Operation out of v0.1.0 CRM essential scope (see docs/scope.md)."
+    },
+    {
+      "method": "GET",
+      "path": "/crm/v3/pipelines/{objectType}/{pipelineId}/stages/{stageId}/audit",
+      "kind": "response",
+      "name": "fromUserId",
+      "reason": "Operation out of v0.1.0 CRM essential scope (see docs/scope.md)."
+    },
+    {
+      "method": "GET",
+      "path": "/crm/v3/pipelines/{objectType}/{pipelineId}/stages/{stageId}/audit",
+      "kind": "response",
+      "name": "identifier",
+      "reason": "Operation out of v0.1.0 CRM essential scope (see docs/scope.md)."
+    },
+    {
+      "method": "GET",
+      "path": "/crm/v3/pipelines/{objectType}/{pipelineId}/stages/{stageId}/audit",
+      "kind": "response",
+      "name": "rawObject",
+      "reason": "Operation out of v0.1.0 CRM essential scope (see docs/scope.md)."
+    },
+    {
+      "method": "GET",
+      "path": "/files/v3/files/import-from-url/async/tasks/{taskId}/status",
+      "kind": "response",
+      "name": "result",
+      "reason": "Operation out of v0.1.0 CRM essential scope (see docs/scope.md)."
+    },
+    {
+      "method": "GET",
+      "path": "/files/v3/files/import-from-url/async/tasks/{taskId}/status",
+      "kind": "response",
+      "name": "taskId",
+      "reason": "Operation out of v0.1.0 CRM essential scope (see docs/scope.md)."
+    },
+    {
+      "method": "GET",
+      "path": "/files/v3/files/stat/{path}",
+      "kind": "response",
+      "name": "file",
+      "reason": "Operation out of v0.1.0 CRM essential scope (see docs/scope.md)."
+    },
+    {
+      "method": "GET",
+      "path": "/files/v3/files/stat/{path}",
+      "kind": "response",
+      "name": "folder",
+      "reason": "Operation out of v0.1.0 CRM essential scope (see docs/scope.md)."
+    },
+    {
+      "method": "POST",
+      "path": "/files/v3/folders",
+      "kind": "body",
+      "name": "parentPath",
+      "reason": "Operation out of v0.1.0 CRM essential scope (see docs/scope.md)."
+    },
+    {
+      "method": "GET",
+      "path": "/files/v3/folders/update/async/tasks/{taskId}/status",
+      "kind": "response",
+      "name": "result",
+      "reason": "Operation out of v0.1.0 CRM essential scope (see docs/scope.md)."
+    },
+    {
+      "method": "GET",
+      "path": "/files/v3/folders/update/async/tasks/{taskId}/status",
+      "kind": "response",
+      "name": "taskId",
+      "reason": "Operation out of v0.1.0 CRM essential scope (see docs/scope.md)."
+    }
+  ],
+  "schema_overrides": []
+}
