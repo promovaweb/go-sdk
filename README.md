@@ -51,8 +51,9 @@ O **Promovaweb Go SDK** reúne blocos independentes, testados 100% offline e pro
 | **Connector Asaas (`connectors/asaas` + `/mcp`)** | 224 operações da API Asaas v3, `Money` em centavos, webhooks e servidor MCP com isolamento financeiro. | Client stdlib pura + MCP isolado |
 | **Connector Orkesio (`connectors/orkesio` + `/mcp`)** | 156 operações da API nova da Orkesio, SSE, Standard Webhooks e servidor MCP. | Client stdlib pura + MCP isolado |
 | **Connector Hotmart (`connectors/hotmart` + `/mcp`)** | 55 operações da API Hotmart Developers, OAuth 2.0, Webhooks v2 e servidor MCP. | Client stdlib pura + MCP isolado |
+| **10 Connectors Diretos (`connectors/{clickup,chatwoot,mautic,n8n,supabase,brevo,hubspot,todoist,eduzz,herdr}`)** | ClickUp (211 ops), Chatwoot (163 ops), Mautic (363 rotas), n8n (227 ops), Supabase (176 ops), Brevo (326 ops), HubSpot (53 ops), Todoist (126 ops), Eduzz (113 ops) e Herdr Core. | 100% stdlib pura (zero deps) |
 
-> **Próximas etapas do ecossistema:** demais connectors diretos (ClickUp, Chatwoot, Mautic, n8n, Supabase, Brevo, HubSpot, Todoist, Eduzz, Herdr), suíte Composio, CLI `gosdk` e módulos de domínio reutilizáveis.
+> **Próximas etapas do ecossistema:** suíte Composio (base + 17 serviços), CLI `gosdk` e módulos de domínio reutilizáveis.
 
 ---
 
