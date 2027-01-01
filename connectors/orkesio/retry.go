@@ -1,0 +1,211 @@
+package orkesio
+
+import (
+	"context"
+	"crypto/tls"
+	"crypto/x509"
+	"errors"
+	"io"
+	"math/rand/v2"
+	"net"
+	"net/http"
+	"strconv"
+	"strings"
+	"time"
+)
+
+// RetryPolicy configures automatic retries for transient failures.
+type RetryPolicy struct {
+	// MaxAttempts is the total number of attempts, including the initial request.
+	// A value of 1 disables retries.
+	MaxAttempts int
+	// MinDelay is the base delay used for exponential backoff.
+	MinDelay time.Duration
+	// MaxDelay is the upper bound for backoff and Retry-After waits.
+	MaxDelay time.Duration
+}
+
+// DefaultRetryPolicy returns the default retry policy used by [NewClient]:
+// up to 3 total attempts with exponential backoff from 200ms to 5s.
+func DefaultRetryPolicy() RetryPolicy {
+	return RetryPolicy{
+		MaxAttempts: 3,
+		MinDelay:    200 * time.Millisecond,
+		MaxDelay:    5 * time.Second,
+	}
+}
+
+// NoRetry returns a [RetryPolicy] that performs only a single attempt with no
+// retries.
+func NoRetry() RetryPolicy {
+	return RetryPolicy{
+		MaxAttempts: 1,
+	}
+}
+
+// validate checks that the retry policy fields are internally consistent.
+func (p RetryPolicy) validate() error {
+	if p.MaxAttempts < 1 {
+		return errors.New("orkesio: retry max attempts must be at least 1")
+	}
+	if p.MaxAttempts == 1 {
+		return nil
+	}
+	if p.MinDelay < 0 {
+		return errors.New("orkesio: retry min delay must be non-negative")
+	}
+	if p.MaxDelay < 0 {
+		return errors.New("orkesio: retry max delay must be non-negative")
+	}
+	if p.MaxDelay > 0 && p.MinDelay > p.MaxDelay {
+		return errors.New("orkesio: retry min delay cannot exceed max delay")
+	}
+	return nil
+}
+
+// isIdempotentRequest reports whether a request with method is safe to retry
+// automatically. The Orkesio API has no idempotency key header, and write
+// methods can send messages to real people or delete data, so only read-only
+// methods (GET, HEAD, OPTIONS) are ever retried automatically.
+func isIdempotentRequest(method string) bool {
+	switch method {
+	case http.MethodGet, http.MethodHead, http.MethodOptions:
+		return true
+	default:
+		return false
+	}
+}
+
+// isRetryableStatus reports whether an HTTP status code represents a transient
+// failure eligible for retry.
+func isRetryableStatus(statusCode int) bool {
+	switch statusCode {
+	case http.StatusRequestTimeout,
+		http.StatusTooManyRequests,
+		http.StatusBadGateway,
+		http.StatusServiceUnavailable,
+		http.StatusGatewayTimeout:
+		return true
+	default:
+		return false
+	}
+}
+
+// isRetryableError reports whether an error from executing a request is
+// transient and eligible for retry, given the caller context.
+func isRetryableError(callerCtx context.Context, err error) bool {
+	if err == nil || callerCtx.Err() != nil {
+		return false
+	}
+	if errors.Is(err, context.Canceled) {
+		return false
+	}
+	if errors.Is(err, errRedirectBlocked) {
+		return false
+	}
+	// Local authentication errors never succeed on retry.
+	var authErr *authError
+	if errors.As(err, &authErr) {
+		return false
+	}
+	// The connection dropped while the body was being read.
+	if errors.Is(err, io.ErrUnexpectedEOF) {
+		return true
+	}
+	// Never retry TLS or certificate verification failures.
+	var unknownAuth x509.UnknownAuthorityError
+	var hostErr x509.HostnameError
+	var certInvalid x509.CertificateInvalidError
+	var sysRoots x509.SystemRootsError
+	var recordErr tls.RecordHeaderError
+	var alertErr tls.AlertError
+	if errors.As(err, &unknownAuth) ||
+		errors.As(err, &hostErr) ||
+		errors.As(err, &certInvalid) ||
+		errors.As(err, &sysRoots) ||
+		errors.As(err, &recordErr) ||
+		errors.As(err, &alertErr) {
+		return false
+	}
+	// Per-attempt deadline exceeded is transient when the caller context is still
+	// active.
+	if errors.Is(err, context.DeadlineExceeded) {
+		return true
+	}
+	var netErr net.Error
+	if errors.As(err, &netErr) {
+		return true
+	}
+	var opErr *net.OpError
+	return errors.As(err, &opErr)
+}
+
+// backoffDelay computes a full-jitter exponential backoff delay for the given
+// 1-based attempt number.
+func (p RetryPolicy) backoffDelay(attempt int) time.Duration {
+	if p.MinDelay <= 0 {
+		return 0
+	}
+	delay := p.MinDelay
+	for i := 1; i < attempt; i++ {
+		if p.MaxDelay > 0 && delay >= p.MaxDelay/2 {
+			delay = p.MaxDelay
+			break
+		}
+		if delay > (1<<62)/2 {
+			delay = p.MaxDelay
+			break
+		}
+		delay *= 2
+	}
+	if p.MaxDelay > 0 && delay > p.MaxDelay {
+		delay = p.MaxDelay
+	}
+	if delay <= 0 {
+		return 0
+	}
+	// Full jitter distributes retries uniformly in [0, delay].
+	return time.Duration(rand.Int64N(int64(delay) + 1)) //nolint:gosec // retry backoff jitter does not require cryptographic randomness
+}
+
+// parseRetryAfter parses an HTTP Retry-After header value, supporting both
+// non-negative delta-seconds and HTTP-date formats relative to now.
+func parseRetryAfter(value string, now time.Time) (time.Duration, bool) {
+	v := strings.TrimSpace(value)
+	if v == "" {
+		return 0, false
+	}
+	if secs, err := strconv.ParseInt(v, 10, 64); err == nil {
+		if secs < 0 {
+			return 0, false
+		}
+		if secs > (1<<63-1)/int64(time.Second) {
+			return time.Duration(1<<63 - 1), true
+		}
+		return time.Duration(secs) * time.Second, true
+	}
+	if t, err := http.ParseTime(v); err == nil {
+		d := t.Sub(now)
+		if d < 0 {
+			return 0, true
+		}
+		return d, true
+	}
+	return 0, false
+}
+
+// waitRetry sleeps for delay or until ctx is canceled. It returns ctx.Err() if
+// the context expires first.
+func waitRetry(ctx context.Context, delay time.Duration) error {
+	if delay <= 0 {
+		return ctx.Err()
+	}
+	timer := time.NewTimer(delay)
+	defer timer.Stop()
+	select {
+	case <-ctx.Done():
+		return ctx.Err()
+	case <-timer.C:
+		return nil
+	}
+}

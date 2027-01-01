@@ -4,6 +4,8 @@ use (
 	./cli
 	./connectors/hotmart
 	./connectors/hotmart/mcp
+	./connectors/orkesio
+	./connectors/orkesio/mcp
 	./identity
 	./mcp
 	./mcp/store/sqlite
@@ -20,3 +22,5 @@ replace (
 )
 
 replace github.com/promovaweb/go-sdk/connectors/hotmart v0.3.0 => ./connectors/hotmart
+
+replace github.com/promovaweb/go-sdk/connectors/orkesio v0.3.0 => ./connectors/orkesio

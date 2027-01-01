@@ -1,0 +1,13 @@
+{
+  "spec_url": "https://orkesio.com/docs/openapi-bundled.json",
+  "docs_urls": [
+    "https://orkesio.com/docs/llms.txt",
+    "https://docs.orkesio.com/llms.txt"
+  ],
+  "format": "json",
+  "last_sync": "2027-01-01T06:00:00Z",
+  "sha256": "ce7af6e215b1d7cefc60c5238afe58ac40af9e1c5d654dcd3b24ddee7090334b",
+  "api_version": "3.1.8",
+  "etag": "",
+  "path_prefix": ""
+}
