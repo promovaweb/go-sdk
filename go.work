@@ -15,6 +15,7 @@ use (
 	./connectors/orkesio
 	./connectors/orkesio/mcp
 	./connectors/supabase
+	./connectors/todoist
 	./identity
 	./mcp
 	./mcp/store/sqlite
