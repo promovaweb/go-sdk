@@ -4,5 +4,6 @@ use (
 	./cli
 	./identity
 	./tenant
+	./tui
 	./vault
 )
