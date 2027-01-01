@@ -1,4 +1,8 @@
-# Promovaweb Go SDK
+<p align="center">
+  <img src="brand/logo/gopher-promovaweb.png" alt="Promovaweb Go SDK" width="160" />
+</p>
+
+<h1 align="center">Promovaweb Go SDK</h1>
 
 Monorepo multi-módulo em Go da [Promovaweb](https://github.com/promovaweb), projetado com isolamento estrito de dependências por pacote (`go.mod` independente em cada subdiretório).
 
