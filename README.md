@@ -52,8 +52,9 @@ O **Promovaweb Go SDK** reúne blocos independentes, testados 100% offline e pro
 | **Connector Orkesio (`connectors/orkesio` + `/mcp`)** | 156 operações da API nova da Orkesio, SSE, Standard Webhooks e servidor MCP. | Client stdlib pura + MCP isolado |
 | **Connector Hotmart (`connectors/hotmart` + `/mcp`)** | 55 operações da API Hotmart Developers, OAuth 2.0, Webhooks v2 e servidor MCP. | Client stdlib pura + MCP isolado |
 | **10 Connectors Diretos (`connectors/{clickup,chatwoot,mautic,n8n,supabase,brevo,hubspot,todoist,eduzz,herdr}`)** | ClickUp (211 ops), Chatwoot (163 ops), Mautic (363 rotas), n8n (227 ops), Supabase (176 ops), Brevo (326 ops), HubSpot (53 ops), Todoist (126 ops), Eduzz (113 ops) e Herdr Core. | 100% stdlib pura (zero deps) |
+| **Suíte Composio (`connectors/composio` + 17 serviços + `/mcp`)** | Base Composio v3.1 + Discord, Facebook, Gmail, Google (Calendar, Docs, Drive, Meet, Sheets, Tasks), Instagram, LinkedIn, Meta Ads, Notion, Slack, TikTok, YouTube e Zoom — todos com módulo `/mcp`. | Client stdlib pura + MCP isolado |
 
-> **Próximas etapas do ecossistema:** suíte Composio (base + 17 serviços), CLI `gosdk` e módulos de domínio reutilizáveis.
+> **Próximas etapas do ecossistema:** CLI `gosdk`, exemplos multi-connector e módulos de domínio reutilizáveis.
 
 ---
 
