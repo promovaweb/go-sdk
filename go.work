@@ -8,6 +8,7 @@ use (
 	./connectors/clickup
 	./connectors/hotmart
 	./connectors/hotmart/mcp
+	./connectors/mautic
 	./connectors/orkesio
 	./connectors/orkesio/mcp
 	./identity
