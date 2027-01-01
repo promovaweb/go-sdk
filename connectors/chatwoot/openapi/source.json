@@ -1,0 +1,11 @@
+{
+  "spec_url": "https://raw.githubusercontent.com/chatwoot/chatwoot/develop/swagger/swagger.json",
+  "docs_urls": [
+    "https://www.chatwoot.com/developers/api"
+  ],
+  "format": "json",
+  "last_sync": "2027-01-01T06:00:00Z",
+  "sha256": "5615ea7fdb3a6596e005ebb164b671f59467cc98f2c4d1b212d48e8df6263bc6",
+  "api_version": "1.1.0",
+  "etag": "W/\"17b2f3980956b6157fa9c31b9d121d6f6f4c0c705b6a79f3794a6669b0ba0354\""
+}
