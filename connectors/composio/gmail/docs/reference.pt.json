@@ -1,0 +1,1472 @@
+{
+  "schema_version": 1,
+  "sdk": {
+    "name": "gmail-composio-sdk-go",
+    "title": "Gmail (Composio) SDK para Go",
+    "description": "SDK da Promovaweb para você integrar o Gmail pelo Composio no seu sistema desenvolvido em Go.",
+    "install": "go get github.com/promovaweb/go-sdk/connectors/composio/gmail@latest"
+  },
+  "common_params": {
+    "ctx": "Contexto Go que controla cancelamento e prazo limite da chamada.",
+    "ConnectedAccountID": "Identificador da conta conectada do Gmail na Composio (como ca_exemplo_01), configurado no cliente com WithConnectedAccountID ou por variável de ambiente.",
+    "UserID": "Identificador da caixa postal no Gmail (o valor padrão 'me' representa a conta autenticada; nas opções do cliente, identifica o usuário final na Composio).",
+    "Version": "Versão fixada do toolkit do Gmail na Composio usada em cada execução (padrão DefaultVersion)."
+  },
+  "common_errors": [
+    {
+      "name": "ErrProviderAPI",
+      "description": "A API do Gmail recusou a operação (como permissão insuficiente 403, cota excedida 429 ou identificador inexistente 404). Extraia *ProviderError com errors.As para inspecionar Status, Code, Message e LogID antes de decidir o próximo passo."
+    },
+    {
+      "name": "composio.ErrToolExecution",
+      "description": "A plataforma Composio rejeitou a execução antes ou fora da API do Gmail, por conta conectada ausente, validação de parâmetros ou configuração de autenticação inválida. Confira ToolExecutionError.Message e LogID e corrija a conta ou os dados enviados."
+    },
+    {
+      "name": "composio.ErrUnauthorized",
+      "description": "A chave de API da Composio está ausente, expirada ou inválida (HTTP 401). Revise COMPOSIO_API_KEY ou a opção passada ao cliente base da Composio."
+    },
+    {
+      "name": "composio.ErrRateLimited",
+      "description": "O limite de requisições da Composio foi atingido (HTTP 429). Aguarde o intervalo informado em APIError.RetryAfter antes de chamar novamente."
+    },
+    {
+      "name": "composio.ErrServer",
+      "description": "A plataforma Composio retornou erro interno temporário (HTTP 5xx). Leituras podem ser repetidas com espera gradual; em envios, alterações ou exclusões, confira o estado da caixa postal antes de reenviar."
+    },
+    {
+      "name": "composio.ErrWriteResponseUnreadable",
+      "description": "A operação de escrita foi aceita com HTTP 2xx, mas o corpo da resposta não pôde ser lido. Verifique no Gmail se a ação já foi concluída antes de repetir para evitar duplicidades."
+    }
+  ],
+  "services": {
+    "Client": "Cliente tipado que executa as 63 ferramentas do toolkit do Gmail na Composio e oferece 5 atalhos de alto nível para envio, resposta, busca, rascunho e download de anexos, seguro para uso concorrente."
+  },
+  "constants": {
+    "DefaultVersion": "Versão fixada do toolkit do Gmail na Composio (20261216_01) aplicada automaticamente por NewClient quando WithVersion não é informada.",
+    "MaxAttachmentsBytes": "Limite total de 20 MiB para a soma dos arquivos anexados em SendMessage, ReplyThread e ComposeDraft antes da codificação base64.",
+    "SlugBatchDeleteMessages": "Identificador GMAIL_BATCH_DELETE_MESSAGES da ferramenta que exclui várias mensagens de uma só vez de forma definitiva.",
+    "SlugBatchModifyMessages": "Identificador GMAIL_BATCH_MODIFY_MESSAGES da ferramenta que adiciona ou remove marcadores em lote em várias mensagens.",
+    "SlugCreateDraft": "Identificador GMAIL_CREATE_EMAIL_DRAFT da ferramenta que grava um novo rascunho na caixa do usuário.",
+    "SlugCreateFilter": "Identificador GMAIL_CREATE_FILTER da ferramenta que cadastra uma regra automática de filtragem de mensagens.",
+    "SlugCreateLabel": "Identificador GMAIL_CREATE_LABEL da ferramenta que cria um marcador personalizado na conta.",
+    "SlugDeleteDraft": "Identificador GMAIL_DELETE_DRAFT da ferramenta que apaga um rascunho existente permanentemente.",
+    "SlugDeleteFilter": "Identificador GMAIL_DELETE_FILTER da ferramenta que remove um filtro configurado na conta.",
+    "SlugDeleteLabel": "Identificador GMAIL_DELETE_LABEL da ferramenta que exclui permanentemente um marcador criado pelo usuário.",
+    "SlugDeleteMessage": "Identificador GMAIL_DELETE_MESSAGE da ferramenta que apaga uma única mensagem sem passar pela lixeira.",
+    "SlugDeleteThread": "Identificador GMAIL_DELETE_THREAD da ferramenta que apaga definitivamente toda uma conversa e suas mensagens.",
+    "SlugFetchEmails": "Identificador GMAIL_FETCH_EMAILS da ferramenta principal de pesquisa e leitura de e-mails com suporte a filtros.",
+    "SlugForwardMessage": "Identificador GMAIL_FORWARD_MESSAGE da ferramenta que encaminha uma mensagem recebida para outros destinatários.",
+    "SlugGetAttachment": "Identificador GMAIL_GET_ATTACHMENT da ferramenta que baixa o conteúdo ou a referência de um anexo de e-mail.",
+    "SlugGetAutoForwarding": "Identificador GMAIL_GET_AUTO_FORWARDING da ferramenta que consulta a regra de encaminhamento automático da caixa.",
+    "SlugGetContacts": "Identificador GMAIL_GET_CONTACTS da ferramenta que lista contatos salvos e contatos sugeridos da conta Google.",
+    "SlugGetDraft": "Identificador GMAIL_GET_DRAFT da ferramenta que busca os detalhes e o conteúdo de um rascunho específico.",
+    "SlugGetFilter": "Identificador GMAIL_GET_FILTER da ferramenta que consulta os critérios e ações de um filtro pelo identificador.",
+    "SlugGetIMAPSettings": "Identificador GMAIL_SETTINGS_GET_IMAP da ferramenta que retorna as preferências atuais de acesso IMAP.",
+    "SlugGetLabel": "Identificador GMAIL_GET_LABEL da ferramenta que recupera nome, cores, visibilidade e contadores de um marcador.",
+    "SlugGetLanguageSettings": "Identificador GMAIL_GET_LANGUAGE_SETTINGS da ferramenta que consulta o idioma de exibição configurado no Gmail.",
+    "SlugGetMessage": "Identificador GMAIL_FETCH_MESSAGE_BY_MESSAGE_ID da ferramenta que busca uma mensagem específica pelo ID.",
+    "SlugGetPOPSettings": "Identificador GMAIL_SETTINGS_GET_POP da ferramenta que lê as configurações de acesso via protocolo POP.",
+    "SlugGetPeople": "Identificador GMAIL_GET_PEOPLE da ferramenta que consulta perfis de pessoas e contatos recentes na conta.",
+    "SlugGetProfile": "Identificador GMAIL_GET_PROFILE da ferramenta que retorna endereço, histórico e totais da caixa postal autenticada.",
+    "SlugGetSendAs": "Identificador GMAIL_SETTINGS_SEND_AS_GET da ferramenta que consulta um endereço alternativo de envio configurado.",
+    "SlugGetThread": "Identificador GMAIL_FETCH_MESSAGE_BY_THREAD_ID da ferramenta que traz todas as mensagens de uma conversa pelo ID.",
+    "SlugGetVacationSettings": "Identificador GMAIL_GET_VACATION_SETTINGS da ferramenta que verifica a resposta automática de férias da conta.",
+    "SlugImportMessage": "Identificador GMAIL_IMPORT_MESSAGE da ferramenta que importa uma mensagem RFC 2822 aplicando filtros e classificação de spam.",
+    "SlugInsertMessage": "Identificador GMAIL_INSERT_MESSAGE da ferramenta que grava diretamente uma mensagem RFC 2822 na caixa sem passar pelos filtros de entrega.",
+    "SlugListCSEIdentities": "Identificador GMAIL_LIST_CSE_IDENTITIES da ferramenta que lista identidades de criptografia do lado do cliente (CSE).",
+    "SlugListCSEKeypairs": "Identificador GMAIL_LIST_CSE_KEYPAIRS da ferramenta que lista pares de chaves configurados para criptografia CSE.",
+    "SlugListDrafts": "Identificador GMAIL_LIST_DRAFTS da ferramenta que retorna os rascunhos armazenados na caixa postal.",
+    "SlugListFilters": "Identificador GMAIL_LIST_FILTERS da ferramenta que enumera todas as regras de filtro ativas na conta.",
+    "SlugListForwardingAddresses": "Identificador GMAIL_LIST_FORWARDING_ADDRESSES da ferramenta que lista endereços cadastrados para encaminhamento automático.",
+    "SlugListHistory": "Identificador GMAIL_LIST_HISTORY da ferramenta que devolve alterações incrementais ocorridas após um ponto do histórico.",
+    "SlugListLabels": "Identificador GMAIL_LIST_LABELS da ferramenta que traz todos os marcadores do sistema e do usuário.",
+    "SlugListMessages": "Identificador GMAIL_LIST_MESSAGES da ferramenta legada de listagem de mensagens, substituída por GMAIL_FETCH_EMAILS.",
+    "SlugListSMIMEInfo": "Identificador GMAIL_LIST_SMIME_INFO da ferramenta que consulta certificados S/MIME associados a um remetente.",
+    "SlugListSendAs": "Identificador GMAIL_LIST_SEND_AS da ferramenta que lista todos os endereços de envio configurados na conta.",
+    "SlugListThreads": "Identificador GMAIL_LIST_THREADS da ferramenta que pagina conversas da caixa conforme uma consulta.",
+    "SlugModifyMessageLabels": "Identificador GMAIL_ADD_LABEL_TO_EMAIL da ferramenta que inclui ou retira marcadores de uma única mensagem.",
+    "SlugModifyThreadLabels": "Identificador GMAIL_MODIFY_THREAD_LABELS da ferramenta que altera marcadores em todas as mensagens de uma conversa.",
+    "SlugMoveThreadToTrash": "Identificador GMAIL_MOVE_THREAD_TO_TRASH da ferramenta que envia uma conversa inteira para a lixeira.",
+    "SlugMoveToTrash": "Identificador GMAIL_MOVE_TO_TRASH da ferramenta que move uma única mensagem para a lixeira.",
+    "SlugPatchLabel": "Identificador GMAIL_PATCH_LABEL da ferramenta que altera parcialmente atributos de um marcador existente.",
+    "SlugPatchSendAs": "Identificador GMAIL_PATCH_SEND_AS da ferramenta que modifica apenas os campos informados de um endereço de envio.",
+    "SlugRemoveLabel": "Identificador GMAIL_REMOVE_LABEL da ferramenta descontinuada para remoção permanente de marcador, substituída por GMAIL_DELETE_LABEL.",
+    "SlugReplyToThread": "Identificador GMAIL_REPLY_TO_THREAD da ferramenta que envia uma resposta vinculada a uma conversa existente.",
+    "SlugSearchPeople": "Identificador GMAIL_SEARCH_PEOPLE da ferramenta que pesquisa contatos por nome, e-mail, telefone ou organização.",
+    "SlugSendDraft": "Identificador GMAIL_SEND_DRAFT da ferramenta que dispara imediatamente um rascunho salvo aos destinatários.",
+    "SlugSendEmail": "Identificador GMAIL_SEND_EMAIL da ferramenta que envia uma nova mensagem de e-mail diretamente pela conta.",
+    "SlugStopWatch": "Identificador GMAIL_STOP_WATCH da ferramenta que interrompe notificações push ativas da caixa postal.",
+    "SlugUntrashMessage": "Identificador GMAIL_UNTRASH_MESSAGE da ferramenta que tira uma mensagem específica da lixeira.",
+    "SlugUntrashThread": "Identificador GMAIL_UNTRASH_THREAD da ferramenta que restaura uma conversa inteira que estava na lixeira.",
+    "SlugUpdateContact": "Identificador GMAIL_UPDATE_CONTACT da ferramenta que atualiza campos de um contato salvo no Google Contatos.",
+    "SlugUpdateDraft": "Identificador GMAIL_UPDATE_DRAFT da ferramenta que substitui conteúdo, destinatários ou anexos de um rascunho.",
+    "SlugUpdateIMAPSettings": "Identificador GMAIL_UPDATE_IMAP_SETTINGS da ferramenta que grava novas preferências de acesso IMAP.",
+    "SlugUpdateLabel": "Identificador GMAIL_UPDATE_LABEL da ferramenta que atualiza nome, cores e visibilidade de um marcador.",
+    "SlugUpdateLanguageSettings": "Identificador GMAIL_UPDATE_LANGUAGE_SETTINGS da ferramenta que altera o idioma de interface do Gmail.",
+    "SlugUpdatePOPSettings": "Identificador GMAIL_UPDATE_POP_SETTINGS da ferramenta que ajusta a janela e o comportamento de download via POP.",
+    "SlugUpdateSendAs": "Identificador GMAIL_UPDATE_SEND_AS da ferramenta que redefine os dados de um endereço alternativo de envio.",
+    "SlugUpdateVacationSettings": "Identificador GMAIL_UPDATE_VACATION_SETTINGS da ferramenta que ativa, edita ou desliga a resposta automática de férias.",
+    "SlugWhoAmI": "Identificador GMAIL_WHO_AM_I da ferramenta que identifica o usuário autenticado na conta conectada do Gmail."
+  },
+  "errors": {
+    "ErrAttachmentContentMissing": "A resposta da ferramenta de anexo veio sem bytes inline e sem referência de arquivo ou URL de download. Inspecione Raw e LogID no resultado retornado e confira se o anexo ainda existe na mensagem.",
+    "ErrAttachmentsTooLarge": "A soma dos tamanhos brutos dos anexos ultrapassou o limite de 20 MiB (MaxAttachmentsBytes), e nenhum arquivo foi enviado. Reduza ou divida os arquivos antes de chamar novamente.",
+    "ErrDraftResultUncertain": "A criação do rascunho retornou sucesso, mas sem identificador de rascunho na resposta. Inspecione Raw e LogID e liste os rascunhos da conta antes de criar outro para evitar duplicatas.",
+    "ErrProviderAPI": "A execução falhou por erro originado na API do Gmail, como cota excedida, escopo ausente ou recurso inexistente. Use errors.As com *ProviderError para ler Status, Code, Message e LogID e tratar o motivo.",
+    "ErrSendResultUncertain": "O envio do e-mail ou da resposta retornou sucesso sem informar o identificador da mensagem. O e-mail pode já ter sido entregue; consulte a pasta Enviados e o campo Raw antes de tentar novamente.",
+    "ErrUnrecognizedResponse": "O atalho recebeu sucesso da Composio, mas o JSON retornado não segue nenhum formato esperado ou contém um item inválido. Inspecione Raw e LogID para analisar o retorno original ou chame o método de baixo nível."
+  },
+  "types": {
+    "AttachmentInput": {
+      "description": "Arquivo enviado ao armazenamento da Composio para ser anexado a um e-mail, resposta ou rascunho.",
+      "fields": {
+        "Body": "Leitor de fluxo com os bytes brutos do arquivo a enviar.",
+        "MIMEType": "Tipo MIME válido no formato tipo/subtipo, como application/pdf ou text/plain.",
+        "Name": "Nome original do arquivo exibido ao destinatário, sem quebras de linha nem separadores de pasta."
+      }
+    },
+    "BatchDeleteMessagesParams": {
+      "description": "Parâmetros para excluir definitivamente várias mensagens em uma única chamada.",
+      "fields": {
+        "MessageIDs": "Lista obrigatória com os identificadores das mensagens que serão apagadas.",
+        "UserID": "Endereço da caixa postal ou 'me' para a conta autenticada."
+      }
+    },
+    "BatchModifyMessagesParams": {
+      "description": "Parâmetros para aplicar ou retirar marcadores em várias mensagens simultaneamente.",
+      "fields": {
+        "AddLabelIDs": "Identificadores dos marcadores que devem ser adicionados às mensagens.",
+        "MessageIDs": "Lista obrigatória de identificadores das mensagens a alterar.",
+        "RemoveLabelIDs": "Identificadores dos marcadores que devem ser removidos das mensagens.",
+        "UserID": "Caixa postal alvo; omita ou use 'me' para a conta conectada."
+      }
+    },
+    "ComposeDraftInput": {
+      "description": "Entrada de alto nível para criar um rascunho com validação prévia e upload automático de anexos.",
+      "fields": {
+        "Attachments": "Arquivos opcionais a enviar e anexar ao rascunho, respeitando o teto total de 20 MiB.",
+        "BCC": "Endereços em cópia oculta.",
+        "Body": "Texto ou HTML do corpo do rascunho, preservado sem remover espaços das pontas.",
+        "CC": "Endereços em cópia visível.",
+        "ExtraRecipients": "Destinatários principais adicionais; exige que o destinatário primário esteja preenchido.",
+        "IncludeSignature": "Quando verdadeiro, anexa a assinatura configurada no Gmail ao corpo do rascunho.",
+        "IsHTML": "Quando verdadeiro, grava o conteúdo do corpo como HTML.",
+        "Subject": "Linha de assunto do rascunho.",
+        "ThreadID": "Identificador de uma conversa existente caso o rascunho seja uma resposta.",
+        "Timezone": "Fuso horário IANA (como America/Sao_Paulo) usado na data citada de respostas.",
+        "To": "Endereço de e-mail do destinatário principal.",
+        "UserID": "Identificador opcional da caixa postal no Gmail (padrão 'me')."
+      }
+    },
+    "ComposeDraftResult": {
+      "description": "Resultado interpretado da criação de rascunho por ComposeDraft.",
+      "fields": {
+        "DraftID": "Identificador do rascunho criado no Gmail.",
+        "LogID": "Identificador do log de execução gerado pela Composio.",
+        "MessageID": "Identificador da mensagem interna associada ao rascunho, quando devolvido.",
+        "Raw": "Carga JSON original retornada pela ferramenta na Composio.",
+        "ThreadID": "Identificador da conversa vinculada ao rascunho, quando presente."
+      }
+    },
+    "CreateDraftParams": {
+      "description": "Parâmetros diretos da ferramenta de criação de rascunho no Gmail.",
+      "fields": {
+        "Attachment": "Objeto ou lista JSON com metadados de anexos já enviados ao armazenamento da Composio.",
+        "BCC": "Destinatários em cópia oculta.",
+        "Body": "Conteúdo do rascunho em texto puro ou HTML.",
+        "CC": "Destinatários em cópia.",
+        "ExtraRecipients": "Destinatários extras no campo Para, além do principal.",
+        "IncludeSignature": "Controla se a assinatura configurada no remetente entra no corpo.",
+        "IsHTML": "Indica se o corpo deve ser interpretado como HTML.",
+        "RecipientEmail": "Endereço de e-mail do destinatário principal.",
+        "Subject": "Assunto do rascunho.",
+        "ThreadID": "Identificador da conversa a responder; deixe vazio para iniciar uma nova.",
+        "Timezone": "Fuso horário IANA aplicado à citação de data quando há conversa vinculada.",
+        "UserID": "Caixa postal onde o rascunho será salvo (padrão 'me')."
+      }
+    },
+    "CreateFilterParams": {
+      "description": "Parâmetros para cadastrar um filtro automático de triagem de e-mails.",
+      "fields": {
+        "Action": "Objeto JSON obrigatório definindo o que o Gmail faz com mensagens compatíveis (como adicionar marcadores ou encaminhar).",
+        "Criteria": "Objeto JSON obrigatório com as condições de correspondência (remetente, assunto, consulta ou tamanho).",
+        "UserID": "Endereço da conta ou 'me' para criar o filtro na caixa autenticada."
+      }
+    },
+    "CreateLabelParams": {
+      "description": "Parâmetros para criar um marcador personalizado na caixa postal.",
+      "fields": {
+        "BackgroundColor": "Cor hexadecimal de fundo do marcador na paleta aceita pelo Gmail.",
+        "LabelListVisibility": "Define como o marcador aparece na barra lateral (por exemplo, labelShow ou labelHide).",
+        "LabelName": "Nome obrigatório e único do novo marcador, sem vírgulas e com até 225 caracteres.",
+        "MessageListVisibility": "Define se mensagens com o marcador aparecem na listagem (show ou hide).",
+        "TextColor": "Cor hexadecimal do texto do marcador na paleta suportada pelo Gmail.",
+        "UserID": "E-mail do dono da conta ou 'me'."
+      }
+    },
+    "DeleteDraftParams": {
+      "description": "Parâmetros para apagar um rascunho definitivamente.",
+      "fields": {
+        "DraftID": "Identificador imutável obrigatório do rascunho que será excluído.",
+        "UserID": "Caixa postal dona do rascunho (recomendado 'me')."
+      }
+    },
+    "DeleteFilterParams": {
+      "description": "Parâmetros para remover uma regra de filtro da conta.",
+      "fields": {
+        "FilterID": "Identificador obrigatório do filtro a apagar.",
+        "UserID": "Endereço da conta ou 'me'."
+      }
+    },
+    "DeleteLabelParams": {
+      "description": "Parâmetros para excluir permanentemente um marcador criado pelo usuário.",
+      "fields": {
+        "LabelID": "Identificador obrigatório do marcador personalizado a remover da conta.",
+        "UserID": "Conta Gmail onde o marcador existe."
+      }
+    },
+    "DeleteMessageParams": {
+      "description": "Parâmetros para excluir permanentemente uma mensagem específica.",
+      "fields": {
+        "MessageID": "Identificador obrigatório da mensagem a apagar sem enviar à lixeira.",
+        "UserID": "Endereço da caixa postal ou 'me'."
+      }
+    },
+    "DeleteThreadParams": {
+      "description": "Parâmetros para excluir permanentemente uma conversa inteira.",
+      "fields": {
+        "ID": "Identificador obrigatório da conversa que será removida.",
+        "UserID": "Endereço da conta Gmail ou 'me'."
+      }
+    },
+    "DownloadAttachmentInput": {
+      "description": "Entrada de alto nível para baixar um anexo de mensagem com decodificação automática.",
+      "fields": {
+        "AttachmentID": "Identificador interno do anexo no Gmail (não o nome do arquivo).",
+        "FileName": "Nome esperado para o arquivo baixado, sem quebras de linha nem separadores de diretório.",
+        "MessageID": "Identificador da mensagem que contém o anexo.",
+        "UserID": "Caixa postal opcional no Gmail (padrão 'me')."
+      }
+    },
+    "DownloadAttachmentResult": {
+      "description": "Resultado tratado do download de anexo por DownloadAttachment.",
+      "fields": {
+        "Data": "Bytes já decodificados do anexo quando a Composio retorna o conteúdo inline.",
+        "FileName": "Nome higienizado do arquivo, sempre sem componentes de caminho.",
+        "FilePath": "Caminho local ou URL de download quando o retorno vem como referência de arquivo.",
+        "LogID": "Identificador do log de execução na Composio.",
+        "MIMEType": "Tipo MIME informado para o anexo, quando disponível.",
+        "Raw": "Payload JSON bruto devolvido pela ferramenta.",
+        "Size": "Tamanho em bytes do anexo, quando informado ou calculado."
+      }
+    },
+    "FetchEmailsParams": {
+      "description": "Parâmetros de busca e leitura de e-mails com suporte à sintaxe de pesquisa do Gmail.",
+      "fields": {
+        "IDsOnly": "Quando verdadeiro, devolve apenas os identificadores sem buscar os detalhes de cada mensagem.",
+        "IncludePayload": "Quando verdadeiro, inclui cabeçalhos completos, corpo e anexos; falso traz apenas metadados.",
+        "IncludeSpamTrash": "Quando verdadeiro, inclui mensagens de Spam e Lixeira nos resultados.",
+        "LabelIDs": "Filtra mensagens que possuam simultaneamente todos os marcadores listados.",
+        "MaxResults": "Quantidade máxima de mensagens retornadas por página.",
+        "PageToken": "Cursor de paginação obtido na resposta anterior.",
+        "Query": "Expressão de busca avançada do Gmail, como 'from:ana@example.com is:unread'.",
+        "UserID": "Caixa postal consultada (padrão 'me').",
+        "Verbose": "Quando falso, usa busca concorrente otimizada de metadados para reduzir latência."
+      }
+    },
+    "ForwardMessageParams": {
+      "description": "Parâmetros para encaminhar uma mensagem existente a novos destinatários.",
+      "fields": {
+        "AdditionalText": "Texto opcional inserido antes do conteúdo encaminhado.",
+        "BCC": "Endereços em cópia oculta.",
+        "CC": "Endereços em cópia.",
+        "IncludeSignature": "Quando verdadeiro, adiciona a assinatura do remetente antes do trecho encaminhado.",
+        "MessageID": "Identificador hexadecimal obrigatório da mensagem a encaminhar.",
+        "Recipients": "Lista obrigatória de endereços que receberão o encaminhamento.",
+        "UserID": "Conta de origem do envio (padrão 'me')."
+      }
+    },
+    "GetAttachmentParams": {
+      "description": "Parâmetros diretos da ferramenta que obtém um anexo de uma mensagem.",
+      "fields": {
+        "AttachmentID": "Identificador interno obrigatório do anexo retornado no payload da mensagem.",
+        "FileName": "Nome obrigatório sugerido para o arquivo do anexo.",
+        "MessageID": "Identificador obrigatório da mensagem dona do anexo.",
+        "UserID": "Caixa postal onde a mensagem está armazenada."
+      }
+    },
+    "GetAutoForwardingParams": {
+      "description": "Parâmetros para consultar as configurações de encaminhamento automático.",
+      "fields": {
+        "UserID": "Endereço da conta Gmail ou 'me'."
+      }
+    },
+    "GetContactsParams": {
+      "description": "Parâmetros para listar contatos da conta Google vinculada.",
+      "fields": {
+        "IncludeOtherContacts": "Quando verdadeiro, inclui também contatos sugeridos com quem houve interação.",
+        "PageToken": "Token de paginação devolvido na consulta anterior.",
+        "PersonFields": "Lista separada por vírgulas dos campos desejados em cada contato, como 'names,emailAddresses'.",
+        "ResourceName": "Identificador do recurso de pessoa cujas conexões serão listadas (normalmente 'people/me')."
+      }
+    },
+    "GetDraftParams": {
+      "description": "Parâmetros para recuperar um rascunho específico.",
+      "fields": {
+        "DraftID": "Identificador obrigatório do rascunho a consultar.",
+        "Format": "Nível de detalhe desejado: 'minimal', 'full', 'raw' ou 'metadata'.",
+        "UserID": "Endereço da conta ou 'me'."
+      }
+    },
+    "GetFilterParams": {
+      "description": "Parâmetros para consultar um filtro específico da conta.",
+      "fields": {
+        "ID": "Identificador obrigatório do filtro a buscar.",
+        "UserID": "Endereço da conta ou 'me'."
+      }
+    },
+    "GetIMAPSettingsParams": {
+      "description": "Parâmetros para ler as configurações de acesso IMAP da conta.",
+      "fields": {
+        "UserID": "Endereço da conta Gmail ou 'me'."
+      }
+    },
+    "GetLabelParams": {
+      "description": "Parâmetros para obter detalhes completos de um marcador.",
+      "fields": {
+        "ID": "Identificador obrigatório do marcador consultado.",
+        "UserID": "Endereço da conta ou 'me'."
+      }
+    },
+    "GetLanguageSettingsParams": {
+      "description": "Parâmetros para consultar o idioma de interface configurado na conta.",
+      "fields": {
+        "UserID": "Endereço da conta ou 'me'."
+      }
+    },
+    "GetMessageParams": {
+      "description": "Parâmetros para buscar uma mensagem específica pelo identificador.",
+      "fields": {
+        "Format": "Formato de retorno do conteúdo da mensagem, como 'full', 'metadata', 'minimal' ou 'raw'.",
+        "MessageID": "Identificador hexadecimal obrigatório da mensagem no Gmail.",
+        "UserID": "Endereço da caixa postal ou 'me'."
+      }
+    },
+    "GetPOPSettingsParams": {
+      "description": "Parâmetros para consultar as preferências de acesso POP da conta.",
+      "fields": {
+        "UserID": "Endereço da conta Gmail ou 'me'."
+      }
+    },
+    "GetPeopleParams": {
+      "description": "Parâmetros para consultar perfis de pessoas ou listar outros contatos da conta Google.",
+      "fields": {
+        "OtherContacts": "Quando verdadeiro, lista pessoas com quem houve interação sem estarem salvas nos contatos principais.",
+        "PageSize": "Quantidade de contatos retornados por página na listagem de outros contatos.",
+        "PageToken": "Cursor opaco da página anterior para continuar a listagem.",
+        "PersonFields": "Máscara separada por vírgulas indicando quais campos de pessoa retornar.",
+        "ResourceName": "Identificador da pessoa consultada, como 'people/me' ou 'people/c12345'.",
+        "Sources": "Tipos de fonte incluídos ao consultar outros contatos.",
+        "SyncToken": "Token de sincronização incremental para trazer apenas alterações desde a última leitura."
+      }
+    },
+    "GetProfileParams": {
+      "description": "Parâmetros para obter o perfil resumido da caixa postal no Gmail.",
+      "fields": {
+        "UserID": "Endereço da conta Gmail ou 'me'."
+      }
+    },
+    "GetSendAsParams": {
+      "description": "Parâmetros para consultar um endereço alternativo de envio configurado na conta.",
+      "fields": {
+        "SendAsEmail": "Endereço de e-mail obrigatório do alias de envio consultado.",
+        "UserID": "Endereço da conta principal ou 'me'."
+      }
+    },
+    "GetThreadParams": {
+      "description": "Parâmetros para buscar todas as mensagens de uma conversa específica.",
+      "fields": {
+        "PageToken": "Cursor opcional quando as mensagens da conversa retornarem paginadas.",
+        "ThreadID": "Identificador hexadecimal obrigatório da conversa no Gmail.",
+        "UserID": "Endereço da conta ou 'me'."
+      }
+    },
+    "GetVacationSettingsParams": {
+      "description": "Parâmetros para consultar a configuração de resposta automática de férias.",
+      "fields": {
+        "UserID": "Endereço da conta Gmail ou 'me'."
+      }
+    },
+    "ImportMessageParams": {
+      "description": "Parâmetros para importar uma mensagem RFC 2822 aplicando filtros e classificação de spam do Gmail.",
+      "fields": {
+        "Deleted": "Quando verdadeiro, marca a mensagem como excluída permanentemente (visível apenas no Google Vault).",
+        "InternalDateSource": "Origem da data interna atribuída pelo Gmail à mensagem importada.",
+        "NeverMarkSpam": "Quando verdadeiro, impede que o classificador do Gmail mova a mensagem para Spam.",
+        "ProcessForCalendar": "Quando verdadeiro, processa convites de agenda embutidos na mensagem.",
+        "Raw": "Conteúdo completo obrigatório da mensagem RFC 2822 codificado em base64url.",
+        "UserID": "Endereço da caixa postal de destino ou 'me'."
+      }
+    },
+    "InsertMessageParams": {
+      "description": "Parâmetros para inserir diretamente uma mensagem RFC 2822 na caixa postal sem aplicar filtros.",
+      "fields": {
+        "Deleted": "Quando verdadeiro, marca a mensagem inserida como excluída permanentemente para fins de arquivo no Vault.",
+        "InternalDateSource": "Define de onde o Gmail extrai a data interna da mensagem.",
+        "Raw": "Mensagem RFC 2822 completa e obrigatória em base64url.",
+        "UserID": "Endereço da conta de destino ou 'me'."
+      }
+    },
+    "ListCSEIdentitiesParams": {
+      "description": "Parâmetros para paginar identidades de criptografia do lado do cliente (CSE).",
+      "fields": {
+        "PageSize": "Quantidade máxima de identidades por página.",
+        "PageToken": "Cursor de continuação obtido na página anterior.",
+        "UserID": "Endereço principal do solicitante ou 'me'."
+      }
+    },
+    "ListCSEKeypairsParams": {
+      "description": "Parâmetros para listar pares de chaves de criptografia do lado do cliente (CSE).",
+      "fields": {
+        "PageSize": "Número máximo de pares de chaves devolvidos por página.",
+        "PageToken": "Token de paginação para avançar para a próxima página.",
+        "UserID": "Endereço principal da conta ou 'me'."
+      }
+    },
+    "ListDraftsParams": {
+      "description": "Parâmetros para listar os rascunhos salvos na caixa postal.",
+      "fields": {
+        "MaxResults": "Limite máximo de rascunhos retornados por página.",
+        "PageToken": "Cursor de paginação da resposta anterior.",
+        "UserID": "Identificador da caixa postal (padrão 'me').",
+        "Verbose": "Quando verdadeiro, traz assunto, remetente, destinatário, corpo e data de cada rascunho."
+      }
+    },
+    "ListFiltersParams": {
+      "description": "Parâmetros para listar todos os filtros automáticos da conta.",
+      "fields": {
+        "UserID": "Endereço da conta ou 'me'."
+      }
+    },
+    "ListForwardingAddressesParams": {
+      "description": "Parâmetros para listar os endereços cadastrados para encaminhamento automático.",
+      "fields": {
+        "UserID": "Endereço da conta Gmail ou 'me'."
+      }
+    },
+    "ListHistoryParams": {
+      "description": "Parâmetros para consultar o histórico incremental de alterações da caixa postal.",
+      "fields": {
+        "HistoryTypes": "Lista opcional de tipos de evento para filtrar (como messageAdded ou labelAdded).",
+        "LabelID": "Restringe os eventos retornados a mensagens que tenham este marcador.",
+        "MaxResults": "Quantidade máxima de registros de histórico por página.",
+        "PageToken": "Cursor para buscar a próxima página do histórico.",
+        "StartHistoryID": "Ponto inicial obrigatório a partir do qual o Gmail retorna alterações posteriores.",
+        "UserID": "Endereço da caixa postal ou 'me'."
+      }
+    },
+    "ListLabelsParams": {
+      "description": "Parâmetros para listar todos os marcadores disponíveis na conta.",
+      "fields": {
+        "IncludeDetails": "Quando verdadeiro, busca contagens de mensagens e conversas lidas e não lidas de cada marcador.",
+        "UserID": "Conta Gmail cujos marcadores serão listados (padrão 'me')."
+      }
+    },
+    "ListMessagesParams": {
+      "description": "Parâmetros da ferramenta legada de listagem de mensagens no Gmail.",
+      "fields": {
+        "IncludeSpamTrash": "Quando verdadeiro, inclui mensagens de Spam e Lixeira.",
+        "LabelIDs": "Filtra mensagens que possuam todos os marcadores informados.",
+        "MaxResults": "Número máximo de mensagens por página.",
+        "PageToken": "Cursor para buscar a página seguinte.",
+        "Q": "Consulta no formato de pesquisa do Gmail para filtrar resultados.",
+        "UserID": "Caixa postal consultada (padrão 'me')."
+      }
+    },
+    "ListSMIMEInfoParams": {
+      "description": "Parâmetros para listar configurações e certificados S/MIME de um remetente.",
+      "fields": {
+        "SendAsEmail": "Endereço obrigatório do alias de envio cujos certificados S/MIME serão consultados.",
+        "UserID": "Endereço da conta principal ou 'me'."
+      }
+    },
+    "ListSendAsParams": {
+      "description": "Parâmetros para listar os aliases de envio configurados na conta.",
+      "fields": {
+        "UserID": "Endereço da conta Gmail ou 'me'."
+      }
+    },
+    "ListThreadsParams": {
+      "description": "Parâmetros para listar conversas da caixa postal com filtro opcional.",
+      "fields": {
+        "MaxResults": "Quantidade máxima de conversas por página.",
+        "PageToken": "Cursor devolvido na resposta anterior para paginação.",
+        "Query": "Consulta de pesquisa do Gmail, como 'from:ana@example.com is:unread'.",
+        "UserID": "Caixa postal consultada (padrão 'me').",
+        "Verbose": "Quando falso, devolve apenas campos básicos da conversa (id, trecho e historyId)."
+      }
+    },
+    "MessageSummary": {
+      "description": "Resumo estruturado de uma mensagem extraído por SearchMessages, mantendo o JSON original.",
+      "fields": {
+        "Date": "Data ou carimbo de tempo da mensagem, quando presente.",
+        "ID": "Identificador único da mensagem no Gmail.",
+        "LabelIDs": "Lista de identificadores de marcadores aplicados à mensagem.",
+        "Raw": "Objeto JSON original da mensagem conforme devolvido pela ferramenta.",
+        "Sender": "Cabeçalho de remetente (From) da mensagem.",
+        "Snippet": "Trecho curto de prévia do texto do e-mail.",
+        "Subject": "Linha de assunto da mensagem.",
+        "ThreadID": "Identificador da conversa à qual a mensagem pertence.",
+        "To": "Cabeçalho de destinatário da mensagem."
+      }
+    },
+    "ModifyMessageLabelsParams": {
+      "description": "Parâmetros para adicionar ou remover marcadores de uma única mensagem.",
+      "fields": {
+        "AddLabelIDs": "Identificadores de marcadores (não nomes de exibição) a aplicar na mensagem.",
+        "MessageID": "Identificador obrigatório da mensagem a alterar.",
+        "RemoveLabelIDs": "Identificadores de marcadores a retirar da mensagem.",
+        "UserID": "Caixa postal da mensagem (padrão 'me')."
+      }
+    },
+    "ModifyThreadLabelsParams": {
+      "description": "Parâmetros para alterar marcadores de todas as mensagens de uma conversa.",
+      "fields": {
+        "AddLabelIDs": "Identificadores de marcadores a adicionar à conversa.",
+        "RemoveLabelIDs": "Identificadores de marcadores a remover da conversa.",
+        "ThreadID": "Identificador obrigatório da conversa a modificar.",
+        "UserID": "Caixa postal alvo (padrão 'me')."
+      }
+    },
+    "MoveThreadToTrashParams": {
+      "description": "Parâmetros para mover uma conversa inteira para a lixeira.",
+      "fields": {
+        "ThreadID": "Identificador obrigatório da conversa que vai para a lixeira.",
+        "UserID": "Endereço da conta ou 'me'."
+      }
+    },
+    "MoveToTrashParams": {
+      "description": "Parâmetros para mover uma mensagem específica para a lixeira.",
+      "fields": {
+        "MessageID": "Identificador hexadecimal obrigatório da mensagem a mover para a lixeira.",
+        "UserID": "Endereço da conta ou 'me'."
+      }
+    },
+    "PatchLabelParams": {
+      "description": "Parâmetros para atualizar parcialmente propriedades de um marcador existente.",
+      "fields": {
+        "Color": "Objeto JSON com cores de texto e fundo do marcador.",
+        "ID": "Identificador obrigatório do marcador a ajustar.",
+        "LabelListVisibility": "Visibilidade do marcador na barra lateral do Gmail.",
+        "MessageListVisibility": "Visibilidade das mensagens com esse marcador na lista de e-mails.",
+        "Name": "Novo nome de exibição do marcador.",
+        "UserID": "Identificador obrigatório da conta Gmail (como 'me' ou e-mail do usuário)."
+      }
+    },
+    "PatchSendAsParams": {
+      "description": "Parâmetros para alterar parcialmente um alias de envio configurado na conta.",
+      "fields": {
+        "DisplayName": "Nome exibido no cabeçalho From ao enviar por este endereço.",
+        "IsDefault": "Define se este endereço passa a ser o remetente padrão da conta.",
+        "ReplyToAddress": "Endereço opcional incluído no cabeçalho Reply-To das mensagens enviadas.",
+        "SMTPMSA": "Objeto JSON com configuração de servidor SMTP externo para retransmissão.",
+        "SendAsEmail": "Endereço obrigatório do alias de envio que será ajustado.",
+        "Signature": "Assinatura HTML opcional anexada nas mensagens compostas com este endereço.",
+        "TreatAsAlias": "Indica se o Gmail deve tratar este endereço como alias do e-mail principal.",
+        "UserID": "Conta principal dona do alias (padrão 'me')."
+      }
+    },
+    "RemoveLabelParams": {
+      "description": "Parâmetros da ferramenta descontinuada de exclusão permanente de marcador.",
+      "fields": {
+        "LabelID": "Identificador obrigatório do marcador do usuário a apagar permanentemente.",
+        "UserID": "Caixa postal dona do marcador (padrão 'me')."
+      }
+    },
+    "ReplyThreadInput": {
+      "description": "Entrada de alto nível para responder a uma conversa com validação e upload automático de anexos.",
+      "fields": {
+        "Attachments": "Arquivos opcionais a anexar à resposta, limitados ao total de 20 MiB.",
+        "BCC": "Endereços em cópia oculta.",
+        "Body": "Corpo obrigatório da resposta em texto puro ou HTML, enviado sem aparar espaços.",
+        "CC": "Endereços em cópia.",
+        "ExtraRecipients": "Destinatários adicionais no campo Para; requer o destinatário principal preenchido.",
+        "IncludeSignature": "Quando verdadeiro, inclui a assinatura configurada no Gmail.",
+        "IsHTML": "Quando verdadeiro, envia o corpo formatado como HTML.",
+        "ThreadID": "Identificador obrigatório da conversa existente a responder.",
+        "Timezone": "Fuso horário IANA usado na linha de citação da resposta.",
+        "To": "Endereço opcional do destinatário principal da resposta.",
+        "UserID": "Caixa postal opcional no Gmail (padrão 'me')."
+      }
+    },
+    "ReplyThreadResult": {
+      "description": "Resultado estruturado devolvido por ReplyThread após enviar uma resposta.",
+      "fields": {
+        "LogID": "Identificador do log de execução na Composio.",
+        "MessageID": "Identificador da resposta enviada no Gmail.",
+        "Raw": "Carga JSON original devolvida pela ferramenta.",
+        "ThreadID": "Identificador da conversa respondida."
+      }
+    },
+    "ReplyToThreadParams": {
+      "description": "Parâmetros diretos da ferramenta de resposta a uma conversa no Gmail.",
+      "fields": {
+        "Attachment": "Objeto ou lista JSON com anexos já enviados ao armazenamento da Composio.",
+        "BCC": "Endereços em cópia oculta.",
+        "CC": "Endereços em cópia.",
+        "ExtraRecipients": "Destinatários extras no campo Para.",
+        "IncludeSignature": "Quando verdadeiro, inclui a assinatura de e-mail da conta.",
+        "IsHTML": "Indica se o texto da resposta está em HTML.",
+        "MessageBody": "Conteúdo da resposta em texto simples ou HTML.",
+        "RecipientEmail": "Endereço de e-mail do destinatário principal.",
+        "ThreadID": "Identificador obrigatório da conversa a responder.",
+        "Timezone": "Fuso horário IANA para a data exibida na citação.",
+        "UserID": "Conta remetente da resposta (padrão 'me')."
+      }
+    },
+    "SearchMessagesInput": {
+      "description": "Entrada de alto nível para pesquisar mensagens e receber resumos estruturados.",
+      "fields": {
+        "IncludeSpamTrash": "Quando verdadeiro, inclui mensagens de Spam e Lixeira na pesquisa.",
+        "LabelIDs": "Filtra apenas mensagens que contenham todos os marcadores indicados.",
+        "MaxResults": "Limite positivo de mensagens devolvidas por página.",
+        "PageToken": "Cursor retornado em uma busca anterior para carregar a página seguinte.",
+        "Query": "Consulta na sintaxe de busca do Gmail, como 'is:unread has:attachment'.",
+        "UserID": "Caixa postal opcional a pesquisar (padrão 'me')."
+      }
+    },
+    "SearchMessagesResult": {
+      "description": "Resultado estruturado retornado por SearchMessages com resumos e cursor de paginação.",
+      "fields": {
+        "LogID": "Identificador do log de execução na Composio.",
+        "Messages": "Lista de resumos das mensagens encontradas na página atual.",
+        "NextPageToken": "Cursor para solicitar a próxima página de resultados, quando houver.",
+        "Raw": "Resposta JSON original devolvida pela ferramenta."
+      }
+    },
+    "SearchPeopleParams": {
+      "description": "Parâmetros para buscar contatos na conta Google por texto livre.",
+      "fields": {
+        "OtherContacts": "Quando verdadeiro, pesquisa tanto contatos salvos quanto outros contatos recentes.",
+        "PageSize": "Número máximo de contatos retornados (valores acima de 30 são limitados a 30 pela API).",
+        "PersonFields": "Campos de pessoa separados por vírgulas a retornar, como 'names,emailAddresses'.",
+        "Query": "Termo obrigatório de busca comparado contra nomes, apelidos, e-mails, telefones e empresas."
+      }
+    },
+    "SendDraftParams": {
+      "description": "Parâmetros para enviar imediatamente um rascunho salvo.",
+      "fields": {
+        "DraftID": "Identificador obrigatório do rascunho que será disparado.",
+        "UserID": "Endereço da conta dona do rascunho ou 'me'."
+      }
+    },
+    "SendEmailParams": {
+      "description": "Parâmetros diretos da ferramenta de envio de e-mail pelo Gmail.",
+      "fields": {
+        "Attachment": "Objeto ou lista JSON de anexos previamente enviados ao armazenamento da Composio.",
+        "BCC": "Endereços em cópia oculta.",
+        "Body": "Conteúdo da mensagem em texto simples ou HTML.",
+        "CC": "Endereços em cópia.",
+        "ExtraRecipients": "Destinatários principais adicionais além do endereço primário.",
+        "FromEmail": "Endereço verificado usado no cabeçalho From quando diferente do padrão.",
+        "IncludeSignature": "Quando verdadeiro, anexa a assinatura do remetente ao corpo.",
+        "IsHTML": "Quando verdadeiro, indica que o corpo contém marcação HTML.",
+        "RecipientEmail": "Endereço do destinatário principal.",
+        "Subject": "Linha de assunto do e-mail.",
+        "UserID": "Caixa postal remetente (padrão 'me')."
+      }
+    },
+    "SendMessageInput": {
+      "description": "Entrada de alto nível para validar, anexar arquivos e enviar um novo e-mail.",
+      "fields": {
+        "Attachments": "Lista opcional de arquivos a enviar e anexar, com teto somado de 20 MiB.",
+        "BCC": "Endereços em cópia oculta.",
+        "Body": "Corpo da mensagem em texto simples ou HTML, mantido sem aparar espaços.",
+        "CC": "Endereços em cópia.",
+        "ExtraRecipients": "Destinatários extras no campo Para; requer destinatário principal preenchido.",
+        "From": "Alias de envio verificado opcional para o cabeçalho From.",
+        "IncludeSignature": "Quando verdadeiro, inclui a assinatura configurada no Gmail.",
+        "IsHTML": "Quando verdadeiro, envia o corpo como HTML.",
+        "Subject": "Assunto do e-mail (ao menos assunto ou corpo deve estar preenchido).",
+        "To": "Endereço de e-mail do destinatário principal.",
+        "UserID": "Caixa postal opcional no Gmail (padrão 'me')."
+      }
+    },
+    "SendMessageResult": {
+      "description": "Resultado interpretado retornado por SendMessage após o envio.",
+      "fields": {
+        "LogID": "Identificador do log de execução na Composio.",
+        "MessageID": "Identificador da mensagem enviada no Gmail.",
+        "Raw": "Payload JSON original devolvido pela ferramenta.",
+        "ThreadID": "Identificador da conversa criada para o envio, quando retornado."
+      }
+    },
+    "StopWatchParams": {
+      "description": "Parâmetros para cancelar notificações push ativas na caixa postal.",
+      "fields": {
+        "UserID": "Endereço da conta Gmail ou 'me'."
+      }
+    },
+    "ToolResult": {
+      "description": "Envelope genérico retornado pelos métodos de baixo nível do toolkit do Gmail na Composio.",
+      "fields": {
+        "Data": "Payload JSON bruto devolvido pela ferramenta; use Decode para converter em struct Go.",
+        "LogID": "Identificador único da execução nos logs da Composio para depuração.",
+        "SessionInfo": "Metadados de sessão devolvidos junto à execução, quando presentes."
+      }
+    },
+    "UntrashMessageParams": {
+      "description": "Parâmetros para retirar uma mensagem específica da lixeira.",
+      "fields": {
+        "MessageID": "Identificador hexadecimal obrigatório da mensagem a restaurar.",
+        "UserID": "Caixa postal onde está a mensagem (padrão 'me')."
+      }
+    },
+    "UntrashThreadParams": {
+      "description": "Parâmetros para retirar uma conversa inteira da lixeira.",
+      "fields": {
+        "ThreadID": "Identificador obrigatório da conversa a restaurar.",
+        "UserID": "Endereço da conta ou 'me'."
+      }
+    },
+    "UpdateContactParams": {
+      "description": "Parâmetros para substituir campos de um contato salvo no Google Contatos.",
+      "fields": {
+        "Person": "Objeto JSON obrigatório com metadata.sources e os novos valores do contato.",
+        "PersonFields": "Máscara de campos de pessoa devolvidos na resposta após a gravação.",
+        "ResourceName": "Identificador obrigatório do contato no formato people/{id}.",
+        "Sources": "Tipos de fonte incluídos no contato retornado.",
+        "UpdatePersonFields": "Máscara obrigatória separada por vírgulas indicando quais campos serão substituídos."
+      }
+    },
+    "UpdateDraftParams": {
+      "description": "Parâmetros para atualizar destinatários, assunto, corpo ou anexos de um rascunho existente.",
+      "fields": {
+        "Attachment": "Objeto ou lista JSON com metadados de anexos já enviados.",
+        "BCC": "Endereços em cópia oculta.",
+        "Body": "Novo conteúdo do rascunho em texto puro ou HTML.",
+        "CC": "Endereços em cópia.",
+        "DraftID": "Identificador obrigatório do rascunho a atualizar.",
+        "ExtraRecipients": "Destinatários adicionais no campo Para.",
+        "IncludeSignature": "Quando verdadeiro, inclui a assinatura configurada no Gmail.",
+        "IsHTML": "Indica se o novo corpo está em formato HTML.",
+        "RecipientEmail": "Endereço do destinatário principal.",
+        "Subject": "Novo assunto do rascunho.",
+        "ThreadID": "Identificador de conversa existente vinculada ao rascunho.",
+        "UserID": "Caixa postal dona do rascunho (padrão 'me')."
+      }
+    },
+    "UpdateIMAPSettingsParams": {
+      "description": "Parâmetros para alterar as configurações de acesso IMAP da conta.",
+      "fields": {
+        "AutoExpunge": "Quando verdadeiro, aplica imediatamente a ação de exclusão ao apagar via IMAP.",
+        "Enabled": "Habilita ou desabilita o acesso IMAP para a conta.",
+        "ExpungeBehavior": "Comportamento ao excluir uma mensagem da última pasta IMAP visível (como archive ou trash).",
+        "MaxFolderSize": "Limite opcional de mensagens visíveis por pasta IMAP.",
+        "UserID": "Endereço da conta Gmail ou 'me'."
+      }
+    },
+    "UpdateLabelParams": {
+      "description": "Parâmetros para atualizar completamente nome, cores e visibilidade de um marcador.",
+      "fields": {
+        "Color": "Objeto JSON com a combinação de cores do marcador.",
+        "ID": "Identificador obrigatório do marcador a atualizar.",
+        "LabelListVisibility": "Modo de exibição do marcador na barra lateral.",
+        "MessageListVisibility": "Modo de exibição das mensagens com este marcador na lista.",
+        "Name": "Nome de exibição atualizado do marcador.",
+        "UserID": "Endereço da conta ou 'me'."
+      }
+    },
+    "UpdateLanguageSettingsParams": {
+      "description": "Parâmetros para trocar o idioma de exibição da interface do Gmail.",
+      "fields": {
+        "DisplayLanguage": "Tag de idioma RFC 3066 obrigatória, como 'pt-BR', 'en-GB' ou 'es'.",
+        "UserID": "Endereço da conta ou 'me'."
+      }
+    },
+    "UpdatePOPSettingsParams": {
+      "description": "Parâmetros para configurar o acesso via protocolo POP da caixa postal.",
+      "fields": {
+        "AccessWindow": "Faixa de mensagens acessível via POP (como disabled, fromNowOn ou allMail).",
+        "Disposition": "Ação executada no Gmail após a mensagem ser baixada via POP (como leaveInInbox, archive ou trash).",
+        "UserID": "Endereço da conta Gmail ou 'me'."
+      }
+    },
+    "UpdateSendAsParams": {
+      "description": "Parâmetros para redefinir as configurações de um alias de envio da conta.",
+      "fields": {
+        "DisplayName": "Nome de remetente exibido no cabeçalho From.",
+        "IsDefault": "Define se este endereço vira o remetente padrão da caixa.",
+        "ReplyToAddress": "Endereço opcional para o cabeçalho Reply-To.",
+        "SMTPMSA": "Objeto JSON com dados de retransmissão SMTP, quando aplicável.",
+        "SendAsEmail": "Endereço obrigatório do alias de envio que será atualizado.",
+        "Signature": "Assinatura HTML opcional associada ao endereço.",
+        "TreatAsAlias": "Define se o endereço é tratado como alias do e-mail principal.",
+        "UserID": "Endereço da conta principal ou 'me'."
+      }
+    },
+    "UpdateVacationSettingsParams": {
+      "description": "Parâmetros para ativar, ajustar ou desativar a resposta automática de férias.",
+      "fields": {
+        "EnableAutoReply": "Liga ou desliga o envio automático de respostas de ausência.",
+        "EndTime": "Instante final opcional em milissegundos Unix para encerrar a resposta automática.",
+        "ResponseBodyHTML": "Texto da resposta automática em HTML.",
+        "ResponseBodyPlainText": "Texto da resposta automática em formato simples.",
+        "ResponseSubject": "Assunto opcional usado nas respostas automáticas enviadas.",
+        "RestrictToContacts": "Quando verdadeiro, responde apenas a remetentes presentes nos contatos.",
+        "RestrictToDomain": "Quando verdadeiro, restringe as respostas a endereços do mesmo domínio.",
+        "StartTime": "Instante inicial opcional em milissegundos Unix para começar a responder.",
+        "UserID": "Endereço da conta Gmail ou 'me'."
+      }
+    },
+    "WhoAmIParams": {
+      "description": "Estrutura sem campos usada na consulta de identidade da conta Gmail autenticada."
+    }
+  },
+  "entries": {
+    "Client.BatchDeleteMessages": {
+      "summary": "Exclui permanentemente várias mensagens do Gmail de uma só vez sem enviá-las para a lixeira. A ação não pode ser desfeita e nunca é repetida automaticamente.",
+      "when": "Use em rotinas de limpeza definitiva em lote quando você já tem os IDs exatos das mensagens que podem sumir para sempre.",
+      "returns": "Resultado bruto da ferramenta (ToolResult), resposta HTTP da Composio e erro se a operação falhar.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "errors": [
+        {
+          "name": "ErrProviderAPI",
+          "description": "A API do Gmail recusou a exclusão em lote por permissão insuficiente, cota ou ID inválido. Verifique *ProviderError antes de repetir."
+        }
+      ],
+      "example": "res, _, err := client.BatchDeleteMessages(ctx, gmail.BatchDeleteMessagesParams{\n\tUserID:     \"me\",\n\tMessageIDs: []string{\"18f1a2b3c4d5e601\", \"18f1a2b3c4d5e602\"},\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(res.LogID)"
+    },
+    "Client.BatchModifyMessages": {
+      "summary": "Adiciona ou remove marcadores em várias mensagens simultaneamente em uma única chamada.",
+      "when": "Aplique ao arquivar, marcar como lido ou classificar dezenas de e-mails de uma vez sem iterar mensagem por mensagem.",
+      "returns": "Envelope ToolResult com o retorno da Composio, resposta HTTP e eventual erro.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "errors": [
+        {
+          "name": "ErrProviderAPI",
+          "description": "O Gmail rejeitou algum identificador de mensagem ou marcador informado. Inspecione *ProviderError.Message e Code."
+        }
+      ],
+      "example": "res, _, err := client.BatchModifyMessages(ctx, gmail.BatchModifyMessagesParams{\n\tUserID:         \"me\",\n\tMessageIDs:     []string{\"18f1a2b3c4d5e601\", \"18f1a2b3c4d5e602\"},\n\tAddLabelIDs:    []string{\"Label_10\"},\n\tRemoveLabelIDs: []string{\"UNREAD\"},\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(res.LogID)"
+    },
+    "Client.ComposeDraft": {
+      "summary": "Valida cabeçalhos e anexos, envia os arquivos ao armazenamento da Composio e grava um rascunho no Gmail retornando os IDs já interpretados.",
+      "when": "Prefira este atalho sempre que precisar montar um rascunho com ou sem anexos sem lidar manualmente com upload prévio nem JSON bruto.",
+      "returns": "ComposeDraftResult com DraftID, MessageID, ThreadID, LogID e Raw, além da resposta HTTP e erro.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "errors": [
+        {
+          "name": "ErrAttachmentsTooLarge",
+          "description": "Os anexos somam mais de 20 MiB; nenhum arquivo foi enviado. Reduza o tamanho total antes de tentar de novo."
+        },
+        {
+          "name": "ErrDraftResultUncertain",
+          "description": "O rascunho pode ter sido salvo, mas a resposta não trouxe draft_id. Liste os rascunhos da conta antes de criar outro."
+        },
+        {
+          "name": "ErrProviderAPI",
+          "description": "A API do Gmail recusou a gravação do rascunho. Leia *ProviderError para identificar o motivo."
+        }
+      ],
+      "example": "res, _, err := client.ComposeDraft(ctx, gmail.ComposeDraftInput{\n\tTo:      \"ana@example.com\",\n\tSubject: \"Proposta revisada\",\n\tBody:    \"Segue o resumo combinado na reunião.\",\n\tAttachments: []gmail.AttachmentInput{\n\t\t{\n\t\t\tName:     \"resumo.txt\",\n\t\t\tMIMEType: \"text/plain\",\n\t\t\tBody:     strings.NewReader(\"Resumo de exemplo\"),\n\t\t},\n\t},\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(res.DraftID)"
+    },
+    "Client.CreateDraft": {
+      "summary": "Cria um novo rascunho na caixa do Gmail passando os parâmetros diretos da ferramenta.",
+      "when": "Escolha quando já tiver o JSON de anexo pronto ou precisar controlar diretamente os campos brutos de GMAIL_CREATE_EMAIL_DRAFT.",
+      "returns": "ToolResult com os dados do rascunho criado, resposta HTTP da Composio e erro.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "res, _, err := client.CreateDraft(ctx, gmail.CreateDraftParams{\n\tUserID:         \"me\",\n\tRecipientEmail: \"ana@example.com\",\n\tSubject:        \"Rascunho de acompanhamento\",\n\tBody:           \"Texto inicial do rascunho.\",\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(res.LogID)"
+    },
+    "Client.CreateFilter": {
+      "summary": "Cria uma regra automática de filtro na conta do Gmail, alterando como futuras mensagens recebidas serão classificadas ou encaminhadas.",
+      "when": "Use ao automatizar triagem de caixa postal, como aplicar marcadores ou pular a caixa de entrada para um remetente específico.",
+      "returns": "ToolResult contendo a definição do filtro criado, resposta HTTP e eventual erro.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "res, _, err := client.CreateFilter(ctx, gmail.CreateFilterParams{\n\tUserID:   \"me\",\n\tCriteria: json.RawMessage(`{\"from\":\"avisos@example.com\"}`),\n\tAction:   json.RawMessage(`{\"addLabelIds\":[\"Label_10\"]}`),\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(res.LogID)",
+      "mcp_excluded_reason": "Filtros podem desviar, apagar ou encaminhar e-mails silenciosamente sem visibilidade do usuário."
+    },
+    "Client.CreateLabel": {
+      "summary": "Cria um novo marcador personalizado na conta do Gmail com nome, cores e visibilidade opcionais.",
+      "when": "Chame antes de classificar mensagens quando o marcador de destino ainda não existir na caixa postal.",
+      "returns": "ToolResult com o identificador e metadados do marcador recém-criado, resposta HTTP e erro.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "res, _, err := client.CreateLabel(ctx, gmail.CreateLabelParams{\n\tUserID:              \"me\",\n\tLabelName:           \"Financeiro\",\n\tLabelListVisibility: \"labelShow\",\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(res.LogID)"
+    },
+    "Client.DeleteDraft": {
+      "summary": "Apaga permanentemente um rascunho salvo no Gmail. A exclusão não pode ser revertida e não é repetida automaticamente.",
+      "when": "Acione quando um rascunho gerado por automação for descartado ou substituído por outro fluxo.",
+      "returns": "ToolResult da confirmação, resposta HTTP da Composio e eventual erro.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "res, _, err := client.DeleteDraft(ctx, gmail.DeleteDraftParams{\n\tUserID:  \"me\",\n\tDraftID: \"r1234567890\",\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(res.LogID)"
+    },
+    "Client.DeleteFilter": {
+      "summary": "Remove permanentemente uma regra de filtro configurada na conta do Gmail. A exclusão não pode ser desfeita.",
+      "when": "Use ao aposentar uma regra de triagem automática ou corrigir filtros duplicados na conta.",
+      "returns": "ToolResult com o status da remoção, resposta HTTP e erro.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "res, _, err := client.DeleteFilter(ctx, gmail.DeleteFilterParams{\n\tUserID:   \"me\",\n\tFilterID: \"ANe1BmjExemplo01\",\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(res.LogID)",
+      "mcp_excluded_reason": "Administração de filtros altera regras automáticas de roteamento e pertence às configurações do Gmail."
+    },
+    "Client.DeleteLabel": {
+      "summary": "Exclui permanentemente um marcador criado pelo usuário na conta do Gmail. Não remove as mensagens, mas a remoção do marcador é irreversível.",
+      "when": "Use para limpar marcadores personalizados obsoletos na organização da caixa postal.",
+      "returns": "ToolResult com o retorno da exclusão, resposta HTTP e erro.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "res, _, err := client.DeleteLabel(ctx, gmail.DeleteLabelParams{\n\tUserID:  \"me\",\n\tLabelID: \"Label_42\",\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(res.LogID)"
+    },
+    "Client.DeleteMessage": {
+      "summary": "Apaga permanentemente uma única mensagem do Gmail sem passá-la pela lixeira. Operação irreversível e sem retentativa automática.",
+      "when": "Reserve para casos em que a mensagem precisa ser removida definitivamente de imediato; para exclusão reversível, prefira MoveToTrash.",
+      "returns": "ToolResult confirmando a chamada, resposta HTTP e eventual erro.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "res, _, err := client.DeleteMessage(ctx, gmail.DeleteMessageParams{\n\tUserID:    \"me\",\n\tMessageID: \"18f1a2b3c4d5e601\",\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(res.LogID)"
+    },
+    "Client.DeleteThread": {
+      "summary": "Exclui permanentemente toda uma conversa e todas as mensagens contidas nela, sem enviá-las à lixeira. Não pode ser desfeita.",
+      "when": "Use somente quando toda a troca de mensagens da conversa puder ser eliminada de forma definitiva; caso contrário, use MoveThreadToTrash.",
+      "returns": "ToolResult da execução, resposta HTTP da Composio e erro.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "res, _, err := client.DeleteThread(ctx, gmail.DeleteThreadParams{\n\tUserID: \"me\",\n\tID:     \"18f1a2b3c4d5e600\",\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(res.LogID)"
+    },
+    "Client.DownloadAttachment": {
+      "summary": "Baixa um anexo de e-mail, higieniza o nome do arquivo e decodifica automaticamente os bytes inline ou devolve a referência de arquivo retornada pela Composio.",
+      "when": "Prefira este atalho sempre que precisar ler o conteúdo de um anexo sem tratar manualmente base64url nem campos variantes no JSON.",
+      "returns": "DownloadAttachmentResult com FileName, MIMEType, Data, FilePath, Size, LogID e Raw, além da resposta HTTP e erro.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "errors": [
+        {
+          "name": "ErrAttachmentContentMissing",
+          "description": "A resposta veio sem bytes inline e sem URL ou caminho de arquivo. Confira Raw e LogID."
+        },
+        {
+          "name": "ErrUnrecognizedResponse",
+          "description": "O payload retornado pela Composio não era um objeto JSON válido. Inspecione Raw e LogID."
+        },
+        {
+          "name": "ErrProviderAPI",
+          "description": "O Gmail recusou a leitura do anexo (por exemplo, ID de mensagem ou anexo inexistente)."
+        }
+      ],
+      "example": "att, _, err := client.DownloadAttachment(ctx, gmail.DownloadAttachmentInput{\n\tMessageID:    \"18f1a2b3c4d5e601\",\n\tAttachmentID: \"ANGjdJ8Exemplo01\",\n\tFileName:     \"fatura.pdf\",\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(att.FileName, len(att.Data))"
+    },
+    "Client.FetchEmails": {
+      "summary": "Pesquisa e recupera e-mails da caixa postal usando a sintaxe de busca do Gmail, marcadores e opções de detalhamento.",
+      "when": "Use quando precisar controlar diretamente opções como IDsOnly, IncludePayload ou Verbose no retorno bruto; para resumos já tipados, prefira SearchMessages.",
+      "returns": "ToolResult com a página de mensagens e cursor nextPageToken em JSON, resposta HTTP e erro.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "limite := int64(10)\nres, _, err := client.FetchEmails(ctx, gmail.FetchEmailsParams{\n\tUserID:     \"me\",\n\tQuery:      \"is:unread from:ana@example.com\",\n\tMaxResults: &limite,\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(res.LogID)"
+    },
+    "Client.ForwardMessage": {
+      "summary": "Encaminha uma mensagem existente do Gmail para novos destinatários finais, com texto adicional opcional. O envio não pode ser desfeito e nunca é repetido automaticamente.",
+      "when": "Chame para repassar um e-mail recebido a outra pessoa ou equipe preservando o conteúdo original.",
+      "returns": "ToolResult com os dados da mensagem encaminhada, resposta HTTP e erro.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "res, _, err := client.ForwardMessage(ctx, gmail.ForwardMessageParams{\n\tUserID:         \"me\",\n\tMessageID:      \"18f1a2b3c4d5e601\",\n\tRecipients:     []string{\"bruno@example.com\"},\n\tAdditionalText: \"Encaminho para sua análise.\",\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(res.LogID)"
+    },
+    "Client.GetAttachment": {
+      "summary": "Solicita à ferramenta do Gmail na Composio o conteúdo bruto ou a referência de arquivo de um anexo específico.",
+      "when": "Use quando quiser acessar o JSON original devolvido por GMAIL_GET_ATTACHMENT; para obter os bytes já decodificados, prefira DownloadAttachment.",
+      "returns": "ToolResult contendo o payload bruto do anexo, resposta HTTP e erro.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "res, _, err := client.GetAttachment(ctx, gmail.GetAttachmentParams{\n\tUserID:       \"me\",\n\tMessageID:    \"18f1a2b3c4d5e601\",\n\tAttachmentID: \"ANGjdJ8Exemplo01\",\n\tFileName:     \"fatura.pdf\",\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(res.LogID)"
+    },
+    "Client.GetAutoForwarding": {
+      "summary": "Consulta se o encaminhamento automático está ativo na conta e qual destino e ação estão configurados.",
+      "when": "Use em auditorias de segurança ou antes de orientar mudanças no roteamento automático da caixa postal.",
+      "returns": "ToolResult com o objeto de configuração de encaminhamento automático, resposta HTTP e erro.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "res, _, err := client.GetAutoForwarding(ctx, gmail.GetAutoForwardingParams{\n\tUserID: \"me\",\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(res.LogID)",
+      "mcp_excluded_reason": "Configurações de encaminhamento automático controlam rotas de desvio da caixa e ficam fora de assistentes de IA."
+    },
+    "Client.GetContacts": {
+      "summary": "Lista contatos salvos na conta Google vinculada, podendo incluir contatos sugeridos com quem houve troca de mensagens.",
+      "when": "Use ao sincronizar agenda de contatos ou preencher sugestões de destinatários no seu sistema.",
+      "returns": "ToolResult com a lista paginada de contatos em JSON, resposta HTTP e erro.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "incluirOutros := true\nres, _, err := client.GetContacts(ctx, gmail.GetContactsParams{\n\tResourceName:         \"people/me\",\n\tPersonFields:         \"names,emailAddresses\",\n\tIncludeOtherContacts: &incluirOutros,\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(res.LogID)",
+      "mcp_excluded_reason": "Exportação em massa de contatos expõe dados pessoais fora da triagem de e-mails."
+    },
+    "Client.GetDraft": {
+      "summary": "Recupera os detalhes completos, cabeçalhos ou payload bruto de um rascunho pelo identificador.",
+      "when": "Chame antes de editar ou disparar um rascunho para conferir destinatários, assunto e corpo atuais.",
+      "returns": "ToolResult com a representação do rascunho no formato pedido, resposta HTTP e erro.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "res, _, err := client.GetDraft(ctx, gmail.GetDraftParams{\n\tUserID:  \"me\",\n\tDraftID: \"r1234567890\",\n\tFormat:  \"full\",\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(res.LogID)"
+    },
+    "Client.GetFilter": {
+      "summary": "Consulta os critérios e as ações configuradas em um filtro específico do Gmail.",
+      "when": "Use ao inspecionar uma regra individual identificada previamente por ListFilters.",
+      "returns": "ToolResult com os dados do filtro encontrado, resposta HTTP e erro.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "res, _, err := client.GetFilter(ctx, gmail.GetFilterParams{\n\tUserID: \"me\",\n\tID:     \"ANe1BmjExemplo01\",\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(res.LogID)",
+      "mcp_excluded_reason": "Consulta de filtros fica fora junto com a gestão de filtros para evitar mapeamento de regras."
+    },
+    "Client.GetIMAPSettings": {
+      "summary": "Lê as configurações atuais de acesso IMAP da conta Gmail, incluindo estado ativo e regra de exclusão.",
+      "when": "Consulte antes de alterar preferências IMAP ou ao diagnosticar clientes de e-mail externos.",
+      "returns": "ToolResult com o estado atual do IMAP, resposta HTTP e erro.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "res, _, err := client.GetIMAPSettings(ctx, gmail.GetIMAPSettingsParams{\n\tUserID: \"me\",\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(res.LogID)",
+      "mcp_excluded_reason": "Administração de protocolo IMAP está fora do fluxo conversacional de e-mails."
+    },
+    "Client.GetLabel": {
+      "summary": "Obtém nome, visibilidade, cores e contadores de mensagens e conversas de um marcador específico.",
+      "when": "Use para checar quantos e-mails não lidos existem em um marcador ou conferir sua configuração antes de atualizá-lo.",
+      "returns": "ToolResult com os detalhes do marcador, resposta HTTP e erro.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "res, _, err := client.GetLabel(ctx, gmail.GetLabelParams{\n\tUserID: \"me\",\n\tID:     \"Label_10\",\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(res.LogID)"
+    },
+    "Client.GetLanguageSettings": {
+      "summary": "Consulta a tag de idioma de exibição configurada atualmente na interface do Gmail.",
+      "when": "Use para verificar o idioma da conta antes de ajustar preferências regionais ou gerar mensagens localizadas.",
+      "returns": "ToolResult com a configuração de idioma da caixa, resposta HTTP e erro.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "res, _, err := client.GetLanguageSettings(ctx, gmail.GetLanguageSettingsParams{\n\tUserID: \"me\",\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(res.LogID)",
+      "mcp_excluded_reason": "Configuração de idioma da interface está fora da triagem de e-mails."
+    },
+    "Client.GetMessage": {
+      "summary": "Busca uma mensagem específica do Gmail pelo identificador, no nível de detalhe escolhido.",
+      "when": "Use após uma listagem ou busca para abrir o corpo completo, cabeçalhos ou lista de anexos de um e-mail.",
+      "returns": "ToolResult com os dados da mensagem solicitada, resposta HTTP e erro.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "res, _, err := client.GetMessage(ctx, gmail.GetMessageParams{\n\tUserID:    \"me\",\n\tMessageID: \"18f1a2b3c4d5e601\",\n\tFormat:    \"full\",\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(res.LogID)"
+    },
+    "Client.GetPOPSettings": {
+      "summary": "Recupera as configurações atuais de acesso via protocolo POP da conta Gmail.",
+      "when": "Consulte ao verificar se o download via POP está liberado e o que acontece com as mensagens baixadas.",
+      "returns": "ToolResult contendo as regras POP da conta, resposta HTTP e erro.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "res, _, err := client.GetPOPSettings(ctx, gmail.GetPOPSettingsParams{\n\tUserID: \"me\",\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(res.LogID)",
+      "mcp_excluded_reason": "Administração de protocolo POP está fora do fluxo conversacional de e-mails."
+    },
+    "Client.GetPeople": {
+      "summary": "Obtém os dados de um perfil específico no Google Contatos ou pagina a lista de outros contatos recentes.",
+      "when": "Use para consultar um contato pelo resource name ou fazer sincronização incremental de outros contatos com SyncToken.",
+      "returns": "ToolResult com o perfil ou página de contatos e eventual próximo token, resposta HTTP e erro.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "res, _, err := client.GetPeople(ctx, gmail.GetPeopleParams{\n\tResourceName: \"people/me\",\n\tPersonFields: \"names,emailAddresses\",\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(res.LogID)",
+      "mcp_excluded_reason": "Consulta ao diretório de pessoas está fora do escopo da caixa de entrada."
+    },
+    "Client.GetProfile": {
+      "summary": "Retorna o endereço de e-mail, o último historyId e os totais de mensagens e conversas da caixa postal.",
+      "when": "Use no início de uma sincronização para descobrir o endereço real da conta e capturar o historyId de referência.",
+      "returns": "ToolResult com o perfil da caixa postal no Gmail, resposta HTTP e erro.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "res, _, err := client.GetProfile(ctx, gmail.GetProfileParams{\n\tUserID: \"me\",\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(res.LogID)"
+    },
+    "Client.GetSendAs": {
+      "summary": "Consulta os detalhes de um endereço alternativo de envio (send-as) configurado na conta.",
+      "when": "Chame para conferir assinatura, nome de exibição, status de verificação ou SMTP de um alias específico.",
+      "returns": "ToolResult com a configuração do alias consultado, resposta HTTP e erro.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "res, _, err := client.GetSendAs(ctx, gmail.GetSendAsParams{\n\tUserID:      \"me\",\n\tSendAsEmail: \"contato@example.com\",\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(res.LogID)",
+      "mcp_excluded_reason": "Configuração de aliases send-as controla a identidade do remetente e relay SMTP."
+    },
+    "Client.GetThread": {
+      "summary": "Busca uma conversa completa do Gmail pelo identificador, trazendo todas as mensagens encadeadas.",
+      "when": "Use para reconstruir o contexto inteiro de um atendimento ou troca de e-mails antes de redigir uma resposta.",
+      "returns": "ToolResult com as mensagens da conversa, resposta HTTP e erro.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "res, _, err := client.GetThread(ctx, gmail.GetThreadParams{\n\tUserID:   \"me\",\n\tThreadID: \"18f1a2b3c4d5e600\",\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(res.LogID)"
+    },
+    "Client.GetVacationSettings": {
+      "summary": "Consulta se a resposta automática de férias está habilitada e lê assunto, mensagem e período configurados.",
+      "when": "Use para exibir o estado atual da ausência temporária ou antes de alterar o texto da resposta automática.",
+      "returns": "ToolResult com as preferências de férias da conta, resposta HTTP e erro.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "res, _, err := client.GetVacationSettings(ctx, gmail.GetVacationSettingsParams{\n\tUserID: \"me\",\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(res.LogID)",
+      "mcp_excluded_reason": "Resposta automática de férias pode enviar mensagens automáticas para remetentes externos."
+    },
+    "Client.ImportMessage": {
+      "summary": "Importa uma mensagem RFC 2822 codificada em base64url para a caixa postal, passando pelos filtros e pela classificação de spam do Gmail.",
+      "when": "Use em migrações de e-mail que precisam se comportar como entrega recebida, inclusive processando convites de agenda.",
+      "returns": "ToolResult com o identificador da mensagem importada, resposta HTTP e erro.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "nuncaSpam := true\nres, _, err := client.ImportMessage(ctx, gmail.ImportMessageParams{\n\tUserID:        \"me\",\n\tRaw:           \"RnJvbTogYW5hQGV4YW1wbGUuY29tDQpUbzogYnJ1bm9AZXhhbXBsZS5jb20NClN1YmplY3Q6IFRlc3RlDQoNCk9sYQ\",\n\tNeverMarkSpam: &nuncaSpam,\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(res.LogID)",
+      "mcp_excluded_reason": "Importar mensagens RFC 2822 cruas contorna a entrega normal e pode injetar convites ou cabeçalhos forjados."
+    },
+    "Client.InsertMessage": {
+      "summary": "Grava diretamente uma mensagem RFC 2822 na caixa postal sem executar filtros nem verificação de spam.",
+      "when": "Use para arquivar ou restaurar mensagens históricas diretamente na caixa sem disparar regras automáticas.",
+      "returns": "ToolResult com o identificador da mensagem inserida, resposta HTTP e erro.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "res, _, err := client.InsertMessage(ctx, gmail.InsertMessageParams{\n\tUserID: \"me\",\n\tRaw:    \"RnJvbTogYW5hQGV4YW1wbGUuY29tDQpUbzogYnJ1bm9AZXhhbXBsZS5jb20NClN1YmplY3Q6IEFycXVpdm8NCg0KQ29udGV1ZG8\",\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(res.LogID)",
+      "mcp_excluded_reason": "Inserir mensagens RFC 2822 cruas diretamente na caixa contorna a entrega normal e pode marcar exclusão permanente."
+    },
+    "Client.ListCSEIdentities": {
+      "summary": "Lista as identidades configuradas para criptografia do lado do cliente (CSE) na conta Google Workspace.",
+      "when": "Use em ambientes corporativos com CSE habilitado para conferir quais endereços possuem identidade criptográfica.",
+      "returns": "ToolResult com a página de identidades CSE, resposta HTTP e erro.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "tamanho := int64(20)\nres, _, err := client.ListCSEIdentities(ctx, gmail.ListCSEIdentitiesParams{\n\tUserID:   \"me\",\n\tPageSize: &tamanho,\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(res.LogID)",
+      "mcp_excluded_reason": "Gestão de identidades de criptografia no cliente (CSE) pertence a administradores do Workspace."
+    },
+    "Client.ListCSEKeypairs": {
+      "summary": "Lista os pares de chaves cadastrados para criptografia do lado do cliente (CSE) na caixa postal.",
+      "when": "Consulte durante auditorias de chaves ou verificação de validade de certificados CSE.",
+      "returns": "ToolResult com os pares de chaves encontrados, resposta HTTP e erro.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "tamanho := int64(20)\nres, _, err := client.ListCSEKeypairs(ctx, gmail.ListCSEKeypairsParams{\n\tUserID:   \"me\",\n\tPageSize: &tamanho,\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(res.LogID)",
+      "mcp_excluded_reason": "Gestão de pares de chaves CSE pertence a administradores do Workspace."
+    },
+    "Client.ListDrafts": {
+      "summary": "Lista os rascunhos armazenados na conta do Gmail, com opção de trazer apenas IDs ou detalhes completos.",
+      "when": "Use para exibir rascunhos pendentes de revisão ou confirmar se um rascunho já existe após um erro incerto.",
+      "returns": "ToolResult com a coleção paginada de rascunhos, resposta HTTP e erro.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "limite := int64(15)\ndetalhado := true\nres, _, err := client.ListDrafts(ctx, gmail.ListDraftsParams{\n\tUserID:     \"me\",\n\tMaxResults: &limite,\n\tVerbose:    &detalhado,\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(res.LogID)"
+    },
+    "Client.ListFilters": {
+      "summary": "Enumera todas as regras de filtro de e-mail configuradas atualmente na conta.",
+      "when": "Use antes de criar novos filtros para evitar regras conflitantes ou para auditar a triagem da caixa.",
+      "returns": "ToolResult contendo todos os filtros da conta, resposta HTTP e erro.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "res, _, err := client.ListFilters(ctx, gmail.ListFiltersParams{\n\tUserID: \"me\",\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(res.LogID)",
+      "mcp_excluded_reason": "Consulta de filtros fica fora junto com a gestão de filtros para evitar mapeamento de regras."
+    },
+    "Client.ListForwardingAddresses": {
+      "summary": "Lista todos os endereços de destino cadastrados para encaminhamento automático na conta Gmail.",
+      "when": "Use para verificar quais endereços já estão autorizados e confirmados para receber encaminhamentos.",
+      "returns": "ToolResult com a relação de endereços de encaminhamento, resposta HTTP e erro.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "res, _, err := client.ListForwardingAddresses(ctx, gmail.ListForwardingAddressesParams{\n\tUserID: \"me\",\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(res.LogID)",
+      "mcp_excluded_reason": "Endereços de encaminhamento controlam rotas de desvio da caixa e ficam fora de assistentes de IA."
+    },
+    "Client.ListHistory": {
+      "summary": "Retorna os eventos incrementais ocorridos na caixa postal a partir de um StartHistoryID conhecido.",
+      "when": "Use em sincronizações contínuas para capturar apenas mensagens novas, apagadas ou remarcadas sem reler toda a caixa.",
+      "returns": "ToolResult com a sequência de eventos de histórico e o novo historyId, resposta HTTP e erro.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "limite := int64(50)\nres, _, err := client.ListHistory(ctx, gmail.ListHistoryParams{\n\tUserID:         \"me\",\n\tStartHistoryID: \"987654\",\n\tMaxResults:     &limite,\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(res.LogID)",
+      "mcp_excluded_reason": "Sincronização incremental por historyId é uma primitiva interna coberta pelas ferramentas de busca e conversa."
+    },
+    "Client.ListLabels": {
+      "summary": "Lista todos os marcadores do sistema e personalizados existentes na conta do Gmail.",
+      "when": "Chame para descobrir os IDs reais de marcadores antes de filtrar mensagens ou aplicar classificações.",
+      "returns": "ToolResult com a lista de marcadores e contadores opcionais, resposta HTTP e erro.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "detalhes := true\nres, _, err := client.ListLabels(ctx, gmail.ListLabelsParams{\n\tUserID:         \"me\",\n\tIncludeDetails: &detalhes,\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(res.LogID)"
+    },
+    "Client.ListMessages": {
+      "summary": "Lista mensagens do Gmail pela ferramenta legada GMAIL_LIST_MESSAGES, marcada como descontinuada no toolkit em favor de FetchEmails.",
+      "when": "Mantenha apenas para compatibilidade com integrações antigas; em código novo, prefira FetchEmails ou SearchMessages.",
+      "returns": "ToolResult com a página de mensagens listadas, resposta HTTP e erro.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "limite := int64(10)\nres, _, err := client.ListMessages(ctx, gmail.ListMessagesParams{\n\tUserID:     \"me\",\n\tQ:          \"is:unread\",\n\tMaxResults: &limite,\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(res.LogID)",
+      "mcp_excluded_reason": "Depreciado no toolkit Gmail do Composio; substituído por gmail_search_messages."
+    },
+    "Client.ListSMIMEInfo": {
+      "summary": "Lista as configurações e certificados S/MIME associados a um alias de envio específico.",
+      "when": "Use ao verificar certificados de assinatura e criptografia S/MIME em contas corporativas.",
+      "returns": "ToolResult com os certificados S/MIME vinculados ao endereço, resposta HTTP e erro.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "res, _, err := client.ListSMIMEInfo(ctx, gmail.ListSMIMEInfoParams{\n\tUserID:      \"me\",\n\tSendAsEmail: \"contato@example.com\",\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(res.LogID)",
+      "mcp_excluded_reason": "Certificados S/MIME pertencem à administração criptográfica fora do escopo do assistente."
+    },
+    "Client.ListSendAs": {
+      "summary": "Lista todos os endereços de envio (aliases) configurados na conta do Gmail.",
+      "when": "Use para descobrir quais remetentes verificados podem ser preenchidos no campo From de novos e-mails.",
+      "returns": "ToolResult com a relação de aliases send-as, resposta HTTP e erro.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "res, _, err := client.ListSendAs(ctx, gmail.ListSendAsParams{\n\tUserID: \"me\",\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(res.LogID)",
+      "mcp_excluded_reason": "Configuração de aliases send-as controla a identidade do remetente e relay SMTP."
+    },
+    "Client.ListThreads": {
+      "summary": "Lista conversas da caixa postal com filtro opcional na sintaxe de pesquisa do Gmail.",
+      "when": "Use ao montar uma visualização agrupada por conversa em vez de listar e-mails isolados.",
+      "returns": "ToolResult com a página de conversas e cursor de paginação, resposta HTTP e erro.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "limite := int64(20)\nres, _, err := client.ListThreads(ctx, gmail.ListThreadsParams{\n\tUserID:     \"me\",\n\tQuery:      \"label:INBOX\",\n\tMaxResults: &limite,\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(res.LogID)"
+    },
+    "Client.ModifyMessageLabels": {
+      "summary": "Adiciona ou remove marcadores de uma única mensagem no Gmail.",
+      "when": "Use para marcar uma mensagem como lida, arquivá-la removendo INBOX ou aplicar um marcador temático.",
+      "returns": "ToolResult com a mensagem atualizada, resposta HTTP e erro.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "res, _, err := client.ModifyMessageLabels(ctx, gmail.ModifyMessageLabelsParams{\n\tUserID:         \"me\",\n\tMessageID:      \"18f1a2b3c4d5e601\",\n\tAddLabelIDs:    []string{\"Label_10\"},\n\tRemoveLabelIDs: []string{\"UNREAD\"},\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(res.LogID)"
+    },
+    "Client.ModifyThreadLabels": {
+      "summary": "Adiciona ou remove marcadores em todas as mensagens de uma conversa do Gmail.",
+      "when": "Use quando quiser arquivar, destacar ou categorizar uma troca inteira de mensagens de uma só vez.",
+      "returns": "ToolResult com os dados atualizados da conversa, resposta HTTP e erro.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "res, _, err := client.ModifyThreadLabels(ctx, gmail.ModifyThreadLabelsParams{\n\tUserID:         \"me\",\n\tThreadID:       \"18f1a2b3c4d5e600\",\n\tAddLabelIDs:    []string{\"Label_10\"},\n\tRemoveLabelIDs: []string{\"INBOX\"},\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(res.LogID)"
+    },
+    "Client.MoveThreadToTrash": {
+      "summary": "Move uma conversa inteira e todas as suas mensagens para a lixeira do Gmail.",
+      "when": "Prefira esta ação em vez de DeleteThread quando quiser permitir recuperação posterior na lixeira.",
+      "returns": "ToolResult com o estado da conversa movida, resposta HTTP e erro.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "res, _, err := client.MoveThreadToTrash(ctx, gmail.MoveThreadToTrashParams{\n\tUserID:   \"me\",\n\tThreadID: \"18f1a2b3c4d5e600\",\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(res.LogID)"
+    },
+    "Client.MoveToTrash": {
+      "summary": "Move uma única mensagem para a lixeira do Gmail de forma reversível até o esvaziamento.",
+      "when": "Use para descartar um e-mail preservando a possibilidade de restauração com UntrashMessage.",
+      "returns": "ToolResult com a confirmação da movimentação, resposta HTTP e erro.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "res, _, err := client.MoveToTrash(ctx, gmail.MoveToTrashParams{\n\tUserID:    \"me\",\n\tMessageID: \"18f1a2b3c4d5e601\",\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(res.LogID)"
+    },
+    "Client.PatchLabel": {
+      "summary": "Atualiza parcialmente um marcador existente do Gmail, alterando apenas os campos enviados.",
+      "when": "Use para renomear ou trocar apenas a visibilidade de um marcador sem reenviar todas as outras propriedades.",
+      "returns": "ToolResult com o marcador modificado, resposta HTTP e erro.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "res, _, err := client.PatchLabel(ctx, gmail.PatchLabelParams{\n\tUserID: \"me\",\n\tID:     \"Label_10\",\n\tName:   \"Financeiro 2027\",\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(res.LogID)",
+      "mcp_excluded_reason": "Substituído por gmail_update_label."
+    },
+    "Client.PatchSendAs": {
+      "summary": "Modifica parcialmente as configurações de um endereço alternativo de envio (send-as) na conta do Gmail.",
+      "when": "Use para atualizar somente a assinatura ou o nome de exibição de um alias sem sobrescrever o restante.",
+      "returns": "ToolResult com os dados atualizados do alias, resposta HTTP e erro.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "res, _, err := client.PatchSendAs(ctx, gmail.PatchSendAsParams{\n\tUserID:      \"me\",\n\tSendAsEmail: \"contato@example.com\",\n\tDisplayName: \"Equipe de Atendimento\",\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(res.LogID)",
+      "mcp_excluded_reason": "Alterar aliases send-as ou relay SMTP pode modificar identidade de envio e assinaturas silenciosamente."
+    },
+    "Client.RemoveLabel": {
+      "summary": "Exclui permanentemente um marcador criado pelo usuário pela ferramenta legada GMAIL_REMOVE_LABEL (descontinuada). A ação é irreversível.",
+      "when": "Use somente se precisar manter compatibilidade com código antigo; em novas integrações, chame DeleteLabel.",
+      "returns": "ToolResult com a resposta da exclusão, resposta HTTP e erro.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "res, _, err := client.RemoveLabel(ctx, gmail.RemoveLabelParams{\n\tUserID:  \"me\",\n\tLabelID: \"Label_42\",\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(res.LogID)",
+      "mcp_excluded_reason": "Depreciado no toolkit Gmail do Composio; substituído por gmail_delete_label."
+    },
+    "Client.ReplyThread": {
+      "summary": "Valida cabeçalhos e anexos, envia arquivos ao armazenamento da Composio e dispara uma resposta ao destinatário final em uma conversa existente. O envio não pode ser desfeito e nunca é repetido automaticamente.",
+      "when": "Prefira este atalho ao responder conversas com ou sem anexos para receber MessageID e ThreadID já interpretados.",
+      "returns": "ReplyThreadResult com MessageID, ThreadID, LogID e Raw, além da resposta HTTP e erro.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "errors": [
+        {
+          "name": "ErrAttachmentsTooLarge",
+          "description": "O tamanho somado dos anexos excedeu 20 MiB e nenhum arquivo foi enviado. Diminua os anexos antes de repetir."
+        },
+        {
+          "name": "ErrSendResultUncertain",
+          "description": "A resposta pode já ter sido entregue, mas o retorno veio sem message_id. Confira a pasta Enviados antes de reenviar."
+        },
+        {
+          "name": "ErrProviderAPI",
+          "description": "A API do Gmail recusou o envio da resposta. Inspecione *ProviderError para diagnosticar o problema."
+        }
+      ],
+      "example": "res, _, err := client.ReplyThread(ctx, gmail.ReplyThreadInput{\n\tThreadID: \"18f1a2b3c4d5e600\",\n\tTo:       \"ana@example.com\",\n\tBody:     \"Confirmado, podemos seguir com o cronograma.\",\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(res.MessageID, res.ThreadID)"
+    },
+    "Client.ReplyToThread": {
+      "summary": "Envia diretamente uma resposta ao destinatário final dentro de uma conversa existente no Gmail. Não pode ser desfeita e nunca é repetida automaticamente.",
+      "when": "Use quando já tiver o JSON de anexo pronto ou precisar enviar os parâmetros brutos de GMAIL_REPLY_TO_THREAD; nos demais casos, prefira ReplyThread.",
+      "returns": "ToolResult com a resposta bruta do envio, resposta HTTP e erro.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "res, _, err := client.ReplyToThread(ctx, gmail.ReplyToThreadParams{\n\tUserID:         \"me\",\n\tThreadID:       \"18f1a2b3c4d5e600\",\n\tRecipientEmail: \"ana@example.com\",\n\tMessageBody:    \"Recebido, obrigado pelo retorno.\",\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(res.LogID)"
+    },
+    "Client.SearchMessages": {
+      "summary": "Pesquisa mensagens no Gmail e devolve uma lista tipada de resumos com remetente, assunto, trecho, marcadores e cursor de paginação.",
+      "when": "Prefira este atalho para listar ou filtrar e-mails no código Go sem precisar decodificar manualmente o JSON bruto de FetchEmails.",
+      "returns": "SearchMessagesResult com Messages, NextPageToken, LogID e Raw, além da resposta HTTP e erro.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "errors": [
+        {
+          "name": "ErrUnrecognizedResponse",
+          "description": "A resposta da ferramenta não continha uma chave de lista nem metadados esperados, ou trouxe um item inválido. Analise Raw e LogID."
+        },
+        {
+          "name": "ErrProviderAPI",
+          "description": "A API do Gmail rejeitou a consulta ou retornou erro de cota/permissão. Inspecione *ProviderError."
+        }
+      ],
+      "example": "res, _, err := client.SearchMessages(ctx, gmail.SearchMessagesInput{\n\tQuery:      \"is:unread has:attachment\",\n\tMaxResults: 10,\n})\nif err != nil {\n\treturn err\n}\nfor _, m := range res.Messages {\n\tfmt.Println(m.ID, m.Subject)\n}"
+    },
+    "Client.SearchPeople": {
+      "summary": "Pesquisa contatos salvos e opcionais outros contatos da conta Google por nome, e-mail, telefone ou empresa.",
+      "when": "Use ao implementar busca rápida de destinatários ou localizar o resource name de um contato antes de atualizá-lo.",
+      "returns": "ToolResult com os contatos compatíveis com a consulta, resposta HTTP e erro.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "limite := int64(10)\nres, _, err := client.SearchPeople(ctx, gmail.SearchPeopleParams{\n\tQuery:        \"ana@example.com\",\n\tPersonFields: \"names,emailAddresses\",\n\tPageSize:     &limite,\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(res.LogID)",
+      "mcp_excluded_reason": "Busca no diretório de pessoas está fora do escopo da caixa de entrada."
+    },
+    "Client.SendDraft": {
+      "summary": "Dispara imediatamente um rascunho salvo no Gmail para os destinatários finais configurados nele. O envio é irreversível e nunca é repetido automaticamente.",
+      "when": "Acione depois que um rascunho montado previamente passar por revisão humana ou aprovação no sistema.",
+      "returns": "ToolResult com os dados da mensagem enviada, resposta HTTP e erro.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "res, _, err := client.SendDraft(ctx, gmail.SendDraftParams{\n\tUserID:  \"me\",\n\tDraftID: \"r1234567890\",\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(res.LogID)"
+    },
+    "Client.SendEmail": {
+      "summary": "Envia diretamente um novo e-mail ao destinatário final pela conta Gmail conectada. A entrega não pode ser desfeita e nunca é repetida automaticamente.",
+      "when": "Use quando precisar chamar GMAIL_SEND_EMAIL com parâmetros brutos; para validação de cabeçalhos, anexos e IDs interpretados, prefira SendMessage.",
+      "returns": "ToolResult com o payload bruto do envio, resposta HTTP e erro.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "res, _, err := client.SendEmail(ctx, gmail.SendEmailParams{\n\tUserID:         \"me\",\n\tRecipientEmail: \"ana@example.com\",\n\tSubject:        \"Atualização do pedido\",\n\tBody:           \"Seu pedido foi separado para envio.\",\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(res.LogID)"
+    },
+    "Client.SendMessage": {
+      "summary": "Valida destinatários, cabeçalhos e anexos, faz upload dos arquivos na Composio e envia um novo e-mail ao destinatário final. O envio não pode ser desfeito e nunca é repetido automaticamente.",
+      "when": "Prefira este atalho como caminho principal para enviar e-mails com ou sem anexos recebendo MessageID e ThreadID prontos.",
+      "returns": "SendMessageResult com MessageID, ThreadID, LogID e Raw, além da resposta HTTP e erro.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "errors": [
+        {
+          "name": "ErrAttachmentsTooLarge",
+          "description": "A soma dos anexos ultrapassou 20 MiB; nenhum arquivo foi enviado. Reduza o tamanho total antes de tentar novamente."
+        },
+        {
+          "name": "ErrSendResultUncertain",
+          "description": "A chamada retornou sucesso sem message_id. O e-mail pode já ter saído; confira a pasta Enviados antes de reenviar."
+        },
+        {
+          "name": "ErrProviderAPI",
+          "description": "A API do Gmail recusou o envio (por exemplo, remetente não autorizado ou cota excedida). Inspecione *ProviderError."
+        }
+      ],
+      "example": "res, _, err := client.SendMessage(ctx, gmail.SendMessageInput{\n\tTo:      \"ana@example.com\",\n\tSubject: \"Confirmação de cadastro\",\n\tBody:    \"Olá, seu acesso já está liberado.\",\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(res.MessageID)"
+    },
+    "Client.StopWatch": {
+      "summary": "Interrompe as notificações push (watch) ativas configuradas na caixa postal do Gmail.",
+      "when": "Chame ao desativar webhooks ou encerrar a integração de uma conta que recebia eventos em tempo real do Gmail.",
+      "returns": "ToolResult confirmando o cancelamento das notificações, resposta HTTP e erro.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "res, _, err := client.StopWatch(ctx, gmail.StopWatchParams{\n\tUserID: \"me\",\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(res.LogID)",
+      "mcp_excluded_reason": "Interromper notificações push Pub/Sub pode quebrar integrações de backend silenciosamente."
+    },
+    "Client.UntrashMessage": {
+      "summary": "Remove uma mensagem específica da lixeira do Gmail, devolvendo-a à caixa postal.",
+      "when": "Use para desfazer um descarte feito por MoveToTrash enquanto a mensagem ainda estiver na lixeira.",
+      "returns": "ToolResult com o estado restaurado da mensagem, resposta HTTP e erro.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "res, _, err := client.UntrashMessage(ctx, gmail.UntrashMessageParams{\n\tUserID:    \"me\",\n\tMessageID: \"18f1a2b3c4d5e601\",\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(res.LogID)"
+    },
+    "Client.UntrashThread": {
+      "summary": "Restaura uma conversa inteira e todas as suas mensagens que estavam na lixeira do Gmail.",
+      "when": "Use para recuperar uma conversa descartada com MoveThreadToTrash.",
+      "returns": "ToolResult com os dados da conversa restaurada, resposta HTTP e erro.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "res, _, err := client.UntrashThread(ctx, gmail.UntrashThreadParams{\n\tUserID:   \"me\",\n\tThreadID: \"18f1a2b3c4d5e600\",\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(res.LogID)"
+    },
+    "Client.UpdateContact": {
+      "summary": "Atualiza os campos selecionados de um contato salvo no Google Contatos vinculado à conta.",
+      "when": "Chame depois de consultar o contato (para obter etag e metadata.sources) quando precisar corrigir nome, e-mail ou telefone.",
+      "returns": "ToolResult com o contato atualizado após a gravação, resposta HTTP e erro.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "res, _, err := client.UpdateContact(ctx, gmail.UpdateContactParams{\n\tResourceName:       \"people/c123456789\",\n\tUpdatePersonFields: \"names\",\n\tPerson:             json.RawMessage(`{\"etag\":\"%EgUB\",\"names\":[{\"givenName\":\"Ana\",\"familyName\":\"Silva\"}]}`),\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(res.LogID)",
+      "mcp_excluded_reason": "Alterar contatos do Google está fora das operações de caixa do Gmail."
+    },
+    "Client.UpdateDraft": {
+      "summary": "Substitui assunto, corpo, destinatários ou anexos de um rascunho existente no Gmail.",
+      "when": "Use para revisar ou complementar um rascunho salvo antes de dispará-lo com SendDraft.",
+      "returns": "ToolResult com o rascunho atualizado, resposta HTTP e erro.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "res, _, err := client.UpdateDraft(ctx, gmail.UpdateDraftParams{\n\tUserID:         \"me\",\n\tDraftID:        \"r1234567890\",\n\tRecipientEmail: \"ana@example.com\",\n\tSubject:        \"Proposta atualizada\",\n\tBody:           \"Versão revisada pronta para envio.\",\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(res.LogID)"
+    },
+    "Client.UpdateIMAPSettings": {
+      "summary": "Altera as configurações de acesso IMAP da conta Gmail, podendo habilitar, desabilitar ou mudar o comportamento de exclusão.",
+      "when": "Use ao padronizar ou restringir o acesso IMAP de uma caixa postal via automação.",
+      "returns": "ToolResult com as novas configurações IMAP gravadas, resposta HTTP e erro.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "habilitado := true\nres, _, err := client.UpdateIMAPSettings(ctx, gmail.UpdateIMAPSettingsParams{\n\tUserID:          \"me\",\n\tEnabled:         &habilitado,\n\tExpungeBehavior: \"archive\",\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(res.LogID)",
+      "mcp_excluded_reason": "Alterar IMAP modifica protocolos de acesso e comportamento de exclusão definitiva da caixa."
+    },
+    "Client.UpdateLabel": {
+      "summary": "Atualiza nome, cores e visibilidade de um marcador existente na conta do Gmail.",
+      "when": "Use quando quiser gravar o conjunto completo de atributos de um marcador; para ajustes parciais, prefira PatchLabel.",
+      "returns": "ToolResult com o marcador atualizado, resposta HTTP e erro.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "res, _, err := client.UpdateLabel(ctx, gmail.UpdateLabelParams{\n\tUserID:              \"me\",\n\tID:                  \"Label_10\",\n\tName:                \"Financeiro\",\n\tLabelListVisibility: \"labelShow\",\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(res.LogID)"
+    },
+    "Client.UpdateLanguageSettings": {
+      "summary": "Altera o idioma de exibição configurado na conta do Gmail.",
+      "when": "Use ao provisionar ou ajustar a preferência de idioma da interface de uma conta conectada.",
+      "returns": "ToolResult com o idioma salvo na conta, resposta HTTP e erro.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "res, _, err := client.UpdateLanguageSettings(ctx, gmail.UpdateLanguageSettingsParams{\n\tUserID:          \"me\",\n\tDisplayLanguage: \"pt-BR\",\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(res.LogID)",
+      "mcp_excluded_reason": "Configuração de idioma da interface está fora da triagem de e-mails."
+    },
+    "Client.UpdatePOPSettings": {
+      "summary": "Modifica as configurações de acesso via protocolo POP da conta Gmail, alterando quais mensagens ficam disponíveis e o destino após o download.",
+      "when": "Use para ativar, limitar ou desligar o acesso POP de acordo com a política de segurança da conta.",
+      "returns": "ToolResult com as configurações POP atualizadas, resposta HTTP e erro.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "res, _, err := client.UpdatePOPSettings(ctx, gmail.UpdatePOPSettingsParams{\n\tUserID:       \"me\",\n\tAccessWindow: \"fromNowOn\",\n\tDisposition:  \"leaveInInbox\",\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(res.LogID)",
+      "mcp_excluded_reason": "Alterar POP modifica protocolos de acesso e retenção da caixa."
+    },
+    "Client.UpdateSendAs": {
+      "summary": "Atualiza as configurações de um alias de envio (send-as) da conta Gmail, como nome de exibição, assinatura e endereço de resposta.",
+      "when": "Use ao redefinir por completo um endereço alternativo de envio; para alterar apenas um campo, prefira PatchSendAs.",
+      "returns": "ToolResult com o alias de envio salvo, resposta HTTP e erro.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "res, _, err := client.UpdateSendAs(ctx, gmail.UpdateSendAsParams{\n\tUserID:         \"me\",\n\tSendAsEmail:    \"contato@example.com\",\n\tDisplayName:    \"Atendimento Exemplo\",\n\tReplyToAddress: \"suporte@example.com\",\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(res.LogID)",
+      "mcp_excluded_reason": "Alterar aliases send-as ou relay SMTP pode modificar identidade de envio e assinaturas silenciosamente."
+    },
+    "Client.UpdateVacationSettings": {
+      "summary": "Ativa, altera ou desliga a resposta automática de férias na conta do Gmail.",
+      "when": "Use para programar mensagens de ausência em períodos de recesso ou desligar o aviso ao retornar.",
+      "returns": "ToolResult com a configuração de férias gravada, resposta HTTP e erro.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "ativo := true\nres, _, err := client.UpdateVacationSettings(ctx, gmail.UpdateVacationSettingsParams{\n\tUserID:                \"me\",\n\tEnableAutoReply:       &ativo,\n\tResponseSubject:       \"Fora do escritório\",\n\tResponseBodyPlainText: \"Retorno em breve e respondo sua mensagem.\",\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(res.LogID)",
+      "mcp_excluded_reason": "Alterar resposta automática de férias dispara envios automáticos sem revisão por mensagem."
+    },
+    "Client.Version": {
+      "summary": "Retorna a versão do toolkit do Gmail atualmente fixada nesta instância do cliente.",
+      "when": "Chame em logs de inicialização ou diagnósticos para confirmar qual versão do toolkit está sendo enviada à Composio.",
+      "returns": "String com a versão ativa do toolkit (padrão DefaultVersion).",
+      "route_reason": "Leitura local do campo configurado no cliente Go, sem requisição de rede nem chamada à Composio.",
+      "example": "versao := client.Version()\nfmt.Println(versao)",
+      "mcp_excluded_reason": "Leitor local da versão fixada do toolkit, sem chamada de rede."
+    },
+    "Client.WhoAmI": {
+      "summary": "Consulta a identidade da conta Gmail autenticada na conexão ativa da Composio.",
+      "when": "Use para validar a conexão logo após autenticar uma conta ou exibir qual usuário está conectado.",
+      "params": {
+        "in": "Parâmetros vazios exigidos pela assinatura do método (WhoAmIParams)."
+      },
+      "returns": "ToolResult com os dados do usuário autenticado, resposta HTTP e erro.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "var params gmail.WhoAmIParams\nres, _, err := client.WhoAmI(ctx, params)\nif err != nil {\n\treturn err\n}\nfmt.Println(res.LogID)",
+      "mcp_excluded_reason": "Substituído por gmail_get_profile."
+    },
+    "NewClient": {
+      "summary": "Constrói um cliente tipado do Gmail a partir de um cliente base da Composio já inicializado.",
+      "when": "Use quando sua aplicação compartilha o mesmo *composio.Client entre vários toolkits ou injeta opções próprias de transporte.",
+      "params": {
+        "base": "Cliente base *composio.Client já autenticado na plataforma Composio.",
+        "opts": "Opções funcionais opcionais como WithConnectedAccountID, WithUserID e WithVersion."
+      },
+      "returns": "Ponteiro para Client pronto para uso concorrente, ou erro se base ou alguma opção for inválida.",
+      "example": "cc, err := composio.NewClientFromEnv()\nif err != nil {\n\treturn err\n}\nc, err := gmail.NewClient(\n\tcc,\n\tgmail.WithConnectedAccountID(\"ca_exemplo_01\"),\n\tgmail.WithUserID(\"usuario_exemplo_01\"),\n)\nif err != nil {\n\treturn err\n}\nfmt.Println(c.Version())"
+    },
+    "NewClientFromEnv": {
+      "summary": "Cria o cliente base da Composio e o cliente do Gmail lendo as variáveis de ambiente COMPOSIO_API_KEY e COMPOSIO_GMAIL_*.",
+      "when": "Use na inicialização rápida de servidores, workers e CLIs que recebem credenciais e conta conectada pelo ambiente.",
+      "params": {
+        "opts": "Opções funcionais opcionais que prevalecem sobre os valores lidos das variáveis de ambiente."
+      },
+      "returns": "Ponteiro para Client configurado, ou erro se faltarem credenciais obrigatórias ou alguma opção falhar.",
+      "example": "c, err := gmail.NewClientFromEnv(gmail.WithVersion(gmail.DefaultVersion))\nif err != nil {\n\treturn err\n}\nfmt.Println(c.Version())"
+    },
+    "WithConnectedAccountID": {
+      "summary": "Define o identificador padrão da conta conectada do Gmail na Composio enviado em todas as execuções do cliente.",
+      "when": "Passe em NewClient ou NewClientFromEnv quando o cliente operar sempre sobre uma conta conectada específica.",
+      "params": {
+        "id": "Identificador não vazio da conta conectada na Composio (como ca_exemplo_01)."
+      },
+      "returns": "Option para configurar o cliente na construção.",
+      "example": "cc, err := composio.NewClientFromEnv()\nif err != nil {\n\treturn err\n}\nc, err := gmail.NewClient(cc, gmail.WithConnectedAccountID(\"ca_exemplo_01\"))\nif err != nil {\n\treturn err\n}\nfmt.Println(c.Version())"
+    },
+    "WithUserID": {
+      "summary": "Define o identificador padrão do usuário final na Composio enviado em cada chamada do toolkit do Gmail.",
+      "when": "Passe em NewClient ou NewClientFromEnv em aplicações multiusuário que selecionam a conta conectada pelo usuário final.",
+      "params": {
+        "id": "Identificador não vazio do usuário final registrado na Composio."
+      },
+      "returns": "Option aplicável na criação do cliente.",
+      "example": "cc, err := composio.NewClientFromEnv()\nif err != nil {\n\treturn err\n}\nc, err := gmail.NewClient(cc, gmail.WithUserID(\"usuario_exemplo_01\"))\nif err != nil {\n\treturn err\n}\nfmt.Println(c.Version())"
+    },
+    "WithVersion": {
+      "summary": "Substitui a versão padrão fixada (DefaultVersion) do toolkit do Gmail usada nas execuções da Composio.",
+      "when": "Use quando precisar testar ou fixar uma revisão diferente do toolkit do Gmail na Composio.",
+      "params": {
+        "version": "String não vazia com a versão do toolkit do Gmail desejada."
+      },
+      "returns": "Option que ajusta a versão do toolkit no cliente.",
+      "example": "cc, err := composio.NewClientFromEnv()\nif err != nil {\n\treturn err\n}\nc, err := gmail.NewClient(cc, gmail.WithVersion(\"20261216_01\"))\nif err != nil {\n\treturn err\n}\nfmt.Println(c.Version())"
+    }
+  }
+}

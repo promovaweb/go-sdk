@@ -1,0 +1,856 @@
+{
+  "schema_version": "1.0.0",
+  "module": "tasks",
+  "version": "0.1.0",
+  "title": "Ferramentas do servidor MCP do Google Tarefas",
+  "description": "Referência das ferramentas do servidor MCP do Google Tarefas pelo Composio, com leitura segura por padrão e grupos isolados sob confirmação humana.",
+  "groups": [
+    {
+      "name": "accounts",
+      "description": "Consulta as contas Google Tarefas cadastradas para o usuário autenticado.",
+      "isolated": false,
+      "default": true,
+      "enable": "Ativo por padrão no perfil somente leitura.",
+      "tools": [
+        "tasks_list_accounts"
+      ]
+    },
+    {
+      "name": "lists",
+      "description": "Leitura de listas de tarefas e metadados no perfil padrão somente leitura.",
+      "isolated": false,
+      "default": true,
+      "enable": "Ativo por padrão no perfil somente leitura.",
+      "tools": [
+        "tasks_get_task_list",
+        "tasks_list_task_lists"
+      ]
+    },
+    {
+      "name": "permanent_delete",
+      "description": "Grupo isolado desligado por padrão (ativado com WithPermanentDelete()) para exclusão irreversível de tarefas e listas sob confirmação humana.",
+      "isolated": false,
+      "default": false,
+      "enable": "Desligado por padrão; habilite com tasksmcp.WithPermanentDelete(), sdkmcp.AllowDelete() e sdkmcp.WithGroups(\"permanent_delete\").",
+      "tools": [
+        "tasks_delete_task",
+        "tasks_delete_task_list"
+      ]
+    },
+    {
+      "name": "tasks",
+      "description": "Leitura de tarefas, pendências e atrasadas em America/Sao_Paulo no perfil padrão somente leitura.",
+      "isolated": false,
+      "default": true,
+      "enable": "Ativo por padrão no perfil somente leitura.",
+      "tools": [
+        "tasks_get_task",
+        "tasks_list_overdue_tasks",
+        "tasks_list_pending_tasks",
+        "tasks_list_tasks"
+      ]
+    },
+    {
+      "name": "tasks_write",
+      "description": "Grupo isolado desligado por padrão (ativado com WithTasksWrite()) para criar, editar, concluir, reabrir, mover, gerenciar listas e ocultar concluídas sob confirmação humana.",
+      "isolated": false,
+      "default": false,
+      "enable": "Desligado por padrão; habilite com tasksmcp.WithTasksWrite(), sdkmcp.AllowWrite() e sdkmcp.WithGroups(\"tasks_write\").",
+      "tools": [
+        "tasks_clear_completed_tasks",
+        "tasks_complete_task",
+        "tasks_create_task",
+        "tasks_create_task_list",
+        "tasks_move_task",
+        "tasks_rename_task_list",
+        "tasks_reopen_task",
+        "tasks_update_task"
+      ]
+    }
+  ],
+  "tools": [
+    {
+      "name": "tasks_clear_completed_tasks",
+      "local_name": "clear_completed_tasks",
+      "description": "Oculta as tarefas concluídas da visualização padrão de uma lista (sem apagá-las definitivamente).",
+      "example_prompt": "Oculte as tarefas concluídas da minha lista principal.",
+      "group": "tasks_write",
+      "default": false,
+      "permission": "write",
+      "confirmation": {
+        "required": true,
+        "example_preview": "Hide completed tasks in Google Tasks list \"Pessoal\" (list_main) on \"pessoal\" (\"Tarefas Pessoais\").\nAccount: \"pessoal\" (\"Tarefas Pessoais\")\nTask list: \"Pessoal\" (list_main)\nAffected tasks: 1 completed task(s) will be hidden\nNOTE: Google Tasks clear only hides completed tasks (hidden=true) from the default view; it does NOT permanently delete them."
+      },
+      "enable": "Desligado por padrão; habilite com tasksmcp.WithTasksWrite(), sdkmcp.AllowWrite() e sdkmcp.WithGroups(\"tasks_write\").",
+      "methods": [
+        "Client.ClearTasks"
+      ],
+      "params": [
+        {
+          "name": "account",
+          "type": "string",
+          "required": false,
+          "description": "Apelido da conta Google Tarefas cadastrada para o usuário autenticado; obrigatório quando há mais de uma conta.",
+          "example": "pessoal"
+        },
+        {
+          "name": "task_list_id",
+          "type": "string",
+          "required": false,
+          "description": "Identificador da lista de tarefas (ou @default para a lista principal).",
+          "example": "list_main"
+        }
+      ],
+      "returns": {
+        "description": "Confirmação de limpeza com permanently_deleted=false e aviso explícito de que apenas oculta."
+      }
+    },
+    {
+      "name": "tasks_complete_task",
+      "local_name": "complete_task",
+      "description": "Marca uma tarefa aberta como concluída, informando o efeito sobre subtarefas.",
+      "example_prompt": "Marque a tarefa task_open como concluída.",
+      "group": "tasks_write",
+      "default": false,
+      "permission": "write",
+      "confirmation": {
+        "required": true,
+        "example_preview": "Complete Google Task \"Enviar proposta\" (task_open) on \"pessoal\" (\"Tarefas Pessoais\").\nAccount: \"pessoal\" (\"Tarefas Pessoais\")\nTask list: \"Pessoal\" (list_main)\nTask: \"Enviar proposta\" (task_open)\nStatus: needsAction -\u003e completed\nDue: 2027-02-10\n--- BEGIN Notes (2 lines, 26 chars) ---\n\u003e Revisar valores\n\u003e Anexar PDF\n--- END Notes ---\nSubtasks: 0 subtasks"
+      },
+      "enable": "Desligado por padrão; habilite com tasksmcp.WithTasksWrite(), sdkmcp.AllowWrite() e sdkmcp.WithGroups(\"tasks_write\").",
+      "methods": [
+        "Client.EditTask"
+      ],
+      "params": [
+        {
+          "name": "account",
+          "type": "string",
+          "required": false,
+          "description": "Apelido da conta Google Tarefas cadastrada para o usuário autenticado; obrigatório quando há mais de uma conta.",
+          "example": "pessoal"
+        },
+        {
+          "name": "task_id",
+          "type": "string",
+          "required": true,
+          "description": "Identificador da tarefa no Google Tarefas.",
+          "example": "task_open"
+        },
+        {
+          "name": "task_list_id",
+          "type": "string",
+          "required": false,
+          "description": "Identificador da lista de tarefas (ou @default para a lista principal).",
+          "example": "list_main"
+        }
+      ],
+      "returns": {
+        "description": "Dados atualizados da tarefa com status completed."
+      }
+    },
+    {
+      "name": "tasks_create_task",
+      "local_name": "create_task",
+      "description": "Cria uma nova tarefa (ou subtarefa) em uma lista do Google Tarefas.",
+      "example_prompt": "Crie a tarefa \"Revisar contrato anual\" para 2027-02-20.",
+      "group": "tasks_write",
+      "default": false,
+      "permission": "write",
+      "confirmation": {
+        "required": true,
+        "example_preview": "Create Google Task on \"pessoal\" (\"Tarefas Pessoais\").\nAccount: \"pessoal\" (\"Tarefas Pessoais\")\nTask list: \"Pessoal\" (list_main)\nTitle: \"Revisar contrato 2027\"\nNotes: \"Conferir cláusula de renovação\"\nDue: 2027-02-20\nParent task: (none)\nPrevious sibling: (none)"
+      },
+      "enable": "Desligado por padrão; habilite com tasksmcp.WithTasksWrite(), sdkmcp.AllowWrite() e sdkmcp.WithGroups(\"tasks_write\").",
+      "methods": [
+        "Client.InsertTask"
+      ],
+      "params": [
+        {
+          "name": "account",
+          "type": "string",
+          "required": false,
+          "description": "Apelido da conta Google Tarefas cadastrada para o usuário autenticado; obrigatório quando há mais de uma conta.",
+          "example": "pessoal"
+        },
+        {
+          "name": "due",
+          "type": "string",
+          "required": false,
+          "description": "Data de vencimento no formato AAAA-MM-DD (a API guarda apenas a data calendário, sem horário).",
+          "example": "2027-02-20"
+        },
+        {
+          "name": "notes",
+          "type": "string",
+          "required": false,
+          "description": "Notas ou detalhes adicionais da tarefa (até 8.192 caracteres).",
+          "example": "Conferir cláusula de renovação"
+        },
+        {
+          "name": "parent_task_id",
+          "type": "string",
+          "required": false,
+          "description": "ID da tarefa pai para criar ou mover como subtarefa.",
+          "example": "task_parent"
+        },
+        {
+          "name": "previous_task_id",
+          "type": "string",
+          "required": false,
+          "description": "ID da tarefa irmã anterior para posicionamento na mesma hierarquia.",
+          "example": "task_prev"
+        },
+        {
+          "name": "task_list_id",
+          "type": "string",
+          "required": false,
+          "description": "Identificador da lista de tarefas (ou @default para a lista principal).",
+          "example": "list_main"
+        },
+        {
+          "name": "title",
+          "type": "string",
+          "required": true,
+          "description": "Título da tarefa ou lista de tarefas (até 1.024 caracteres).",
+          "example": "Revisar contrato anual"
+        }
+      ],
+      "returns": {
+        "description": "Dados da tarefa criada com ID verificado."
+      }
+    },
+    {
+      "name": "tasks_create_task_list",
+      "local_name": "create_task_list",
+      "description": "Cria uma nova lista de tarefas na conta.",
+      "example_prompt": "Crie uma nova lista de tarefas chamada \"Projeto Q2\".",
+      "group": "tasks_write",
+      "default": false,
+      "permission": "write",
+      "confirmation": {
+        "required": true,
+        "example_preview": "Create Google Tasks list on \"pessoal\" (\"Tarefas Pessoais\").\nAccount: \"pessoal\" (\"Tarefas Pessoais\")\nTitle: \"Projeto Q2\""
+      },
+      "enable": "Desligado por padrão; habilite com tasksmcp.WithTasksWrite(), sdkmcp.AllowWrite() e sdkmcp.WithGroups(\"tasks_write\").",
+      "methods": [
+        "Client.CreateTaskList"
+      ],
+      "params": [
+        {
+          "name": "account",
+          "type": "string",
+          "required": false,
+          "description": "Apelido da conta Google Tarefas cadastrada para o usuário autenticado; obrigatório quando há mais de uma conta.",
+          "example": "pessoal"
+        },
+        {
+          "name": "title",
+          "type": "string",
+          "required": true,
+          "description": "Título da tarefa ou lista de tarefas (até 1.024 caracteres).",
+          "example": "Revisar contrato anual"
+        }
+      ],
+      "returns": {
+        "description": "Dados da lista criada com ID verificado."
+      }
+    },
+    {
+      "name": "tasks_delete_task",
+      "local_name": "delete_task",
+      "description": "Exclui permanentemente uma tarefa (e suas subtarefas) do Google Tarefas.",
+      "example_prompt": "Apague permanentemente a tarefa task_open.",
+      "group": "permanent_delete",
+      "default": false,
+      "permission": "delete",
+      "confirmation": {
+        "required": true,
+        "example_preview": "PERMANENTLY delete Google Task \"Enviar proposta\" (task_open) on \"pessoal\" (\"Tarefas Pessoais\").\nAccount: \"pessoal\" (\"Tarefas Pessoais\")\nTask list: \"Pessoal\" (list_main)\nTask: \"Enviar proposta\" (task_open)\nStatus: needsAction\nDue: 2027-02-10\n--- BEGIN Notes (2 lines, 26 chars) ---\n\u003e Revisar valores\n\u003e Anexar PDF\n--- END Notes ---\nSubtasks: 0 subtasks\nWARNING: Permanent deletion cannot be undone."
+      },
+      "enable": "Desligado por padrão; habilite com tasksmcp.WithPermanentDelete(), sdkmcp.AllowDelete() e sdkmcp.WithGroups(\"permanent_delete\").",
+      "methods": [
+        "Client.DeleteTask"
+      ],
+      "params": [
+        {
+          "name": "account",
+          "type": "string",
+          "required": false,
+          "description": "Apelido da conta Google Tarefas cadastrada para o usuário autenticado; obrigatório quando há mais de uma conta.",
+          "example": "pessoal"
+        },
+        {
+          "name": "task_id",
+          "type": "string",
+          "required": true,
+          "description": "Identificador da tarefa no Google Tarefas.",
+          "example": "task_open"
+        },
+        {
+          "name": "task_list_id",
+          "type": "string",
+          "required": false,
+          "description": "Identificador da lista de tarefas (ou @default para a lista principal).",
+          "example": "list_main"
+        }
+      ],
+      "returns": {
+        "description": "Confirmação da exclusão definitiva da tarefa."
+      }
+    },
+    {
+      "name": "tasks_delete_task_list",
+      "local_name": "delete_task_list",
+      "description": "Exclui permanentemente uma lista de tarefas não padrão e todas as tarefas nela contidas.",
+      "example_prompt": "Exclua permanentemente a lista Trabalho.",
+      "group": "permanent_delete",
+      "default": false,
+      "permission": "delete",
+      "confirmation": {
+        "required": true,
+        "example_preview": "PERMANENTLY delete Google Tasks list \"Trabalho\" (list_work) on \"pessoal\" (\"Tarefas Pessoais\").\nAccount: \"pessoal\" (\"Tarefas Pessoais\")\nTask list: \"Trabalho\" (list_work)\nTasks lost: 4 task(s) (including 0 hidden) will be permanently deleted with this list [\"Enviar proposta\" (task_open), \"Pagar boleto\" (task_done), \"Projeto Alpha\" (task_parent), \"Etapa anterior\" (task_prev)]\nAssigned tasks: unknown (Composio list_tasks does not expose showAssigned; per Google Tasks API documentation, if this list contains tasks assigned from Google Docs or Google Chat, BOTH the assigned tasks and the original tasks on those surfaces will be permanently deleted)\nWARNING: Permanent deletion of the task list and all its tasks cannot be undone."
+      },
+      "enable": "Desligado por padrão; habilite com tasksmcp.WithPermanentDelete(), sdkmcp.AllowDelete() e sdkmcp.WithGroups(\"permanent_delete\").",
+      "methods": [
+        "Client.DeleteTaskList"
+      ],
+      "params": [
+        {
+          "name": "account",
+          "type": "string",
+          "required": false,
+          "description": "Apelido da conta Google Tarefas cadastrada para o usuário autenticado; obrigatório quando há mais de uma conta.",
+          "example": "pessoal"
+        },
+        {
+          "name": "task_list_id",
+          "type": "string",
+          "required": true,
+          "description": "Identificador da lista de tarefas (ou @default para a lista principal).",
+          "example": "list_main"
+        }
+      ],
+      "returns": {
+        "description": "Confirmação da exclusão definitiva da lista."
+      }
+    },
+    {
+      "name": "tasks_get_task",
+      "local_name": "get_task",
+      "description": "Lê os detalhes completos de uma tarefa pelo ID.",
+      "example_prompt": "Mostre as notas e o prazo da tarefa task_open.",
+      "group": "tasks",
+      "default": true,
+      "permission": "read",
+      "confirmation": {
+        "required": false
+      },
+      "enable": "Ligada no perfil padrão.",
+      "methods": [
+        "Client.GetTask"
+      ],
+      "params": [
+        {
+          "name": "account",
+          "type": "string",
+          "required": false,
+          "description": "Apelido da conta Google Tarefas cadastrada para o usuário autenticado; obrigatório quando há mais de uma conta.",
+          "example": "pessoal"
+        },
+        {
+          "name": "task_id",
+          "type": "string",
+          "required": true,
+          "description": "Identificador da tarefa no Google Tarefas.",
+          "example": "task_open"
+        },
+        {
+          "name": "task_list_id",
+          "type": "string",
+          "required": false,
+          "description": "Identificador da lista de tarefas (ou @default para a lista principal).",
+          "example": "list_main"
+        }
+      ],
+      "returns": {
+        "description": "Dados da tarefa com ID conferido e conteúdo externo em Untrusted."
+      }
+    },
+    {
+      "name": "tasks_get_task_list",
+      "local_name": "get_task_list",
+      "description": "Lê os detalhes de uma lista de tarefas pelo ID.",
+      "example_prompt": "Mostre os detalhes da lista principal do Google Tarefas.",
+      "group": "lists",
+      "default": true,
+      "permission": "read",
+      "confirmation": {
+        "required": false
+      },
+      "enable": "Ligada no perfil padrão.",
+      "methods": [
+        "Client.GetTaskList"
+      ],
+      "params": [
+        {
+          "name": "account",
+          "type": "string",
+          "required": false,
+          "description": "Apelido da conta Google Tarefas cadastrada para o usuário autenticado; obrigatório quando há mais de uma conta.",
+          "example": "pessoal"
+        },
+        {
+          "name": "task_list_id",
+          "type": "string",
+          "required": true,
+          "description": "Identificador da lista de tarefas (ou @default para a lista principal).",
+          "example": "list_main"
+        }
+      ],
+      "returns": {
+        "description": "Metadados da lista de tarefas com ID verificado e título em Untrusted."
+      }
+    },
+    {
+      "name": "tasks_list_accounts",
+      "local_name": "list_accounts",
+      "description": "Lista as contas Google Tarefas cadastradas para o usuário autenticado.",
+      "example_prompt": "Quais contas do Google Tarefas estão cadastradas?",
+      "group": "accounts",
+      "default": true,
+      "permission": "read",
+      "confirmation": {
+        "required": false
+      },
+      "enable": "Ligada no perfil padrão.",
+      "params": [],
+      "returns": {
+        "description": "Lista de contas com apelido e rótulo legível."
+      }
+    },
+    {
+      "name": "tasks_list_overdue_tasks",
+      "local_name": "list_overdue_tasks",
+      "description": "Lista tarefas pendentes com prazo anterior à data de referência em America/Sao_Paulo.",
+      "example_prompt": "Quais tarefas estão atrasadas hoje?",
+      "group": "tasks",
+      "default": true,
+      "permission": "read",
+      "confirmation": {
+        "required": false
+      },
+      "enable": "Ligada no perfil padrão.",
+      "methods": [
+        "Client.ListTasks"
+      ],
+      "params": [
+        {
+          "name": "account",
+          "type": "string",
+          "required": false,
+          "description": "Apelido da conta Google Tarefas cadastrada para o usuário autenticado; obrigatório quando há mais de uma conta.",
+          "example": "pessoal"
+        },
+        {
+          "name": "limit",
+          "type": "integer",
+          "required": false,
+          "description": "Quantidade máxima de itens retornados por página (1 a 100).",
+          "example": "20"
+        },
+        {
+          "name": "reference_date",
+          "type": "string",
+          "required": false,
+          "description": "Data de referência no formato AAAA-MM-DD para cálculo de atraso (padrão: hoje em America/Sao_Paulo).",
+          "example": "2027-02-15"
+        },
+        {
+          "name": "task_list_id",
+          "type": "string",
+          "required": false,
+          "description": "Identificador da lista de tarefas (ou @default para a lista principal).",
+          "example": "list_main"
+        }
+      ],
+      "returns": {
+        "description": "Tarefas atrasadas, reference_date usada, timezone America/Sao_Paulo e indicador complete."
+      }
+    },
+    {
+      "name": "tasks_list_pending_tasks",
+      "local_name": "list_pending_tasks",
+      "description": "Lista as tarefas pendentes (não concluídas) de uma lista.",
+      "example_prompt": "Quais tarefas ainda estão pendentes na minha lista principal?",
+      "group": "tasks",
+      "default": true,
+      "permission": "read",
+      "confirmation": {
+        "required": false
+      },
+      "enable": "Ligada no perfil padrão.",
+      "methods": [
+        "Client.ListTasks"
+      ],
+      "params": [
+        {
+          "name": "account",
+          "type": "string",
+          "required": false,
+          "description": "Apelido da conta Google Tarefas cadastrada para o usuário autenticado; obrigatório quando há mais de uma conta.",
+          "example": "pessoal"
+        },
+        {
+          "name": "limit",
+          "type": "integer",
+          "required": false,
+          "description": "Quantidade máxima de itens retornados por página (1 a 100).",
+          "example": "20"
+        },
+        {
+          "name": "task_list_id",
+          "type": "string",
+          "required": false,
+          "description": "Identificador da lista de tarefas (ou @default para a lista principal).",
+          "example": "list_main"
+        }
+      ],
+      "returns": {
+        "description": "Tarefas pendentes limitadas ao limite pedido e indicador complete."
+      }
+    },
+    {
+      "name": "tasks_list_task_lists",
+      "local_name": "list_task_lists",
+      "description": "Lista as listas de tarefas da conta Google Tarefas.",
+      "example_prompt": "Liste minhas listas de tarefas no Google Tarefas.",
+      "group": "lists",
+      "default": true,
+      "permission": "read",
+      "confirmation": {
+        "required": false
+      },
+      "enable": "Ligada no perfil padrão.",
+      "methods": [
+        "Client.ListTaskLists"
+      ],
+      "params": [
+        {
+          "name": "account",
+          "type": "string",
+          "required": false,
+          "description": "Apelido da conta Google Tarefas cadastrada para o usuário autenticado; obrigatório quando há mais de uma conta.",
+          "example": "pessoal"
+        },
+        {
+          "name": "limit",
+          "type": "integer",
+          "required": false,
+          "description": "Quantidade máxima de itens retornados por página (1 a 100).",
+          "example": "20"
+        },
+        {
+          "name": "page_token",
+          "type": "string",
+          "required": false,
+          "description": "Cursor de paginação retornado pela chamada anterior.",
+          "example": "page_2"
+        }
+      ],
+      "returns": {
+        "description": "Página de listas de tarefas (títulos em Untrusted), cursor next_page_token e indicador complete."
+      }
+    },
+    {
+      "name": "tasks_list_tasks",
+      "local_name": "list_tasks",
+      "description": "Lista tarefas de uma lista específica com filtros opcionais de data e conclusão.",
+      "example_prompt": "Liste as tarefas da minha lista principal com prazo nesta semana.",
+      "group": "tasks",
+      "default": true,
+      "permission": "read",
+      "confirmation": {
+        "required": false
+      },
+      "enable": "Ligada no perfil padrão.",
+      "methods": [
+        "Client.ListTasks"
+      ],
+      "params": [
+        {
+          "name": "account",
+          "type": "string",
+          "required": false,
+          "description": "Apelido da conta Google Tarefas cadastrada para o usuário autenticado; obrigatório quando há mais de uma conta.",
+          "example": "pessoal"
+        },
+        {
+          "name": "due_max",
+          "type": "string",
+          "required": false,
+          "description": "Data máxima de vencimento (inclusiva, formato AAAA-MM-DD).",
+          "example": "2027-02-28"
+        },
+        {
+          "name": "due_min",
+          "type": "string",
+          "required": false,
+          "description": "Data mínima de vencimento (inclusiva, formato AAAA-MM-DD).",
+          "example": "2027-02-01"
+        },
+        {
+          "name": "limit",
+          "type": "integer",
+          "required": false,
+          "description": "Quantidade máxima de itens retornados por página (1 a 100).",
+          "example": "20"
+        },
+        {
+          "name": "page_token",
+          "type": "string",
+          "required": false,
+          "description": "Cursor de paginação retornado pela chamada anterior.",
+          "example": "page_2"
+        },
+        {
+          "name": "show_completed",
+          "type": "boolean",
+          "required": false,
+          "description": "Inclui tarefas concluídas na listagem quando true.",
+          "example": "true"
+        },
+        {
+          "name": "show_hidden",
+          "type": "boolean",
+          "required": false,
+          "description": "Inclui tarefas ocultas (limpas anteriormente) quando true.",
+          "example": "false"
+        },
+        {
+          "name": "task_list_id",
+          "type": "string",
+          "required": false,
+          "description": "Identificador da lista de tarefas (ou @default para a lista principal).",
+          "example": "list_main"
+        }
+      ],
+      "returns": {
+        "description": "Página de tarefas (títulos e notas em Untrusted), next_page_token e indicador complete."
+      }
+    },
+    {
+      "name": "tasks_move_task",
+      "local_name": "move_task",
+      "description": "Move uma tarefa para outra lista ou altera seu pai/irmão anterior.",
+      "example_prompt": "Mova a tarefa task_open para a lista Trabalho.",
+      "group": "tasks_write",
+      "default": false,
+      "permission": "write",
+      "confirmation": {
+        "required": true,
+        "example_preview": "Move Google Task \"Enviar proposta\" (task_open) on \"pessoal\" (\"Tarefas Pessoais\").\nAccount: \"pessoal\" (\"Tarefas Pessoais\")\nTask: \"Enviar proposta\" (task_open)\nTask list: \"Pessoal\" (list_main) -\u003e \"Trabalho\" (list_work)\nNew parent: (none)\nNew previous sibling: (none)\nSubtasks: 0 subtasks"
+      },
+      "enable": "Desligado por padrão; habilite com tasksmcp.WithTasksWrite(), sdkmcp.AllowWrite() e sdkmcp.WithGroups(\"tasks_write\").",
+      "methods": [
+        "Client.MoveTask"
+      ],
+      "params": [
+        {
+          "name": "account",
+          "type": "string",
+          "required": false,
+          "description": "Apelido da conta Google Tarefas cadastrada para o usuário autenticado; obrigatório quando há mais de uma conta.",
+          "example": "pessoal"
+        },
+        {
+          "name": "destination_task_list_id",
+          "type": "string",
+          "required": false,
+          "description": "ID da lista de destino para mover a tarefa.",
+          "example": "list_work"
+        },
+        {
+          "name": "parent_task_id",
+          "type": "string",
+          "required": false,
+          "description": "ID da tarefa pai para criar ou mover como subtarefa.",
+          "example": "task_parent"
+        },
+        {
+          "name": "previous_task_id",
+          "type": "string",
+          "required": false,
+          "description": "ID da tarefa irmã anterior para posicionamento na mesma hierarquia.",
+          "example": "task_prev"
+        },
+        {
+          "name": "task_id",
+          "type": "string",
+          "required": true,
+          "description": "Identificador da tarefa no Google Tarefas.",
+          "example": "task_open"
+        },
+        {
+          "name": "task_list_id",
+          "type": "string",
+          "required": false,
+          "description": "Identificador da lista de tarefas (ou @default para a lista principal).",
+          "example": "list_main"
+        }
+      ],
+      "returns": {
+        "description": "Dados da tarefa movida e ID da lista de destino."
+      }
+    },
+    {
+      "name": "tasks_rename_task_list",
+      "local_name": "rename_task_list",
+      "description": "Renomeia uma lista de tarefas existente mostrando título anterior e novo.",
+      "example_prompt": "Renomeie a lista Trabalho para \"Projetos Equipe\".",
+      "group": "tasks_write",
+      "default": false,
+      "permission": "write",
+      "confirmation": {
+        "required": true,
+        "example_preview": "Rename Google Tasks list \"Trabalho\" (list_work) on \"pessoal\" (\"Tarefas Pessoais\").\nAccount: \"pessoal\" (\"Tarefas Pessoais\")\nTask list ID: list_work\nTitle: \"Trabalho\" -\u003e \"Projetos Equipe\""
+      },
+      "enable": "Desligado por padrão; habilite com tasksmcp.WithTasksWrite(), sdkmcp.AllowWrite() e sdkmcp.WithGroups(\"tasks_write\").",
+      "methods": [
+        "Client.EditTaskList"
+      ],
+      "params": [
+        {
+          "name": "account",
+          "type": "string",
+          "required": false,
+          "description": "Apelido da conta Google Tarefas cadastrada para o usuário autenticado; obrigatório quando há mais de uma conta.",
+          "example": "pessoal"
+        },
+        {
+          "name": "task_list_id",
+          "type": "string",
+          "required": true,
+          "description": "Identificador da lista de tarefas (ou @default para a lista principal).",
+          "example": "list_main"
+        },
+        {
+          "name": "title",
+          "type": "string",
+          "required": true,
+          "description": "Título da tarefa ou lista de tarefas (até 1.024 caracteres).",
+          "example": "Revisar contrato anual"
+        }
+      ],
+      "returns": {
+        "description": "Dados atualizados da lista de tarefas."
+      }
+    },
+    {
+      "name": "tasks_reopen_task",
+      "local_name": "reopen_task",
+      "description": "Reabre uma tarefa concluída para o status needsAction.",
+      "example_prompt": "Reabra a tarefa concluída task_done.",
+      "group": "tasks_write",
+      "default": false,
+      "permission": "write",
+      "confirmation": {
+        "required": true,
+        "example_preview": "Reopen Google Task \"Pagar boleto\" (task_done) on \"pessoal\" (\"Tarefas Pessoais\").\nAccount: \"pessoal\" (\"Tarefas Pessoais\")\nTask list: \"Pessoal\" (list_main)\nTask: \"Pagar boleto\" (task_done)\nStatus: completed -\u003e needsAction\nDue: (none)\nNotes: \"Comprovante salvo\""
+      },
+      "enable": "Desligado por padrão; habilite com tasksmcp.WithTasksWrite(), sdkmcp.AllowWrite() e sdkmcp.WithGroups(\"tasks_write\").",
+      "methods": [
+        "Client.EditTask"
+      ],
+      "params": [
+        {
+          "name": "account",
+          "type": "string",
+          "required": false,
+          "description": "Apelido da conta Google Tarefas cadastrada para o usuário autenticado; obrigatório quando há mais de uma conta.",
+          "example": "pessoal"
+        },
+        {
+          "name": "task_id",
+          "type": "string",
+          "required": true,
+          "description": "Identificador da tarefa no Google Tarefas.",
+          "example": "task_open"
+        },
+        {
+          "name": "task_list_id",
+          "type": "string",
+          "required": false,
+          "description": "Identificador da lista de tarefas (ou @default para a lista principal).",
+          "example": "list_main"
+        }
+      ],
+      "returns": {
+        "description": "Dados atualizados da tarefa com status needsAction."
+      }
+    },
+    {
+      "name": "tasks_update_task",
+      "local_name": "update_task",
+      "description": "Edita título, notas ou data de vencimento de uma tarefa existente mostrando antes e depois.",
+      "example_prompt": "Atualize o título da tarefa task_open para \"Enviar proposta final\" com prazo 2027-02-25.",
+      "group": "tasks_write",
+      "default": false,
+      "permission": "write",
+      "confirmation": {
+        "required": true,
+        "example_preview": "Update Google Task \"Enviar proposta\" (task_open) on \"pessoal\" (\"Tarefas Pessoais\").\nAccount: \"pessoal\" (\"Tarefas Pessoais\")\nTask list: \"Pessoal\" (list_main)\nTask: \"Enviar proposta\" (task_open)\nChanges:\nTitle: \"Enviar proposta\" -\u003e \"Enviar proposta final\"\nDue: 2027-02-10 -\u003e 2027-02-25"
+      },
+      "enable": "Desligado por padrão; habilite com tasksmcp.WithTasksWrite(), sdkmcp.AllowWrite() e sdkmcp.WithGroups(\"tasks_write\").",
+      "methods": [
+        "Client.EditTask"
+      ],
+      "params": [
+        {
+          "name": "account",
+          "type": "string",
+          "required": false,
+          "description": "Apelido da conta Google Tarefas cadastrada para o usuário autenticado; obrigatório quando há mais de uma conta.",
+          "example": "pessoal"
+        },
+        {
+          "name": "due",
+          "type": "string",
+          "required": false,
+          "description": "Data de vencimento no formato AAAA-MM-DD (a API guarda apenas a data calendário, sem horário).",
+          "example": "2027-02-20"
+        },
+        {
+          "name": "notes",
+          "type": "string",
+          "required": false,
+          "description": "Notas ou detalhes adicionais da tarefa (até 8.192 caracteres).",
+          "example": "Conferir cláusula de renovação"
+        },
+        {
+          "name": "task_id",
+          "type": "string",
+          "required": true,
+          "description": "Identificador da tarefa no Google Tarefas.",
+          "example": "task_open"
+        },
+        {
+          "name": "task_list_id",
+          "type": "string",
+          "required": false,
+          "description": "Identificador da lista de tarefas (ou @default para a lista principal).",
+          "example": "list_main"
+        },
+        {
+          "name": "title",
+          "type": "string",
+          "required": false,
+          "description": "Título da tarefa ou lista de tarefas (até 1.024 caracteres).",
+          "example": "Revisar contrato anual"
+        }
+      ],
+      "returns": {
+        "description": "Dados atualizados da tarefa após conferir que cada campo pedido foi aplicado."
+      }
+    }
+  ]
+}

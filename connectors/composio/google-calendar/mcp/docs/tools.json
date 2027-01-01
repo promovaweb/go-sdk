@@ -1,0 +1,1161 @@
+{
+  "schema_version": "1.0.0",
+  "module": "gcal",
+  "version": "0.1.1",
+  "title": "Ferramentas MCP do Google Calendar pelo Composio",
+  "description": "Referência completa das ferramentas MCP para consultar agendas, eventos, conflitos, horários livres, convites pendentes e gerenciar eventos no Google Calendar via Composio.",
+  "groups": [
+    {
+      "name": "accounts",
+      "description": "Lista as contas do Google Calendar cadastradas para o usuário autenticado.",
+      "isolated": false,
+      "default": true,
+      "enable": "habilitado por padrão",
+      "tools": [
+        "gcal_list_accounts"
+      ]
+    },
+    {
+      "name": "availability",
+      "description": "Consulta blocos livres e ocupados em uma ou mais agendas.",
+      "isolated": false,
+      "default": true,
+      "enable": "habilitado por padrão",
+      "tools": [
+        "gcal_find_free_slots"
+      ]
+    },
+    {
+      "name": "calendars",
+      "description": "Lista as agendas disponíveis na conta do Google Calendar.",
+      "isolated": false,
+      "default": true,
+      "enable": "habilitado por padrão",
+      "tools": [
+        "gcal_list_calendars"
+      ]
+    },
+    {
+      "name": "events",
+      "description": "Consulta eventos de hoje e da semana com detecção de conflitos, busca, detalhes por ID, convites pendentes e instâncias de recorrência.",
+      "isolated": false,
+      "default": true,
+      "enable": "habilitado por padrão",
+      "tools": [
+        "gcal_find_events",
+        "gcal_get_event",
+        "gcal_get_today_events",
+        "gcal_get_week_events",
+        "gcal_list_event_instances",
+        "gcal_list_pending_invites"
+      ]
+    },
+    {
+      "name": "events_write",
+      "description": "Grupo isolado para criar, atualizar, cancelar eventos e responder convites com confirmação completa de convidados, fuso horário, recorrência e alcance da alteração.",
+      "isolated": true,
+      "default": false,
+      "enable": "calendarmcp.WithEventWrite() + sdkmcp.AllowWrite() + sdkmcp.AllowDelete() + sdkmcp.WithGroups(\"events_write\")",
+      "tools": [
+        "gcal_cancel_event",
+        "gcal_create_event",
+        "gcal_rsvp_event",
+        "gcal_update_event"
+      ]
+    }
+  ],
+  "tools": [
+    {
+      "name": "gcal_cancel_event",
+      "local_name": "cancel_event",
+      "description": "Cancela e remove um evento ou ocorrência da agenda com confirmação humana obrigatória, informando se atinge uma ocorrência única ou toda a série recorrente.",
+      "example_prompt": "cancele o evento evt_1 e avise todos os convidados",
+      "group": "events_write",
+      "isolated": true,
+      "default": false,
+      "permission": "delete",
+      "confirmation": {
+        "required": true,
+        "example_preview": "Environment: default | Account: trabalho (\"Agenda Trabalho\")\nAction: Cancel (permanently delete) Google Calendar event\nCalendar: \"Agenda Principal\" (primary)\nEvent ID: evt_1\nTitle: \"Alinhamento Semanal\"\nTime: 2027-01-04T14:00:00-03:00 -\u003e 2027-01-04T15:00:00-03:00 (tz=America/Sao_Paulo)\nScope: Single one-off event (not recurring)\nEmail notifications (send_updates): all\nAttendees notified (2):\n  - alice@example.com\n  - bob@example.com\nEffect: Permanently cancels and removes this event (or series) from Google Calendar."
+      },
+      "enable": "calendarmcp.WithEventWrite() + sdkmcp.AllowWrite() + sdkmcp.AllowDelete() + sdkmcp.WithGroups(\"events_write\")",
+      "methods": [
+        "Client.DeleteEvent"
+      ],
+      "params": [
+        {
+          "name": "account",
+          "type": "string",
+          "required": false,
+          "description": "Apelido da conta do Google Calendar cadastrada para o usuário autenticado; obrigatório quando há mais de uma conta.",
+          "example": "trabalho"
+        },
+        {
+          "name": "calendar_id",
+          "type": "string",
+          "required": false,
+          "description": "Identificador da agenda no Google Calendar (padrão: primary).",
+          "example": "primary"
+        },
+        {
+          "name": "event_id",
+          "type": "string",
+          "required": true,
+          "description": "Identificador do evento ou da ocorrência recorrente no Google Calendar.",
+          "example": "evt_1"
+        },
+        {
+          "name": "send_updates",
+          "type": "string",
+          "required": false,
+          "description": "Política de envio de notificações aos convidados (all, externalOnly ou none).",
+          "enum": [
+            {
+              "value": "all",
+              "description": "Envia notificações por e-mail a todos os convidados."
+            },
+            {
+              "value": "externalOnly",
+              "description": "Envia notificações apenas a convidados externos ao Google Calendar."
+            },
+            {
+              "value": "none",
+              "description": "Não envia notificações aos convidados."
+            }
+          ],
+          "example": "all"
+        }
+      ],
+      "returns": {
+        "description": "Confirmação do cancelamento do evento.",
+        "fields": [
+          {
+            "name": "account",
+            "type": "string",
+            "description": "Apelido da conta."
+          },
+          {
+            "name": "calendar_id",
+            "type": "string",
+            "description": "ID da agenda."
+          },
+          {
+            "name": "event_id",
+            "type": "string",
+            "description": "ID do evento cancelado."
+          },
+          {
+            "name": "status",
+            "type": "string",
+            "description": "Estado final da operação (cancelled)."
+          }
+        ]
+      }
+    },
+    {
+      "name": "gcal_create_event",
+      "local_name": "create_event",
+      "description": "Cria um novo evento na agenda com confirmação humana obrigatória exibindo todos os convidados, fuso horário, recorrência e possíveis conflitos.",
+      "example_prompt": "agende Revisão Trimestral hoje das 16h às 17h com bob@example.com e carol@example.com",
+      "group": "events_write",
+      "isolated": true,
+      "default": false,
+      "permission": "write",
+      "confirmation": {
+        "required": true,
+        "example_preview": "Environment: default | Account: trabalho (\"Agenda Trabalho\")\nAction: Create Google Calendar event\nCalendar: \"Agenda Principal\" (primary)\nTitle: \"Revisão Trimestral\"\nStart: 2027-01-04T16:00:00-03:00\nEnd: 2027-01-04T17:00:00-03:00\nTimezone: America/Sao_Paulo\nRecurrence: Single one-off event (no recurrence)\nLocation: \"Sala 3\"\nEmail notifications (send_updates): all\nAttendees (2):\n  - bob@example.com\n  - carol@example.com\n--- BEGIN Description (1 lines, 27 chars) ---\n\u003e Revisar metas do trimestre.\n--- END Description ---\nEffect: Creates the event and emails invitations to 2 attendee(s)."
+      },
+      "enable": "calendarmcp.WithEventWrite() + sdkmcp.AllowWrite() + sdkmcp.AllowDelete() + sdkmcp.WithGroups(\"events_write\")",
+      "methods": [
+        "Client.CreateEvent"
+      ],
+      "params": [
+        {
+          "name": "account",
+          "type": "string",
+          "required": false,
+          "description": "Apelido da conta do Google Calendar cadastrada para o usuário autenticado; obrigatório quando há mais de uma conta.",
+          "example": "trabalho"
+        },
+        {
+          "name": "attendees",
+          "type": "array",
+          "required": false,
+          "description": "Lista completa de e-mails dos convidados do evento.",
+          "example": "[\"bob@example.com\", \"carol@example.com\"]"
+        },
+        {
+          "name": "calendar_id",
+          "type": "string",
+          "required": false,
+          "description": "Identificador da agenda no Google Calendar (padrão: primary).",
+          "example": "primary"
+        },
+        {
+          "name": "description",
+          "type": "string",
+          "required": false,
+          "description": "Descrição detalhada ou pauta do evento.",
+          "example": "Revisar metas do trimestre."
+        },
+        {
+          "name": "end_time",
+          "type": "string",
+          "required": true,
+          "description": "Data e hora de término em RFC 3339.",
+          "example": "2027-01-04T17:00:00-03:00"
+        },
+        {
+          "name": "location",
+          "type": "string",
+          "required": false,
+          "description": "Local físico ou link da reunião.",
+          "example": "Sala 3"
+        },
+        {
+          "name": "recurrence",
+          "type": "array",
+          "required": false,
+          "description": "Lista de regras RRULE de recorrência do evento.",
+          "example": "[\"RRULE:FREQ=WEEKLY;COUNT=4\"]"
+        },
+        {
+          "name": "send_updates",
+          "type": "string",
+          "required": false,
+          "description": "Política de envio de notificações aos convidados (all, externalOnly ou none).",
+          "enum": [
+            {
+              "value": "all",
+              "description": "Envia notificações por e-mail a todos os convidados."
+            },
+            {
+              "value": "externalOnly",
+              "description": "Envia notificações apenas a convidados externos ao Google Calendar."
+            },
+            {
+              "value": "none",
+              "description": "Não envia notificações aos convidados."
+            }
+          ],
+          "example": "all"
+        },
+        {
+          "name": "start_time",
+          "type": "string",
+          "required": true,
+          "description": "Data e hora de início em RFC 3339.",
+          "example": "2027-01-04T16:00:00-03:00"
+        },
+        {
+          "name": "summary",
+          "type": "string",
+          "required": true,
+          "description": "Título do evento no Google Calendar.",
+          "example": "Revisão Trimestral"
+        },
+        {
+          "name": "timezone",
+          "type": "string",
+          "required": false,
+          "description": "Fuso horário IANA utilizado na consulta ou criação do evento (padrão: America/Sao_Paulo).",
+          "example": "America/Sao_Paulo"
+        }
+      ],
+      "returns": {
+        "description": "Resumo do evento criado na agenda.",
+        "fields": [
+          {
+            "name": "account",
+            "type": "string",
+            "description": "Apelido da conta."
+          },
+          {
+            "name": "calendar_id",
+            "type": "string",
+            "description": "ID da agenda de destino."
+          },
+          {
+            "name": "event",
+            "type": "object",
+            "description": "Evento criado retornado pelo Google Calendar."
+          }
+        ]
+      }
+    },
+    {
+      "name": "gcal_find_events",
+      "local_name": "find_events",
+      "description": "Busca eventos na agenda por texto livre e intervalo de datas.",
+      "example_prompt": "procure reuniões com o termo Alinhamento nesta semana",
+      "group": "events",
+      "default": true,
+      "permission": "read",
+      "confirmation": {
+        "required": false
+      },
+      "enable": "Ligada no perfil padrão.",
+      "methods": [
+        "Client.FindEvent"
+      ],
+      "params": [
+        {
+          "name": "account",
+          "type": "string",
+          "required": false,
+          "description": "Apelido da conta do Google Calendar cadastrada para o usuário autenticado; obrigatório quando há mais de uma conta.",
+          "example": "trabalho"
+        },
+        {
+          "name": "calendar_id",
+          "type": "string",
+          "required": false,
+          "description": "Identificador da agenda no Google Calendar (padrão: primary).",
+          "example": "primary"
+        },
+        {
+          "name": "end_date",
+          "type": "string",
+          "required": false,
+          "description": "Data final da consulta no formato YYYY-MM-DD.",
+          "example": "2027-01-04"
+        },
+        {
+          "name": "limit",
+          "type": "integer",
+          "required": false,
+          "description": "Quantidade máxima de itens retornados por página (1 a 250).",
+          "min": "1",
+          "max": "50",
+          "example": "50"
+        },
+        {
+          "name": "page_token",
+          "type": "string",
+          "required": false,
+          "description": "Token de paginação devolvido na consulta anterior.",
+          "example": "next_page_1"
+        },
+        {
+          "name": "query",
+          "type": "string",
+          "required": false,
+          "description": "Texto livre para filtrar eventos por título, descrição, local ou participantes.",
+          "example": "Alinhamento"
+        },
+        {
+          "name": "start_date",
+          "type": "string",
+          "required": false,
+          "description": "Data inicial da consulta no formato YYYY-MM-DD.",
+          "example": "2027-01-04"
+        },
+        {
+          "name": "timezone",
+          "type": "string",
+          "required": false,
+          "description": "Fuso horário IANA utilizado na consulta ou criação do evento (padrão: America/Sao_Paulo).",
+          "example": "America/Sao_Paulo"
+        }
+      ],
+      "returns": {
+        "description": "Lista de eventos encontrados e conflitos no recorte.",
+        "fields": [
+          {
+            "name": "account",
+            "type": "string",
+            "description": "Apelido da conta consultada."
+          },
+          {
+            "name": "calendar_id",
+            "type": "string",
+            "description": "ID da agenda consultada."
+          },
+          {
+            "name": "events",
+            "type": "array",
+            "description": "Eventos retornados pela busca."
+          },
+          {
+            "name": "conflicts",
+            "type": "array",
+            "description": "Conflitos detectados entre os eventos retornados."
+          },
+          {
+            "name": "complete",
+            "type": "boolean",
+            "description": "Indica se todos os resultados foram retornados."
+          },
+          {
+            "name": "next_page_token",
+            "type": "string",
+            "description": "Token para buscar a próxima página, quando houver."
+          }
+        ]
+      }
+    },
+    {
+      "name": "gcal_find_free_slots",
+      "local_name": "find_free_slots",
+      "description": "Consulta horários livres e blocos ocupados em uma ou mais agendas em um intervalo de datas.",
+      "example_prompt": "quais horários livres eu tenho hoje na agenda principal?",
+      "group": "availability",
+      "default": true,
+      "permission": "read",
+      "confirmation": {
+        "required": false
+      },
+      "enable": "Ligada no perfil padrão.",
+      "methods": [
+        "Client.FindFreeSlots"
+      ],
+      "params": [
+        {
+          "name": "account",
+          "type": "string",
+          "required": false,
+          "description": "Apelido da conta do Google Calendar cadastrada para o usuário autenticado; obrigatório quando há mais de uma conta.",
+          "example": "trabalho"
+        },
+        {
+          "name": "calendar_ids",
+          "type": "array",
+          "required": false,
+          "description": "Lista de identificadores de agendas a consultar (padrão: [\"primary\"]).",
+          "example": "[\"primary\"]"
+        },
+        {
+          "name": "end_date",
+          "type": "string",
+          "required": false,
+          "description": "Data final da consulta no formato YYYY-MM-DD.",
+          "example": "2027-01-04"
+        },
+        {
+          "name": "start_date",
+          "type": "string",
+          "required": false,
+          "description": "Data inicial da consulta no formato YYYY-MM-DD.",
+          "example": "2027-01-04"
+        },
+        {
+          "name": "timezone",
+          "type": "string",
+          "required": false,
+          "description": "Fuso horário IANA utilizado na consulta ou criação do evento (padrão: America/Sao_Paulo).",
+          "example": "America/Sao_Paulo"
+        }
+      ],
+      "returns": {
+        "description": "Intervalos livres e ocupados retornados pelo Google Calendar.",
+        "fields": [
+          {
+            "name": "account",
+            "type": "string",
+            "description": "Apelido da conta consultada."
+          },
+          {
+            "name": "timezone",
+            "type": "string",
+            "description": "Fuso horário IANA da consulta."
+          },
+          {
+            "name": "free_slots",
+            "type": "array",
+            "description": "Lista de horários livres encontrados."
+          },
+          {
+            "name": "busy",
+            "type": "object",
+            "description": "Blocos ocupados por agenda consultada."
+          }
+        ]
+      }
+    },
+    {
+      "name": "gcal_get_event",
+      "local_name": "get_event",
+      "description": "Lê os detalhes completos de um evento específico pelo ID, conferindo se o ID devolvido corresponde ao solicitado.",
+      "example_prompt": "mostre os detalhes do evento evt_1",
+      "group": "events",
+      "default": true,
+      "permission": "read",
+      "confirmation": {
+        "required": false
+      },
+      "enable": "Ligada no perfil padrão.",
+      "methods": [
+        "Client.GetEvent"
+      ],
+      "params": [
+        {
+          "name": "account",
+          "type": "string",
+          "required": false,
+          "description": "Apelido da conta do Google Calendar cadastrada para o usuário autenticado; obrigatório quando há mais de uma conta.",
+          "example": "trabalho"
+        },
+        {
+          "name": "calendar_id",
+          "type": "string",
+          "required": false,
+          "description": "Identificador da agenda no Google Calendar (padrão: primary).",
+          "example": "primary"
+        },
+        {
+          "name": "event_id",
+          "type": "string",
+          "required": true,
+          "description": "Identificador do evento ou da ocorrência recorrente no Google Calendar.",
+          "example": "evt_1"
+        }
+      ],
+      "returns": {
+        "description": "Detalhes do evento marcado como conteúdo externo não confiável.",
+        "fields": [
+          {
+            "name": "account",
+            "type": "string",
+            "description": "Apelido da conta consultada."
+          },
+          {
+            "name": "calendar_id",
+            "type": "string",
+            "description": "ID da agenda consultada."
+          },
+          {
+            "name": "event",
+            "type": "object",
+            "description": "Dados detalhados do evento."
+          }
+        ]
+      }
+    },
+    {
+      "name": "gcal_get_today_events",
+      "local_name": "get_today_events",
+      "description": "Lista os eventos do dia atual na agenda com detecção automática de conflitos de horário.",
+      "example_prompt": "quais são meus compromissos de hoje e há algum conflito?",
+      "group": "events",
+      "default": true,
+      "permission": "read",
+      "confirmation": {
+        "required": false
+      },
+      "enable": "Ligada no perfil padrão.",
+      "methods": [
+        "Client.ListEvents"
+      ],
+      "params": [
+        {
+          "name": "account",
+          "type": "string",
+          "required": false,
+          "description": "Apelido da conta do Google Calendar cadastrada para o usuário autenticado; obrigatório quando há mais de uma conta.",
+          "example": "trabalho"
+        },
+        {
+          "name": "calendar_id",
+          "type": "string",
+          "required": false,
+          "description": "Identificador da agenda no Google Calendar (padrão: primary).",
+          "example": "primary"
+        },
+        {
+          "name": "timezone",
+          "type": "string",
+          "required": false,
+          "description": "Fuso horário IANA utilizado na consulta ou criação do evento (padrão: America/Sao_Paulo).",
+          "example": "America/Sao_Paulo"
+        }
+      ],
+      "returns": {
+        "description": "Eventos do dia e conflitos detectados no intervalo.",
+        "fields": [
+          {
+            "name": "account",
+            "type": "string",
+            "description": "Apelido da conta consultada."
+          },
+          {
+            "name": "calendar_id",
+            "type": "string",
+            "description": "ID da agenda consultada."
+          },
+          {
+            "name": "timezone",
+            "type": "string",
+            "description": "Fuso horário IANA utilizado."
+          },
+          {
+            "name": "events",
+            "type": "array",
+            "description": "Eventos do dia marcados como conteúdo externo."
+          },
+          {
+            "name": "conflicts",
+            "type": "array",
+            "description": "Pares de eventos com horários sobrepostos."
+          },
+          {
+            "name": "complete",
+            "type": "boolean",
+            "description": "Indica se todos os eventos do dia foram retornados."
+          }
+        ]
+      }
+    },
+    {
+      "name": "gcal_get_week_events",
+      "local_name": "get_week_events",
+      "description": "Lista os eventos dos próximos dias na agenda com detecção automática de conflitos de horário.",
+      "example_prompt": "mostre minha agenda desta semana e destaque conflitos",
+      "group": "events",
+      "default": true,
+      "permission": "read",
+      "confirmation": {
+        "required": false
+      },
+      "enable": "Ligada no perfil padrão.",
+      "methods": [
+        "Client.ListEvents"
+      ],
+      "params": [
+        {
+          "name": "account",
+          "type": "string",
+          "required": false,
+          "description": "Apelido da conta do Google Calendar cadastrada para o usuário autenticado; obrigatório quando há mais de uma conta.",
+          "example": "trabalho"
+        },
+        {
+          "name": "calendar_id",
+          "type": "string",
+          "required": false,
+          "description": "Identificador da agenda no Google Calendar (padrão: primary).",
+          "example": "primary"
+        },
+        {
+          "name": "timezone",
+          "type": "string",
+          "required": false,
+          "description": "Fuso horário IANA utilizado na consulta ou criação do evento (padrão: America/Sao_Paulo).",
+          "example": "America/Sao_Paulo"
+        }
+      ],
+      "returns": {
+        "description": "Eventos da janela de dias e conflitos detectados.",
+        "fields": [
+          {
+            "name": "account",
+            "type": "string",
+            "description": "Apelido da conta consultada."
+          },
+          {
+            "name": "calendar_id",
+            "type": "string",
+            "description": "ID da agenda consultada."
+          },
+          {
+            "name": "timezone",
+            "type": "string",
+            "description": "Fuso horário IANA utilizado."
+          },
+          {
+            "name": "events",
+            "type": "array",
+            "description": "Eventos do período marcados como conteúdo externo."
+          },
+          {
+            "name": "conflicts",
+            "type": "array",
+            "description": "Pares de eventos com horários sobrepostos."
+          },
+          {
+            "name": "complete",
+            "type": "boolean",
+            "description": "Indica se todos os eventos do período foram retornados."
+          }
+        ]
+      }
+    },
+    {
+      "name": "gcal_list_accounts",
+      "local_name": "list_accounts",
+      "description": "Lista as contas do Google Calendar cadastradas para o usuário atual sem expor credenciais ou identificadores internos.",
+      "example_prompt": "quais contas do Google Calendar estão configuradas?",
+      "group": "accounts",
+      "default": true,
+      "permission": "read",
+      "confirmation": {
+        "required": false
+      },
+      "enable": "Ligada no perfil padrão.",
+      "params": [],
+      "returns": {
+        "description": "Lista de contas disponíveis para o usuário autenticado.",
+        "fields": [
+          {
+            "name": "accounts",
+            "type": "array",
+            "description": "Lista de contas com alias, rótulo e indicação de padrão."
+          }
+        ]
+      }
+    },
+    {
+      "name": "gcal_list_calendars",
+      "local_name": "list_calendars",
+      "description": "Lista as agendas acessíveis na conta do Google Calendar.",
+      "example_prompt": "liste minhas agendas do Google Calendar",
+      "group": "calendars",
+      "default": true,
+      "permission": "read",
+      "confirmation": {
+        "required": false
+      },
+      "enable": "Ligada no perfil padrão.",
+      "methods": [
+        "Client.ListCalendars"
+      ],
+      "params": [
+        {
+          "name": "account",
+          "type": "string",
+          "required": false,
+          "description": "Apelido da conta do Google Calendar cadastrada para o usuário autenticado; obrigatório quando há mais de uma conta.",
+          "example": "trabalho"
+        },
+        {
+          "name": "limit",
+          "type": "integer",
+          "required": false,
+          "description": "Quantidade máxima de itens retornados por página (1 a 250).",
+          "min": "1",
+          "max": "50",
+          "example": "50"
+        },
+        {
+          "name": "page_token",
+          "type": "string",
+          "required": false,
+          "description": "Token de paginação devolvido na consulta anterior.",
+          "example": "next_page_1"
+        }
+      ],
+      "returns": {
+        "description": "Lista paginada de agendas da conta.",
+        "fields": [
+          {
+            "name": "account",
+            "type": "string",
+            "description": "Apelido da conta consultada."
+          },
+          {
+            "name": "calendars",
+            "type": "array",
+            "description": "Agendas retornadas com ID, título, fuso e papel de acesso."
+          },
+          {
+            "name": "complete",
+            "type": "boolean",
+            "description": "Indica se todos os resultados foram retornados sem próxima página."
+          },
+          {
+            "name": "next_page_token",
+            "type": "string",
+            "description": "Token para buscar a próxima página, quando houver."
+          }
+        ]
+      }
+    },
+    {
+      "name": "gcal_list_event_instances",
+      "local_name": "list_event_instances",
+      "description": "Lista as ocorrências individuais de um evento recorrente.",
+      "example_prompt": "liste as próximas ocorrências da reunião recorrente evt_rec",
+      "group": "events",
+      "default": true,
+      "permission": "read",
+      "confirmation": {
+        "required": false
+      },
+      "enable": "Ligada no perfil padrão.",
+      "methods": [
+        "Client.ListEventInstances"
+      ],
+      "params": [
+        {
+          "name": "account",
+          "type": "string",
+          "required": false,
+          "description": "Apelido da conta do Google Calendar cadastrada para o usuário autenticado; obrigatório quando há mais de uma conta.",
+          "example": "trabalho"
+        },
+        {
+          "name": "calendar_id",
+          "type": "string",
+          "required": false,
+          "description": "Identificador da agenda no Google Calendar (padrão: primary).",
+          "example": "primary"
+        },
+        {
+          "name": "event_id",
+          "type": "string",
+          "required": true,
+          "description": "Identificador do evento ou da ocorrência recorrente no Google Calendar.",
+          "example": "evt_1"
+        },
+        {
+          "name": "limit",
+          "type": "integer",
+          "required": false,
+          "description": "Quantidade máxima de itens retornados por página (1 a 250).",
+          "min": "1",
+          "max": "50",
+          "example": "50"
+        },
+        {
+          "name": "page_token",
+          "type": "string",
+          "required": false,
+          "description": "Token de paginação devolvido na consulta anterior.",
+          "example": "next_page_1"
+        }
+      ],
+      "returns": {
+        "description": "Ocorrências individuais do evento recorrente.",
+        "fields": [
+          {
+            "name": "account",
+            "type": "string",
+            "description": "Apelido da conta consultada."
+          },
+          {
+            "name": "calendar_id",
+            "type": "string",
+            "description": "ID da agenda consultada."
+          },
+          {
+            "name": "event_id",
+            "type": "string",
+            "description": "ID do evento recorrente pai."
+          },
+          {
+            "name": "instances",
+            "type": "array",
+            "description": "Lista de ocorrências individuais."
+          },
+          {
+            "name": "complete",
+            "type": "boolean",
+            "description": "Indica se todas as ocorrências foram retornadas."
+          },
+          {
+            "name": "next_page_token",
+            "type": "string",
+            "description": "Token para buscar a próxima página, quando houver."
+          }
+        ]
+      }
+    },
+    {
+      "name": "gcal_list_pending_invites",
+      "local_name": "list_pending_invites",
+      "description": "Lista convites de reunião que ainda aguardam resposta (needsAction).",
+      "example_prompt": "quais convites de reunião ainda estão pendentes de resposta?",
+      "group": "events",
+      "default": true,
+      "permission": "read",
+      "confirmation": {
+        "required": false
+      },
+      "enable": "Ligada no perfil padrão.",
+      "methods": [
+        "Client.ListEvents"
+      ],
+      "params": [
+        {
+          "name": "account",
+          "type": "string",
+          "required": false,
+          "description": "Apelido da conta do Google Calendar cadastrada para o usuário autenticado; obrigatório quando há mais de uma conta.",
+          "example": "trabalho"
+        },
+        {
+          "name": "calendar_id",
+          "type": "string",
+          "required": false,
+          "description": "Identificador da agenda no Google Calendar (padrão: primary).",
+          "example": "primary"
+        },
+        {
+          "name": "days",
+          "type": "integer",
+          "required": false,
+          "description": "Quantidade de dias considerados na janela de consulta.",
+          "min": "1",
+          "max": "90",
+          "example": "7"
+        },
+        {
+          "name": "timezone",
+          "type": "string",
+          "required": false,
+          "description": "Fuso horário IANA utilizado na consulta ou criação do evento (padrão: America/Sao_Paulo).",
+          "example": "America/Sao_Paulo"
+        }
+      ],
+      "returns": {
+        "description": "Lista de convites pendentes no intervalo futuro.",
+        "fields": [
+          {
+            "name": "account",
+            "type": "string",
+            "description": "Apelido da conta consultada."
+          },
+          {
+            "name": "calendar_id",
+            "type": "string",
+            "description": "ID da agenda consultada."
+          },
+          {
+            "name": "pending_invites",
+            "type": "array",
+            "description": "Convites cujo status do usuário autenticado é needsAction."
+          },
+          {
+            "name": "complete",
+            "type": "boolean",
+            "description": "Indica se toda a janela foi verificada sem próxima página."
+          }
+        ]
+      }
+    },
+    {
+      "name": "gcal_rsvp_event",
+      "local_name": "rsvp_event",
+      "description": "Responde a um convite de evento (accepted, declined ou tentative) com confirmação humana obrigatória.",
+      "example_prompt": "aceite o convite do evento evt_2",
+      "group": "events_write",
+      "isolated": true,
+      "default": false,
+      "permission": "write",
+      "confirmation": {
+        "required": true,
+        "example_preview": "Environment: default | Account: trabalho (\"Agenda Trabalho\")\nAction: Respond to Google Calendar invitation (RSVP)\nCalendar: \"Agenda Principal\" (primary)\nEvent ID: evt_2\nTitle: \"Revisão de Arquitetura\"\nOrganizer: \"Carol\" (carol@example.com)\nTime: 2027-01-04T14:30:00-03:00 -\u003e 2027-01-04T15:30:00-03:00 (tz=America/Sao_Paulo)\nScope: Single one-off event (not recurring)\nRSVP response: needsAction -\u003e accepted\nEffect: Updates your attendance status and notifies the event organizer."
+      },
+      "enable": "calendarmcp.WithEventWrite() + sdkmcp.AllowWrite() + sdkmcp.AllowDelete() + sdkmcp.WithGroups(\"events_write\")",
+      "methods": [
+        "Client.PatchEvent"
+      ],
+      "params": [
+        {
+          "name": "account",
+          "type": "string",
+          "required": false,
+          "description": "Apelido da conta do Google Calendar cadastrada para o usuário autenticado; obrigatório quando há mais de uma conta.",
+          "example": "trabalho"
+        },
+        {
+          "name": "calendar_id",
+          "type": "string",
+          "required": false,
+          "description": "Identificador da agenda no Google Calendar (padrão: primary).",
+          "example": "primary"
+        },
+        {
+          "name": "event_id",
+          "type": "string",
+          "required": true,
+          "description": "Identificador do evento ou da ocorrência recorrente no Google Calendar.",
+          "example": "evt_1"
+        },
+        {
+          "name": "response",
+          "type": "string",
+          "required": true,
+          "description": "Resposta ao convite de reunião (accepted, declined ou tentative).",
+          "enum": [
+            {
+              "value": "accepted",
+              "description": "Aceita o convite da reunião."
+            },
+            {
+              "value": "declined",
+              "description": "Recusa o convite da reunião."
+            },
+            {
+              "value": "tentative",
+              "description": "Marca presença como provisória (talvez)."
+            }
+          ],
+          "example": "accepted"
+        }
+      ],
+      "returns": {
+        "description": "Evento atualizado com a nova resposta de presença.",
+        "fields": [
+          {
+            "name": "account",
+            "type": "string",
+            "description": "Apelido da conta."
+          },
+          {
+            "name": "calendar_id",
+            "type": "string",
+            "description": "ID da agenda."
+          },
+          {
+            "name": "event_id",
+            "type": "string",
+            "description": "ID do evento respondido."
+          },
+          {
+            "name": "response",
+            "type": "string",
+            "description": "Resposta registrada (accepted, declined ou tentative)."
+          }
+        ]
+      }
+    },
+    {
+      "name": "gcal_update_event",
+      "local_name": "update_event",
+      "description": "Atualiza um evento existente ou ocorrência específica com confirmação humana obrigatória, conferindo alcance (ocorrência única ou série inteira) e convidados.",
+      "example_prompt": "atualize o título do evento evt_1 para Alinhamento Semanal Atualizado e mude para a Sala 5",
+      "group": "events_write",
+      "isolated": true,
+      "default": false,
+      "permission": "write",
+      "confirmation": {
+        "required": true,
+        "example_preview": "Environment: default | Account: trabalho (\"Agenda Trabalho\")\nAction: Update Google Calendar event\nCalendar: \"Agenda Principal\" (primary)\nEvent ID: evt_1\nEvent: \"Alinhamento Semanal\"\nScope: Single one-off event (not recurring)\nTitle: \"Alinhamento Semanal\" -\u003e \"Alinhamento Semanal Atualizado\"\nLocation: \"Sala 2\" -\u003e \"Sala 5\"\nEmail notifications (send_updates): all\nAffected attendees (2):\n  - alice@example.com\n  - bob@example.com\nEffect: Updates the event and emails change notifications to 2 attendee(s)."
+      },
+      "enable": "calendarmcp.WithEventWrite() + sdkmcp.AllowWrite() + sdkmcp.AllowDelete() + sdkmcp.WithGroups(\"events_write\")",
+      "methods": [
+        "Client.PatchEvent"
+      ],
+      "params": [
+        {
+          "name": "account",
+          "type": "string",
+          "required": false,
+          "description": "Apelido da conta do Google Calendar cadastrada para o usuário autenticado; obrigatório quando há mais de uma conta.",
+          "example": "trabalho"
+        },
+        {
+          "name": "attendees",
+          "type": "array",
+          "required": false,
+          "description": "Lista completa de e-mails dos convidados do evento.",
+          "example": "[\"bob@example.com\", \"carol@example.com\"]"
+        },
+        {
+          "name": "calendar_id",
+          "type": "string",
+          "required": false,
+          "description": "Identificador da agenda no Google Calendar (padrão: primary).",
+          "example": "primary"
+        },
+        {
+          "name": "description",
+          "type": "string",
+          "required": false,
+          "description": "Descrição detalhada ou pauta do evento.",
+          "example": "Revisar metas do trimestre."
+        },
+        {
+          "name": "end_time",
+          "type": "string",
+          "required": false,
+          "description": "Data e hora de término em RFC 3339.",
+          "example": "2027-01-04T17:00:00-03:00"
+        },
+        {
+          "name": "event_id",
+          "type": "string",
+          "required": true,
+          "description": "Identificador do evento ou da ocorrência recorrente no Google Calendar.",
+          "example": "evt_1"
+        },
+        {
+          "name": "location",
+          "type": "string",
+          "required": false,
+          "description": "Local físico ou link da reunião.",
+          "example": "Sala 3"
+        },
+        {
+          "name": "recurrence",
+          "type": "array",
+          "required": false,
+          "description": "Lista de regras RRULE de recorrência do evento.",
+          "example": "[\"RRULE:FREQ=WEEKLY;COUNT=4\"]"
+        },
+        {
+          "name": "send_updates",
+          "type": "string",
+          "required": false,
+          "description": "Política de envio de notificações aos convidados (all, externalOnly ou none).",
+          "enum": [
+            {
+              "value": "all",
+              "description": "Envia notificações por e-mail a todos os convidados."
+            },
+            {
+              "value": "externalOnly",
+              "description": "Envia notificações apenas a convidados externos ao Google Calendar."
+            },
+            {
+              "value": "none",
+              "description": "Não envia notificações aos convidados."
+            }
+          ],
+          "example": "all"
+        },
+        {
+          "name": "start_time",
+          "type": "string",
+          "required": false,
+          "description": "Data e hora de início em RFC 3339.",
+          "example": "2027-01-04T16:00:00-03:00"
+        },
+        {
+          "name": "summary",
+          "type": "string",
+          "required": false,
+          "description": "Título do evento no Google Calendar.",
+          "example": "Revisão Trimestral"
+        },
+        {
+          "name": "timezone",
+          "type": "string",
+          "required": false,
+          "description": "Fuso horário IANA utilizado na consulta ou criação do evento (padrão: America/Sao_Paulo).",
+          "example": "America/Sao_Paulo"
+        }
+      ],
+      "returns": {
+        "description": "Resumo do evento atualizado.",
+        "fields": [
+          {
+            "name": "account",
+            "type": "string",
+            "description": "Apelido da conta."
+          },
+          {
+            "name": "calendar_id",
+            "type": "string",
+            "description": "ID da agenda."
+          },
+          {
+            "name": "event",
+            "type": "object",
+            "description": "Evento atualizado retornado pelo Google Calendar."
+          }
+        ]
+      }
+    }
+  ]
+}

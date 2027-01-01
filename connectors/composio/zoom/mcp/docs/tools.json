@@ -1,0 +1,1138 @@
+{
+  "schema_version": "1.0.0",
+  "module": "zoom",
+  "version": "0.1.0",
+  "title": "Ferramentas MCP do Zoom pelo Composio",
+  "description": "Referência completa das ferramentas MCP para consulta de reuniões, gravações, transcrições, participantes e ações protegidas por confirmação no Zoom via Composio.",
+  "groups": [
+    {
+      "name": "cancel",
+      "description": "Grupo isolado para cancelar reuniões no Zoom após ler a reunião alvo, listar os inscritos afetados e confirmar os avisos por e-mail.",
+      "isolated": true,
+      "default": false,
+      "enable": "zoommcp.WithCancelMeeting() + sdkmcp.AllowDelete() + sdkmcp.WithGroups(\"cancel\")",
+      "tools": [
+        "zoom_cancel_meeting"
+      ]
+    },
+    {
+      "name": "default",
+      "description": "Perfil padrão somente leitura para contas, usuário autenticado, próximas reuniões, gravações, resumos IA, transcrições, participantes passados e inscritos, sem nunca expor senhas nem start_url.",
+      "isolated": false,
+      "default": true,
+      "enable": "habilitado por padrão",
+      "tools": [
+        "zoom_get_current_user",
+        "zoom_get_meeting",
+        "zoom_get_meeting_recordings",
+        "zoom_get_meeting_summary",
+        "zoom_get_meeting_transcript",
+        "zoom_list_accounts",
+        "zoom_list_meeting_registrants",
+        "zoom_list_past_participants",
+        "zoom_list_recordings",
+        "zoom_list_upcoming_meetings"
+      ]
+    },
+    {
+      "name": "delete_recordings",
+      "description": "Grupo isolado para mover gravações em nuvem para a lixeira de 30 dias ou excluí-las permanentemente após listar todos os arquivos afetados.",
+      "isolated": true,
+      "default": false,
+      "enable": "zoommcp.WithDeleteRecordings() + sdkmcp.AllowDelete() + sdkmcp.WithGroups(\"delete_recordings\")",
+      "tools": [
+        "zoom_delete_meeting_recordings"
+      ]
+    },
+    {
+      "name": "meetings",
+      "description": "Grupo isolado para criar reuniões no Zoom sob confirmação completa, sem retornar senhas nem links de anfitrião.",
+      "isolated": true,
+      "default": false,
+      "enable": "zoommcp.WithCreateMeeting() + sdkmcp.AllowWrite() + sdkmcp.WithGroups(\"meetings\")",
+      "tools": [
+        "zoom_create_meeting"
+      ]
+    },
+    {
+      "name": "write",
+      "description": "Escrita comum sob confirmação para atualizar reuniões (antes/depois) e inscrever participantes exibindo a reunião pelo nome.",
+      "isolated": false,
+      "default": false,
+      "enable": "sdkmcp.AllowWrite() + sdkmcp.WithGroups(\"write\")",
+      "tools": [
+        "zoom_add_meeting_registrant",
+        "zoom_update_meeting"
+      ]
+    }
+  ],
+  "tools": [
+    {
+      "name": "zoom_add_meeting_registrant",
+      "local_name": "add_meeting_registrant",
+      "description": "Inscreve um participante em uma reunião do Zoom após ler a reunião pelo nome e horário e confirmar nome, e-mail e aviso de envio do link pessoal.",
+      "example_prompt": "inscreva Carla Mendes (carla@example.com) na reunião 98765432101",
+      "group": "write",
+      "default": false,
+      "permission": "write",
+      "confirmation": {
+        "required": true,
+        "example_preview": "Register participant in Zoom meeting (account \"Zoom Equipe\" (\"trabalho\"))\nMeeting: \"Revisão de Arquitetura\" (ID 98765432101)\nScheduled time: Sun, 2027-01-10 11:00 (America/Sao_Paulo)\nRegistrant: \"Carla Mendes\" \u003ccarla@example.com\u003e\nOrganization: \"Promovaweb\"\nEmail notice: Zoom may send a confirmation email with a personal join link to carla@example.com."
+      },
+      "enable": "sdkmcp.AllowWrite() + sdkmcp.WithGroups(\"write\")",
+      "methods": [
+        "Client.AddMeetingRegistrant"
+      ],
+      "params": [
+        {
+          "name": "account",
+          "type": "string",
+          "required": false,
+          "description": "Apelido da conta Zoom cadastrada para o usuário autenticado; obrigatório quando há mais de uma conta.",
+          "example": "trabalho"
+        },
+        {
+          "name": "auto_approve",
+          "type": "boolean",
+          "required": false,
+          "description": "Define se a inscrição deve ser aprovada automaticamente quando a reunião usa aprovação manual.",
+          "example": "true"
+        },
+        {
+          "name": "comments",
+          "type": "string",
+          "required": false,
+          "description": "Perguntas ou comentários opcionais enviados na inscrição do participante.",
+          "example": "Gostaria de receber os slides após a sessão."
+        },
+        {
+          "name": "email",
+          "type": "string",
+          "required": true,
+          "description": "Endereço de e-mail do participante a inscrever na reunião.",
+          "example": "carla@example.com"
+        },
+        {
+          "name": "first_name",
+          "type": "string",
+          "required": true,
+          "description": "Primeiro nome do participante a inscrever na reunião.",
+          "example": "Carla"
+        },
+        {
+          "name": "job_title",
+          "type": "string",
+          "required": false,
+          "description": "Cargo opcional do participante inscrito.",
+          "example": "Gerente de Produto"
+        },
+        {
+          "name": "last_name",
+          "type": "string",
+          "required": true,
+          "description": "Sobrenome do participante a inscrever na reunião.",
+          "example": "Mendes"
+        },
+        {
+          "name": "meeting_id",
+          "type": "string",
+          "required": true,
+          "description": "Identificador numérico da reunião ou UUID de instância passada no Zoom.",
+          "example": "98765432101"
+        },
+        {
+          "name": "occurrence_ids",
+          "type": "string",
+          "required": false,
+          "description": "Lista opcional de IDs de ocorrências separados por vírgula para inscrição em reunião recorrente.",
+          "example": "1736517600000,1737122400000"
+        },
+        {
+          "name": "org",
+          "type": "string",
+          "required": false,
+          "description": "Empresa ou organização opcional do participante inscrito.",
+          "example": "Promovaweb"
+        }
+      ],
+      "returns": {
+        "description": "Confirmação da inscrição criada para o participante.",
+        "fields": [
+          {
+            "name": "account",
+            "type": "string",
+            "description": "Apelido da conta Zoom."
+          },
+          {
+            "name": "meeting_id",
+            "type": "string",
+            "description": "Identificador da reunião."
+          },
+          {
+            "name": "registrant_id",
+            "type": "string",
+            "description": "Identificador do inscrito retornado pelo Zoom."
+          }
+        ]
+      }
+    },
+    {
+      "name": "zoom_cancel_meeting",
+      "local_name": "cancel_meeting",
+      "description": "Cancela uma reunião existente no Zoom após exibir título, horário com fuso e dia da semana, inscritos afetados e envio explícito de avisos por e-mail.",
+      "example_prompt": "cancele a reunião 98765432101 avisando os inscritos por e-mail",
+      "group": "cancel",
+      "isolated": true,
+      "default": false,
+      "permission": "delete",
+      "confirmation": {
+        "required": true,
+        "example_preview": "Cancel Zoom meeting in account \"Zoom Equipe\" (\"trabalho\")\nMeeting: \"Revisão de Arquitetura\" (ID 98765432101)\nScheduled time: Sun, 2027-01-10 11:00 (America/Sao_Paulo)\nScope: scheduled meeting\nAffected registrants: 1 — Carla Dias \u003ccarla@example.com\u003e\nRegistrant email notification: YES (cancel_meeting_reminder=true; Zoom will email registrants)\nHost email notification: NO (schedule_for_reminder=false; Zoom will not notify host/alternative hosts by email)\nEffect: the meeting will be removed from Zoom and join links will stop working."
+      },
+      "enable": "zoommcp.WithCancelMeeting() + sdkmcp.AllowDelete() + sdkmcp.WithGroups(\"cancel\")",
+      "methods": [
+        "Client.DeleteMeeting"
+      ],
+      "params": [
+        {
+          "name": "account",
+          "type": "string",
+          "required": false,
+          "description": "Apelido da conta Zoom cadastrada para o usuário autenticado; obrigatório quando há mais de uma conta.",
+          "example": "trabalho"
+        },
+        {
+          "name": "cancel_meeting_reminder",
+          "type": "boolean",
+          "required": false,
+          "description": "Define se o Zoom deve enviar e-mail de cancelamento aos inscritos (enviado explicitamente como false quando omitido).",
+          "example": "true"
+        },
+        {
+          "name": "meeting_id",
+          "type": "string",
+          "required": true,
+          "description": "Identificador numérico da reunião ou UUID de instância passada no Zoom.",
+          "example": "98765432101"
+        },
+        {
+          "name": "occurrence_id",
+          "type": "string",
+          "required": false,
+          "description": "Identificador opcional de uma ocorrência específica em uma reunião recorrente.",
+          "example": "1736517600000"
+        },
+        {
+          "name": "schedule_for_reminder",
+          "type": "boolean",
+          "required": false,
+          "description": "Define se o Zoom deve enviar e-mail de cancelamento ao anfitrião e aos anfitriões alternativos (enviado explicitamente como false quando omitido).",
+          "example": "false"
+        }
+      ],
+      "returns": {
+        "description": "Confirmação do cancelamento da reunião e dos sinalizadores de aviso enviados.",
+        "fields": [
+          {
+            "name": "account",
+            "type": "string",
+            "description": "Apelido da conta Zoom."
+          },
+          {
+            "name": "canceled",
+            "type": "boolean",
+            "description": "Indica se a reunião foi cancelada."
+          },
+          {
+            "name": "cancel_meeting_reminder",
+            "type": "boolean",
+            "description": "Valor enviado em cancel_meeting_reminder."
+          },
+          {
+            "name": "meeting_id",
+            "type": "string",
+            "description": "Identificador da reunião cancelada."
+          },
+          {
+            "name": "schedule_for_reminder",
+            "type": "boolean",
+            "description": "Valor enviado em schedule_for_reminder."
+          }
+        ]
+      }
+    },
+    {
+      "name": "zoom_create_meeting",
+      "local_name": "create_meeting",
+      "description": "Cria uma nova reunião no Zoom após confirmação completa; nunca devolve senha/passcode nem link start_url de anfitrião.",
+      "example_prompt": "crie uma reunião agendada chamada Kickoff da Nova Sprint para 2027-01-20 às 11h em America/Sao_Paulo",
+      "group": "meetings",
+      "isolated": true,
+      "default": false,
+      "permission": "write",
+      "confirmation": {
+        "required": true,
+        "example_preview": "Create Zoom meeting in account \"Zoom Equipe\" (\"trabalho\")\nTopic: \"Kickoff da Nova Sprint\"\nType: scheduled (2)\nStart time: Wed, 2027-01-20 11:00 (America/Sao_Paulo)\nDuration: 45 min\nTimezone: \"America/Sao_Paulo\"\n--- BEGIN Agenda (1 lines, 48 chars) ---\n\u003e Alinhamento de entregas e prioridades da semana.\n--- END Agenda ---\nSecurity: passcode and host start_url will not be shown in tool responses."
+      },
+      "enable": "zoommcp.WithCreateMeeting() + sdkmcp.AllowWrite() + sdkmcp.WithGroups(\"meetings\")",
+      "methods": [
+        "Client.CreateMeeting"
+      ],
+      "params": [
+        {
+          "name": "account",
+          "type": "string",
+          "required": false,
+          "description": "Apelido da conta Zoom cadastrada para o usuário autenticado; obrigatório quando há mais de uma conta.",
+          "example": "trabalho"
+        },
+        {
+          "name": "agenda",
+          "type": "string",
+          "required": false,
+          "description": "Pauta ou descrição textual da reunião no Zoom.",
+          "example": "Alinhamento de entregas e prioridades da semana."
+        },
+        {
+          "name": "duration",
+          "type": "integer",
+          "required": false,
+          "description": "Duração agendada da reunião em minutos (de 1 a 1440).",
+          "min": "1",
+          "max": "1440",
+          "example": "45"
+        },
+        {
+          "name": "start_time",
+          "type": "string",
+          "required": false,
+          "description": "Data e hora de início em RFC3339 (2027-01-20T14:00:00Z) ou ISO local (2027-01-20T11:00:00).",
+          "example": "2027-01-20T14:00:00Z"
+        },
+        {
+          "name": "timezone",
+          "type": "string",
+          "required": false,
+          "description": "Fuso horário IANA da reunião (por exemplo, America/Sao_Paulo).",
+          "example": "America/Sao_Paulo"
+        },
+        {
+          "name": "topic",
+          "type": "string",
+          "required": true,
+          "description": "Título da reunião no Zoom.",
+          "example": "Kickoff da Nova Sprint"
+        },
+        {
+          "name": "type",
+          "type": "integer",
+          "required": false,
+          "description": "Tipo da reunião no Zoom (tipo 8 recorrente com horário fixo exige objeto recurrence e não é aceito nesta ferramenta).",
+          "enum": [
+            {
+              "value": "1",
+              "description": "Reunião instantânea (inicia imediatamente; não aceita start_time)."
+            },
+            {
+              "value": "2",
+              "description": "Reunião agendada com data e hora definidas (padrão)."
+            },
+            {
+              "value": "3",
+              "description": "Reunião recorrente sem horário fixo."
+            }
+          ],
+          "example": "2"
+        }
+      ],
+      "returns": {
+        "description": "Dados públicos da reunião criada e aviso explicando onde consultar a senha no Zoom.",
+        "fields": [
+          {
+            "name": "account",
+            "type": "string",
+            "description": "Apelido da conta Zoom."
+          },
+          {
+            "name": "created",
+            "type": "boolean",
+            "description": "Indica se a reunião foi criada."
+          },
+          {
+            "name": "join_url",
+            "type": "string",
+            "description": "Link de entrada higienizado (sem parâmetro pwd=)."
+          },
+          {
+            "name": "meeting_id",
+            "type": "string",
+            "description": "Identificador numérico da reunião criada."
+          },
+          {
+            "name": "password_notice",
+            "type": "string",
+            "description": "Aviso explicando que senha e start_url foram omitidos por segurança."
+          }
+        ]
+      }
+    },
+    {
+      "name": "zoom_delete_meeting_recordings",
+      "local_name": "delete_meeting_recordings",
+      "description": "Move gravações em nuvem de uma reunião para a lixeira de 30 dias (trash) ou apaga permanentemente (delete) após listar todos os arquivos afetados na prévia.",
+      "example_prompt": "mova para a lixeira as gravações da reunião 98765432101",
+      "group": "delete_recordings",
+      "isolated": true,
+      "default": false,
+      "permission": "delete",
+      "confirmation": {
+        "required": true,
+        "example_preview": "Delete Zoom cloud recordings in account \"Zoom Equipe\" (\"trabalho\")\nMeeting: \"Gravação Sprint\" (ID 98765432101)\nRecorded at: Sat, 2027-01-02 12:00 (America/Sao_Paulo)\nAction: Move to Zoom trash (action=trash; recoverable in Zoom trash for 30 days before permanent deletion)\nFiles affected: 1 file(s), total 2.0 KB\n- \"audio_transcript\" (\"VTT\", 2.0 KB)"
+      },
+      "enable": "zoommcp.WithDeleteRecordings() + sdkmcp.AllowDelete() + sdkmcp.WithGroups(\"delete_recordings\")",
+      "methods": [
+        "Client.DeleteMeetingRecordings"
+      ],
+      "params": [
+        {
+          "name": "account",
+          "type": "string",
+          "required": false,
+          "description": "Apelido da conta Zoom cadastrada para o usuário autenticado; obrigatório quando há mais de uma conta.",
+          "example": "trabalho"
+        },
+        {
+          "name": "action",
+          "type": "string",
+          "required": false,
+          "description": "Modo de remoção das gravações na nuvem do Zoom.",
+          "enum": [
+            {
+              "value": "trash",
+              "description": "Move os arquivos de gravação para a lixeira do Zoom, onde podem ser recuperados por 30 dias (padrão)."
+            },
+            {
+              "value": "delete",
+              "description": "Exclusão permanente e irreversível de todos os arquivos de gravação da reunião."
+            }
+          ],
+          "example": "trash"
+        },
+        {
+          "name": "meeting_id",
+          "type": "string",
+          "required": true,
+          "description": "Identificador numérico da reunião ou UUID de instância passada no Zoom.",
+          "example": "98765432101"
+        }
+      ],
+      "returns": {
+        "description": "Confirmação da ação aplicada às gravações da reunião.",
+        "fields": [
+          {
+            "name": "account",
+            "type": "string",
+            "description": "Apelido da conta Zoom."
+          },
+          {
+            "name": "action",
+            "type": "string",
+            "description": "Ação executada (trash ou delete)."
+          },
+          {
+            "name": "meeting_id",
+            "type": "string",
+            "description": "Identificador da reunião afetada."
+          }
+        ]
+      }
+    },
+    {
+      "name": "zoom_get_current_user",
+      "local_name": "get_current_user",
+      "description": "Consulta o perfil do usuário autenticado na conta Zoom conectada.",
+      "example_prompt": "qual conta do Zoom está conectada agora?",
+      "group": "default",
+      "default": true,
+      "permission": "read",
+      "confirmation": {
+        "required": false
+      },
+      "enable": "Ligada no perfil padrão.",
+      "methods": [
+        "Client.GetUser"
+      ],
+      "params": [
+        {
+          "name": "account",
+          "type": "string",
+          "required": false,
+          "description": "Apelido da conta Zoom cadastrada para o usuário autenticado; obrigatório quando há mais de uma conta.",
+          "example": "trabalho"
+        }
+      ],
+      "returns": {
+        "description": "Dados do usuário conectado marcados como Untrusted.",
+        "fields": [
+          {
+            "name": "account",
+            "type": "string",
+            "description": "Apelido da conta Zoom."
+          },
+          {
+            "name": "user_id",
+            "type": "string",
+            "description": "Identificador do usuário no Zoom."
+          }
+        ]
+      }
+    },
+    {
+      "name": "zoom_get_meeting",
+      "local_name": "get_meeting",
+      "description": "Lê os detalhes de uma reunião do Zoom por ID com conferência de identidade, sem nunca expor senha, pwd= ou start_url.",
+      "example_prompt": "mostre os detalhes da reunião 98765432101",
+      "group": "default",
+      "default": true,
+      "permission": "read",
+      "confirmation": {
+        "required": false
+      },
+      "enable": "Ligada no perfil padrão.",
+      "methods": [
+        "Client.GetMeeting"
+      ],
+      "params": [
+        {
+          "name": "account",
+          "type": "string",
+          "required": false,
+          "description": "Apelido da conta Zoom cadastrada para o usuário autenticado; obrigatório quando há mais de uma conta.",
+          "example": "trabalho"
+        },
+        {
+          "name": "meeting_id",
+          "type": "string",
+          "required": true,
+          "description": "Identificador numérico da reunião ou UUID de instância passada no Zoom.",
+          "example": "98765432101"
+        },
+        {
+          "name": "occurrence_id",
+          "type": "string",
+          "required": false,
+          "description": "Identificador opcional de uma ocorrência específica em uma reunião recorrente.",
+          "example": "1736517600000"
+        }
+      ],
+      "returns": {
+        "description": "Metadados da reunião higienizados e textos marcados como Untrusted.",
+        "fields": [
+          {
+            "name": "account",
+            "type": "string",
+            "description": "Apelido da conta Zoom."
+          },
+          {
+            "name": "join_url",
+            "type": "string",
+            "description": "Link de entrada sem senha embutida."
+          },
+          {
+            "name": "meeting_id",
+            "type": "string",
+            "description": "Identificador verificado da reunião."
+          }
+        ]
+      }
+    },
+    {
+      "name": "zoom_get_meeting_recordings",
+      "local_name": "get_meeting_recordings",
+      "description": "Lista os arquivos de gravação em nuvem de uma reunião do Zoom omitindo tokens de download e senhas.",
+      "example_prompt": "quais arquivos de gravação existem na reunião 98765432101?",
+      "group": "default",
+      "default": true,
+      "permission": "read",
+      "confirmation": {
+        "required": false
+      },
+      "enable": "Ligada no perfil padrão.",
+      "methods": [
+        "Client.GetMeetingRecordings"
+      ],
+      "params": [
+        {
+          "name": "account",
+          "type": "string",
+          "required": false,
+          "description": "Apelido da conta Zoom cadastrada para o usuário autenticado; obrigatório quando há mais de uma conta.",
+          "example": "trabalho"
+        },
+        {
+          "name": "meeting_id",
+          "type": "string",
+          "required": true,
+          "description": "Identificador numérico da reunião ou UUID de instância passada no Zoom.",
+          "example": "98765432101"
+        }
+      ],
+      "returns": {
+        "description": "Metadados dos arquivos de gravação sem download_token.",
+        "fields": [
+          {
+            "name": "account",
+            "type": "string",
+            "description": "Apelido da conta Zoom."
+          },
+          {
+            "name": "files",
+            "type": "array",
+            "description": "Lista de arquivos de gravação (sempre [] quando vazia)."
+          },
+          {
+            "name": "meeting_id",
+            "type": "string",
+            "description": "Identificador verificado da reunião."
+          }
+        ]
+      }
+    },
+    {
+      "name": "zoom_get_meeting_summary",
+      "local_name": "get_meeting_summary",
+      "description": "Lê o resumo gerado pelo AI Companion de uma reunião passada no Zoom marcado como Untrusted.",
+      "example_prompt": "mostre o resumo de IA da reunião 98765432101",
+      "group": "default",
+      "default": true,
+      "permission": "read",
+      "confirmation": {
+        "required": false
+      },
+      "enable": "Ligada no perfil padrão.",
+      "methods": [
+        "Client.GetMeetingSummary"
+      ],
+      "params": [
+        {
+          "name": "account",
+          "type": "string",
+          "required": false,
+          "description": "Apelido da conta Zoom cadastrada para o usuário autenticado; obrigatório quando há mais de uma conta.",
+          "example": "trabalho"
+        },
+        {
+          "name": "meeting_id",
+          "type": "string",
+          "required": true,
+          "description": "Identificador numérico da reunião ou UUID de instância passada no Zoom.",
+          "example": "98765432101"
+        }
+      ],
+      "returns": {
+        "description": "Resumo estruturado da reunião marcado como Untrusted.",
+        "fields": [
+          {
+            "name": "account",
+            "type": "string",
+            "description": "Apelido da conta Zoom."
+          },
+          {
+            "name": "meeting_id",
+            "type": "string",
+            "description": "Identificador verificado da reunião."
+          }
+        ]
+      }
+    },
+    {
+      "name": "zoom_get_meeting_transcript",
+      "local_name": "get_meeting_transcript",
+      "description": "Lê a transcrição textual de uma reunião gravada no Zoom marcada como Untrusted e sem download_token.",
+      "example_prompt": "leia a transcrição da reunião 98765432101",
+      "group": "default",
+      "default": true,
+      "permission": "read",
+      "confirmation": {
+        "required": false
+      },
+      "enable": "Ligada no perfil padrão.",
+      "methods": [
+        "Client.GetMeetingTranscript"
+      ],
+      "params": [
+        {
+          "name": "account",
+          "type": "string",
+          "required": false,
+          "description": "Apelido da conta Zoom cadastrada para o usuário autenticado; obrigatório quando há mais de uma conta.",
+          "example": "trabalho"
+        },
+        {
+          "name": "meeting_id",
+          "type": "string",
+          "required": true,
+          "description": "Identificador numérico da reunião ou UUID de instância passada no Zoom.",
+          "example": "98765432101"
+        }
+      ],
+      "returns": {
+        "description": "Transcrição higienizada e marcada como Untrusted.",
+        "fields": [
+          {
+            "name": "account",
+            "type": "string",
+            "description": "Apelido da conta Zoom."
+          },
+          {
+            "name": "meeting_id",
+            "type": "string",
+            "description": "Identificador verificado da reunião."
+          }
+        ]
+      }
+    },
+    {
+      "name": "zoom_list_accounts",
+      "local_name": "list_accounts",
+      "description": "Lista os apelidos e rótulos das contas Zoom cadastradas para o usuário autenticado sem expor credenciais.",
+      "example_prompt": "quais contas do Zoom estão disponíveis?",
+      "group": "default",
+      "default": true,
+      "permission": "read",
+      "confirmation": {
+        "required": false
+      },
+      "enable": "Ligada no perfil padrão.",
+      "params": [],
+      "returns": {
+        "description": "Lista de contas cadastradas para o usuário.",
+        "fields": [
+          {
+            "name": "count",
+            "type": "integer",
+            "description": "Quantidade de contas cadastradas."
+          },
+          {
+            "name": "items",
+            "type": "array",
+            "description": "Lista de contas (sempre [] quando vazia)."
+          }
+        ]
+      }
+    },
+    {
+      "name": "zoom_list_meeting_registrants",
+      "local_name": "list_meeting_registrants",
+      "description": "Lista os inscritos de uma reunião do Zoom com paginação fiel por page_token.",
+      "example_prompt": "quem está inscrito na reunião 98765432101?",
+      "group": "default",
+      "default": true,
+      "permission": "read",
+      "confirmation": {
+        "required": false
+      },
+      "enable": "Ligada no perfil padrão.",
+      "methods": [
+        "Client.ListMeetingRegistrants"
+      ],
+      "params": [
+        {
+          "name": "account",
+          "type": "string",
+          "required": false,
+          "description": "Apelido da conta Zoom cadastrada para o usuário autenticado; obrigatório quando há mais de uma conta.",
+          "example": "trabalho"
+        },
+        {
+          "name": "limit",
+          "type": "integer",
+          "required": false,
+          "description": "Quantidade máxima de itens devolvidos por página (de 1 a 50; padrão 20).",
+          "example": "20"
+        },
+        {
+          "name": "meeting_id",
+          "type": "string",
+          "required": true,
+          "description": "Identificador numérico da reunião ou UUID de instância passada no Zoom.",
+          "example": "98765432101"
+        },
+        {
+          "name": "occurrence_id",
+          "type": "string",
+          "required": false,
+          "description": "Identificador opcional de uma ocorrência específica em uma reunião recorrente.",
+          "example": "1736517600000"
+        },
+        {
+          "name": "page_token",
+          "type": "string",
+          "required": false,
+          "description": "Token de paginação devolvido em next_page_token na chamada anterior.",
+          "example": "token_pagina_2"
+        },
+        {
+          "name": "status",
+          "type": "string",
+          "required": false,
+          "description": "Filtro opcional de status dos inscritos: pending, approved ou denied.",
+          "example": "approved"
+        }
+      ],
+      "returns": {
+        "description": "Inscritos encontrados e estado fiel da paginação.",
+        "fields": [
+          {
+            "name": "account",
+            "type": "string",
+            "description": "Apelido da conta Zoom."
+          },
+          {
+            "name": "complete",
+            "type": "boolean",
+            "description": "Indica se a listagem retornou todos os inscritos."
+          },
+          {
+            "name": "items",
+            "type": "array",
+            "description": "Lista de inscritos (sempre [] quando vazia)."
+          },
+          {
+            "name": "meeting_id",
+            "type": "string",
+            "description": "Identificador da reunião."
+          }
+        ]
+      }
+    },
+    {
+      "name": "zoom_list_past_participants",
+      "local_name": "list_past_participants",
+      "description": "Lista os participantes de uma reunião passada do Zoom com paginação fiel.",
+      "example_prompt": "quem participou da reunião passada 98765432101?",
+      "group": "default",
+      "default": true,
+      "permission": "read",
+      "confirmation": {
+        "required": false
+      },
+      "enable": "Ligada no perfil padrão.",
+      "methods": [
+        "Client.GetPastMeetingParticipants"
+      ],
+      "params": [
+        {
+          "name": "account",
+          "type": "string",
+          "required": false,
+          "description": "Apelido da conta Zoom cadastrada para o usuário autenticado; obrigatório quando há mais de uma conta.",
+          "example": "trabalho"
+        },
+        {
+          "name": "limit",
+          "type": "integer",
+          "required": false,
+          "description": "Quantidade máxima de itens devolvidos por página (de 1 a 50; padrão 20).",
+          "example": "20"
+        },
+        {
+          "name": "meeting_id",
+          "type": "string",
+          "required": true,
+          "description": "Identificador numérico da reunião ou UUID de instância passada no Zoom.",
+          "example": "98765432101"
+        },
+        {
+          "name": "page_token",
+          "type": "string",
+          "required": false,
+          "description": "Token de paginação devolvido em next_page_token na chamada anterior.",
+          "example": "token_pagina_2"
+        }
+      ],
+      "returns": {
+        "description": "Participantes da reunião passada e estado fiel da paginação.",
+        "fields": [
+          {
+            "name": "account",
+            "type": "string",
+            "description": "Apelido da conta Zoom."
+          },
+          {
+            "name": "complete",
+            "type": "boolean",
+            "description": "Indica se a listagem retornou todos os participantes."
+          },
+          {
+            "name": "items",
+            "type": "array",
+            "description": "Lista de participantes (sempre [] quando vazia)."
+          },
+          {
+            "name": "meeting_id",
+            "type": "string",
+            "description": "Identificador da reunião passada."
+          }
+        ]
+      }
+    },
+    {
+      "name": "zoom_list_recordings",
+      "local_name": "list_recordings",
+      "description": "Lista reuniões com gravações em nuvem em um período, omitindo senhas e tokens de download.",
+      "example_prompt": "liste minhas gravações do Zoom deste mês",
+      "group": "default",
+      "default": true,
+      "permission": "read",
+      "confirmation": {
+        "required": false
+      },
+      "enable": "Ligada no perfil padrão.",
+      "methods": [
+        "Client.ListAllRecordings"
+      ],
+      "params": [
+        {
+          "name": "account",
+          "type": "string",
+          "required": false,
+          "description": "Apelido da conta Zoom cadastrada para o usuário autenticado; obrigatório quando há mais de uma conta.",
+          "example": "trabalho"
+        },
+        {
+          "name": "from",
+          "type": "string",
+          "required": false,
+          "description": "Data inicial opcional do filtro no formato YYYY-MM-DD.",
+          "example": "2027-01-01"
+        },
+        {
+          "name": "limit",
+          "type": "integer",
+          "required": false,
+          "description": "Quantidade máxima de itens devolvidos por página (de 1 a 50; padrão 20).",
+          "example": "20"
+        },
+        {
+          "name": "page_token",
+          "type": "string",
+          "required": false,
+          "description": "Token de paginação devolvido em next_page_token na chamada anterior.",
+          "example": "token_pagina_2"
+        },
+        {
+          "name": "to",
+          "type": "string",
+          "required": false,
+          "description": "Data final opcional do filtro no formato YYYY-MM-DD.",
+          "example": "2027-01-31"
+        }
+      ],
+      "returns": {
+        "description": "Reuniões com gravações e estado fiel da paginação.",
+        "fields": [
+          {
+            "name": "account",
+            "type": "string",
+            "description": "Apelido da conta Zoom."
+          },
+          {
+            "name": "complete",
+            "type": "boolean",
+            "description": "Indica se a listagem retornou todas as gravações do período."
+          },
+          {
+            "name": "items",
+            "type": "array",
+            "description": "Lista de reuniões gravadas (sempre [] quando vazia)."
+          }
+        ]
+      }
+    },
+    {
+      "name": "zoom_list_upcoming_meetings",
+      "local_name": "list_upcoming_meetings",
+      "description": "Lista reuniões futuras ou agendadas da conta Zoom conectada com paginação fiel e links higienizados.",
+      "example_prompt": "quais são minhas próximas reuniões no Zoom?",
+      "group": "default",
+      "default": true,
+      "permission": "read",
+      "confirmation": {
+        "required": false
+      },
+      "enable": "Ligada no perfil padrão.",
+      "methods": [
+        "Client.ListMeetings"
+      ],
+      "params": [
+        {
+          "name": "account",
+          "type": "string",
+          "required": false,
+          "description": "Apelido da conta Zoom cadastrada para o usuário autenticado; obrigatório quando há mais de uma conta.",
+          "example": "trabalho"
+        },
+        {
+          "name": "from",
+          "type": "string",
+          "required": false,
+          "description": "Data inicial opcional do filtro no formato YYYY-MM-DD.",
+          "example": "2027-01-01"
+        },
+        {
+          "name": "limit",
+          "type": "integer",
+          "required": false,
+          "description": "Quantidade máxima de itens devolvidos por página (de 1 a 50; padrão 20).",
+          "example": "20"
+        },
+        {
+          "name": "page_token",
+          "type": "string",
+          "required": false,
+          "description": "Token de paginação devolvido em next_page_token na chamada anterior.",
+          "example": "token_pagina_2"
+        },
+        {
+          "name": "timezone",
+          "type": "string",
+          "required": false,
+          "description": "Fuso horário IANA da reunião (por exemplo, America/Sao_Paulo).",
+          "example": "America/Sao_Paulo"
+        },
+        {
+          "name": "to",
+          "type": "string",
+          "required": false,
+          "description": "Data final opcional do filtro no formato YYYY-MM-DD.",
+          "example": "2027-01-31"
+        },
+        {
+          "name": "type",
+          "type": "string",
+          "required": false,
+          "description": "Filtro de listagem de reuniões: upcoming (padrão), upcoming_meetings, scheduled, live ou previous_meetings.",
+          "example": "upcoming"
+        }
+      ],
+      "returns": {
+        "description": "Reuniões listadas e estado fiel da paginação.",
+        "fields": [
+          {
+            "name": "account",
+            "type": "string",
+            "description": "Apelido da conta Zoom."
+          },
+          {
+            "name": "complete",
+            "type": "boolean",
+            "description": "Indica se a listagem retornou todas as reuniões."
+          },
+          {
+            "name": "items",
+            "type": "array",
+            "description": "Lista de reuniões (sempre [] quando vazia)."
+          }
+        ]
+      }
+    },
+    {
+      "name": "zoom_update_meeting",
+      "local_name": "update_meeting",
+      "description": "Atualiza campos selecionados de uma reunião existente no Zoom após confirmar apenas o antes e o depois dos campos pedidos, preservando o fuso original quando omitido.",
+      "example_prompt": "mude o título da reunião 98765432101 para Revisão Trimestral de Produto e duração para 45 minutos",
+      "group": "write",
+      "default": false,
+      "permission": "write",
+      "confirmation": {
+        "required": true,
+        "example_preview": "Update Zoom meeting in account \"Zoom Equipe\" (\"trabalho\")\nMeeting: \"Revisão de Arquitetura\" (ID 98765432101)\nScope: scheduled meeting\nCurrent start time: Sun, 2027-01-10 11:00 (America/Sao_Paulo)\nChanges (before -\u003e after):\n- Topic: \"Revisão de Arquitetura\" -\u003e \"Revisão Trimestral de Produto\"\n- Duration: 60 min -\u003e 45 min\n- Timezone preserved: \"America/Sao_Paulo\""
+      },
+      "enable": "sdkmcp.AllowWrite() + sdkmcp.WithGroups(\"write\")",
+      "methods": [
+        "Client.UpdateMeeting"
+      ],
+      "params": [
+        {
+          "name": "account",
+          "type": "string",
+          "required": false,
+          "description": "Apelido da conta Zoom cadastrada para o usuário autenticado; obrigatório quando há mais de uma conta.",
+          "example": "trabalho"
+        },
+        {
+          "name": "agenda",
+          "type": "string",
+          "required": false,
+          "description": "Pauta ou descrição textual da reunião no Zoom.",
+          "example": "Alinhamento de entregas e prioridades da semana."
+        },
+        {
+          "name": "duration",
+          "type": "integer",
+          "required": false,
+          "description": "Duração agendada da reunião em minutos (de 1 a 1440).",
+          "min": "1",
+          "max": "1440",
+          "example": "45"
+        },
+        {
+          "name": "meeting_id",
+          "type": "string",
+          "required": true,
+          "description": "Identificador numérico da reunião ou UUID de instância passada no Zoom.",
+          "example": "98765432101"
+        },
+        {
+          "name": "occurrence_id",
+          "type": "string",
+          "required": false,
+          "description": "Identificador opcional de uma ocorrência específica em uma reunião recorrente.",
+          "example": "1736517600000"
+        },
+        {
+          "name": "start_time",
+          "type": "string",
+          "required": false,
+          "description": "Data e hora de início em RFC3339 (2027-01-20T14:00:00Z) ou ISO local (2027-01-20T11:00:00).",
+          "example": "2027-01-20T14:00:00Z"
+        },
+        {
+          "name": "timezone",
+          "type": "string",
+          "required": false,
+          "description": "Fuso horário IANA da reunião (por exemplo, America/Sao_Paulo).",
+          "example": "America/Sao_Paulo"
+        },
+        {
+          "name": "topic",
+          "type": "string",
+          "required": false,
+          "description": "Título da reunião no Zoom.",
+          "example": "Kickoff da Nova Sprint"
+        }
+      ],
+      "returns": {
+        "description": "Confirmação dos campos atualizados na reunião.",
+        "fields": [
+          {
+            "name": "account",
+            "type": "string",
+            "description": "Apelido da conta Zoom."
+          },
+          {
+            "name": "meeting_id",
+            "type": "string",
+            "description": "Identificador da reunião atualizada."
+          },
+          {
+            "name": "updated",
+            "type": "boolean",
+            "description": "Indica se a atualização foi concluída."
+          }
+        ]
+      }
+    }
+  ]
+}

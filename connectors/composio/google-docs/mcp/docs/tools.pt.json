@@ -1,0 +1,431 @@
+{
+  "common_params": {
+    "account": {
+      "description": "Apelido da conta Google Docs cadastrada para o usuário autenticado; obrigatório quando há mais de uma conta.",
+      "example": "work"
+    },
+    "created_after": {
+      "description": "Filtra documentos criados após a data/hora informada (RFC 3339).",
+      "example": "2027-01-01T00:00:00Z"
+    },
+    "date_time_render_option": {
+      "description": "Formato de datas e horários retornados da planilha (por exemplo, FORMATTED_STRING).",
+      "example": "FORMATTED_STRING"
+    },
+    "document_id": {
+      "description": "ID do documento no Google Docs.",
+      "example": "doc_1"
+    },
+    "end_index": {
+      "description": "Índice final exclusivo (UTF-16) do trecho a excluir.",
+      "example": "5"
+    },
+    "fields": {
+      "description": "Lista opcional de campos do Drive a solicitar.",
+      "example": "id,name,owners,shared"
+    },
+    "file_id": {
+      "description": "ID do arquivo no Google Drive / Google Docs.",
+      "example": "doc_1"
+    },
+    "find_text": {
+      "description": "Texto ou padrão a procurar no documento.",
+      "example": "antigo"
+    },
+    "footer_id": {
+      "description": "ID do rodapé a excluir do documento.",
+      "example": "kix.ftr1"
+    },
+    "header_id": {
+      "description": "ID do cabeçalho a excluir do documento.",
+      "example": "kix.hdr1"
+    },
+    "include_footers": {
+      "description": "Inclui texto dos rodapés na leitura quando true.",
+      "example": "false"
+    },
+    "include_footnotes": {
+      "description": "Inclui notas de rodapé na leitura quando true.",
+      "example": "false"
+    },
+    "include_headers": {
+      "description": "Inclui texto dos cabeçalhos na leitura quando true.",
+      "example": "false"
+    },
+    "include_labels": {
+      "description": "Rótulos do Drive a incluir nos metadados.",
+      "example": "confidential"
+    },
+    "include_permissions_for_view": {
+      "description": "Visualização adicional de permissões (por exemplo, published).",
+      "example": "published"
+    },
+    "include_shared_drives": {
+      "description": "Inclui drives compartilhados na busca quando true.",
+      "example": "true"
+    },
+    "include_tables": {
+      "description": "Inclui conteúdo de tabelas na leitura quando true.",
+      "example": "true"
+    },
+    "include_tabs_content": {
+      "description": "Inclui o conteúdo completo de todas as abas do documento quando true.",
+      "example": "true"
+    },
+    "include_trashed": {
+      "description": "Inclui arquivos na lixeira na busca quando true.",
+      "example": "false"
+    },
+    "index": {
+      "description": "Posição inicial opcional (base 0) para a nova aba.",
+      "example": "1"
+    },
+    "insertion_index": {
+      "description": "Índice UTF-16 (\u003e= 1) onde o texto será inserido.",
+      "example": "1"
+    },
+    "is_markdown": {
+      "description": "Quando true, interpreta text como Markdown ao criar o documento.",
+      "example": "true"
+    },
+    "limit": {
+      "description": "Quantidade máxima de itens por página.",
+      "example": "20"
+    },
+    "major_dimension": {
+      "description": "Dimensão principal das células retornadas (ROWS ou COLUMNS).",
+      "example": "ROWS"
+    },
+    "match_case": {
+      "description": "Diferencia maiúsculas e minúsculas na busca quando true.",
+      "example": "false"
+    },
+    "modified_after": {
+      "description": "Filtra documentos modificados após a data/hora informada (RFC 3339).",
+      "example": "2027-01-01T00:00:00Z"
+    },
+    "new_markdown_text": {
+      "description": "Conteúdo completo em Markdown que substituirá todo o corpo do documento ou da aba.",
+      "example": "# Novo Conteúdo\n\nTexto revisado."
+    },
+    "order_by": {
+      "description": "Ordenação dos resultados da busca no Drive.",
+      "example": "modifiedTime desc"
+    },
+    "page_token": {
+      "description": "Token de paginação devolvido em next_page_token na chamada anterior.",
+      "example": "tok_2"
+    },
+    "query": {
+      "description": "Termo de busca pelo nome ou conteúdo do documento.",
+      "example": "Proposta"
+    },
+    "range": {
+      "description": "Intervalo em notação A1 da planilha vinculada.",
+      "example": "A1:B2"
+    },
+    "replace_text": {
+      "description": "Texto substituto para todas as ocorrências encontradas.",
+      "example": "novo"
+    },
+    "response_detail": {
+      "description": "Nível de detalhe da resposta do documento.",
+      "example": "summary"
+    },
+    "search_by_regex": {
+      "description": "Interpreta find_text como expressão regular quando true.",
+      "example": "false"
+    },
+    "segment_id": {
+      "description": "ID opcional do segmento (cabeçalho, rodapé ou nota) alvo da operação.",
+      "example": "kix.hdr1"
+    },
+    "shared_with_me": {
+      "description": "Filtra apenas documentos compartilhados com o usuário quando true.",
+      "example": "false"
+    },
+    "spreadsheet_id": {
+      "description": "ID da planilha Google Sheets vinculada.",
+      "example": "sheet_1"
+    },
+    "starred_only": {
+      "description": "Filtra apenas documentos marcados com estrela quando true.",
+      "example": "false"
+    },
+    "start_index": {
+      "description": "Índice inicial inclusivo (UTF-16, \u003e= 1) do trecho a excluir.",
+      "example": "1"
+    },
+    "supports_all_drives": {
+      "description": "Habilita suporte a drives compartilhados quando true.",
+      "example": "true"
+    },
+    "tab_id": {
+      "description": "ID da aba alvo dentro do documento.",
+      "example": "t.0"
+    },
+    "tab_ids": {
+      "description": "Lista opcional de IDs de abas para restringir a substituição.",
+      "example": "[\"t.0\"]"
+    },
+    "text": {
+      "description": "Texto a inserir, acrescentar ou gravar no documento.",
+      "example": "Novo parágrafo."
+    },
+    "title": {
+      "description": "Título do documento, cópia ou nova aba.",
+      "example": "Proposta 2027"
+    },
+    "use_domain_admin_access": {
+      "description": "Usa acesso administrativo de domínio ao consultar permissões quando true.",
+      "example": "false"
+    },
+    "value_render_option": {
+      "description": "Modo de renderização dos valores da planilha (por exemplo, FORMATTED_VALUE).",
+      "example": "FORMATTED_VALUE"
+    }
+  },
+  "groups": {
+    "accounts": {
+      "description": "Lista as contas Google Docs cadastradas para o usuário autenticado, sem segredos.",
+      "enable": "habilitado por padrão"
+    },
+    "delete": {
+      "description": "Grupo isolado para exclusões em documentos (trecho, aba, cabeçalho e rodapé), exibindo o conteúdo e abas filhas que serão perdidos.",
+      "enable": "docsmcp.WithDelete() + sdkmcp.AllowDelete() + sdkmcp.WithGroups(\"delete\")"
+    },
+    "documents": {
+      "description": "Busca documentos, lê estrutura, abas, texto simples e índice final com conferência de ID.",
+      "enable": "habilitado por padrão"
+    },
+    "drive": {
+      "description": "Consulta metadados e permissões de compartilhamento de documentos no Google Drive.",
+      "enable": "habilitado por padrão"
+    },
+    "overwrite": {
+      "description": "Grupo isolado para substituir todo o corpo de um documento ou aba com Markdown, mostrando antes e depois completos.",
+      "enable": "docsmcp.WithOverwrite() + sdkmcp.AllowWrite() + sdkmcp.WithGroups(\"overwrite\")"
+    },
+    "sheets": {
+      "description": "Lê valores e gráficos de planilhas Google Sheets vinculadas a documentos.",
+      "enable": "habilitado por padrão"
+    },
+    "write": {
+      "description": "Escrita sob confirmação humana: criar e copiar documentos, acrescentar/inserir/substituir texto e criar abas.",
+      "enable": "sdkmcp.AllowWrite() + sdkmcp.WithGroups(\"write\")"
+    }
+  },
+  "tools": {
+    "gdocs_append_text": {
+      "confirmation_example": "Append text to Google Document \"doc_1\" on account \"work\" (\"Work Docs\")\nTitle: Project Plan\nOwners: \"Alice \u003calice@example.com\u003e\"\nCurrent end index: 128\nTab: (default)\nSegment ID: (default)\nWARNING: This document is shared with other people; changes will be visible to collaborators.\n--- BEGIN Text to append (1 lines, 21 chars) ---\n\u003e Conclusao da reuniao.\n--- END Text to append ---",
+      "description": "Acrescenta texto ao final de um documento Google Docs sob confirmação humana.",
+      "example_prompt": "acrescente uma conclusão ao final do documento doc_1",
+      "methods": [
+        "Client.InsertText",
+        "Client.GetDocumentEndIndex"
+      ],
+      "returns": {
+        "description": "Confirmação do texto acrescentado com document_id, índice e status."
+      }
+    },
+    "gdocs_copy_document": {
+      "confirmation_example": "Copy Google Document \"doc_1\" on account \"work\" (\"Work Docs\")\nSource title: Project Plan\nOwners: \"Alice \u003calice@example.com\u003e\"\nNew title: Copia Q1\nInclude shared drives: false",
+      "description": "Cria uma cópia de um documento Google Docs existente sob confirmação humana.",
+      "example_prompt": "copie o documento doc_1 com o título Proposta Final",
+      "methods": [
+        "Client.CopyDocument"
+      ],
+      "returns": {
+        "description": "ID e metadados da cópia criada no Google Docs."
+      }
+    },
+    "gdocs_create_document": {
+      "confirmation_example": "Create Google Document on account \"work\" (\"Work Docs\")\nTitle: Pauta Q1\nFormat: markdown\n--- BEGIN Initial content (3 lines, 24 chars) ---\n\u003e # Pauta\n\u003e \n\u003e - Revisar metas\n--- END Initial content ---",
+      "description": "Cria um novo documento no Google Docs (em branco, texto simples ou Markdown) sob confirmação humana.",
+      "example_prompt": "crie um documento chamado Pauta Q1 com uma lista em Markdown",
+      "methods": [
+        "Client.CreateDocument",
+        "Client.CreateDocumentMarkdown"
+      ],
+      "returns": {
+        "description": "ID, título marcado como Untrusted e status do documento criado."
+      }
+    },
+    "gdocs_create_tab": {
+      "confirmation_example": "Create tab in Google Document \"doc_1\" on account \"work\" (\"Work Docs\")\nDocument title: Project Plan\nOwners: \"Alice \u003calice@example.com\u003e\"\nExisting tabs: \"Main Tab\", \"Nested Appendix\"\nNew tab title: Anexos\nTab index: (end)\nWARNING: This document is shared with other people; changes will be visible to collaborators.",
+      "description": "Cria uma nova aba em um documento Google Docs sob confirmação humana.",
+      "example_prompt": "crie uma aba chamada Anexos no documento doc_1",
+      "methods": [
+        "Client.CreateTab"
+      ],
+      "returns": {
+        "description": "Confirmação da criação da aba com document_id e tab_id."
+      }
+    },
+    "gdocs_delete_content_range": {
+      "confirmation_example": "DELETE content range (start_index=1, end_index=5) from Google Document \"doc_1\" on account \"work\" (\"Work Docs\")\nTitle: Project Plan\nOwners: \"Alice \u003calice@example.com\u003e\"\nTarget: document body\nTab: (default)\nSegment ID: (default)\nWARNING: This document is shared with other people; changes will be visible to collaborators.\nContext before: (start)\n--- BEGIN Text to delete (1 lines, 4 chars) ---\n\u003e Hell\n--- END Text to delete ---\nContext after: \"o world Token: [REDACTED]\"\nNon-text items in range: (none)",
+      "description": "Apaga um trecho de conteúdo entre start_index e end_index (grupo isolado delete) mostrando o trecho exato na prévia.",
+      "example_prompt": "apague o trecho do índice 1 ao 5 no documento doc_1",
+      "methods": [
+        "Client.DeleteContentRange"
+      ],
+      "returns": {
+        "description": "Confirmação da exclusão do intervalo no documento."
+      }
+    },
+    "gdocs_delete_footer": {
+      "confirmation_example": "DELETE footer \"kix.ftr1\" from Google Document \"doc_1\" on account \"work\" (\"Work Docs\")\nTitle: Project Plan\nOwners: \"Alice \u003calice@example.com\u003e\"\nTab: (default)\nWARNING: This document is shared with other people; changes will be visible to collaborators.\n--- BEGIN Footer content to be deleted (1 lines, 16 chars) ---\n\u003e Page Footer Text\n--- END Footer content to be deleted ---",
+      "description": "Remove um rodapé do documento (grupo isolado delete) mostrando o conteúdo perdido na prévia.",
+      "example_prompt": "remova o rodapé kix.ftr1 do documento doc_1",
+      "methods": [
+        "Client.DeleteFooter"
+      ],
+      "returns": {
+        "description": "Confirmação da exclusão do rodapé no documento."
+      }
+    },
+    "gdocs_delete_header": {
+      "confirmation_example": "DELETE header \"kix.hdr1\" from Google Document \"doc_1\" on account \"work\" (\"Work Docs\")\nTitle: Project Plan\nOwners: \"Alice \u003calice@example.com\u003e\"\nTab: (default)\nWARNING: This document is shared with other people; changes will be visible to collaborators.\n--- BEGIN Header content to be deleted (1 lines, 27 chars) ---\n\u003e Company Confidential Header\n--- END Header content to be deleted ---",
+      "description": "Remove um cabeçalho do documento (grupo isolado delete) mostrando o conteúdo perdido na prévia.",
+      "example_prompt": "remova o cabeçalho kix.hdr1 do documento doc_1",
+      "methods": [
+        "Client.DeleteHeader"
+      ],
+      "returns": {
+        "description": "Confirmação da exclusão do cabeçalho no documento."
+      }
+    },
+    "gdocs_delete_tab": {
+      "confirmation_example": "DELETE tab \"t.0\" (\"Main Tab\") from Google Document \"doc_1\" on account \"work\" (\"Work Docs\")\nDocument title: Project Plan\nOwners: \"Alice \u003calice@example.com\u003e\"\nChild tabs also deleted: \"Nested Appendix (t.0.1)\"\nWARNING: This document is shared with other people; changes will be visible to collaborators.\n--- BEGIN Tab content to be deleted (2 lines, 29 chars) ---\n\u003e Hello world\n\u003e Token: [REDACTED]\n--- END Tab content to be deleted ---",
+      "description": "Apaga permanentemente uma aba e suas abas filhas (grupo isolado delete) mostrando o conteúdo perdido na prévia.",
+      "example_prompt": "exclua a aba t.0 do documento doc_1",
+      "methods": [
+        "Client.DeleteTab"
+      ],
+      "returns": {
+        "description": "Confirmação da exclusão permanente da aba."
+      }
+    },
+    "gdocs_get_document": {
+      "description": "Lê a estrutura, título, abas, cabeçalhos, rodapés e trechos de um documento Google Docs com conferência de ID.",
+      "example_prompt": "leia a estrutura e as abas do documento doc_1",
+      "methods": [
+        "Client.GetDocument"
+      ],
+      "returns": {
+        "description": "Estrutura sanitizada do documento com textos marcados como Untrusted."
+      }
+    },
+    "gdocs_get_end_index": {
+      "description": "Retorna o índice final UTF-16 do documento ou aba para inserções seguras.",
+      "example_prompt": "qual é o índice final do documento doc_1?",
+      "methods": [
+        "Client.GetDocumentEndIndex"
+      ],
+      "returns": {
+        "description": "Índice final verificado do documento ou segmento."
+      }
+    },
+    "gdocs_get_file_metadata": {
+      "description": "Consulta metadados do arquivo no Google Drive (nome, donos, compartilhamento e datas) com conferência de ID.",
+      "example_prompt": "quem são os donos e o documento doc_1 está compartilhado?",
+      "methods": [
+        "Client.GetDriveFileMetadata"
+      ],
+      "returns": {
+        "description": "Metadados do arquivo no Drive com campos textuais marcados como Untrusted."
+      }
+    },
+    "gdocs_get_spreadsheet_values": {
+      "description": "Lê células de uma planilha Google Sheets vinculada em um intervalo A1.",
+      "example_prompt": "leia o intervalo A1:B2 da planilha sheet_1",
+      "methods": [
+        "Client.GetSpreadsheetValues"
+      ],
+      "returns": {
+        "description": "Valores sanitizados das células marcados como Untrusted."
+      }
+    },
+    "gdocs_insert_text": {
+      "confirmation_example": "Insert text into Google Document \"doc_1\" on account \"work\" (\"Work Docs\")\nTitle: Project Plan\nOwners: \"Alice \u003calice@example.com\u003e\"\nTarget: document body\nInsertion index: 1 (current end index: 128)\nTab: (default)\nSegment ID: (default)\nWARNING: This document is shared with other people; changes will be visible to collaborators.\nInsertion point context: (start) [INSERT HERE] \"Hello world Token: [REDACTED]\"\n--- BEGIN Text to insert (1 lines, 15 chars) ---\n\u003e Resumo inicial.\n--- END Text to insert ---",
+      "description": "Insere texto em um índice UTF-16 específico do documento sob confirmação humana.",
+      "example_prompt": "insira o texto Aviso no início do documento doc_1",
+      "methods": [
+        "Client.InsertText"
+      ],
+      "returns": {
+        "description": "Confirmação da inserção com document_id e insertion_index."
+      }
+    },
+    "gdocs_list_accounts": {
+      "description": "Lista as contas Google Docs cadastradas para o usuário autenticado, sem expor chaves ou tokens.",
+      "example_prompt": "quais contas do Google Docs estão configuradas?",
+      "methods": [],
+      "returns": {
+        "description": "Lista de apelidos e rótulos de contas disponíveis."
+      }
+    },
+    "gdocs_list_permissions": {
+      "description": "Lista quem tem acesso a um documento no Google Drive (usuários, grupos, domínios ou link público).",
+      "example_prompt": "liste as permissões de acesso do documento doc_1",
+      "methods": [
+        "Client.ListDrivePermissions"
+      ],
+      "returns": {
+        "description": "Lista paginada de permissões com complete fiel e textos marcados como Untrusted."
+      }
+    },
+    "gdocs_list_spreadsheet_charts": {
+      "description": "Lista gráficos de uma planilha Google Sheets vinculada.",
+      "example_prompt": "quais gráficos existem na planilha sheet_1?",
+      "methods": [
+        "Client.ListSpreadsheetCharts"
+      ],
+      "returns": {
+        "description": "Lista de gráficos com títulos marcados como Untrusted."
+      }
+    },
+    "gdocs_read_text": {
+      "description": "Lê o texto simples completo de um documento Google Docs com mascaramento de segredos e marcação Untrusted.",
+      "example_prompt": "leia o texto do documento doc_1",
+      "methods": [
+        "Client.GetDocumentPlaintext"
+      ],
+      "returns": {
+        "description": "Texto extraído do documento marcado como Untrusted."
+      }
+    },
+    "gdocs_replace_all_text": {
+      "confirmation_example": "Replace all text in Google Document \"doc_1\" on account \"work\" (\"Work Docs\")\nTitle: Project Plan\nOwners: \"Alice \u003calice@example.com\u003e\"\nMatch case: false | Regex: false | Tabs: (all tabs)\nOccurrences to change: 1\nWARNING: This document is shared with other people; changes will be visible to collaborators.\n--- BEGIN Before (find_text) (1 lines, 5 chars) ---\n\u003e Hello\n--- END Before (find_text) ---\n--- BEGIN After (replace_text) (1 lines, 3 chars) ---\n\u003e Olá\n--- END After (replace_text) ---\n--- BEGIN Match examples (2 lines, 60 chars) ---\n\u003e [tab \"Main Tab\" (t.0) / body] [Hello] world\n\u003e Token: [REDAC...\n--- END Match examples ---",
+      "description": "Substitui todas as ocorrências de um texto no documento sob confirmação humana.",
+      "example_prompt": "substitua antigo por novo no documento doc_1",
+      "methods": [
+        "Client.ReplaceAllText"
+      ],
+      "returns": {
+        "description": "Confirmação da substituição com contagem de ocorrências alteradas."
+      }
+    },
+    "gdocs_search_documents": {
+      "description": "Busca documentos do Google Docs no Drive com filtros de data, compartilhamento e paginação.",
+      "example_prompt": "busque documentos com Proposta no título",
+      "methods": [
+        "Client.SearchDocuments"
+      ],
+      "returns": {
+        "description": "Lista paginada de documentos com complete fiel e textos marcados como Untrusted."
+      }
+    },
+    "gdocs_update_document_markdown": {
+      "confirmation_example": "OVERWRITE entire Google Document \"doc_1\" on account \"work\" (\"Work Docs\")\nTitle: Project Plan\nOwners: \"Alice \u003calice@example.com\u003e\"\nTab: (default)\nWARNING: This document is shared with other people; changes will be visible to collaborators.\nPotential losses beyond text: no tables or images detected in body; no custom text/paragraph formatting detected; anchored comments: unknown (not returned by Google Docs documents.get; comments anchored to replaced text may be lost or orphaned)\n--- BEGIN Before (2 lines, 29 chars) ---\n\u003e Hello world\n\u003e Token: [REDACTED]\n--- END Before ---\n--- BEGIN After (new_markdown_text) (3 lines, 35 chars) ---\n\u003e # Documento Atualizado\n\u003e \n\u003e Novo corpo.\n--- END After (new_markdown_text) ---",
+      "description": "Substitui TODO o corpo de um documento ou aba por novo Markdown (grupo isolado overwrite) mostrando antes e depois completos.",
+      "example_prompt": "substitua todo o conteúdo do documento doc_1 pelo novo Markdown",
+      "methods": [
+        "Client.UpdateDocumentMarkdown"
+      ],
+      "returns": {
+        "description": "Confirmação da sobrescrita integral do documento."
+      }
+    }
+  }
+}

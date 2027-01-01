@@ -1,0 +1,31 @@
+# Exemplos executáveis
+
+Cada pasta contém um programa curto para uma tarefa comum no Google Planilhas pelo Composio.
+
+## Variáveis de ambiente
+
+Configure as variáveis obrigatórias antes de executar:
+
+```bash
+export COMPOSIO_API_KEY="sua-chave-composio"
+export COMPOSIO_GOOGLESHEETS_CONNECTED_ACCOUNT_ID="ca_sua_conta_google_sheets"
+export GOOGLESHEETS_SPREADSHEET_ID="id-da-sua-planilha"
+export GOOGLESHEETS_SHEET_NAME="Vendas"
+export GOOGLESHEETS_SHEET_ID="0"
+```
+
+Exemplos que escrevem na planilha exigem confirmação explícita:
+
+```bash
+export COMPOSIO_CONFIRM_WRITE="yes"
+```
+
+## Como executar cada exemplo
+
+| Exemplo | Tipo | Comando |
+| --- | --- | --- |
+| [upsert-customers](upsert-customers/main.go) — Upsert por e-mail sem duplicar linhas | Escrita (`COMPOSIO_CONFIRM_WRITE=yes`) | `go run ./examples/upsert-customers` |
+| [query-sales](query-sales/main.go) — Consulta SQL SELECT direto na aba | Leitura | `go run ./examples/query-sales` |
+| [export-pdf-report](export-pdf-report/main.go) — Exportar aba em PDF paisagem ajustado à largura | Leitura | `go run ./examples/export-pdf-report` |
+| [monitor-metric-trigger](monitor-metric-trigger/main.go) — Soma de coluna com cliente compartilhado e referência de gatilho | Leitura | `go run ./examples/monitor-metric-trigger` |
+| [clean-and-sort](clean-and-sort/main.go) — Localizar/substituir padrões e ordenar a tabela | Escrita (`COMPOSIO_CONFIRM_WRITE=yes`) | `go run ./examples/clean-and-sort` |

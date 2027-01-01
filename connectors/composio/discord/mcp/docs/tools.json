@@ -1,0 +1,1036 @@
+{
+  "schema_version": "1.0.0",
+  "module": "discord",
+  "version": "0.1.0",
+  "title": "Ferramentas MCP do Discord Bot pelo Composio",
+  "description": "Referência completa das ferramentas MCP para consulta de servidores, canais, mensagens, membros e escrita protegida no Discord Bot via Composio.",
+  "groups": [
+    {
+      "name": "accounts",
+      "description": "Lista contas Discord Bot cadastradas para o usuário autenticado.",
+      "isolated": false,
+      "default": true,
+      "enable": "habilitado por padrão",
+      "tools": [
+        "discord_list_accounts"
+      ]
+    },
+    {
+      "name": "channels",
+      "description": "Lista canais, consulta detalhes de um canal e lista tópicos ativos do servidor.",
+      "isolated": false,
+      "default": true,
+      "enable": "habilitado por padrão",
+      "tools": [
+        "discord_get_channel",
+        "discord_list_active_threads",
+        "discord_list_channels"
+      ]
+    },
+    {
+      "name": "guilds",
+      "description": "Consulta o servidor conectado ao bot, detalhes do servidor e cargos cadastrados.",
+      "isolated": false,
+      "default": true,
+      "enable": "habilitado por padrão",
+      "tools": [
+        "discord_get_connected_guild",
+        "discord_get_guild",
+        "discord_list_roles"
+      ]
+    },
+    {
+      "name": "members",
+      "description": "Lista membros de um servidor com paginação por cursor.",
+      "isolated": false,
+      "default": true,
+      "enable": "habilitado por padrão",
+      "tools": [
+        "discord_list_members"
+      ]
+    },
+    {
+      "name": "messages",
+      "description": "Lista mensagens de um canal com paginação por cursor e consulta uma mensagem específica com marcação Untrusted.",
+      "isolated": false,
+      "default": true,
+      "enable": "habilitado por padrão",
+      "tools": [
+        "discord_get_message",
+        "discord_list_messages"
+      ]
+    },
+    {
+      "name": "messages_write",
+      "description": "Grupo isolado para enviar mensagens, editar mensagens existentes, abrir tópicos públicos e adicionar reações sob confirmação humana.",
+      "isolated": true,
+      "default": false,
+      "enable": "discordmcp.WithMessagesWrite() + sdkmcp.AllowWrite() + sdkmcp.WithGroups(\"messages_write\")",
+      "tools": [
+        "discord_add_reaction",
+        "discord_create_thread",
+        "discord_edit_message",
+        "discord_send_message"
+      ]
+    },
+    {
+      "name": "permanent_delete",
+      "description": "Grupo isolado para exclusão permanente de uma mensagem no Discord sob confirmação humana.",
+      "isolated": true,
+      "default": false,
+      "enable": "discordmcp.WithPermanentDelete() + sdkmcp.AllowDelete() + sdkmcp.WithGroups(\"permanent_delete\")",
+      "tools": [
+        "discord_delete_message"
+      ]
+    }
+  ],
+  "tools": [
+    {
+      "name": "discord_add_reaction",
+      "local_name": "add_reaction",
+      "description": "Adiciona uma reação de emoji a uma mensagem específica após confirmação exibindo o canal e a mensagem de destino.",
+      "example_prompt": "adicione a reação ✅ na mensagem 3001 do canal 2001",
+      "group": "messages_write",
+      "isolated": true,
+      "default": false,
+      "permission": "write",
+      "confirmation": {
+        "required": true,
+        "example_preview": "Add Discord reaction on account comunidade (\"Servidor Comunidade\")\nServer: \"Comunidade Promovaweb\" (id=1001)\nChannel: #\"geral\" (id=2001) | Message ID: 3001\nAuthor: \"Promovaweb Bot\" (@promovaweb_bot, id=9001)\nEmoji: \"✅\"\n--- BEGIN Target message (1 lines, 50 chars) ---\n\u003e Conteúdo da mensagem com segredo Bearer [REDACTED]\n--- END Target message ---\nEffect: Adds this emoji reaction from the bot to the message."
+      },
+      "enable": "discordmcp.WithMessagesWrite() + sdkmcp.AllowWrite() + sdkmcp.WithGroups(\"messages_write\")",
+      "methods": [
+        "BotClient.AddMyMessageReaction"
+      ],
+      "params": [
+        {
+          "name": "account",
+          "type": "string",
+          "required": false,
+          "description": "Apelido da conta Discord Bot cadastrada para o usuário autenticado; obrigatório quando há mais de uma conta.",
+          "example": "comunidade"
+        },
+        {
+          "name": "channel_id",
+          "type": "string",
+          "required": true,
+          "description": "Identificador snowflake do canal no Discord.",
+          "example": "2001"
+        },
+        {
+          "name": "emoji",
+          "type": "string",
+          "required": true,
+          "description": "Emoji Unicode ou identificador de emoji personalizado do servidor.",
+          "example": "✅"
+        },
+        {
+          "name": "message_id",
+          "type": "string",
+          "required": true,
+          "description": "Identificador snowflake da mensagem no Discord.",
+          "example": "3001"
+        }
+      ],
+      "returns": {
+        "description": "Confirmação da reação adicionada.",
+        "fields": [
+          {
+            "name": "account",
+            "type": "string",
+            "description": "Apelido da conta Discord Bot."
+          },
+          {
+            "name": "channel_id",
+            "type": "string",
+            "description": "ID snowflake do canal."
+          },
+          {
+            "name": "message_id",
+            "type": "string",
+            "description": "ID snowflake da mensagem."
+          },
+          {
+            "name": "emoji",
+            "type": "string",
+            "description": "Emoji adicionado."
+          },
+          {
+            "name": "status",
+            "type": "string",
+            "description": "Estado final da operação (reacted)."
+          }
+        ]
+      }
+    },
+    {
+      "name": "discord_create_thread",
+      "local_name": "create_thread",
+      "description": "Cria um tópico público em um canal após confirmação exibindo o canal pelo nome, o nome do tópico e o tempo de autoarquivamento.",
+      "example_prompt": "crie um tópico chamado Suporte Go SDK no canal 2001",
+      "group": "messages_write",
+      "isolated": true,
+      "default": false,
+      "permission": "write",
+      "confirmation": {
+        "required": true,
+        "example_preview": "Create Discord thread on account comunidade (\"Servidor Comunidade\")\nServer: \"Comunidade Promovaweb\" (id=1001)\nParent channel: #\"geral\" (id=2001)\nThread name: \"Suporte Go SDK\"\nAuto-archive duration: 1440 minutes\nWARNING: Visible to all members with access to #\"geral\" (including external server members).\nEffect: Creates a new thread visible to channel members."
+      },
+      "enable": "discordmcp.WithMessagesWrite() + sdkmcp.AllowWrite() + sdkmcp.WithGroups(\"messages_write\")",
+      "methods": [
+        "BotClient.CreateThread"
+      ],
+      "params": [
+        {
+          "name": "account",
+          "type": "string",
+          "required": false,
+          "description": "Apelido da conta Discord Bot cadastrada para o usuário autenticado; obrigatório quando há mais de uma conta.",
+          "example": "comunidade"
+        },
+        {
+          "name": "auto_archive_duration",
+          "type": "integer",
+          "required": false,
+          "description": "Tempo em minutos até arquivar o tópico automaticamente por inatividade.",
+          "enum": [
+            {
+              "value": "60",
+              "description": "Arquiva automaticamente após uma hora sem atividade."
+            },
+            {
+              "value": "1440",
+              "description": "Arquiva automaticamente após vinte e quatro horas sem atividade."
+            },
+            {
+              "value": "4320",
+              "description": "Arquiva automaticamente após três dias sem atividade."
+            },
+            {
+              "value": "10080",
+              "description": "Arquiva automaticamente após sete dias sem atividade."
+            }
+          ],
+          "example": "1440"
+        },
+        {
+          "name": "channel_id",
+          "type": "string",
+          "required": true,
+          "description": "Identificador snowflake do canal no Discord.",
+          "example": "2001"
+        },
+        {
+          "name": "name",
+          "type": "string",
+          "required": true,
+          "description": "Nome do novo tópico público a ser criado no canal (até 100 caracteres Unicode).",
+          "example": "Suporte Go SDK"
+        }
+      ],
+      "returns": {
+        "description": "Resumo do tópico criado.",
+        "fields": [
+          {
+            "name": "account",
+            "type": "string",
+            "description": "Apelido da conta Discord Bot."
+          },
+          {
+            "name": "channel_id",
+            "type": "string",
+            "description": "ID snowflake do canal pai."
+          },
+          {
+            "name": "thread_id",
+            "type": "string",
+            "description": "ID snowflake do tópico criado."
+          },
+          {
+            "name": "name",
+            "type": "object",
+            "description": "Nome do tópico criado (Untrusted)."
+          },
+          {
+            "name": "status",
+            "type": "string",
+            "description": "Estado final da operação (created)."
+          }
+        ]
+      }
+    },
+    {
+      "name": "discord_delete_message",
+      "local_name": "delete_message",
+      "description": "Apaga permanentemente uma mensagem de um canal após confirmação exibindo canal, autor, texto e anexos que serão perdidos.",
+      "example_prompt": "apague a mensagem 3001 do canal 2001",
+      "group": "permanent_delete",
+      "isolated": true,
+      "default": false,
+      "permission": "delete",
+      "confirmation": {
+        "required": true,
+        "example_preview": "PERMANENTLY delete Discord message 3001 on account comunidade (\"Servidor Comunidade\") (irreversible)\nServer: \"Comunidade Promovaweb\" (id=1001)\nChannel: #\"geral\" (id=2001)\nAuthor: \"Promovaweb Bot\" (@promovaweb_bot, id=9001)\n--- BEGIN Message content (1 lines, 50 chars) ---\n\u003e Conteúdo da mensagem com segredo Bearer [REDACTED]\n--- END Message content ---\nEffect: Permanently removes this message and its attachments from Discord. This action cannot be undone."
+      },
+      "enable": "discordmcp.WithPermanentDelete() + sdkmcp.AllowDelete() + sdkmcp.WithGroups(\"permanent_delete\")",
+      "methods": [
+        "BotClient.DeleteMessage"
+      ],
+      "params": [
+        {
+          "name": "account",
+          "type": "string",
+          "required": false,
+          "description": "Apelido da conta Discord Bot cadastrada para o usuário autenticado; obrigatório quando há mais de uma conta.",
+          "example": "comunidade"
+        },
+        {
+          "name": "channel_id",
+          "type": "string",
+          "required": true,
+          "description": "Identificador snowflake do canal no Discord.",
+          "example": "2001"
+        },
+        {
+          "name": "message_id",
+          "type": "string",
+          "required": true,
+          "description": "Identificador snowflake da mensagem no Discord.",
+          "example": "3001"
+        }
+      ],
+      "returns": {
+        "description": "Confirmação da exclusão permanente.",
+        "fields": [
+          {
+            "name": "account",
+            "type": "string",
+            "description": "Apelido da conta Discord Bot."
+          },
+          {
+            "name": "channel_id",
+            "type": "string",
+            "description": "ID snowflake do canal."
+          },
+          {
+            "name": "message_id",
+            "type": "string",
+            "description": "ID snowflake da mensagem removida."
+          },
+          {
+            "name": "status",
+            "type": "string",
+            "description": "Estado final da operação (deleted)."
+          }
+        ]
+      }
+    },
+    {
+      "name": "discord_edit_message",
+      "local_name": "edit_message",
+      "description": "Edita o texto de uma mensagem existente após confirmação exibindo canal, autor, texto atual e novo texto.",
+      "example_prompt": "edite a mensagem 3001 no canal 2001 para Texto corrigido da mensagem.",
+      "group": "messages_write",
+      "isolated": true,
+      "default": false,
+      "permission": "write",
+      "confirmation": {
+        "required": true,
+        "example_preview": "Edit Discord message 3001 on account comunidade (\"Servidor Comunidade\")\nServer: \"Comunidade Promovaweb\" (id=1001)\nChannel: #\"geral\" (id=2001)\nAuthor: \"Promovaweb Bot\" (@promovaweb_bot, id=9001)\n--- BEGIN Before (1 lines, 50 chars) ---\n\u003e Conteúdo da mensagem com segredo Bearer [REDACTED]\n--- END Before ---\n--- BEGIN After (1 lines, 28 chars) ---\n\u003e Texto corrigido da mensagem.\n--- END After ---\nWARNING: Updated message remains visible to all members with access to #\"geral\".\nEffect: Replaces the existing message content in Discord."
+      },
+      "enable": "discordmcp.WithMessagesWrite() + sdkmcp.AllowWrite() + sdkmcp.WithGroups(\"messages_write\")",
+      "methods": [
+        "BotClient.UpdateMessage"
+      ],
+      "params": [
+        {
+          "name": "account",
+          "type": "string",
+          "required": false,
+          "description": "Apelido da conta Discord Bot cadastrada para o usuário autenticado; obrigatório quando há mais de uma conta.",
+          "example": "comunidade"
+        },
+        {
+          "name": "channel_id",
+          "type": "string",
+          "required": true,
+          "description": "Identificador snowflake do canal no Discord.",
+          "example": "2001"
+        },
+        {
+          "name": "content",
+          "type": "string",
+          "required": true,
+          "description": "Texto completo da mensagem (até 2000 caracteres Unicode).",
+          "example": "Aviso importante para o canal geral."
+        },
+        {
+          "name": "message_id",
+          "type": "string",
+          "required": true,
+          "description": "Identificador snowflake da mensagem no Discord.",
+          "example": "3001"
+        }
+      ],
+      "returns": {
+        "description": "Resumo da mensagem atualizada.",
+        "fields": [
+          {
+            "name": "account",
+            "type": "string",
+            "description": "Apelido da conta Discord Bot."
+          },
+          {
+            "name": "channel_id",
+            "type": "string",
+            "description": "ID snowflake do canal."
+          },
+          {
+            "name": "message_id",
+            "type": "string",
+            "description": "ID snowflake da mensagem editada."
+          },
+          {
+            "name": "status",
+            "type": "string",
+            "description": "Estado final da operação (edited)."
+          }
+        ]
+      }
+    },
+    {
+      "name": "discord_get_channel",
+      "local_name": "get_channel",
+      "description": "Consulta os detalhes de um canal do Discord pelo seu ID snowflake.",
+      "example_prompt": "mostre os detalhes do canal 2001",
+      "group": "channels",
+      "default": true,
+      "permission": "read",
+      "confirmation": {
+        "required": false
+      },
+      "enable": "Ligada no perfil padrão.",
+      "methods": [
+        "BotClient.GetChannel"
+      ],
+      "params": [
+        {
+          "name": "account",
+          "type": "string",
+          "required": false,
+          "description": "Apelido da conta Discord Bot cadastrada para o usuário autenticado; obrigatório quando há mais de uma conta.",
+          "example": "comunidade"
+        },
+        {
+          "name": "channel_id",
+          "type": "string",
+          "required": true,
+          "description": "Identificador snowflake do canal no Discord.",
+          "example": "2001"
+        }
+      ],
+      "returns": {
+        "description": "Detalhes do canal consultado.",
+        "fields": [
+          {
+            "name": "account",
+            "type": "string",
+            "description": "Apelido da conta Discord Bot."
+          },
+          {
+            "name": "channel",
+            "type": "object",
+            "description": "Resumo do canal com nome e tópico marcados como Untrusted."
+          }
+        ]
+      }
+    },
+    {
+      "name": "discord_get_connected_guild",
+      "local_name": "get_connected_guild",
+      "description": "Consulta o servidor (guild) conectado à conta do Discord Bot.",
+      "example_prompt": "qual servidor do Discord está conectado nessa conta?",
+      "group": "guilds",
+      "default": true,
+      "permission": "read",
+      "confirmation": {
+        "required": false
+      },
+      "enable": "Ligada no perfil padrão.",
+      "methods": [
+        "BotClient.GetConnectedGuild"
+      ],
+      "params": [
+        {
+          "name": "account",
+          "type": "string",
+          "required": false,
+          "description": "Apelido da conta Discord Bot cadastrada para o usuário autenticado; obrigatório quando há mais de uma conta.",
+          "example": "comunidade"
+        }
+      ],
+      "returns": {
+        "description": "Identificador e nome do servidor conectado.",
+        "fields": [
+          {
+            "name": "account",
+            "type": "string",
+            "description": "Apelido da conta Discord Bot."
+          },
+          {
+            "name": "guild_id",
+            "type": "string",
+            "description": "ID snowflake do servidor conectado."
+          },
+          {
+            "name": "name",
+            "type": "object",
+            "description": "Nome do servidor conectado (Untrusted)."
+          }
+        ]
+      }
+    },
+    {
+      "name": "discord_get_guild",
+      "local_name": "get_guild",
+      "description": "Consulta os detalhes de um servidor (guild) pelo seu ID snowflake, opcionalmente com contagens aproximadas.",
+      "example_prompt": "mostre os detalhes do servidor 1001 com contagens de membros",
+      "group": "guilds",
+      "default": true,
+      "permission": "read",
+      "confirmation": {
+        "required": false
+      },
+      "enable": "Ligada no perfil padrão.",
+      "methods": [
+        "BotClient.GetGuild"
+      ],
+      "params": [
+        {
+          "name": "account",
+          "type": "string",
+          "required": false,
+          "description": "Apelido da conta Discord Bot cadastrada para o usuário autenticado; obrigatório quando há mais de uma conta.",
+          "example": "comunidade"
+        },
+        {
+          "name": "guild_id",
+          "type": "string",
+          "required": true,
+          "description": "Identificador snowflake do servidor (guild) no Discord.",
+          "example": "1001"
+        },
+        {
+          "name": "with_counts",
+          "type": "boolean",
+          "required": false,
+          "description": "Quando verdadeiro, inclui estimativas aproximadas de membros totais e online.",
+          "example": "true"
+        }
+      ],
+      "returns": {
+        "description": "Detalhes do servidor consultado.",
+        "fields": [
+          {
+            "name": "account",
+            "type": "string",
+            "description": "Apelido da conta Discord Bot."
+          },
+          {
+            "name": "guild",
+            "type": "object",
+            "description": "Resumo do servidor com nome e descrição marcados como Untrusted."
+          }
+        ]
+      }
+    },
+    {
+      "name": "discord_get_message",
+      "local_name": "get_message",
+      "description": "Consulta uma mensagem específica de um canal pelo ID do canal e pelo ID da mensagem.",
+      "example_prompt": "leia a mensagem 3001 do canal 2001",
+      "group": "messages",
+      "default": true,
+      "permission": "read",
+      "confirmation": {
+        "required": false
+      },
+      "enable": "Ligada no perfil padrão.",
+      "methods": [
+        "BotClient.GetMessage"
+      ],
+      "params": [
+        {
+          "name": "account",
+          "type": "string",
+          "required": false,
+          "description": "Apelido da conta Discord Bot cadastrada para o usuário autenticado; obrigatório quando há mais de uma conta.",
+          "example": "comunidade"
+        },
+        {
+          "name": "channel_id",
+          "type": "string",
+          "required": true,
+          "description": "Identificador snowflake do canal no Discord.",
+          "example": "2001"
+        },
+        {
+          "name": "message_id",
+          "type": "string",
+          "required": true,
+          "description": "Identificador snowflake da mensagem no Discord.",
+          "example": "3001"
+        }
+      ],
+      "returns": {
+        "description": "Detalhes da mensagem consultada.",
+        "fields": [
+          {
+            "name": "account",
+            "type": "string",
+            "description": "Apelido da conta Discord Bot."
+          },
+          {
+            "name": "message",
+            "type": "object",
+            "description": "Resumo da mensagem com autor, conteúdo e anexos marcados como Untrusted."
+          }
+        ]
+      }
+    },
+    {
+      "name": "discord_list_accounts",
+      "local_name": "list_accounts",
+      "description": "Lista as contas Discord Bot cadastradas para o usuário autenticado.",
+      "example_prompt": "quais contas do Discord estão configuradas?",
+      "group": "accounts",
+      "default": true,
+      "permission": "read",
+      "confirmation": {
+        "required": false
+      },
+      "enable": "Ligada no perfil padrão.",
+      "params": [],
+      "returns": {
+        "description": "Lista de contas disponíveis para o usuário autenticado.",
+        "fields": [
+          {
+            "name": "accounts",
+            "type": "array",
+            "description": "Contas registradas com apelido e rótulo."
+          }
+        ]
+      }
+    },
+    {
+      "name": "discord_list_active_threads",
+      "local_name": "list_active_threads",
+      "description": "Lista os tópicos ativos em um servidor (guild) do Discord.",
+      "example_prompt": "liste os tópicos ativos do servidor 1001",
+      "group": "channels",
+      "default": true,
+      "permission": "read",
+      "confirmation": {
+        "required": false
+      },
+      "enable": "Ligada no perfil padrão.",
+      "methods": [
+        "BotClient.GetActiveGuildThreads"
+      ],
+      "params": [
+        {
+          "name": "account",
+          "type": "string",
+          "required": false,
+          "description": "Apelido da conta Discord Bot cadastrada para o usuário autenticado; obrigatório quando há mais de uma conta.",
+          "example": "comunidade"
+        },
+        {
+          "name": "guild_id",
+          "type": "string",
+          "required": true,
+          "description": "Identificador snowflake do servidor (guild) no Discord.",
+          "example": "1001"
+        }
+      ],
+      "returns": {
+        "description": "Lista de tópicos ativos do servidor.",
+        "fields": [
+          {
+            "name": "account",
+            "type": "string",
+            "description": "Apelido da conta Discord Bot."
+          },
+          {
+            "name": "guild_id",
+            "type": "string",
+            "description": "ID snowflake do servidor."
+          },
+          {
+            "name": "items",
+            "type": "array",
+            "description": "Lista de tópicos ativos (nunca nula)."
+          },
+          {
+            "name": "complete",
+            "type": "boolean",
+            "description": "Indica se a listagem retornou todos os itens disponíveis."
+          }
+        ]
+      }
+    },
+    {
+      "name": "discord_list_channels",
+      "local_name": "list_channels",
+      "description": "Lista os canais de um servidor (guild) do Discord.",
+      "example_prompt": "liste os canais do servidor 1001",
+      "group": "channels",
+      "default": true,
+      "permission": "read",
+      "confirmation": {
+        "required": false
+      },
+      "enable": "Ligada no perfil padrão.",
+      "methods": [
+        "BotClient.ListGuildChannels"
+      ],
+      "params": [
+        {
+          "name": "account",
+          "type": "string",
+          "required": false,
+          "description": "Apelido da conta Discord Bot cadastrada para o usuário autenticado; obrigatório quando há mais de uma conta.",
+          "example": "comunidade"
+        },
+        {
+          "name": "guild_id",
+          "type": "string",
+          "required": true,
+          "description": "Identificador snowflake do servidor (guild) no Discord.",
+          "example": "1001"
+        }
+      ],
+      "returns": {
+        "description": "Lista de canais do servidor.",
+        "fields": [
+          {
+            "name": "account",
+            "type": "string",
+            "description": "Apelido da conta Discord Bot."
+          },
+          {
+            "name": "guild_id",
+            "type": "string",
+            "description": "ID snowflake do servidor."
+          },
+          {
+            "name": "items",
+            "type": "array",
+            "description": "Lista de canais (nunca nula)."
+          },
+          {
+            "name": "complete",
+            "type": "boolean",
+            "description": "Indica se a listagem retornou todos os itens disponíveis."
+          }
+        ]
+      }
+    },
+    {
+      "name": "discord_list_members",
+      "local_name": "list_members",
+      "description": "Lista membros de um servidor (guild) com paginação por cursor (after).",
+      "example_prompt": "liste os membros do servidor 1001",
+      "group": "members",
+      "default": true,
+      "permission": "read",
+      "confirmation": {
+        "required": false
+      },
+      "enable": "Ligada no perfil padrão.",
+      "methods": [
+        "BotClient.ListGuildMembers"
+      ],
+      "params": [
+        {
+          "name": "account",
+          "type": "string",
+          "required": false,
+          "description": "Apelido da conta Discord Bot cadastrada para o usuário autenticado; obrigatório quando há mais de uma conta.",
+          "example": "comunidade"
+        },
+        {
+          "name": "after",
+          "type": "string",
+          "required": false,
+          "description": "ID snowflake para paginar registros posteriores a este identificador.",
+          "example": "3001"
+        },
+        {
+          "name": "guild_id",
+          "type": "string",
+          "required": true,
+          "description": "Identificador snowflake do servidor (guild) no Discord.",
+          "example": "1001"
+        },
+        {
+          "name": "limit",
+          "type": "integer",
+          "required": false,
+          "description": "Quantidade máxima de itens retornados por página (entre 1 e 100; padrão 20).",
+          "example": "20"
+        }
+      ],
+      "returns": {
+        "description": "Página de membros do servidor.",
+        "fields": [
+          {
+            "name": "account",
+            "type": "string",
+            "description": "Apelido da conta Discord Bot."
+          },
+          {
+            "name": "guild_id",
+            "type": "string",
+            "description": "ID snowflake do servidor."
+          },
+          {
+            "name": "items",
+            "type": "array",
+            "description": "Lista de membros retornados (nunca nula)."
+          },
+          {
+            "name": "complete",
+            "type": "boolean",
+            "description": "Indica se não há mais páginas conhecidas."
+          },
+          {
+            "name": "next_after",
+            "type": "string",
+            "description": "Cursor snowflake para a próxima página quando houver mais registros."
+          }
+        ]
+      }
+    },
+    {
+      "name": "discord_list_messages",
+      "local_name": "list_messages",
+      "description": "Lista mensagens recentes de um canal com paginação opcional por before, after ou around.",
+      "example_prompt": "mostre as últimas mensagens do canal 2001",
+      "group": "messages",
+      "default": true,
+      "permission": "read",
+      "confirmation": {
+        "required": false
+      },
+      "enable": "Ligada no perfil padrão.",
+      "methods": [
+        "BotClient.ListMessages"
+      ],
+      "params": [
+        {
+          "name": "account",
+          "type": "string",
+          "required": false,
+          "description": "Apelido da conta Discord Bot cadastrada para o usuário autenticado; obrigatório quando há mais de uma conta.",
+          "example": "comunidade"
+        },
+        {
+          "name": "after",
+          "type": "string",
+          "required": false,
+          "description": "ID snowflake para paginar registros posteriores a este identificador.",
+          "example": "3001"
+        },
+        {
+          "name": "around",
+          "type": "string",
+          "required": false,
+          "description": "ID snowflake para buscar mensagens ao redor deste identificador.",
+          "example": "3001"
+        },
+        {
+          "name": "before",
+          "type": "string",
+          "required": false,
+          "description": "ID snowflake para paginar mensagens anteriores a este identificador.",
+          "example": "3001"
+        },
+        {
+          "name": "channel_id",
+          "type": "string",
+          "required": true,
+          "description": "Identificador snowflake do canal no Discord.",
+          "example": "2001"
+        },
+        {
+          "name": "limit",
+          "type": "integer",
+          "required": false,
+          "description": "Quantidade máxima de itens retornados por página (entre 1 e 100; padrão 20).",
+          "example": "20"
+        }
+      ],
+      "returns": {
+        "description": "Página de mensagens do canal.",
+        "fields": [
+          {
+            "name": "account",
+            "type": "string",
+            "description": "Apelido da conta Discord Bot."
+          },
+          {
+            "name": "channel_id",
+            "type": "string",
+            "description": "ID snowflake do canal."
+          },
+          {
+            "name": "items",
+            "type": "array",
+            "description": "Lista de mensagens (nunca nula) com texto e autor marcados como Untrusted."
+          },
+          {
+            "name": "complete",
+            "type": "boolean",
+            "description": "Indica se a página retornada esgotou o limite solicitado."
+          },
+          {
+            "name": "next_before",
+            "type": "string",
+            "description": "Cursor snowflake da mensagem mais antiga para continuar paginando com before."
+          }
+        ]
+      }
+    },
+    {
+      "name": "discord_list_roles",
+      "local_name": "list_roles",
+      "description": "Lista os cargos (roles) configurados em um servidor (guild) do Discord.",
+      "example_prompt": "liste os cargos do servidor 1001",
+      "group": "guilds",
+      "default": true,
+      "permission": "read",
+      "confirmation": {
+        "required": false
+      },
+      "enable": "Ligada no perfil padrão.",
+      "methods": [
+        "BotClient.ListGuildRoles"
+      ],
+      "params": [
+        {
+          "name": "account",
+          "type": "string",
+          "required": false,
+          "description": "Apelido da conta Discord Bot cadastrada para o usuário autenticado; obrigatório quando há mais de uma conta.",
+          "example": "comunidade"
+        },
+        {
+          "name": "guild_id",
+          "type": "string",
+          "required": true,
+          "description": "Identificador snowflake do servidor (guild) no Discord.",
+          "example": "1001"
+        }
+      ],
+      "returns": {
+        "description": "Lista de cargos do servidor.",
+        "fields": [
+          {
+            "name": "account",
+            "type": "string",
+            "description": "Apelido da conta Discord Bot."
+          },
+          {
+            "name": "guild_id",
+            "type": "string",
+            "description": "ID snowflake do servidor."
+          },
+          {
+            "name": "items",
+            "type": "array",
+            "description": "Lista de cargos (nunca nula)."
+          },
+          {
+            "name": "complete",
+            "type": "boolean",
+            "description": "Indica se a listagem retornou todos os itens disponíveis."
+          }
+        ]
+      }
+    },
+    {
+      "name": "discord_send_message",
+      "local_name": "send_message",
+      "description": "Envia uma mensagem de texto para um canal (com resposta opcional) após confirmação exibindo o canal pelo nome, o texto completo e aviso de visibilidade no canal.",
+      "example_prompt": "envie uma mensagem no canal 2001 avisando sobre a manutenção",
+      "group": "messages_write",
+      "isolated": true,
+      "default": false,
+      "permission": "write",
+      "confirmation": {
+        "required": true,
+        "example_preview": "Send Discord message on account comunidade (\"Servidor Comunidade\")\nServer: \"Comunidade Promovaweb\" (id=1001)\nChannel: #\"geral\" (id=2001)\nReply to: message 3001 by \"Promovaweb Bot\" (@promovaweb_bot, id=9001)\nReplied user notification: off (replied_user=false; the replied author will NOT be pinged)\n--- BEGIN Replied message (1 lines, 50 chars) ---\n\u003e Conteúdo da mensagem com segredo Bearer [REDACTED]\n--- END Replied message ---\n--- BEGIN Message content (1 lines, 36 chars) ---\n\u003e Aviso importante para o canal geral.\n--- END Message content ---\nWARNING: Visible to all members with access to #\"geral\" (including external server members).\nEffect: Publishes this message immediately in the Discord channel."
+      },
+      "enable": "discordmcp.WithMessagesWrite() + sdkmcp.AllowWrite() + sdkmcp.WithGroups(\"messages_write\")",
+      "methods": [
+        "BotClient.CreateMessage"
+      ],
+      "params": [
+        {
+          "name": "account",
+          "type": "string",
+          "required": false,
+          "description": "Apelido da conta Discord Bot cadastrada para o usuário autenticado; obrigatório quando há mais de uma conta.",
+          "example": "comunidade"
+        },
+        {
+          "name": "channel_id",
+          "type": "string",
+          "required": true,
+          "description": "Identificador snowflake do canal no Discord.",
+          "example": "2001"
+        },
+        {
+          "name": "content",
+          "type": "string",
+          "required": true,
+          "description": "Texto completo da mensagem (até 2000 caracteres Unicode).",
+          "example": "Aviso importante para o canal geral."
+        },
+        {
+          "name": "reply_to_message_id",
+          "type": "string",
+          "required": false,
+          "description": "Identificador snowflake opcional da mensagem à qual responder.",
+          "example": "3001"
+        }
+      ],
+      "returns": {
+        "description": "Resumo da mensagem enviada.",
+        "fields": [
+          {
+            "name": "account",
+            "type": "string",
+            "description": "Apelido da conta Discord Bot."
+          },
+          {
+            "name": "channel_id",
+            "type": "string",
+            "description": "ID snowflake do canal."
+          },
+          {
+            "name": "message_id",
+            "type": "string",
+            "description": "ID snowflake da mensagem criada."
+          },
+          {
+            "name": "status",
+            "type": "string",
+            "description": "Estado final da operação (sent)."
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -7,6 +7,42 @@ use (
 	./connectors/brevo
 	./connectors/chatwoot
 	./connectors/clickup
+	./connectors/composio
+	./connectors/composio/discord
+	./connectors/composio/discord/mcp
+	./connectors/composio/facebook
+	./connectors/composio/facebook/mcp
+	./connectors/composio/gmail
+	./connectors/composio/gmail/mcp
+	./connectors/composio/google-calendar
+	./connectors/composio/google-calendar/mcp
+	./connectors/composio/google-docs
+	./connectors/composio/google-docs/mcp
+	./connectors/composio/google-drive
+	./connectors/composio/google-drive/mcp
+	./connectors/composio/google-meet
+	./connectors/composio/google-meet/mcp
+	./connectors/composio/google-sheets
+	./connectors/composio/google-sheets/mcp
+	./connectors/composio/google-tasks
+	./connectors/composio/google-tasks/mcp
+	./connectors/composio/instagram
+	./connectors/composio/instagram/mcp
+	./connectors/composio/linkedin
+	./connectors/composio/linkedin/mcp
+	./connectors/composio/mcp
+	./connectors/composio/meta-ads
+	./connectors/composio/meta-ads/mcp
+	./connectors/composio/notion
+	./connectors/composio/notion/mcp
+	./connectors/composio/slack
+	./connectors/composio/slack/mcp
+	./connectors/composio/tiktok
+	./connectors/composio/tiktok/mcp
+	./connectors/composio/youtube
+	./connectors/composio/youtube/mcp
+	./connectors/composio/zoom
+	./connectors/composio/zoom/mcp
 	./connectors/eduzz
 	./connectors/herdr
 	./connectors/hotmart
@@ -38,3 +74,39 @@ replace github.com/promovaweb/go-sdk/connectors/hotmart v0.3.0 => ./connectors/h
 replace github.com/promovaweb/go-sdk/connectors/orkesio v0.3.0 => ./connectors/orkesio
 
 replace github.com/promovaweb/go-sdk/connectors/asaas v0.3.0 => ./connectors/asaas
+
+replace github.com/promovaweb/go-sdk/connectors/composio v0.5.0 => ./connectors/composio
+
+replace github.com/promovaweb/go-sdk/connectors/composio/discord v0.5.0 => ./connectors/composio/discord
+
+replace github.com/promovaweb/go-sdk/connectors/composio/facebook v0.5.0 => ./connectors/composio/facebook
+
+replace github.com/promovaweb/go-sdk/connectors/composio/gmail v0.5.0 => ./connectors/composio/gmail
+
+replace github.com/promovaweb/go-sdk/connectors/composio/google-calendar v0.5.0 => ./connectors/composio/google-calendar
+
+replace github.com/promovaweb/go-sdk/connectors/composio/google-docs v0.5.0 => ./connectors/composio/google-docs
+
+replace github.com/promovaweb/go-sdk/connectors/composio/google-drive v0.5.0 => ./connectors/composio/google-drive
+
+replace github.com/promovaweb/go-sdk/connectors/composio/google-meet v0.5.0 => ./connectors/composio/google-meet
+
+replace github.com/promovaweb/go-sdk/connectors/composio/google-sheets v0.5.0 => ./connectors/composio/google-sheets
+
+replace github.com/promovaweb/go-sdk/connectors/composio/google-tasks v0.5.0 => ./connectors/composio/google-tasks
+
+replace github.com/promovaweb/go-sdk/connectors/composio/instagram v0.5.0 => ./connectors/composio/instagram
+
+replace github.com/promovaweb/go-sdk/connectors/composio/linkedin v0.5.0 => ./connectors/composio/linkedin
+
+replace github.com/promovaweb/go-sdk/connectors/composio/meta-ads v0.5.0 => ./connectors/composio/meta-ads
+
+replace github.com/promovaweb/go-sdk/connectors/composio/notion v0.5.0 => ./connectors/composio/notion
+
+replace github.com/promovaweb/go-sdk/connectors/composio/slack v0.5.0 => ./connectors/composio/slack
+
+replace github.com/promovaweb/go-sdk/connectors/composio/tiktok v0.5.0 => ./connectors/composio/tiktok
+
+replace github.com/promovaweb/go-sdk/connectors/composio/youtube v0.5.0 => ./connectors/composio/youtube
+
+replace github.com/promovaweb/go-sdk/connectors/composio/zoom v0.5.0 => ./connectors/composio/zoom

@@ -30,6 +30,7 @@ Skill única do monorepo multi-módulo `github.com/promovaweb/go-sdk`. Carregue 
 | Connector Todoist (API v1, 126 operações, sync em lote e webhooks) | [references/connectors/todoist.md](references/connectors/todoist.md) |
 | Connector Eduzz (113 operações, OAuth e 70 eventos de webhook) | [references/connectors/eduzz.md](references/connectors/eduzz.md) |
 | Connector Herdr Core (terminais, eventos e tela ao vivo) | [references/connectors/herdr.md](references/connectors/herdr.md) |
+| Connectors Composio (base v3.1 + 17 serviços + 18 módulos MCP) | [references/connectors/composio.md](references/connectors/composio.md) |
 
 ## Arquitetura multi-módulo e isolamento
 

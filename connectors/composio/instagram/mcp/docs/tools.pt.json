@@ -1,0 +1,309 @@
+{
+  "common_params": {
+    "account": {
+      "description": "Apelido da conta do Instagram cadastrada no Composio para o usuário autenticado. Opcional quando há apenas uma conta; obrigatório quando há mais de uma.",
+      "example": "principal"
+    },
+    "after": {
+      "description": "Cursor de paginação devolvido em next_cursor na chamada anterior.",
+      "example": "cur_002"
+    },
+    "comment_id": {
+      "description": "Identificador numérico do comentário no Instagram.",
+      "example": "179001"
+    },
+    "ig_user_id": {
+      "description": "Identificador numérico do perfil Business/Creator no Instagram; resolvido automaticamente quando omitido.",
+      "example": "178414001"
+    },
+    "limit": {
+      "description": "Quantidade máxima de itens retornados nesta página (1 a 50, padrão 20).",
+      "example": "20"
+    },
+    "media_id": {
+      "description": "Identificador numérico do post, Reel ou carrossel no Instagram.",
+      "example": "1789001"
+    }
+  },
+  "description": "Servidor MCP em Go para consultar perfil, posts, métricas e comentários sem resposta no Instagram pelo Composio, com moderação opcional e publicação, resposta pública e exclusão permanente isoladas sob confirmação humana.",
+  "groups": {
+    "comment_reply": {
+      "description": "Grupo isolado para publicar respostas visíveis a comentários, exibindo perfil, comentário original e texto completo antes da confirmação.",
+      "enable": "Grupo isolado: passe WithCommentReply() no módulo e habilite explicitamente o grupo comment_reply com permissão de escrita."
+    },
+    "default": {
+      "description": "Perfil padrão somente leitura: contas cadastradas, perfil e cota de publicação, posts recentes, métricas de post e de conta, comentários (incluindo filtro de comentários sem resposta) e respostas.",
+      "enable": "Ligado por padrão."
+    },
+    "permanent_delete": {
+      "description": "Grupo isolado para exclusão irreversível de comentários.",
+      "enable": "Grupo isolado: passe WithPermanentDelete() no módulo e habilite explicitamente o grupo permanent_delete com permissão de exclusão."
+    },
+    "publish": {
+      "description": "Grupo isolado para publicar foto, Reel/Story ou carrossel a partir de URLs HTTPS em domínios aprovados pelo operador em WithAllowedMediaHosts.",
+      "enable": "Grupo isolado: passe WithPublish() e WithAllowedMediaHosts(...) no módulo e habilite explicitamente o grupo publish com permissão de escrita."
+    },
+    "write": {
+      "description": "Moderação reversível de comentários (ocultar ou reexibir) com confirmação humana.",
+      "enable": "Habilite escrita e o grupo write."
+    }
+  },
+  "tools": {
+    "instagram_delete_comment": {
+      "confirmation_example": "PERMANENTLY delete comment 179001 on \"principal\" (\"Instagram Principal\").\nAccount: \"principal\" (\"Instagram Principal\")\nPost: post 1789001 (FEED) (\"Guia completo de Go\") [\"https://www.instagram.com/p/abc/\"]\nComment ID: 179001\nAuthor: \"visitante\"\nComment text: \"Qual o link do curso?\"\nReplies also deleted: 1 reply will also be permanently deleted\nWARNING: Permanent deletion cannot be undone.",
+      "description": "Exclui permanentemente um comentário do Instagram, sem possibilidade de desfazer.",
+      "example_prompt": "Excluir permanentemente o comentário 179001 após revisar autor e texto na prévia.",
+      "methods": [
+        "Client.DeleteComment"
+      ],
+      "params": {},
+      "returns": {
+        "description": "Confirmação de exclusão permanente (deleted: true) para o comment_id informado."
+      },
+      "when": "Quando o operador autorizou exclusão definitiva e confirmou o comentário exato."
+    },
+    "instagram_get_account_insights": {
+      "description": "Consulta métricas agregadas de desempenho do perfil Business/Creator em um período.",
+      "example_prompt": "Ver alcance e engajamento do perfil na última semana.",
+      "methods": [
+        "Client.GetUserInsights"
+      ],
+      "params": {
+        "metrics": {
+          "description": "Lista opcional de métricas separadas por vírgula (padrão reach,accounts_engaged,profile_views).",
+          "example": "reach,accounts_engaged,profile_views"
+        },
+        "period": {
+          "description": "Período de agregação: day, week, days_28 ou lifetime.",
+          "enum_descriptions": {
+            "day": "Agregação diária.",
+            "days_28": "Agregação dos últimos 28 dias.",
+            "lifetime": "Agregação acumulada desde o início.",
+            "week": "Agregação semanal."
+          },
+          "example": "week"
+        }
+      },
+      "returns": {
+        "description": "Lista de métricas agregadas do perfil no período escolhido."
+      },
+      "when": "Quando você quer acompanhar alcance, contas engajadas ou visualizações de perfil."
+    },
+    "instagram_get_post": {
+      "description": "Consulta os detalhes completos de um post, Reel ou carrossel pelo identificador numérico.",
+      "example_prompt": "Inspecionar legenda, link permanente e contadores do post 1789001.",
+      "methods": [
+        "Client.GetMedia"
+      ],
+      "params": {},
+      "returns": {
+        "description": "Detalhes do post consultado com legenda e usuário em Untrusted, link permanente e contadores."
+      },
+      "when": "Quando você precisa conferir os dados exatos de uma publicação específica."
+    },
+    "instagram_get_post_insights": {
+      "description": "Consulta métricas de desempenho (alcance, salvamentos, compartilhamentos, curtidas e comentários) de um post.",
+      "example_prompt": "Medir alcance e salvamentos do post 1789001.",
+      "methods": [
+        "Client.GetMediaInsights"
+      ],
+      "params": {
+        "metrics": {
+          "description": "Lista opcional de métricas separadas por vírgula.",
+          "example": "reach,saved,shares,likes,comments"
+        }
+      },
+      "returns": {
+        "description": "Lista de métricas de desempenho retornadas pela API para o post informado."
+      },
+      "when": "Quando você quer avaliar o desempenho individual de um post ou Reel."
+    },
+    "instagram_get_profile": {
+      "description": "Retorna resumo do perfil Business/Creator e, opcionalmente, a cota de publicação de 24 horas.",
+      "example_prompt": "Consultar nome de usuário, seguidores e limite de publicação restante.",
+      "methods": [
+        "Client.GetUserInfo",
+        "Client.GetPublishingLimit"
+      ],
+      "params": {
+        "include_publishing_limit": {
+          "description": "Quando verdadeiro, inclui o uso da cota de publicação nas últimas 24 horas.",
+          "example": "true"
+        }
+      },
+      "returns": {
+        "description": "Resumo do perfil (ig_user_id, username, name, biography em Untrusted, contadores) e cota de publicação quando solicitada."
+      },
+      "when": "Quando você quer conferir qual perfil está conectado, seus totais ou a cota de publicação."
+    },
+    "instagram_list_accounts": {
+      "description": "Lista as contas do Instagram cadastradas para o usuário autenticado (somente apelido e rótulo, sem segredos).",
+      "example_prompt": "Descobrir quais apelidos de conta estão disponíveis antes de consultar posts.",
+      "params": {},
+      "returns": {
+        "description": "Lista de apelidos e rótulos das contas do Instagram cadastradas para o usuário, sem segredos, com count e complete."
+      },
+      "when": "Quando há mais de uma conta cadastrada ou você precisa confirmar o apelido ativo."
+    },
+    "instagram_list_comment_replies": {
+      "description": "Lista as respostas já publicadas em um comentário específico.",
+      "example_prompt": "Ler as respostas do comentário 179001.",
+      "methods": [
+        "Client.ListCommentReplies"
+      ],
+      "params": {},
+      "returns": {
+        "description": "Lista de respostas do comentário com autor e texto em Untrusted, next_cursor e complete."
+      },
+      "when": "Quando você quer verificar o histórico de respostas de um comentário."
+    },
+    "instagram_list_comments": {
+      "description": "Lista comentários de um post, com opção de filtrar apenas os que ficaram sem resposta do próprio perfil.",
+      "example_prompt": "Listar comentários ainda sem resposta no post 1789001.",
+      "methods": [
+        "Client.ListPostComments"
+      ],
+      "params": {
+        "unanswered_only": {
+          "description": "Quando verdadeiro, retorna apenas comentários que ainda não receberam resposta da própria conta.",
+          "example": "true"
+        }
+      },
+      "returns": {
+        "description": "Lista de comentários (ou somente os sem resposta) com autor e texto em Untrusted, reply_count, next_cursor e complete."
+      },
+      "when": "Quando você quer revisar comentários recentes ou identificar dúvidas ainda sem resposta."
+    },
+    "instagram_list_posts": {
+      "description": "Lista posts, Reels e carrosséis recentes do perfil com legenda, data e contadores.",
+      "example_prompt": "Listar os 10 posts mais recentes da conta.",
+      "methods": [
+        "Client.ListMedia"
+      ],
+      "params": {},
+      "returns": {
+        "description": "Lista de posts/Reels/carrosséis recentes com legenda em Untrusted, contadores, next_cursor e complete."
+      },
+      "when": "Quando você quer ver o que foi publicado recentemente e obter IDs para métricas ou comentários."
+    },
+    "instagram_publish_carousel": {
+      "confirmation_example": "Publish public 2-slide carousel on @\"promovaweb\" (ID 178414001) (\"principal\" (\"Instagram Principal\")).\nWARNING: PUBLIC CONTENT: this carousel will be published immediately and visible to everyone on Instagram.\nAccount: \"principal\" (\"Instagram Principal\")\nProfile: @\"promovaweb\" (ID 178414001)\nFormat: CAROUSEL (2 slides)\nVisibility: Public Instagram Feed (immediate)\nSlides:\n  - Slide 1 (image): \"https://cdn.example.com/slide1.jpg\" [alt=\"Passo 1\"]\n  - Slide 2 (image): \"https://cdn.example.com/slide2.jpg\" [alt=\"Passo 2\"]\n--- BEGIN Caption (1 lines, 29 chars) ---\n\u003e Passo a passo em dois slides.\n--- END Caption ---",
+      "description": "Publica um carrossel público de 2 a 20 slides usando apenas URLs HTTPS de domínios liberados em WithAllowedMediaHosts.",
+      "example_prompt": "Publicar carrossel de 2 slides hospedados em cdn.example.com após revisão humana.",
+      "methods": [
+        "Client.PublishCarousel"
+      ],
+      "params": {
+        "caption": {
+          "description": "Legenda opcional do carrossel (até 2.200 caracteres).",
+          "example": "Passo a passo em dois slides."
+        },
+        "items": {
+          "description": "Lista de 2 a 20 slides, cada um com image_url (e alt_text opcional) ou video_url.",
+          "example": "[{\"image_url\":\"https://cdn.example.com/slide1.jpg\"}]"
+        }
+      },
+      "returns": {
+        "description": "Identificadores do container do carrossel, quantidade de slides e media_id publicado."
+      },
+      "when": "Quando o operador habilitou publicação e confirmou perfil, slides e legenda completa."
+    },
+    "instagram_publish_photo": {
+      "confirmation_example": "Publish public photo on @\"promovaweb\" (ID 178414001) (\"principal\" (\"Instagram Principal\")).\nWARNING: PUBLIC CONTENT: this photo will be published immediately and visible to everyone on Instagram.\nAccount: \"principal\" (\"Instagram Principal\")\nProfile: @\"promovaweb\" (ID 178414001)\nFormat: PHOTO\nVisibility: Public Instagram Feed (immediate)\nImage URL: \"https://cdn.example.com/lancamento.jpg\"\nAlt text: \"Capa do guia prático\"\n--- BEGIN Caption (1 lines, 34 chars) ---\n\u003e Novo guia prático disponível hoje.\n--- END Caption ---",
+      "description": "Publica uma foto pública no feed a partir de URL HTTPS em domínio liberado em WithAllowedMediaHosts.",
+      "example_prompt": "Publicar foto hospedada em cdn.example.com com legenda revisada.",
+      "methods": [
+        "Client.PublishPhoto"
+      ],
+      "params": {
+        "alt_text": {
+          "description": "Texto alternativo opcional de acessibilidade (até 1.000 caracteres).",
+          "example": "Capa do guia prático"
+        },
+        "caption": {
+          "description": "Legenda opcional da publicação (até 2.200 caracteres).",
+          "example": "Novo guia prático disponível hoje."
+        },
+        "image_url": {
+          "description": "URL HTTPS da imagem em domínio aprovado pelo operador.",
+          "example": "https://cdn.example.com/lancamento.jpg"
+        }
+      },
+      "returns": {
+        "description": "Identificadores do container e da mídia publicada (container_id e media_id) com status published."
+      },
+      "when": "Quando o operador habilitou publicação e confirmou perfil, imagem e legenda completa."
+    },
+    "instagram_publish_video": {
+      "confirmation_example": "Publish REELS video on @\"promovaweb\" (ID 178414001) (\"principal\" (\"Instagram Principal\")).\nWARNING: PUBLIC CONTENT: this video will be published immediately to external Instagram viewers.\nAccount: \"principal\" (\"Instagram Principal\")\nProfile: @\"promovaweb\" (ID 178414001)\nFormat: REELS\nVisibility: Public Instagram Reels (immediate)\nVideo URL: \"https://cdn.example.com/reel.mp4\"\nCover URL: \"https://cdn.example.com/capa.jpg\"\n--- BEGIN Caption (1 lines, 22 chars) ---\n\u003e Resumo em 60 segundos.\n--- END Caption ---",
+      "description": "Publica um vídeo público como Reel ou Story a partir de URL HTTPS em domínio liberado.",
+      "example_prompt": "Publicar Reel hospedado em cdn.example.com com capa e legenda revisadas.",
+      "methods": [
+        "Client.PublishVideo"
+      ],
+      "params": {
+        "caption": {
+          "description": "Legenda opcional do vídeo (até 2.200 caracteres).",
+          "example": "Resumo em 60 segundos."
+        },
+        "cover_url": {
+          "description": "URL HTTPS opcional da imagem de capa em domínio liberado.",
+          "example": "https://cdn.example.com/capa.jpg"
+        },
+        "media_type": {
+          "description": "Formato do vídeo: REELS (padrão) ou STORIES.",
+          "enum_descriptions": {
+            "REELS": "Publicar como Reel público.",
+            "STORIES": "Publicar como Story temporário de 24 horas."
+          },
+          "example": "REELS"
+        },
+        "video_url": {
+          "description": "URL HTTPS do vídeo em domínio aprovado pelo operador.",
+          "example": "https://cdn.example.com/reel.mp4"
+        }
+      },
+      "returns": {
+        "description": "Identificadores do container, tipo do vídeo e mídia publicada (container_id e media_id) com status published."
+      },
+      "when": "Quando o operador habilitou publicação e confirmou perfil, formato, vídeo e legenda."
+    },
+    "instagram_reply_comment": {
+      "confirmation_example": "Reply publicly to comment 179001 as @\"promovaweb\" (ID 178414001).\nWARNING: PUBLIC REPLY: this message will be posted publicly under the comment and visible to external viewers.\nAccount: \"principal\" (\"Instagram Principal\")\nReplying profile: @\"promovaweb\" (ID 178414001)\nVisibility: Public comment reply (immediate)\nPost: post 1789001 (FEED) (\"Guia completo de Go\") [\"https://www.instagram.com/p/abc/\"]\nTarget comment ID: 179001\nTarget author: \"visitante\"\nTarget comment text: \"Qual o link do curso?\"\n--- BEGIN Reply message (1 lines, 35 chars) ---\n\u003e O link está na bio e nos destaques!\n--- END Reply message ---",
+      "description": "Publica uma resposta visível para todos em um comentário, exibindo perfil, comentário original e texto integral antes da confirmação.",
+      "example_prompt": "Responder publicamente ao comentário 179001 após revisar a prévia completa.",
+      "methods": [
+        "Client.CreateCommentReply"
+      ],
+      "params": {
+        "message": {
+          "description": "Texto da resposta pública (até 2.200 caracteres).",
+          "example": "O link está na bio e nos destaques!"
+        }
+      },
+      "returns": {
+        "description": "Identificador da resposta criada (reply_id) vinculada ao comentário alvo."
+      },
+      "when": "Quando o operador habilitou respostas públicas e confirmou o comentário alvo e a mensagem."
+    },
+    "instagram_set_comment_hidden": {
+      "confirmation_example": "Hide comment from other users 179001 on \"principal\" (\"Instagram Principal\").\nAccount: \"principal\" (\"Instagram Principal\")\nComment ID: 179001\nAuthor: \"visitante\"\nComment text: \"Qual o link do curso?\"\nCurrent visibility: visible\nNew visibility (hide=true): Hide comment from other users",
+      "description": "Oculta ou reexibe um comentário em mídia da conta após confirmação humana.",
+      "example_prompt": "Ocultar o comentário 179001 mantendo-o reversível.",
+      "methods": [
+        "Client.GetComment",
+        "Client.SetCommentHidden"
+      ],
+      "params": {
+        "hide": {
+          "description": "Verdadeiro para ocultar o comentário; falso para voltar a exibi-lo.",
+          "example": "true"
+        }
+      },
+      "returns": {
+        "description": "Confirmação do novo estado de visibilidade (hidden) do comentário moderado."
+      },
+      "when": "Quando você quer moderar visibilidade de um comentário sem excluí-lo."
+    }
+  }
+}

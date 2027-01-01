@@ -1,0 +1,676 @@
+{
+  "common_params": {
+    "account": {
+      "description": "Apelido da conta YouTube cadastrada para o usuário autenticado; obrigatório quando há mais de uma conta.",
+      "example": "canal"
+    },
+    "category_id": {
+      "description": "Identificador da categoria do vídeo no YouTube.",
+      "example": "28"
+    },
+    "channel_id": {
+      "description": "Identificador do canal no YouTube.",
+      "example": "UC1234567890123456789012"
+    },
+    "comment_id": {
+      "description": "Identificador do comentário no YouTube.",
+      "example": "comment_001"
+    },
+    "description": {
+      "description": "Descrição do vídeo ou da playlist (até 5000 caracteres).",
+      "example": "Aulas práticas em Go"
+    },
+    "dimensions": {
+      "description": "Dimensões separadas por vírgula para agrupar no YouTube Analytics.",
+      "example": "day"
+    },
+    "end_date": {
+      "description": "Data final no formato YYYY-MM-DD.",
+      "example": "2027-01-10"
+    },
+    "filters": {
+      "description": "Expressão de filtro do YouTube Analytics.",
+      "example": "video==vid_001"
+    },
+    "handle": {
+      "description": "Handle do canal no YouTube (com ou sem @).",
+      "example": "@promovaweb"
+    },
+    "ids": {
+      "description": "Escopo do canal no YouTube Analytics (padrão channel==MINE).",
+      "example": "channel==MINE"
+    },
+    "limit": {
+      "description": "Quantidade máxima de itens por página (1 a 50, padrão 20).",
+      "example": "20"
+    },
+    "metrics": {
+      "description": "Métricas separadas por vírgula para consultar no YouTube Analytics.",
+      "example": "views,estimatedMinutesWatched"
+    },
+    "mine": {
+      "description": "Quando verdadeiro, consulta apenas o canal autenticado.",
+      "example": "true"
+    },
+    "order": {
+      "description": "Ordem de classificação dos resultados.",
+      "example": "relevance"
+    },
+    "page_token": {
+      "description": "Token de paginação retornado na chamada anterior.",
+      "example": "CDIQAA"
+    },
+    "parent_id": {
+      "description": "Identificador do comentário principal (top-level) ao qual responder ou listar respostas.",
+      "example": "comment_001"
+    },
+    "playlist_id": {
+      "description": "Identificador da playlist no YouTube.",
+      "example": "PL_001"
+    },
+    "playlist_item_id": {
+      "description": "Identificador do item dentro da playlist.",
+      "example": "PLI_001"
+    },
+    "position": {
+      "description": "Posição baseada em zero onde inserir o vídeo na playlist.",
+      "example": "0"
+    },
+    "privacy_status": {
+      "description": "Visibilidade da playlist ou do vídeo no YouTube.",
+      "example": "private"
+    },
+    "query": {
+      "description": "Termo de busca no YouTube.",
+      "example": "golang sdk"
+    },
+    "search_terms": {
+      "description": "Filtro opcional por texto dentro dos comentários.",
+      "example": "dúvida"
+    },
+    "sort": {
+      "description": "Campo de ordenação do YouTube Analytics.",
+      "example": "-views"
+    },
+    "start_date": {
+      "description": "Data inicial no formato YYYY-MM-DD.",
+      "example": "2027-01-01"
+    },
+    "tags": {
+      "description": "Lista de tags do vídeo (soma total até 500 caracteres).",
+      "example": "[\"golang\", \"sdk\"]"
+    },
+    "text": {
+      "description": "Texto do comentário ou resposta (até 10000 caracteres).",
+      "example": "Excelente aula!"
+    },
+    "text_format": {
+      "description": "Formato do texto dos comentários.",
+      "example": "plainText"
+    },
+    "title": {
+      "description": "Título do vídeo (até 100 caracteres) ou da playlist (até 150 caracteres).",
+      "example": "SDKs em Go na Prática"
+    },
+    "type": {
+      "description": "Tipo de recurso na busca do YouTube.",
+      "example": "video"
+    },
+    "video_id": {
+      "description": "Identificador do vídeo no YouTube.",
+      "example": "vid_001"
+    },
+    "video_ids": {
+      "description": "Lista de 1 a 50 identificadores de vídeos no YouTube.",
+      "example": "[\"vid_001\"]"
+    }
+  },
+  "groups": {
+    "comments": {
+      "description": "Grupo isolado para publicar, responder e editar comentários públicos na internet.",
+      "enable": "youtubemcp.WithComments() + sdkmcp.AllowWrite() + sdkmcp.WithGroups(\"comments\")"
+    },
+    "default": {
+      "description": "Perfil padrão somente leitura para contas, canais, estatísticas, vídeos, busca, playlists, comentários, analytics e legendas.",
+      "enable": "habilitado por padrão"
+    },
+    "delete": {
+      "description": "Grupo isolado para exclusão permanente de vídeos, playlists, itens de playlist e comentários.",
+      "enable": "youtubemcp.WithDelete() + sdkmcp.AllowDelete() + sdkmcp.WithGroups(\"delete\")"
+    },
+    "publish": {
+      "description": "Grupo isolado para alterar visibilidade e publicação de vídeos (public, unlisted, private).",
+      "enable": "youtubemcp.WithPublish() + sdkmcp.AllowWrite() + sdkmcp.WithGroups(\"publish\")"
+    },
+    "write": {
+      "description": "Escritas sob confirmação para playlists e metadados de vídeo (sem alterar privacidade).",
+      "enable": "sdkmcp.AllowWrite() + sdkmcp.WithGroups(\"write\")"
+    }
+  },
+  "tools": {
+    "youtube_add_video_to_playlist": {
+      "confirmation_example": "Add video to playlist on account \"canal\" (\"Canal Principal\")\nVideo: \"SDKs em Go na Prática\" (vid_001)\nPlaylist: \"Série Go SDK\" (PL_001, visibility: public)\nWARNING: Target playlist is PUBLIC on the internet.",
+      "description": "Adiciona um vídeo a uma playlist mostrando ambos pelo nome na prévia.",
+      "example_prompt": "adicione o vídeo vid_001 na playlist PL_001",
+      "methods": [
+        "Client.AddVideoToPlaylist"
+      ],
+      "returns": {
+        "description": "Item criado na playlist.",
+        "fields": [
+          {
+            "description": "ID do item criado.",
+            "name": "playlist_item_id",
+            "type": "string"
+          },
+          {
+            "description": "Estado da operação.",
+            "name": "status",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    "youtube_create_playlist": {
+      "confirmation_example": "Create YouTube playlist on account \"canal\" (\"Canal Principal\")\nTitle: \"Série MCP em Go\"\nPrivacy: private\n--- BEGIN Description (1 lines, 26 chars) ---\n\u003e Aulas sobre servidores MCP\n--- END Description ---",
+      "description": "Cria uma playlist no canal sob confirmação humana com aviso quando pública.",
+      "example_prompt": "crie uma playlist privada chamada Série MCP em Go",
+      "methods": [
+        "Client.CreatePlaylist"
+      ],
+      "returns": {
+        "description": "Playlist criada.",
+        "fields": [
+          {
+            "description": "ID da playlist criada.",
+            "name": "playlist_id",
+            "type": "string"
+          },
+          {
+            "description": "Estado da operação.",
+            "name": "status",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    "youtube_delete_comment": {
+      "confirmation_example": "PERMANENTLY DELETE YouTube comment comment_001 on account \"canal\" (\"Canal Principal\")\nAuthor: \"Ana Silva\"\n--- BEGIN Comment text (1 lines, 15 chars) ---\n\u003e Excelente aula!\n--- END Comment text ---\nReplies that will also be permanently deleted: 2\nWARNING: This action is irreversible; the comment and any replies cannot be recovered.",
+      "description": "Apaga permanentemente um comentário (informando quantas respostas somem) no grupo isolado delete.",
+      "example_prompt": "apague o comentário comment_001",
+      "methods": [
+        "Client.DeleteComment"
+      ],
+      "returns": {
+        "description": "Confirmação da exclusão do comentário.",
+        "fields": [
+          {
+            "description": "ID do comentário apagado.",
+            "name": "comment_id",
+            "type": "string"
+          },
+          {
+            "description": "Confirmação de exclusão.",
+            "name": "deleted",
+            "type": "boolean"
+          }
+        ]
+      }
+    },
+    "youtube_delete_playlist": {
+      "confirmation_example": "PERMANENTLY DELETE YouTube playlist on account \"canal\" (\"Canal Principal\")\nPlaylist: \"Série Go SDK\" (PL_001)\nVisibility: public\nPlaylist entries that will be removed: 5 (underlying videos remain on YouTube)\nWARNING: This action is irreversible; the playlist itself cannot be recovered.",
+      "description": "Apaga permanentemente uma playlist do próprio canal no grupo isolado delete.",
+      "example_prompt": "apague a playlist PL_001",
+      "methods": [
+        "Client.DeletePlaylist"
+      ],
+      "returns": {
+        "description": "Confirmação da exclusão da playlist.",
+        "fields": [
+          {
+            "description": "ID da playlist apagada.",
+            "name": "playlist_id",
+            "type": "string"
+          },
+          {
+            "description": "Confirmação de exclusão.",
+            "name": "deleted",
+            "type": "boolean"
+          }
+        ]
+      }
+    },
+    "youtube_delete_playlist_item": {
+      "confirmation_example": "Remove item from YouTube playlist on account \"canal\" (\"Canal Principal\")\nPlaylist: \"Série Go SDK\" (PL_001)\nPlaylist item: PLI_001 (video vid_001, \"SDKs em Go na Prática\")\nThe video itself remains on YouTube; only this playlist entry is removed.",
+      "description": "Remove um item de uma playlist no grupo isolado delete.",
+      "example_prompt": "remova o item PLI_001 da playlist PL_001",
+      "methods": [
+        "Client.DeletePlaylistItem"
+      ],
+      "returns": {
+        "description": "Confirmação da remoção do item.",
+        "fields": [
+          {
+            "description": "ID do item removido.",
+            "name": "playlist_item_id",
+            "type": "string"
+          },
+          {
+            "description": "Confirmação de remoção.",
+            "name": "deleted",
+            "type": "boolean"
+          }
+        ]
+      }
+    },
+    "youtube_delete_video": {
+      "confirmation_example": "PERMANENTLY DELETE YouTube video on account \"canal\" (\"Canal Principal\")\nVideo: \"SDKs em Go na Prática\" (vid_001)\nVisibility: public\nViews that will be lost: 3200\nComments that will be lost: 15\nWARNING: This action is irreversible; the video, its URL, views, and comments cannot be recovered.",
+      "description": "Apaga permanentemente um vídeo do próprio canal no grupo isolado delete.",
+      "example_prompt": "apague permanentemente o vídeo vid_001",
+      "methods": [
+        "Client.DeleteVideo"
+      ],
+      "returns": {
+        "description": "Confirmação da exclusão do vídeo.",
+        "fields": [
+          {
+            "description": "ID do vídeo apagado.",
+            "name": "video_id",
+            "type": "string"
+          },
+          {
+            "description": "Confirmação de exclusão.",
+            "name": "deleted",
+            "type": "boolean"
+          }
+        ]
+      }
+    },
+    "youtube_get_channel_statistics": {
+      "description": "Consulta estatísticas de inscritos, visualizações e vídeos de um canal.",
+      "example_prompt": "mostre as estatísticas do meu canal do YouTube",
+      "methods": [
+        "Client.GetChannelStatistics"
+      ],
+      "returns": {
+        "description": "Estatísticas do canal.",
+        "fields": [
+          {
+            "description": "ID do canal.",
+            "name": "channel_id",
+            "type": "string"
+          },
+          {
+            "description": "Contadores do canal.",
+            "name": "statistics",
+            "type": "object"
+          }
+        ]
+      }
+    },
+    "youtube_get_video_details": {
+      "description": "Busca detalhes, status e métricas de 1 a 50 vídeos por ID exato.",
+      "example_prompt": "mostre os detalhes e métricas do vídeo vid_001",
+      "methods": [
+        "Client.GetVideoDetailsBatch"
+      ],
+      "returns": {
+        "description": "Detalhes dos vídeos.",
+        "fields": [
+          {
+            "description": "Vídeos encontrados.",
+            "name": "videos",
+            "type": "array"
+          },
+          {
+            "description": "IDs pedidos não retornados.",
+            "name": "missing_ids",
+            "type": "array"
+          }
+        ]
+      }
+    },
+    "youtube_list_accounts": {
+      "description": "Lista apelidos e rótulos das contas YouTube cadastradas para o usuário autenticado.",
+      "example_prompt": "quais contas do YouTube estão configuradas?",
+      "methods": [],
+      "returns": {
+        "description": "Lista de contas cadastradas.",
+        "fields": [
+          {
+            "description": "Apelidos e rótulos.",
+            "name": "accounts",
+            "type": "array"
+          },
+          {
+            "description": "Quantidade de contas.",
+            "name": "count",
+            "type": "integer"
+          },
+          {
+            "description": "Indica lista completa.",
+            "name": "complete",
+            "type": "boolean"
+          }
+        ]
+      }
+    },
+    "youtube_list_caption_tracks": {
+      "description": "Lista faixas de legenda disponíveis em um vídeo sem baixar arquivos binários.",
+      "example_prompt": "quais legendas existem no vídeo vid_001?",
+      "methods": [
+        "Client.ListCaptionTracks"
+      ],
+      "returns": {
+        "description": "Faixas de legenda.",
+        "fields": [
+          {
+            "description": "Lista de faixas.",
+            "name": "tracks",
+            "type": "array"
+          }
+        ]
+      }
+    },
+    "youtube_list_channel_videos": {
+      "description": "Lista vídeos de um canal com paginação fiel e títulos marcados como Untrusted.",
+      "example_prompt": "liste os vídeos do canal UC1234567890123456789012",
+      "methods": [
+        "Client.ListChannelVideos"
+      ],
+      "returns": {
+        "description": "Vídeos do canal.",
+        "fields": [
+          {
+            "description": "Lista de vídeos.",
+            "name": "videos",
+            "type": "array"
+          },
+          {
+            "description": "Indica se não há próxima página.",
+            "name": "complete",
+            "type": "boolean"
+          }
+        ]
+      }
+    },
+    "youtube_list_channels": {
+      "description": "Lista canais do YouTube (próprio, por ID ou por handle) com textos marcados como Untrusted.",
+      "example_prompt": "liste os canais da minha conta do YouTube",
+      "methods": [
+        "Client.ListChannels"
+      ],
+      "returns": {
+        "description": "Canais encontrados.",
+        "fields": [
+          {
+            "description": "Lista de canais.",
+            "name": "channels",
+            "type": "array"
+          },
+          {
+            "description": "Indica se não há próxima página.",
+            "name": "complete",
+            "type": "boolean"
+          }
+        ]
+      }
+    },
+    "youtube_list_comment_replies": {
+      "description": "Lista respostas de um comentário principal com textos marcados como Untrusted.",
+      "example_prompt": "liste as respostas do comentário comment_001",
+      "methods": [
+        "Client.ListCommentReplies"
+      ],
+      "returns": {
+        "description": "Respostas retornadas.",
+        "fields": [
+          {
+            "description": "Lista de respostas.",
+            "name": "replies",
+            "type": "array"
+          },
+          {
+            "description": "Indica se não há próxima página.",
+            "name": "complete",
+            "type": "boolean"
+          }
+        ]
+      }
+    },
+    "youtube_list_comments": {
+      "description": "Lista comentários principais de um vídeo ou canal com textos marcados como Untrusted.",
+      "example_prompt": "liste os comentários do vídeo vid_001",
+      "methods": [
+        "Client.ListCommentThreads"
+      ],
+      "returns": {
+        "description": "Comentários retornados.",
+        "fields": [
+          {
+            "description": "Lista de comentários.",
+            "name": "comments",
+            "type": "array"
+          },
+          {
+            "description": "Indica se não há próxima página.",
+            "name": "complete",
+            "type": "boolean"
+          }
+        ]
+      }
+    },
+    "youtube_list_playlist_items": {
+      "description": "Lista os vídeos de uma playlist com paginação fiel.",
+      "example_prompt": "liste os vídeos da playlist PL_001",
+      "methods": [
+        "Client.ListPlaylistItems"
+      ],
+      "returns": {
+        "description": "Itens da playlist.",
+        "fields": [
+          {
+            "description": "Vídeos da playlist.",
+            "name": "items",
+            "type": "array"
+          },
+          {
+            "description": "Indica se não há próxima página.",
+            "name": "complete",
+            "type": "boolean"
+          }
+        ]
+      }
+    },
+    "youtube_list_playlists": {
+      "description": "Lista playlists do canal autenticado ou consulta uma playlist específica por ID.",
+      "example_prompt": "liste as playlists do meu canal do YouTube",
+      "methods": [
+        "Client.ListUserPlaylists",
+        "Client.GetPlaylistsByID"
+      ],
+      "returns": {
+        "description": "Playlists retornadas.",
+        "fields": [
+          {
+            "description": "Lista de playlists.",
+            "name": "playlists",
+            "type": "array"
+          },
+          {
+            "description": "Indica se não há próxima página.",
+            "name": "complete",
+            "type": "boolean"
+          }
+        ]
+      }
+    },
+    "youtube_post_comment": {
+      "confirmation_example": "Post PUBLIC YouTube comment on account \"canal\" (\"Canal Principal\")\nVideo: \"SDKs em Go na Prática\" (vid_001)\nChannel: \"Canal Promovaweb\"\nWARNING: This comment will be posted PUBLICLY on the internet.\n--- BEGIN Comment text (1 lines, 21 chars) ---\n\u003e Excelente explicação!\n--- END Comment text ---",
+      "description": "Publica um comentário principal público em um vídeo no grupo isolado comments.",
+      "example_prompt": "poste um comentário no vídeo vid_001",
+      "methods": [
+        "Client.CreateComment"
+      ],
+      "returns": {
+        "description": "Comentário publicado.",
+        "fields": [
+          {
+            "description": "ID do comentário criado.",
+            "name": "comment_id",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    "youtube_query_analytics": {
+      "description": "Consulta métricas e dimensões do YouTube Analytics para o período informado.",
+      "example_prompt": "consulte as visualizações do canal de 2027-01-01 a 2027-01-10",
+      "methods": [
+        "Client.QueryAnalytics"
+      ],
+      "returns": {
+        "description": "Tabela de métricas do Analytics.",
+        "fields": [
+          {
+            "description": "Cabeçalhos das colunas.",
+            "name": "columns",
+            "type": "array"
+          },
+          {
+            "description": "Linhas de métricas.",
+            "name": "rows",
+            "type": "array"
+          }
+        ]
+      }
+    },
+    "youtube_reply_comment": {
+      "confirmation_example": "Reply PUBLICLY to YouTube comment comment_001 on account \"canal\" (\"Canal Principal\")\nParent author: \"Ana Silva\"\n--- BEGIN Parent comment (1 lines, 15 chars) ---\n\u003e Excelente aula!\n--- END Parent comment ---\nWARNING: This reply will be posted PUBLICLY on the internet.\n--- BEGIN Reply text (1 lines, 22 chars) ---\n\u003e Obrigado pelo retorno!\n--- END Reply text ---",
+      "description": "Publica uma resposta pública a um comentário existente no grupo isolado comments.",
+      "example_prompt": "responda ao comentário comment_001",
+      "methods": [
+        "Client.CreateCommentReply"
+      ],
+      "returns": {
+        "description": "Resposta publicada.",
+        "fields": [
+          {
+            "description": "ID da resposta criada.",
+            "name": "comment_id",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    "youtube_search": {
+      "description": "Busca vídeos, canais ou playlists no YouTube com textos marcados como Untrusted.",
+      "example_prompt": "busque vídeos sobre golang sdk no YouTube",
+      "methods": [
+        "Client.Search"
+      ],
+      "returns": {
+        "description": "Resultados da busca.",
+        "fields": [
+          {
+            "description": "Itens retornados.",
+            "name": "items",
+            "type": "array"
+          },
+          {
+            "description": "Indica se não há próxima página.",
+            "name": "complete",
+            "type": "boolean"
+          }
+        ]
+      }
+    },
+    "youtube_set_video_privacy": {
+      "confirmation_example": "Change YouTube video visibility on account \"canal\" (\"Canal Principal\")\nVideo: \"SDKs em Go na Prática\" (vid_001)\nPrivacy: public -\u003e unlisted\nSettings that may be reset or affected by videos.update (current values):\n- license: creativeCommon (default if omitted: youtube)\n- embeddable: true (default if omitted: false)\n- publicStatsViewable: true (default if omitted: false)\n- defaultAudioLanguage: pt-BR (default if omitted: en-US)\nNote: This tool cannot send license, embeddable, publicStatsViewable, defaultAudioLanguage, or publishAt through the underlying update call. Check these settings in YouTube Studio after confirming.",
+      "description": "Altera a visibilidade/publicação de um vídeo do próprio canal no grupo isolado publish.",
+      "example_prompt": "mude a privacidade do vídeo vid_001 para unlisted",
+      "methods": [
+        "Client.UpdateVideo"
+      ],
+      "returns": {
+        "description": "Resultado da mudança de privacidade.",
+        "fields": [
+          {
+            "description": "ID do vídeo.",
+            "name": "video_id",
+            "type": "string"
+          },
+          {
+            "description": "Nova privacidade.",
+            "name": "privacy_status",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    "youtube_update_comment": {
+      "confirmation_example": "Edit PUBLIC YouTube comment comment_001 on account \"canal\" (\"Canal Principal\")\nAuthor: \"Ana Silva\"\nWARNING: Edited comment remains PUBLIC on the internet.\n--- BEGIN Before (1 lines, 15 chars) ---\n\u003e Excelente aula!\n--- END Before ---\n--- BEGIN After (1 lines, 26 chars) ---\n\u003e Excelente aula atualizada!\n--- END After ---",
+      "description": "Edita um comentário público existente com antes e depois no grupo isolado comments.",
+      "example_prompt": "edite o texto do comentário comment_001",
+      "methods": [
+        "Client.UpdateComment"
+      ],
+      "returns": {
+        "description": "Comentário atualizado.",
+        "fields": [
+          {
+            "description": "ID do comentário.",
+            "name": "comment_id",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    "youtube_update_playlist": {
+      "confirmation_example": "Update YouTube playlist \"Série Go SDK\" (PL_001) on account \"canal\" (\"Canal Principal\")\nTitle: \"Série Go SDK\" -\u003e \"Série Go SDK Atualizada\"\nWARNING: This playlist is or will be PUBLIC on the internet.\nAll other existing playlist fields will be preserved.",
+      "description": "Atualiza título, descrição ou privacidade de uma playlist preservando campos existentes.",
+      "example_prompt": "renomeie a playlist PL_001 para Série Go SDK Atualizada",
+      "methods": [
+        "Client.UpdatePlaylist"
+      ],
+      "returns": {
+        "description": "Playlist atualizada.",
+        "fields": [
+          {
+            "description": "ID da playlist.",
+            "name": "playlist_id",
+            "type": "string"
+          },
+          {
+            "description": "Estado da operação.",
+            "name": "status",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    "youtube_update_video_metadata": {
+      "confirmation_example": "Update YouTube video metadata for \"SDKs em Go na Prática\" (vid_001) on account \"canal\" (\"Canal Principal\")\nCurrent visibility (unchanged): public\nTitle: \"SDKs em Go na Prática\" -\u003e \"SDKs em Go na Prática (Atualizado)\"\nWARNING: This video is PUBLIC on the internet; metadata changes are immediately visible.\nSettings that may be reset or affected by videos.update (current values):\n- license: creativeCommon (default if omitted: youtube)\n- embeddable: true (default if omitted: false)\n- publicStatsViewable: true (default if omitted: false)\n- defaultAudioLanguage: pt-BR (default if omitted: en-US)\nNote: This tool cannot send license, embeddable, publicStatsViewable, defaultAudioLanguage, or publishAt through the underlying update call. Check these settings in YouTube Studio after confirming.",
+      "description": "Atualiza título, descrição, tags ou categoria de um vídeo do próprio canal sem alterar privacidade, relatando unrequested_changes.",
+      "example_prompt": "atualize o título do vídeo vid_001",
+      "methods": [
+        "Client.UpdateVideo"
+      ],
+      "returns": {
+        "description": "Resultado da edição e conferência pós-edição.",
+        "fields": [
+          {
+            "description": "ID do vídeo.",
+            "name": "video_id",
+            "type": "string"
+          },
+          {
+            "description": "Campos alterados sem pedido detectados na releitura.",
+            "name": "unrequested_changes",
+            "type": "object"
+          }
+        ]
+      }
+    }
+  }
+}

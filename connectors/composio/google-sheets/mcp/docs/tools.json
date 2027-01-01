@@ -1,0 +1,1211 @@
+{
+  "schema_version": "1.0.0",
+  "module": "sheets",
+  "version": "0.1.0",
+  "title": "Ferramentas MCP do Google Planilhas pelo Composio",
+  "description": "Referência completa das ferramentas MCP para consulta de planilhas, abas, células e escrita protegida no Google Planilhas via Composio.",
+  "groups": [
+    {
+      "name": "accounts",
+      "description": "Lista contas Google Planilhas cadastradas para o usuário autenticado.",
+      "isolated": false,
+      "default": true,
+      "enable": "habilitado por padrão",
+      "tools": [
+        "sheets_list_accounts"
+      ]
+    },
+    {
+      "name": "destructive",
+      "description": "Grupo isolado para limpar intervalos, apagar abas inteiras e remover linhas ou colunas sob confirmação humana completa.",
+      "isolated": true,
+      "default": false,
+      "enable": "sheetsmcp.WithDestructive() + sdkmcp.AllowDelete() + sdkmcp.WithGroups(\"destructive\")",
+      "tools": [
+        "sheets_clear_values",
+        "sheets_delete_dimension",
+        "sheets_delete_sheet"
+      ]
+    },
+    {
+      "name": "spreadsheets",
+      "description": "Busca planilhas, consulta metadados da planilha e lista nomes de abas.",
+      "isolated": false,
+      "default": true,
+      "enable": "habilitado por padrão",
+      "tools": [
+        "sheets_get_spreadsheet_info",
+        "sheets_list_sheets",
+        "sheets_search_spreadsheets"
+      ]
+    },
+    {
+      "name": "values",
+      "description": "Lê intervalos, linhas mapeadas por cabeçalho, buscas de linha e múltiplos intervalos em lote com marcação Untrusted.",
+      "isolated": false,
+      "default": true,
+      "enable": "habilitado por padrão",
+      "tools": [
+        "sheets_lookup_row",
+        "sheets_read_batch_values",
+        "sheets_read_rows",
+        "sheets_read_values"
+      ]
+    },
+    {
+      "name": "write",
+      "description": "Escrita controlada sob confirmação: criar planilhas, adicionar abas, acrescentar linhas e atualizar intervalos com RAW por padrão.",
+      "isolated": false,
+      "default": false,
+      "enable": "sdkmcp.AllowWrite() + sdkmcp.WithGroups(\"write\")",
+      "tools": [
+        "sheets_add_sheet",
+        "sheets_append_rows",
+        "sheets_create_spreadsheet",
+        "sheets_update_range"
+      ]
+    }
+  ],
+  "tools": [
+    {
+      "name": "sheets_add_sheet",
+      "local_name": "add_sheet",
+      "description": "Adiciona uma nova aba em uma planilha existente após confirmação exibindo o nome da planilha e as abas atuais.",
+      "example_prompt": "adicione a aba Fevereiro na planilha sheet-123",
+      "group": "write",
+      "default": false,
+      "permission": "write",
+      "confirmation": {
+        "required": true,
+        "example_preview": "Add worksheet tab \"Fevereiro\" to spreadsheet sheet-123 (\"Orcamento ghp_abcdefghijklmnopqrstuvwxyz1234567890\") on account principal.\nBefore tabs: Resumo, Notas\nAfter: adds tab \"Fevereiro\" (force_unique=false)"
+      },
+      "enable": "sdkmcp.AllowWrite() + sdkmcp.WithGroups(\"write\")",
+      "methods": [
+        "Client.AddSheet"
+      ],
+      "params": [
+        {
+          "name": "account",
+          "type": "string",
+          "required": false,
+          "description": "Apelido da conta Google Planilhas cadastrada para o usuário autenticado; obrigatório quando há mais de uma conta.",
+          "example": "principal"
+        },
+        {
+          "name": "force_unique",
+          "type": "boolean",
+          "required": false,
+          "description": "Quando verdadeiro, adiciona sufixo automático se já existir uma aba com o mesmo nome.",
+          "example": "false"
+        },
+        {
+          "name": "spreadsheet_id",
+          "type": "string",
+          "required": true,
+          "description": "Identificador puro da planilha no Google Planilhas.",
+          "example": "sheet-123"
+        },
+        {
+          "name": "title",
+          "type": "string",
+          "required": true,
+          "description": "Título da nova planilha ou da nova aba.",
+          "example": "Vendas 2027"
+        }
+      ],
+      "returns": {
+        "description": "Resumo da aba adicionada.",
+        "fields": [
+          {
+            "name": "account",
+            "type": "string",
+            "description": "Apelido da conta Google Planilhas."
+          },
+          {
+            "name": "spreadsheet_id",
+            "type": "string",
+            "description": "ID da planilha."
+          },
+          {
+            "name": "title",
+            "type": "object",
+            "description": "Título da aba criada (Untrusted)."
+          },
+          {
+            "name": "status",
+            "type": "string",
+            "description": "Estado final da operação (added)."
+          }
+        ]
+      }
+    },
+    {
+      "name": "sheets_append_rows",
+      "local_name": "append_rows",
+      "description": "Acrescenta linhas ao final de um intervalo após confirmação exibindo a planilha, o intervalo, todas as linhas e value_input_option.",
+      "example_prompt": "acrescente uma linha com Maria e 150 em Vendas!A:B na planilha sheet-123",
+      "group": "write",
+      "default": false,
+      "permission": "write",
+      "confirmation": {
+        "required": true,
+        "example_preview": "Append 1 row(s) to spreadsheet sheet-123 (\"Orcamento ghp_abcdefghijklmnopqrstuvwxyz1234567890\"), worksheet \"Vendas\", range Vendas!A:B on account principal.\nRows to append (full): [[\"Maria\",150]]\nValue input option: RAW"
+      },
+      "enable": "sdkmcp.AllowWrite() + sdkmcp.WithGroups(\"write\")",
+      "methods": [
+        "Client.AppendRows"
+      ],
+      "params": [
+        {
+          "name": "account",
+          "type": "string",
+          "required": false,
+          "description": "Apelido da conta Google Planilhas cadastrada para o usuário autenticado; obrigatório quando há mais de uma conta.",
+          "example": "principal"
+        },
+        {
+          "name": "range",
+          "type": "string",
+          "required": true,
+          "description": "Intervalo em notação A1 (por exemplo, Vendas!A1:D50).",
+          "example": "Vendas!A1:D50"
+        },
+        {
+          "name": "rows",
+          "type": "array",
+          "required": true,
+          "description": "Matriz de linhas a acrescentar ou gravar (cada linha é uma lista de células).",
+          "example": "[[\"Maria\",150]]"
+        },
+        {
+          "name": "spreadsheet_id",
+          "type": "string",
+          "required": true,
+          "description": "Identificador puro da planilha no Google Planilhas.",
+          "example": "sheet-123"
+        },
+        {
+          "name": "value_input_option",
+          "type": "string",
+          "required": false,
+          "description": "Modo de interpretação dos valores enviados ao Google Planilhas (padrão RAW).",
+          "enum": [
+            {
+              "value": "RAW",
+              "description": "Grava texto e números literalmente sem avaliar fórmulas (padrão seguro)."
+            },
+            {
+              "value": "USER_ENTERED",
+              "description": "Interpreta datas, números e fórmulas como se fossem digitados no navegador."
+            }
+          ],
+          "example": "RAW"
+        }
+      ],
+      "returns": {
+        "description": "Resumo das linhas acrescentadas.",
+        "fields": [
+          {
+            "name": "account",
+            "type": "string",
+            "description": "Apelido da conta Google Planilhas."
+          },
+          {
+            "name": "spreadsheet_id",
+            "type": "string",
+            "description": "ID da planilha."
+          },
+          {
+            "name": "updated_range",
+            "type": "string",
+            "description": "Intervalo atualizado."
+          },
+          {
+            "name": "updated_rows",
+            "type": "integer",
+            "description": "Quantidade de linhas atualizadas."
+          },
+          {
+            "name": "value_input_option",
+            "type": "string",
+            "description": "Modo de entrada aplicado (RAW ou USER_ENTERED)."
+          }
+        ]
+      }
+    },
+    {
+      "name": "sheets_clear_values",
+      "local_name": "clear_values",
+      "description": "Limpa os valores de um intervalo após confirmação exibindo a planilha pelo nome e os valores atuais que serão apagados.",
+      "example_prompt": "limpe os valores de Vendas!A2:B2 na planilha sheet-123",
+      "group": "destructive",
+      "isolated": true,
+      "default": false,
+      "permission": "delete",
+      "confirmation": {
+        "required": true,
+        "example_preview": "Clear values in spreadsheet sheet-123 (\"Orcamento ghp_abcdefghijklmnopqrstuvwxyz1234567890\"), worksheet \"Vendas\", range Vendas!A2:B2 on account principal.\nBefore (3 row(s), full): [[\"id\",\"cliente\",\"nota\"],[9007199254740993,\"Maria\",\"API_KEY=sk-ant-secretvalue999999999999\"],[2,\"Joao\",\"postgres://admin:hunter2@db.internal:5432/prod\"]]\nFormulas in range: none\nAfter: all values and formulas in Vendas!A2:B2 cleared (empty)."
+      },
+      "enable": "sheetsmcp.WithDestructive() + sdkmcp.AllowDelete() + sdkmcp.WithGroups(\"destructive\")",
+      "methods": [
+        "Client.ClearValues"
+      ],
+      "params": [
+        {
+          "name": "account",
+          "type": "string",
+          "required": false,
+          "description": "Apelido da conta Google Planilhas cadastrada para o usuário autenticado; obrigatório quando há mais de uma conta.",
+          "example": "principal"
+        },
+        {
+          "name": "range",
+          "type": "string",
+          "required": true,
+          "description": "Intervalo em notação A1 (por exemplo, Vendas!A1:D50).",
+          "example": "Vendas!A1:D50"
+        },
+        {
+          "name": "spreadsheet_id",
+          "type": "string",
+          "required": true,
+          "description": "Identificador puro da planilha no Google Planilhas.",
+          "example": "sheet-123"
+        }
+      ],
+      "returns": {
+        "description": "Confirmação do intervalo limpo.",
+        "fields": [
+          {
+            "name": "account",
+            "type": "string",
+            "description": "Apelido da conta Google Planilhas."
+          },
+          {
+            "name": "spreadsheet_id",
+            "type": "string",
+            "description": "ID da planilha."
+          },
+          {
+            "name": "cleared_range",
+            "type": "string",
+            "description": "Intervalo limpo confirmado pelo Google Planilhas."
+          },
+          {
+            "name": "status",
+            "type": "string",
+            "description": "Estado final da operação (cleared)."
+          }
+        ]
+      }
+    },
+    {
+      "name": "sheets_create_spreadsheet",
+      "local_name": "create_spreadsheet",
+      "description": "Cria uma nova planilha (opcionalmente com pasta, cabeçalhos e linhas iniciais) após confirmação completa.",
+      "example_prompt": "crie uma planilha chamada Vendas 2027 com cabeçalhos Cliente e Valor",
+      "group": "write",
+      "default": false,
+      "permission": "write",
+      "confirmation": {
+        "required": true,
+        "example_preview": "Create Google Spreadsheet \"Vendas 2027\" on account principal.\nFolder: (root)\nHeaders: Cliente, Valor\nInitial rows (1, full): [[\"Maria\",150]]\nValue input option: RAW"
+      },
+      "enable": "sdkmcp.AllowWrite() + sdkmcp.WithGroups(\"write\")",
+      "methods": [
+        "Client.Create"
+      ],
+      "params": [
+        {
+          "name": "account",
+          "type": "string",
+          "required": false,
+          "description": "Apelido da conta Google Planilhas cadastrada para o usuário autenticado; obrigatório quando há mais de uma conta.",
+          "example": "principal"
+        },
+        {
+          "name": "folder_id",
+          "type": "string",
+          "required": false,
+          "description": "Identificador da pasta no Google Drive onde criar a planilha.",
+          "example": "fld-100"
+        },
+        {
+          "name": "folder_name",
+          "type": "string",
+          "required": false,
+          "description": "Nome da pasta no Google Drive onde criar a planilha (usado quando folder_id não é informado).",
+          "example": "Financeiro"
+        },
+        {
+          "name": "headers",
+          "type": "array",
+          "required": false,
+          "description": "Lista opcional de cabeçalhos da primeira linha da nova planilha.",
+          "example": "[\"Cliente\",\"Valor\"]"
+        },
+        {
+          "name": "rows",
+          "type": "array",
+          "required": false,
+          "description": "Matriz de linhas a acrescentar ou gravar (cada linha é uma lista de células).",
+          "example": "[[\"Maria\",150]]"
+        },
+        {
+          "name": "title",
+          "type": "string",
+          "required": true,
+          "description": "Título da nova planilha ou da nova aba.",
+          "example": "Vendas 2027"
+        },
+        {
+          "name": "value_input_option",
+          "type": "string",
+          "required": false,
+          "description": "Modo de interpretação dos valores enviados ao Google Planilhas (padrão RAW).",
+          "enum": [
+            {
+              "value": "RAW",
+              "description": "Grava texto e números literalmente sem avaliar fórmulas (padrão seguro)."
+            },
+            {
+              "value": "USER_ENTERED",
+              "description": "Interpreta datas, números e fórmulas como se fossem digitados no navegador."
+            }
+          ],
+          "example": "RAW"
+        }
+      ],
+      "returns": {
+        "description": "Resumo da planilha criada.",
+        "fields": [
+          {
+            "name": "account",
+            "type": "string",
+            "description": "Apelido da conta Google Planilhas."
+          },
+          {
+            "name": "spreadsheet_id",
+            "type": "string",
+            "description": "ID da nova planilha."
+          },
+          {
+            "name": "title",
+            "type": "object",
+            "description": "Título da planilha criada (Untrusted)."
+          },
+          {
+            "name": "sheet_name",
+            "type": "object",
+            "description": "Nome da primeira aba criada (Untrusted)."
+          },
+          {
+            "name": "spreadsheet_url",
+            "type": "string",
+            "description": "URL da planilha criada."
+          }
+        ]
+      }
+    },
+    {
+      "name": "sheets_delete_dimension",
+      "local_name": "delete_dimension",
+      "description": "Remove linhas ou colunas inteiras de uma aba após confirmação exibindo a planilha, a aba pelo nome e os índices removidos.",
+      "example_prompt": "remova a linha de índice 1 da aba 1 na planilha sheet-123",
+      "group": "destructive",
+      "isolated": true,
+      "default": false,
+      "permission": "delete",
+      "confirmation": {
+        "required": true,
+        "example_preview": "Permanently delete 1 ROWS (rows 2..2; 0-based index 1 to 2 exclusive) from worksheet \"Notas\" (sheet_id=1) in spreadsheet sheet-123 (\"Orcamento ghp_abcdefghijklmnopqrstuvwxyz1234567890\") on account principal. This cannot be undone.\nContent in 'Notas'!A2:Z2 (3 row(s)): [[\"id\",\"cliente\",\"nota\"],[9007199254740993,\"Maria\",\"API_KEY=sk-ant-secretvalue999999999999\"],[2,\"Joao\",\"postgres://admin:hunter2@db.internal:5432/prod\"]]\nFormulas in range: none"
+      },
+      "enable": "sheetsmcp.WithDestructive() + sdkmcp.AllowDelete() + sdkmcp.WithGroups(\"destructive\")",
+      "methods": [
+        "Client.DeleteDimension"
+      ],
+      "params": [
+        {
+          "name": "account",
+          "type": "string",
+          "required": false,
+          "description": "Apelido da conta Google Planilhas cadastrada para o usuário autenticado; obrigatório quando há mais de uma conta.",
+          "example": "principal"
+        },
+        {
+          "name": "dimension",
+          "type": "string",
+          "required": true,
+          "description": "Dimensão a remover da aba.",
+          "enum": [
+            {
+              "value": "ROWS",
+              "description": "Remove linhas inteiras no intervalo informado."
+            },
+            {
+              "value": "COLUMNS",
+              "description": "Remove colunas inteiras no intervalo informado."
+            }
+          ],
+          "example": "ROWS"
+        },
+        {
+          "name": "end_index",
+          "type": "integer",
+          "required": true,
+          "description": "Índice final exclusivo (base zero) das linhas ou colunas a remover.",
+          "example": "2"
+        },
+        {
+          "name": "sheet_id",
+          "type": "integer",
+          "required": true,
+          "description": "Identificador numérico (sheetId) da aba dentro da planilha.",
+          "example": "1"
+        },
+        {
+          "name": "spreadsheet_id",
+          "type": "string",
+          "required": true,
+          "description": "Identificador puro da planilha no Google Planilhas.",
+          "example": "sheet-123"
+        },
+        {
+          "name": "start_index",
+          "type": "integer",
+          "required": true,
+          "description": "Índice inicial inclusivo (base zero) das linhas ou colunas a remover.",
+          "example": "1"
+        }
+      ],
+      "returns": {
+        "description": "Confirmação da remoção de linhas ou colunas.",
+        "fields": [
+          {
+            "name": "account",
+            "type": "string",
+            "description": "Apelido da conta Google Planilhas."
+          },
+          {
+            "name": "spreadsheet_id",
+            "type": "string",
+            "description": "ID da planilha."
+          },
+          {
+            "name": "sheet_id",
+            "type": "integer",
+            "description": "ID numérico da aba."
+          },
+          {
+            "name": "dimension",
+            "type": "string",
+            "description": "Dimensão removida (ROWS ou COLUMNS)."
+          },
+          {
+            "name": "status",
+            "type": "string",
+            "description": "Estado final da operação (deleted)."
+          }
+        ]
+      }
+    },
+    {
+      "name": "sheets_delete_sheet",
+      "local_name": "delete_sheet",
+      "description": "Apaga permanentemente uma aba inteira de uma planilha após confirmação exibindo a planilha, a aba e amostra dos dados que serão perdidos.",
+      "example_prompt": "apague a aba de sheet_id 1 na planilha sheet-123",
+      "group": "destructive",
+      "isolated": true,
+      "default": false,
+      "permission": "delete",
+      "confirmation": {
+        "required": true,
+        "example_preview": "Permanently delete worksheet tab \"Notas\" (sheet_id=1, 100 rows x 26 columns) from spreadsheet sheet-123 (\"Orcamento ghp_abcdefghijklmnopqrstuvwxyz1234567890\") on account principal. This cannot be undone.\nSample of A1:Z20 only (tab size: 100 rows x 26 columns); additional cells outside A1:Z20 will also be permanently deleted.\nSample data in tab (3 row(s)): [[\"id\",\"cliente\",\"nota\"],[9007199254740993,\"Maria\",\"API_KEY=sk-ant-secretvalue999999999999\"],[2,\"Joao\",\"postgres://admin:hunter2@db.internal:5432/prod\"]]\nAfter remaining tabs: Resumo"
+      },
+      "enable": "sheetsmcp.WithDestructive() + sdkmcp.AllowDelete() + sdkmcp.WithGroups(\"destructive\")",
+      "methods": [
+        "Client.DeleteSheet"
+      ],
+      "params": [
+        {
+          "name": "account",
+          "type": "string",
+          "required": false,
+          "description": "Apelido da conta Google Planilhas cadastrada para o usuário autenticado; obrigatório quando há mais de uma conta.",
+          "example": "principal"
+        },
+        {
+          "name": "sheet_id",
+          "type": "integer",
+          "required": true,
+          "description": "Identificador numérico (sheetId) da aba dentro da planilha.",
+          "example": "1"
+        },
+        {
+          "name": "spreadsheet_id",
+          "type": "string",
+          "required": true,
+          "description": "Identificador puro da planilha no Google Planilhas.",
+          "example": "sheet-123"
+        }
+      ],
+      "returns": {
+        "description": "Confirmação da exclusão da aba.",
+        "fields": [
+          {
+            "name": "account",
+            "type": "string",
+            "description": "Apelido da conta Google Planilhas."
+          },
+          {
+            "name": "spreadsheet_id",
+            "type": "string",
+            "description": "ID da planilha."
+          },
+          {
+            "name": "sheet_id",
+            "type": "integer",
+            "description": "ID numérico da aba apagada."
+          },
+          {
+            "name": "status",
+            "type": "string",
+            "description": "Estado final da operação (deleted)."
+          }
+        ]
+      }
+    },
+    {
+      "name": "sheets_get_spreadsheet_info",
+      "local_name": "get_spreadsheet_info",
+      "description": "Consulta título, URL e lista de abas de uma planilha sem baixar a grade completa de células.",
+      "example_prompt": "mostre as informações e abas da planilha sheet-123",
+      "group": "spreadsheets",
+      "default": true,
+      "permission": "read",
+      "confirmation": {
+        "required": false
+      },
+      "enable": "Ligada no perfil padrão.",
+      "methods": [
+        "Client.GetSpreadsheetInfo"
+      ],
+      "params": [
+        {
+          "name": "account",
+          "type": "string",
+          "required": false,
+          "description": "Apelido da conta Google Planilhas cadastrada para o usuário autenticado; obrigatório quando há mais de uma conta.",
+          "example": "principal"
+        },
+        {
+          "name": "spreadsheet_id",
+          "type": "string",
+          "required": true,
+          "description": "Identificador puro da planilha no Google Planilhas.",
+          "example": "sheet-123"
+        }
+      ],
+      "returns": {
+        "description": "Metadados da planilha consultada.",
+        "fields": [
+          {
+            "name": "account",
+            "type": "string",
+            "description": "Apelido da conta Google Planilhas."
+          },
+          {
+            "name": "spreadsheet_id",
+            "type": "string",
+            "description": "ID verificado da planilha."
+          },
+          {
+            "name": "title",
+            "type": "object",
+            "description": "Título da planilha (Untrusted)."
+          },
+          {
+            "name": "sheets",
+            "type": "array",
+            "description": "Lista de abas com sheet_id e título (nunca nula)."
+          }
+        ]
+      }
+    },
+    {
+      "name": "sheets_list_accounts",
+      "local_name": "list_accounts",
+      "description": "Lista as contas Google Planilhas cadastradas para o usuário autenticado.",
+      "example_prompt": "quais contas do Google Planilhas estão configuradas?",
+      "group": "accounts",
+      "default": true,
+      "permission": "read",
+      "confirmation": {
+        "required": false
+      },
+      "enable": "Ligada no perfil padrão.",
+      "params": [],
+      "returns": {
+        "description": "Lista de contas disponíveis para o usuário autenticado.",
+        "fields": [
+          {
+            "name": "accounts",
+            "type": "array",
+            "description": "Contas registradas com apelido e rótulo."
+          }
+        ]
+      }
+    },
+    {
+      "name": "sheets_list_sheets",
+      "local_name": "list_sheets",
+      "description": "Lista os nomes das abas de uma planilha pelo ID.",
+      "example_prompt": "liste os nomes das abas da planilha sheet-123",
+      "group": "spreadsheets",
+      "default": true,
+      "permission": "read",
+      "confirmation": {
+        "required": false
+      },
+      "enable": "Ligada no perfil padrão.",
+      "methods": [
+        "Client.GetSheetNames"
+      ],
+      "params": [
+        {
+          "name": "account",
+          "type": "string",
+          "required": false,
+          "description": "Apelido da conta Google Planilhas cadastrada para o usuário autenticado; obrigatório quando há mais de uma conta.",
+          "example": "principal"
+        },
+        {
+          "name": "exclude_hidden",
+          "type": "boolean",
+          "required": false,
+          "description": "Quando verdadeiro, oculta da listagem as abas marcadas como ocultas na planilha.",
+          "example": "false"
+        },
+        {
+          "name": "spreadsheet_id",
+          "type": "string",
+          "required": true,
+          "description": "Identificador puro da planilha no Google Planilhas.",
+          "example": "sheet-123"
+        }
+      ],
+      "returns": {
+        "description": "Nomes das abas da planilha.",
+        "fields": [
+          {
+            "name": "account",
+            "type": "string",
+            "description": "Apelido da conta Google Planilhas."
+          },
+          {
+            "name": "spreadsheet_id",
+            "type": "string",
+            "description": "ID da planilha."
+          },
+          {
+            "name": "sheets",
+            "type": "array",
+            "description": "Lista de nomes das abas (Untrusted, nunca nula)."
+          }
+        ]
+      }
+    },
+    {
+      "name": "sheets_lookup_row",
+      "local_name": "lookup_row",
+      "description": "Localiza a primeira linha correspondente a um texto de busca em um intervalo.",
+      "example_prompt": "procure a linha de Alice no intervalo Vendas!A1:C10 da planilha sheet-123",
+      "group": "values",
+      "default": true,
+      "permission": "read",
+      "confirmation": {
+        "required": false
+      },
+      "enable": "Ligada no perfil padrão.",
+      "methods": [
+        "Client.LookupRow"
+      ],
+      "params": [
+        {
+          "name": "account",
+          "type": "string",
+          "required": false,
+          "description": "Apelido da conta Google Planilhas cadastrada para o usuário autenticado; obrigatório quando há mais de uma conta.",
+          "example": "principal"
+        },
+        {
+          "name": "case_sensitive",
+          "type": "boolean",
+          "required": false,
+          "description": "Quando verdadeiro, diferencia maiúsculas e minúsculas na busca.",
+          "example": "false"
+        },
+        {
+          "name": "query",
+          "type": "string",
+          "required": true,
+          "description": "Termo de busca para localizar planilhas ou linhas.",
+          "example": "vendas"
+        },
+        {
+          "name": "range",
+          "type": "string",
+          "required": false,
+          "description": "Intervalo em notação A1 (por exemplo, Vendas!A1:D50).",
+          "example": "Vendas!A1:D50"
+        },
+        {
+          "name": "spreadsheet_id",
+          "type": "string",
+          "required": true,
+          "description": "Identificador puro da planilha no Google Planilhas.",
+          "example": "sheet-123"
+        }
+      ],
+      "returns": {
+        "description": "Resultado da busca de linha.",
+        "fields": [
+          {
+            "name": "account",
+            "type": "string",
+            "description": "Apelido da conta Google Planilhas."
+          },
+          {
+            "name": "spreadsheet_id",
+            "type": "string",
+            "description": "ID da planilha."
+          },
+          {
+            "name": "found",
+            "type": "boolean",
+            "description": "Indica se alguma linha foi encontrada."
+          },
+          {
+            "name": "row",
+            "type": "array",
+            "description": "Valores da linha encontrada marcados como Untrusted."
+          }
+        ]
+      }
+    },
+    {
+      "name": "sheets_read_batch_values",
+      "local_name": "read_batch_values",
+      "description": "Lê múltiplos intervalos A1 em lote de uma planilha com máscara de segredos e marcação Untrusted.",
+      "example_prompt": "leia os intervalos Vendas!A1:B10 e Resumo!A1:B5 da planilha sheet-123",
+      "group": "values",
+      "default": true,
+      "permission": "read",
+      "confirmation": {
+        "required": false
+      },
+      "enable": "Ligada no perfil padrão.",
+      "methods": [
+        "Client.BatchGet"
+      ],
+      "params": [
+        {
+          "name": "account",
+          "type": "string",
+          "required": false,
+          "description": "Apelido da conta Google Planilhas cadastrada para o usuário autenticado; obrigatório quando há mais de uma conta.",
+          "example": "principal"
+        },
+        {
+          "name": "ranges",
+          "type": "array",
+          "required": true,
+          "description": "Lista de intervalos em notação A1 para leitura em lote.",
+          "example": "[\"Vendas!A1:B10\",\"Resumo!A1:B5\"]"
+        },
+        {
+          "name": "spreadsheet_id",
+          "type": "string",
+          "required": true,
+          "description": "Identificador puro da planilha no Google Planilhas.",
+          "example": "sheet-123"
+        }
+      ],
+      "returns": {
+        "description": "Valores lidos por intervalo.",
+        "fields": [
+          {
+            "name": "account",
+            "type": "string",
+            "description": "Apelido da conta Google Planilhas."
+          },
+          {
+            "name": "spreadsheet_id",
+            "type": "string",
+            "description": "ID da planilha."
+          },
+          {
+            "name": "ranges",
+            "type": "array",
+            "description": "Lista de intervalos retornados com valores e sinalizador complete."
+          },
+          {
+            "name": "complete",
+            "type": "boolean",
+            "description": "Indica se todos os intervalos cabem dentro do limite de linhas."
+          }
+        ]
+      }
+    },
+    {
+      "name": "sheets_read_rows",
+      "local_name": "read_rows",
+      "description": "Lê linhas de um intervalo mapeadas pelos cabeçalhos da primeira linha, preservando precisão numérica e marcando valores como Untrusted.",
+      "example_prompt": "leia as linhas com cabeçalho de Vendas!A1:E50 na planilha sheet-123",
+      "group": "values",
+      "default": true,
+      "permission": "read",
+      "confirmation": {
+        "required": false
+      },
+      "enable": "Ligada no perfil padrão.",
+      "methods": [
+        "Client.ReadRows"
+      ],
+      "params": [
+        {
+          "name": "account",
+          "type": "string",
+          "required": false,
+          "description": "Apelido da conta Google Planilhas cadastrada para o usuário autenticado; obrigatório quando há mais de uma conta.",
+          "example": "principal"
+        },
+        {
+          "name": "range",
+          "type": "string",
+          "required": true,
+          "description": "Intervalo em notação A1 (por exemplo, Vendas!A1:D50).",
+          "example": "Vendas!A1:D50"
+        },
+        {
+          "name": "spreadsheet_id",
+          "type": "string",
+          "required": true,
+          "description": "Identificador puro da planilha no Google Planilhas.",
+          "example": "sheet-123"
+        }
+      ],
+      "returns": {
+        "description": "Cabeçalhos e registros mapeados do intervalo.",
+        "fields": [
+          {
+            "name": "account",
+            "type": "string",
+            "description": "Apelido da conta Google Planilhas."
+          },
+          {
+            "name": "spreadsheet_id",
+            "type": "string",
+            "description": "ID da planilha."
+          },
+          {
+            "name": "headers",
+            "type": "array",
+            "description": "Cabeçalhos lidos da primeira linha (Untrusted)."
+          },
+          {
+            "name": "rows",
+            "type": "array",
+            "description": "Linhas mapeadas por coluna (Untrusted, nunca nula)."
+          },
+          {
+            "name": "complete",
+            "type": "boolean",
+            "description": "Indica se todas as linhas do intervalo foram devolvidas."
+          }
+        ]
+      }
+    },
+    {
+      "name": "sheets_read_values",
+      "local_name": "read_values",
+      "description": "Lê a matriz de células de um intervalo A1, mascarando segredos, preservando números grandes e sinalizando truncamento em complete.",
+      "example_prompt": "leia as células de Vendas!A1:C20 na planilha sheet-123",
+      "group": "values",
+      "default": true,
+      "permission": "read",
+      "confirmation": {
+        "required": false
+      },
+      "enable": "Ligada no perfil padrão.",
+      "methods": [
+        "Client.GetValues"
+      ],
+      "params": [
+        {
+          "name": "account",
+          "type": "string",
+          "required": false,
+          "description": "Apelido da conta Google Planilhas cadastrada para o usuário autenticado; obrigatório quando há mais de uma conta.",
+          "example": "principal"
+        },
+        {
+          "name": "end_row",
+          "type": "integer",
+          "required": false,
+          "description": "Linha final opcional (base 1) para limitar a leitura.",
+          "example": "50"
+        },
+        {
+          "name": "next_page_token",
+          "type": "string",
+          "required": false,
+          "description": "Token de paginação devolvido na leitura anterior para continuar a consulta.",
+          "example": "tok_page_2"
+        },
+        {
+          "name": "range",
+          "type": "string",
+          "required": true,
+          "description": "Intervalo em notação A1 (por exemplo, Vendas!A1:D50).",
+          "example": "Vendas!A1:D50"
+        },
+        {
+          "name": "spreadsheet_id",
+          "type": "string",
+          "required": true,
+          "description": "Identificador puro da planilha no Google Planilhas.",
+          "example": "sheet-123"
+        },
+        {
+          "name": "start_row",
+          "type": "integer",
+          "required": false,
+          "description": "Linha inicial opcional (base 1) para limitar a leitura.",
+          "example": "1"
+        }
+      ],
+      "returns": {
+        "description": "Matriz de valores lidos do intervalo.",
+        "fields": [
+          {
+            "name": "account",
+            "type": "string",
+            "description": "Apelido da conta Google Planilhas."
+          },
+          {
+            "name": "spreadsheet_id",
+            "type": "string",
+            "description": "ID da planilha."
+          },
+          {
+            "name": "values",
+            "type": "array",
+            "description": "Matriz de células marcadas como Untrusted."
+          },
+          {
+            "name": "complete",
+            "type": "boolean",
+            "description": "Indica se o intervalo inteiro coube no limite de leitura."
+          }
+        ]
+      }
+    },
+    {
+      "name": "sheets_search_spreadsheets",
+      "local_name": "search_spreadsheets",
+      "description": "Busca planilhas acessíveis à conta conectada com suporte a paginação por page_token.",
+      "example_prompt": "procure planilhas relacionadas a vendas",
+      "group": "spreadsheets",
+      "default": true,
+      "permission": "read",
+      "confirmation": {
+        "required": false
+      },
+      "enable": "Ligada no perfil padrão.",
+      "methods": [
+        "Client.SearchSpreadsheets"
+      ],
+      "params": [
+        {
+          "name": "account",
+          "type": "string",
+          "required": false,
+          "description": "Apelido da conta Google Planilhas cadastrada para o usuário autenticado; obrigatório quando há mais de uma conta.",
+          "example": "principal"
+        },
+        {
+          "name": "include_trashed",
+          "type": "boolean",
+          "required": false,
+          "description": "Quando verdadeiro, inclui planilhas na Lixeira nos resultados da busca.",
+          "example": "false"
+        },
+        {
+          "name": "limit",
+          "type": "integer",
+          "required": false,
+          "description": "Quantidade máxima de planilhas retornadas por página.",
+          "example": "20"
+        },
+        {
+          "name": "page_token",
+          "type": "string",
+          "required": false,
+          "description": "Token de paginação devolvido na página anterior.",
+          "example": "tok_page_2"
+        },
+        {
+          "name": "query",
+          "type": "string",
+          "required": false,
+          "description": "Termo de busca para localizar planilhas ou linhas.",
+          "example": "vendas"
+        },
+        {
+          "name": "search_type",
+          "type": "string",
+          "required": false,
+          "description": "Escopo opcional da busca no Google Drive.",
+          "enum": [
+            {
+              "value": "name",
+              "description": "Busca apenas pelo nome do arquivo da planilha."
+            },
+            {
+              "value": "content",
+              "description": "Busca pelo conteúdo das planilhas."
+            }
+          ],
+          "example": "name"
+        },
+        {
+          "name": "shared_with_me",
+          "type": "boolean",
+          "required": false,
+          "description": "Quando verdadeiro, restringe a busca a planilhas compartilhadas com a conta.",
+          "example": "false"
+        }
+      ],
+      "returns": {
+        "description": "Página de planilhas encontradas.",
+        "fields": [
+          {
+            "name": "account",
+            "type": "string",
+            "description": "Apelido da conta Google Planilhas."
+          },
+          {
+            "name": "spreadsheets",
+            "type": "array",
+            "description": "Lista de planilhas encontradas (nunca nula)."
+          },
+          {
+            "name": "complete",
+            "type": "boolean",
+            "description": "Indica se não há próxima página conhecida."
+          },
+          {
+            "name": "next_page_token",
+            "type": "string",
+            "description": "Token para continuar a paginação quando houver mais resultados."
+          }
+        ]
+      }
+    },
+    {
+      "name": "sheets_update_range",
+      "local_name": "update_range",
+      "description": "Atualiza os valores de um intervalo específico após confirmação exibindo a planilha, os valores antes e depois e value_input_option.",
+      "example_prompt": "atualize Vendas!A2:B2 na planilha sheet-123 com Maria e 200",
+      "group": "write",
+      "default": false,
+      "permission": "write",
+      "confirmation": {
+        "required": true,
+        "example_preview": "Update spreadsheet sheet-123 (\"Orcamento ghp_abcdefghijklmnopqrstuvwxyz1234567890\"), worksheet \"Vendas\", range Vendas!A2:B2 on account principal.\nBefore (3 row(s)): [[\"id\",\"cliente\",\"nota\"],[9007199254740993,\"Maria\",\"API_KEY=sk-ant-secretvalue999999999999\"],[2,\"Joao\",\"postgres://admin:hunter2@db.internal:5432/prod\"]]\nFormulas in range: none\nAfter (1 row(s), full): [[\"Maria\",200]]\nValue input option: RAW"
+      },
+      "enable": "sdkmcp.AllowWrite() + sdkmcp.WithGroups(\"write\")",
+      "methods": [
+        "Client.UpdateRange"
+      ],
+      "params": [
+        {
+          "name": "account",
+          "type": "string",
+          "required": false,
+          "description": "Apelido da conta Google Planilhas cadastrada para o usuário autenticado; obrigatório quando há mais de uma conta.",
+          "example": "principal"
+        },
+        {
+          "name": "range",
+          "type": "string",
+          "required": true,
+          "description": "Intervalo em notação A1 (por exemplo, Vendas!A1:D50).",
+          "example": "Vendas!A1:D50"
+        },
+        {
+          "name": "spreadsheet_id",
+          "type": "string",
+          "required": true,
+          "description": "Identificador puro da planilha no Google Planilhas.",
+          "example": "sheet-123"
+        },
+        {
+          "name": "value_input_option",
+          "type": "string",
+          "required": false,
+          "description": "Modo de interpretação dos valores enviados ao Google Planilhas (padrão RAW).",
+          "enum": [
+            {
+              "value": "RAW",
+              "description": "Grava texto e números literalmente sem avaliar fórmulas (padrão seguro)."
+            },
+            {
+              "value": "USER_ENTERED",
+              "description": "Interpreta datas, números e fórmulas como se fossem digitados no navegador."
+            }
+          ],
+          "example": "RAW"
+        },
+        {
+          "name": "values",
+          "type": "array",
+          "required": true,
+          "description": "Matriz de valores a gravar no intervalo informado.",
+          "example": "[[\"Maria\",200]]"
+        }
+      ],
+      "returns": {
+        "description": "Resumo do intervalo atualizado.",
+        "fields": [
+          {
+            "name": "account",
+            "type": "string",
+            "description": "Apelido da conta Google Planilhas."
+          },
+          {
+            "name": "spreadsheet_id",
+            "type": "string",
+            "description": "ID da planilha."
+          },
+          {
+            "name": "updated_range",
+            "type": "string",
+            "description": "Intervalo atualizado."
+          },
+          {
+            "name": "updated_cells",
+            "type": "integer",
+            "description": "Quantidade de células atualizadas."
+          },
+          {
+            "name": "value_input_option",
+            "type": "string",
+            "description": "Modo de entrada aplicado (RAW ou USER_ENTERED)."
+          }
+        ]
+      }
+    }
+  ]
+}

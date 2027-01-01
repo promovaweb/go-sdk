@@ -1,0 +1,1407 @@
+{
+  "schema_version": 1,
+  "sdk": {
+    "name": "instagram-composio-sdk-go",
+    "title": "Instagram (Composio) SDK para Go",
+    "description": "SDK da Promovaweb para você integrar o Instagram pelo Composio no seu sistema desenvolvido em Go.",
+    "install": "go get github.com/promovaweb/go-sdk/connectors/composio/instagram@latest"
+  },
+  "common_params": {
+    "ctx": "Contexto Go que controla cancelamento e prazo limite da chamada.",
+    "IGUserID": "Identificador numérico da conta profissional (Comercial ou Criador de Conteúdo) no Instagram; contas pessoais são recusadas pela Meta.",
+    "GraphAPIVersion": "Versão opcional da Graph API da Meta usada na requisição (como \"v26.0\").",
+    "ConnectedAccountID": "Identificador da conta conectada do Instagram no Composio (como \"ca_exemplo_01\"), configurado via WithConnectedAccountID ou variável de ambiente."
+  },
+  "common_errors": [
+    {
+      "name": "ErrProviderAPI",
+      "description": "A Graph API da Meta recusou a operação (por exemplo, token expirado 190, mídia ainda em processamento 9007, bloqueio temporário 368 ou permissão ausente 10). Use errors.As com *ProviderError para inspecionar Code, Subcode, Status, Message e FBTraceID."
+    },
+    {
+      "name": "composio.ErrToolExecution",
+      "description": "O Composio barrou a execução antes da chamada à Meta, geralmente por conta conectada inválida, configuração de autenticação incompleta ou parâmetro obrigatório ausente. Verifique ToolExecutionError.Message e LogID."
+    },
+    {
+      "name": "composio.ErrUnauthorized",
+      "description": "A chave de API do Composio está ausente, expirada ou incorreta (HTTP 401). Confira COMPOSIO_API_KEY ou a credencial informada ao cliente base."
+    },
+    {
+      "name": "composio.ErrRateLimited",
+      "description": "O limite de requisições do Composio ou da Meta foi atingido (HTTP 429). Aguarde o intervalo indicado antes de repetir consultas."
+    },
+    {
+      "name": "composio.ErrServer",
+      "description": "O Composio retornou falha interna temporária (HTTP 5xx). Consultas podem ser repetidas com espera gradual; em publicações, comentários, mensagens ou exclusões, verifique a conta antes de tentar de novo."
+    },
+    {
+      "name": "composio.ErrWriteResponseUnreadable",
+      "description": "A escrita foi aceita com HTTP 2xx, mas a resposta não pôde ser lida. Confira no Instagram se o post, comentário ou mensagem já foi registrado antes de reenviar para evitar duplicidade."
+    }
+  ],
+  "services": {
+    "Client": "Cliente tipado que executa as 61 ferramentas do Instagram no Composio e oferece 3 atalhos completos de publicação (PublishPhoto, PublishVideo e PublishCarousel) com espera automática de processamento. É seguro para uso concorrente."
+  },
+  "constants": {
+    "DefaultMaxPollAttempts": "Quantidade padrão de 20 verificações de status antes de um atalho de publicação interromper a espera com ErrMediaNotReady.",
+    "DefaultPollInterval": "Intervalo padrão de 3 segundos entre consultas consecutivas de status do contêiner nos atalhos de publicação.",
+    "DefaultVersion": "Versão fixada do toolkit do Instagram no Composio (\"20261225_00\") aplicada por NewClient quando WithVersion não é informada.",
+    "SlugCreateCarousel": "Identificador INSTAGRAM_CREATE_CAROUSEL_CONTAINER da ferramenta que agrupa itens já preparados em um contêiner de carrossel, ainda sem publicar.",
+    "SlugCreateComment": "Identificador INSTAGRAM_POST_IG_MEDIA_COMMENTS da ferramenta que publica um novo comentário em uma foto, vídeo, Reel ou carrossel.",
+    "SlugCreateCommentReply": "Identificador INSTAGRAM_POST_IG_COMMENT_REPLIES da ferramenta que publica uma resposta embaixo de um comentário existente.",
+    "SlugCreateMedia": "Identificador INSTAGRAM_POST_IG_USER_MEDIA da ferramenta que cria o contêiner de mídia (foto, vídeo, Reel, Story ou item de carrossel) antes da publicação.",
+    "SlugCreateMediaContainer": "Identificador INSTAGRAM_CREATE_MEDIA_CONTAINER da ferramenta descontinuada para preparar um contêiner de mídia antes de publicar.",
+    "SlugCreatePost": "Identificador INSTAGRAM_CREATE_POST da ferramenta descontinuada para publicar um contêiner pronto no perfil.",
+    "SlugCreateWelcomeFlow": "Identificador INSTAGRAM_CREATE_WELCOME_MESSAGE_FLOW da ferramenta que cria um fluxo automático de mensagens de boas-vindas no Direct.",
+    "SlugDeleteComment": "Identificador INSTAGRAM_DELETE_COMMENT da ferramenta que apaga definitivamente um comentário em uma mídia da conta.",
+    "SlugDeleteMessengerProfile": "Identificador INSTAGRAM_DELETE_MESSENGER_PROFILE da ferramenta que remove configurações do perfil de mensagens, como perguntas iniciais.",
+    "SlugDeleteWelcomeFlow": "Identificador INSTAGRAM_DELETE_WELCOME_MESSAGE_FLOW da ferramenta que exclui um fluxo de boas-vindas cadastrado na conta.",
+    "SlugEnableWebhooks": "Identificador INSTAGRAM_ENABLE_WEBHOOK_SUBSCRIPTIONS da ferramenta que ativa o envio de eventos em tempo real (webhooks) para a conta.",
+    "SlugGetComment": "Identificador INSTAGRAM_GET_COMMENT da ferramenta que consulta os dados de um comentário específico pelo identificador.",
+    "SlugGetConversation": "Identificador INSTAGRAM_GET_CONVERSATION da ferramenta que consulta os metadados e participantes de uma conversa no Direct.",
+    "SlugGetMedia": "Identificador INSTAGRAM_GET_IG_MEDIA da ferramenta que busca legenda, tipo, link e contadores de uma publicação específica.",
+    "SlugGetMediaInsights": "Identificador INSTAGRAM_GET_IG_MEDIA_INSIGHTS da ferramenta que traz métricas de desempenho (alcance, curtidas, salvamentos) de uma publicação.",
+    "SlugGetMessage": "Identificador INSTAGRAM_GET_MESSAGE da ferramenta que lê o conteúdo e metadados de uma mensagem específica do Direct.",
+    "SlugGetMessagingUserProfile": "Identificador INSTAGRAM_GET_MESSAGING_USER_PROFILE da ferramenta que consulta nome e foto de quem enviou mensagem no Direct.",
+    "SlugGetMessengerProfile": "Identificador INSTAGRAM_GET_MESSENGER_PROFILE da ferramenta que lê as configurações do perfil de mensagens da conta, como quebra-gelos.",
+    "SlugGetMultipleNodes": "Identificador INSTAGRAM_GET_MULTIPLE_NODES da ferramenta que consulta até 50 objetos do Instagram Graph em uma única chamada.",
+    "SlugGetPostInsights": "Identificador INSTAGRAM_GET_POST_INSIGHTS da ferramenta descontinuada para consultar métricas de uma publicação.",
+    "SlugGetPostStatus": "Identificador INSTAGRAM_GET_POST_STATUS da ferramenta que verifica se um contêiner de mídia já terminou de processar na Meta.",
+    "SlugGetPublishingLimit": "Identificador INSTAGRAM_GET_IG_USER_CONTENT_PUBLISHING_LIMIT da ferramenta que consulta quantas publicações a conta ainda pode fazer nas próximas 24 horas.",
+    "SlugGetUserInfo": "Identificador INSTAGRAM_GET_USER_INFO da ferramenta que busca dados do perfil profissional conectado, como nome de usuário, biografia e seguidores.",
+    "SlugGetUserInsights": "Identificador INSTAGRAM_GET_USER_INSIGHTS da ferramenta que consulta métricas agregadas da conta, como alcance, visitas ao perfil e demografia.",
+    "SlugGetWelcomeFlow": "Identificador INSTAGRAM_GET_WELCOME_MESSAGE_FLOW da ferramenta que traz os detalhes e etapas de um fluxo de boas-vindas.",
+    "SlugListCommentReplies": "Identificador INSTAGRAM_GET_IG_COMMENT_REPLIES da ferramenta que lista as respostas publicadas embaixo de um comentário.",
+    "SlugListConversations": "Identificador INSTAGRAM_LIST_ALL_CONVERSATIONS da ferramenta que lista as conversas da caixa de mensagens diretas da conta.",
+    "SlugListLiveMedia": "Identificador INSTAGRAM_GET_IG_USER_LIVE_MEDIA da ferramenta que lista transmissões ao vivo ativas na conta.",
+    "SlugListMedia": "Identificador INSTAGRAM_GET_USER_MEDIA da ferramenta descontinuada para listar publicações do perfil.",
+    "SlugListMediaChildren": "Identificador INSTAGRAM_GET_IG_MEDIA_CHILDREN da ferramenta que lista cada foto ou vídeo interno de um carrossel publicado.",
+    "SlugListMediaComments": "Identificador INSTAGRAM_GET_IG_MEDIA_COMMENTS da ferramenta descontinuada para listar comentários de uma mídia.",
+    "SlugListMessages": "Identificador INSTAGRAM_LIST_ALL_MESSAGES da ferramenta que lista as mensagens trocadas dentro de uma conversa do Direct.",
+    "SlugListPageConversations": "Identificador INSTAGRAM_GET_PAGE_CONVERSATIONS da ferramenta que lista conversas da conta com filtro opcional por pessoa ou plataforma.",
+    "SlugListPostComments": "Identificador INSTAGRAM_GET_POST_COMMENTS da ferramenta descontinuada para listar comentários de uma publicação.",
+    "SlugListStories": "Identificador INSTAGRAM_GET_IG_USER_STORIES da ferramenta que lista os Stories ativos no perfil no momento da consulta.",
+    "SlugListSubscribedApps": "Identificador INSTAGRAM_LIST_SUBSCRIBED_APPS da ferramenta que lista aplicativos inscritos para receber webhooks da conta.",
+    "SlugListTaggedMedia": "Identificador INSTAGRAM_GET_IG_USER_TAGS da ferramenta que lista publicações de outras contas onde o perfil foi marcado.",
+    "SlugListUserMedia": "Identificador INSTAGRAM_GET_IG_USER_MEDIA da ferramenta descontinuada que pagina as publicações da conta.",
+    "SlugListWelcomeFlows": "Identificador INSTAGRAM_LIST_WELCOME_MESSAGE_FLOWS da ferramenta que lista todos os fluxos de boas-vindas cadastrados.",
+    "SlugMarkSeen": "Identificador INSTAGRAM_MARK_SEEN da ferramenta que marca as mensagens de um cliente no Direct como visualizadas.",
+    "SlugPublishMedia": "Identificador INSTAGRAM_POST_IG_USER_MEDIA_PUBLISH da ferramenta que publica no perfil um contêiner de mídia já finalizado.",
+    "SlugReactToMessage": "Identificador INSTAGRAM_REACT_TO_MESSAGE da ferramenta que adiciona ou remove uma reação com emoji em uma mensagem do Direct.",
+    "SlugReplyToComment": "Identificador INSTAGRAM_REPLY_TO_COMMENT da ferramenta descontinuada para responder a um comentário.",
+    "SlugReplyToMention": "Identificador INSTAGRAM_POST_IG_USER_MENTIONS da ferramenta que responde a uma menção feita ao perfil em outro post ou comentário.",
+    "SlugSendAttachment": "Identificador INSTAGRAM_SEND_ATTACHMENT da ferramenta que envia áudio, vídeo ou arquivo PDF em uma conversa do Direct.",
+    "SlugSendButtonTemplate": "Identificador INSTAGRAM_SEND_BUTTON_TEMPLATE da ferramenta que envia uma mensagem com texto e botões clicáveis no Direct.",
+    "SlugSendGenericTemplate": "Identificador INSTAGRAM_SEND_GENERIC_TEMPLATE da ferramenta que envia cartões em carrossel com imagem, título e botões no Direct.",
+    "SlugSendImage": "Identificador INSTAGRAM_SEND_IMAGE da ferramenta que envia uma imagem em uma conversa do Direct.",
+    "SlugSendImages": "Identificador INSTAGRAM_SEND_IMAGES da ferramenta que envia várias imagens juntas em uma única mensagem do Direct.",
+    "SlugSendPrivateReply": "Identificador INSTAGRAM_SEND_PRIVATE_REPLY da ferramenta que abre uma conversa privada no Direct respondendo a um comentário público.",
+    "SlugSendQuickReplies": "Identificador INSTAGRAM_SEND_QUICK_REPLIES da ferramenta que envia uma pergunta com botões de resposta rápida no Direct.",
+    "SlugSendSticker": "Identificador INSTAGRAM_SEND_STICKER da ferramenta que envia uma figurinha (como o coração) em uma conversa do Direct.",
+    "SlugSendTextMessage": "Identificador INSTAGRAM_SEND_TEXT_MESSAGE da ferramenta que envia uma mensagem de texto no Direct para um cliente.",
+    "SlugSetCommentHidden": "Identificador INSTAGRAM_SET_COMMENT_HIDDEN da ferramenta que oculta ou reexibe um comentário público em uma mídia da conta.",
+    "SlugSetCommentsEnabled": "Identificador INSTAGRAM_SET_MEDIA_COMMENT_ENABLED da ferramenta que libera ou fecha os comentários de uma publicação.",
+    "SlugSetPersistentMenu": "Identificador INSTAGRAM_SET_PERSISTENT_MENU da ferramenta que configura o menu fixo exibido na janela de conversa do Direct.",
+    "SlugSetTypingIndicator": "Identificador INSTAGRAM_SET_TYPING_INDICATOR da ferramenta que mostra ou apaga o aviso de digitando no Direct.",
+    "SlugSharePostInMessage": "Identificador INSTAGRAM_SHARE_POST_IN_MESSAGE da ferramenta que envia uma publicação do próprio perfil dentro de uma conversa no Direct.",
+    "SlugUpdateMessengerProfile": "Identificador INSTAGRAM_UPDATE_MESSENGER_PROFILE da ferramenta que atualiza perguntas iniciais (quebra-gelos) do perfil de mensagens.",
+    "SlugUpdateWelcomeFlow": "Identificador INSTAGRAM_UPDATE_WELCOME_MESSAGE_FLOW da ferramenta que altera nome, plataformas ou etapas de um fluxo de boas-vindas.",
+    "SlugUploadAttachment": "Identificador INSTAGRAM_UPLOAD_MESSAGE_ATTACHMENT da ferramenta que sobe uma imagem na Meta para reutilizá-la em várias mensagens do Direct.",
+    "StatusError": "Estado \"ERROR\" devolvido quando a Meta não conseguiu processar o arquivo de mídia do contêiner.",
+    "StatusExpired": "Estado \"EXPIRED\" devolvido quando o contêiner passou do prazo antes de ser publicado.",
+    "StatusFinished": "Estado \"FINISHED\" devolvido quando o contêiner concluiu o processamento e já pode ser publicado.",
+    "StatusInProgress": "Estado \"IN_PROGRESS\" devolvido enquanto a Meta ainda baixa ou transcodifica a foto ou o vídeo.",
+    "StatusPublished": "Estado \"PUBLISHED\" devolvido quando o contêiner já foi publicado no perfil."
+  },
+  "errors": {
+    "ErrMediaNotReady": "O contêiner de mídia falhou no processamento (ERROR), expirou (EXPIRED) ou não chegou a FINISHED dentro do limite de tentativas. Nenhum atalho tenta publicar nesse estado; corrija o arquivo ou ajuste o tempo de espera.",
+    "ErrProviderAPI": "A Graph API da Meta rejeitou a chamada por token vencido, falta de permissão, mídia fora do padrão ou limite da conta. Extraia *ProviderError com errors.As para ler Code, Subcode, Status, Message e FBTraceID.",
+    "ErrPublishResultUncertain": "A chamada de publicação terminou sem retornar o identificador da mídia publicada. O post pode já estar no ar no Instagram; consulte as publicações recentes da conta antes de tentar novamente."
+  },
+  "types": {
+    "CarouselItem": {
+      "description": "Define um único slide (foto ou vídeo) dentro de um carrossel enviado por PublishCarousel.",
+      "fields": {
+        "AltText": "Texto alternativo de acessibilidade exibido por leitores de tela em slides de imagem (até 1.000 caracteres).",
+        "ImageURL": "Endereço HTTP/HTTPS público da foto do slide para a Meta baixar.",
+        "VideoURL": "Endereço HTTP/HTTPS público do vídeo do slide para a Meta baixar e processar."
+      }
+    },
+    "CreateCarouselParams": {
+      "description": "Dados para montar um contêiner de carrossel no Instagram antes da etapa de publicação.",
+      "fields": {
+        "Caption": "Legenda exibida abaixo do carrossel, com limite de 2.200 caracteres e até 30 hashtags.",
+        "ChildImageFiles": "Arquivos locais de imagem enviados diretamente como slides do carrossel.",
+        "ChildImageURLs": "Endereços públicos de fotos usados como slides quando os contêineres filhos não foram criados antes.",
+        "ChildVideoFiles": "Arquivos locais de vídeo enviados diretamente como slides do carrossel.",
+        "ChildVideoURLs": "Endereços públicos de vídeos usados como slides do carrossel.",
+        "Children": "Lista com os identificadores dos contêineres filhos já prontos (entre 2 e 20 itens).",
+        "Collaborators": "Até 3 nomes de usuário do Instagram convidados como colaboradores da publicação.",
+        "GraphAPIVersion": "Versão específica da Graph API usada na criação do contêiner.",
+        "IGUserID": "Identificador numérico obrigatório da conta Comercial ou de Criador que vai receber o carrossel.",
+        "IsAiGenerated": "Sinaliza à Meta que o conteúdo visual do carrossel foi gerado com inteligência artificial.",
+        "LocationID": "Identificador da Página do Facebook correspondente ao local marcado no post.",
+        "ShareToFeed": "Campo mantido por compatibilidade; o Instagram ignora essa opção em contêineres de carrossel.",
+        "TrialParams": "Configurações de teste (Trial) aceitas pelo Instagram para avaliar o alcance antes da distribuição geral."
+      }
+    },
+    "CreateMediaContainerParams": {
+      "description": "Parâmetros da ferramenta descontinuada que prepara um contêiner de foto, vídeo, Reel ou Story sem publicar ainda.",
+      "fields": {
+        "AltText": "Texto alternativo de acessibilidade para imagem única ou foto de carrossel.",
+        "AudioName": "Nome personalizado exibido para a faixa de áudio em Reels.",
+        "Caption": "Legenda da publicação.",
+        "Collaborators": "Até 3 nomes de usuário do Instagram convidados como colaboradores.",
+        "ContentType": "Formato desejado para o conteúdo, como photo, video, reel ou story.",
+        "CoverURL": "Endereço público da imagem de capa exibida em vídeos e Reels.",
+        "GraphAPIVersion": "Versão da Graph API da Meta aplicada à requisição.",
+        "IGUserID": "Identificador numérico da conta profissional no Instagram.",
+        "ImageFile": "Arquivo de imagem enviado para gerar uma URL temporária que a Meta consiga baixar.",
+        "ImageURL": "Endereço HTTP/HTTPS público da foto.",
+        "IsAiGenerated": "Indica se a mídia foi criada com ferramentas de inteligência artificial.",
+        "IsCarouselItem": "Marca legada que identifica o contêiner como item interno de um carrossel.",
+        "LocationID": "Identificador da Página do Facebook do local marcado na publicação.",
+        "MediaType": "Tipo do contêiner na Meta, como IMAGE, VIDEO, REELS, STORIES ou CAROUSEL.",
+        "ShareToFeed": "Em Reels, define se o vídeo também aparece na grade principal do feed.",
+        "ThumbOffset": "Posição em milissegundos no vídeo usada para extrair o quadro de capa.",
+        "TrialParams": "Parâmetros de Reel de teste (Trial Reel), como a estratégia de liberação.",
+        "UserTags": "Lista de marcações de perfis públicos com coordenadas sobre a imagem.",
+        "VideoFile": "Arquivo de vídeo enviado para hospedagem temporária antes de a Meta baixar.",
+        "VideoURL": "Endereço HTTP/HTTPS público do vídeo."
+      }
+    },
+    "CreateMediaParams": {
+      "description": "Parâmetros para criar um contêiner de mídia na etapa preparatória antes de publicar no perfil.",
+      "fields": {
+        "AltText": "Texto alternativo de acessibilidade para foto única ou slide de imagem em carrossel.",
+        "AudioName": "Título personalizado para o áudio original de um Reel.",
+        "Caption": "Legenda que acompanhará o post quando for publicado.",
+        "Children": "Identificadores de 2 a 20 contêineres filhos quando o tipo for carrossel.",
+        "Collaborators": "Até 3 perfis do Instagram convidados como coautores do post.",
+        "CoverURL": "Endereço HTTP/HTTPS público da imagem de capa personalizada de um Reel.",
+        "GraphAPIVersion": "Versão da Graph API usada na criação do contêiner.",
+        "IGUserID": "Identificador numérico obrigatório da conta Comercial ou de Criador.",
+        "ImageFile": "Arquivo de foto enviado pela ferramenta quando a imagem não está hospedada em URL pública.",
+        "ImageURL": "Endereço HTTP/HTTPS público de uma imagem JPEG acessível pela Meta.",
+        "IsAiGenerated": "Informa à Meta que o material foi produzido com inteligência artificial.",
+        "IsCarouselItem": "Quando verdadeiro, prepara a mídia como um slide interno que ainda será agrupado em um carrossel.",
+        "LocationID": "Identificador da Página do Facebook do endereço ou estabelecimento marcado.",
+        "MediaType": "Formato do contêiner na Meta: IMAGE, VIDEO, REELS, STORIES ou CAROUSEL.",
+        "ShareToFeed": "Em Reels, controla se o vídeo entra também na aba principal do perfil.",
+        "ThumbOffset": "Deslocamento em milissegundos do vídeo para capturar a miniatura de capa.",
+        "TrialParams": "Regras de Reel de teste (Trial Reel) aceitas pela Meta.",
+        "UserTags": "Objetos JSON com nome de usuário e posição para marcar perfis públicos na foto.",
+        "VideoFile": "Arquivo de vídeo enviado diretamente quando não há link público.",
+        "VideoURL": "Endereço HTTP/HTTPS público do arquivo MP4 para vídeo, Story ou Reel."
+      }
+    },
+    "CreatePostParams": {
+      "description": "Parâmetros da ferramenta descontinuada que coloca no ar um contêiner de mídia já finalizado.",
+      "fields": {
+        "CreationID": "Identificador obrigatório do contêiner devolvido na etapa de preparo da mídia ou do carrossel.",
+        "GraphAPIVersion": "Versão da Graph API da Meta usada na chamada.",
+        "IGUserID": "Identificador numérico obrigatório da conta profissional onde o post será publicado."
+      }
+    },
+    "EnableWebhooksParams": {
+      "description": "Parâmetros para ativar o recebimento de notificações de webhook na conta profissional do Instagram.",
+      "fields": {
+        "GraphAPIVersion": "Versão da Graph API usada para registrar as assinaturas.",
+        "SubscribedFields": "Lista obrigatória de eventos do Instagram Login a assinar, como comentários ou mensagens."
+      }
+    },
+    "GetMediaInsightsParams": {
+      "description": "Parâmetros para consultar indicadores de desempenho de uma foto, vídeo, Reel ou carrossel.",
+      "fields": {
+        "Breakdown": "Dimensão opcional para quebrar os números, como tipo de produto de mídia ou se o público já segue a conta.",
+        "GraphAPIVersion": "Versão da Graph API aplicada à consulta de métricas.",
+        "IGMediaID": "Identificador numérico obrigatório da publicação analisada.",
+        "Metric": "Lista obrigatória com os nomes das métricas pedidas (como reach, saved ou shares).",
+        "Period": "Período de agregação esperado pela métrica consultada."
+      }
+    },
+    "GetMediaParams": {
+      "description": "Parâmetros para consultar os dados de uma publicação específica pelo identificador numérico.",
+      "fields": {
+        "Fields": "Campos separados por vírgula que a Meta deve devolver, como caption, media_type e permalink.",
+        "GraphAPIVersion": "Versão da Graph API usada na leitura.",
+        "IGMediaID": "Identificador numérico obrigatório da mídia na Graph API (não use o código curto da URL do Instagram)."
+      }
+    },
+    "GetMultipleNodesParams": {
+      "description": "Parâmetros para buscar dados de vários objetos do Instagram Graph em uma só requisição.",
+      "fields": {
+        "Fields": "Lista opcional de campos separados por vírgula válida para todos os objetos pedidos.",
+        "GraphAPIVersion": "Versão da Graph API usada na leitura em lote.",
+        "ObjectIDs": "Lista obrigatória com até 50 identificadores de mídias, comentários ou outros nós do Graph."
+      }
+    },
+    "GetPostInsightsParams": {
+      "description": "Parâmetros da ferramenta descontinuada para ler métricas de desempenho de uma publicação.",
+      "fields": {
+        "Breakdown": "Dimensão opcional de segmentação das métricas, como tipo de seguidor.",
+        "GraphAPIVersion": "Versão da Graph API usada na chamada.",
+        "IGPostID": "Identificador numérico obrigatório da publicação (não o código da URL).",
+        "Metric": "Métricas específicas pedidas para a publicação.",
+        "MetricPreset": "Pacote pronto de métricas, como image_basic, video_basic ou reels_basic."
+      }
+    },
+    "GetPostStatusParams": {
+      "description": "Parâmetros para consultar o andamento do processamento de um contêiner de mídia na Meta.",
+      "fields": {
+        "CreationID": "Identificador obrigatório do contêiner criado antes da publicação.",
+        "Fields": "Campos extras separados por vírgula, como status_code e status.",
+        "GraphAPIVersion": "Versão da Graph API usada para checar o contêiner."
+      }
+    },
+    "GetPublishingLimitParams": {
+      "description": "Parâmetros para conferir quantas publicações via API a conta já consumiu nas últimas 24 horas.",
+      "fields": {
+        "Fields": "Campos separados por vírgula a retornar, como config e quota_usage.",
+        "GraphAPIVersion": "Versão da Graph API usada na consulta da cota.",
+        "IGUserID": "Identificador numérico da conta profissional consultada.",
+        "Since": "Timestamp Unix de início da janela de 24 horas medida."
+      }
+    },
+    "GetUserInfoParams": {
+      "description": "Parâmetros para consultar os dados básicos do perfil profissional conectado.",
+      "fields": {
+        "Fields": "Campos exatos separados por vírgula, como username, name, biography e followers_count.",
+        "GraphAPIVersion": "Versão da Graph API usada na consulta do perfil.",
+        "IGUserID": "Identificador numérico da conta profissional do Instagram."
+      }
+    },
+    "GetUserInsightsParams": {
+      "description": "Parâmetros para buscar métricas de alcance, interações e audiência da conta profissional.",
+      "fields": {
+        "Breakdown": "Dimensão opcional para segmentar os dados, como formato de mídia ou status de seguidor.",
+        "GraphAPIVersion": "Versão da Graph API usada na leitura de métricas.",
+        "IGUserID": "Identificador numérico da conta profissional (não aceita identificador ca_ do Composio).",
+        "Metric": "Lista de métricas desejadas para a conta, como reach ou profile_views.",
+        "MetricType": "Forma de agregação aceita pela Graph API, como time_series ou total_value.",
+        "Period": "Granularidade da métrica: day, week, days_28 ou lifetime.",
+        "Since": "Timestamp Unix em segundos marcando o início inclusivo do intervalo.",
+        "Timeframe": "Janela móvel para dados demográficos e de audiência, como last_14_days, last_30_days ou last_90_days.",
+        "Until": "Timestamp Unix em segundos marcando o fim inclusivo do intervalo."
+      }
+    },
+    "ListLiveMediaParams": {
+      "description": "Parâmetros para listar transmissões ao vivo em andamento na conta.",
+      "fields": {
+        "Fields": "Campos separados por vírgula devolvidos para cada transmissão ao vivo.",
+        "GraphAPIVersion": "Versão da Graph API usada na listagem.",
+        "IGUserID": "Identificador numérico da conta; se omitido, consulta a conta autenticada (\"me\").",
+        "Since": "Timestamp Unix que limita o retorno a transmissões iniciadas a partir desse instante.",
+        "Until": "Timestamp Unix que limita o retorno a transmissões iniciadas até esse instante."
+      }
+    },
+    "ListMediaChildrenParams": {
+      "description": "Parâmetros para listar as fotos e vídeos que compõem um carrossel já publicado.",
+      "fields": {
+        "Fields": "Campos separados por vírgula pedidos para cada slide, como id, media_type e media_url.",
+        "GraphAPIVersion": "Versão da Graph API usada na consulta.",
+        "IGMediaID": "Identificador obrigatório da publicação do tipo carrossel (CAROUSEL_ALBUM)."
+      }
+    },
+    "ListMediaParams": {
+      "description": "Parâmetros da ferramenta descontinuada para paginar as publicações do perfil.",
+      "fields": {
+        "After": "Cursor de paginação devolvido em paging.cursors.after para avançar à página seguinte.",
+        "GraphAPIVersion": "Versão da Graph API usada na chamada.",
+        "IGUserID": "Identificador numérico da conta profissional (não o @usuário).",
+        "Limit": "Quantidade máxima de publicações por página, até 100."
+      }
+    },
+    "ListStoriesParams": {
+      "description": "Parâmetros para listar os Stories que ainda estão no ar (nas últimas 24 horas) no perfil.",
+      "fields": {
+        "After": "Cursor para avançar para a próxima página de Stories.",
+        "Before": "Cursor para voltar à página anterior de Stories.",
+        "Fields": "Campos separados por vírgula pedidos para cada Story.",
+        "GraphAPIVersion": "Versão da Graph API usada na consulta.",
+        "IGUserID": "Identificador numérico da conta; quando vazio, consulta a conta autenticada.",
+        "Limit": "Número máximo de Stories trazidos em cada página."
+      }
+    },
+    "ListSubscribedAppsParams": {
+      "description": "Parâmetros para consultar quais aplicativos estão inscritos nos webhooks da conta.",
+      "fields": {
+        "GraphAPIVersion": "Versão da Graph API da Meta (padrão \"v26.0\")."
+      }
+    },
+    "ListTaggedMediaParams": {
+      "description": "Parâmetros para listar publicações em que a conta da empresa foi marcada por outros perfis.",
+      "fields": {
+        "After": "Cursor para buscar a página seguinte de marcações.",
+        "Before": "Cursor para retroceder à página anterior.",
+        "Fields": "Campos separados por vírgula retornados para cada mídia marcada.",
+        "GraphAPIVersion": "Versão da Graph API usada na listagem (padrão \"v26.0\").",
+        "IGUserID": "Identificador numérico obrigatório da conta marcada.",
+        "Limit": "Quantidade de itens por página (padrão 25, máximo 100)."
+      }
+    },
+    "ListUserMediaParams": {
+      "description": "Parâmetros da ferramenta descontinuada para listar publicações de uma conta com filtro por período.",
+      "fields": {
+        "After": "Cursor de paginação para continuar a leitura a partir da página anterior.",
+        "AutoResolveFbPageID": "Campo legado mantido sem efeito por compatibilidade.",
+        "Before": "Cursor para navegar para a página anterior.",
+        "Fields": "Campos separados por vírgula selecionados em cada publicação.",
+        "GraphAPIVersion": "Versão da Graph API usada na consulta (como \"v21.0\").",
+        "IGUserID": "Identificador numérico obrigatório da conta Comercial ou de Criador.",
+        "Limit": "Número máximo de publicações por página (padrão 25, máximo 100).",
+        "Since": "Timestamp Unix para trazer apenas publicações criadas depois desse horário.",
+        "Until": "Timestamp Unix para trazer apenas publicações criadas antes desse horário."
+      }
+    },
+    "PublishCarouselRequest": {
+      "description": "Dados para criar, processar e publicar um carrossel completo (de 2 a 20 slides) com PublishCarousel.",
+      "fields": {
+        "Caption": "Legenda exibida no carrossel publicado, com até 2.200 caracteres.",
+        "IGUserID": "Identificador numérico obrigatório da conta profissional que publicará o carrossel.",
+        "Items": "Lista obrigatória de 2 a 20 slides (fotos ou vídeos) na ordem em que aparecerão no post."
+      }
+    },
+    "PublishCarouselResult": {
+      "description": "Resumo de tudo o que PublishCarousel criou durante o fluxo, inclusive progresso parcial em caso de erro.",
+      "fields": {
+        "CarouselContainerID": "Identificador do contêiner pai do carrossel, quando essa etapa já tiver sido concluída.",
+        "ChildContainerIDs": "Identificadores dos contêineres filhos criados até o ponto em que o fluxo terminou ou falhou.",
+        "LastStatus": "Último estado de processamento observado na Meta antes de encerrar.",
+        "MediaID": "Identificador da publicação no ar no Instagram quando o carrossel é publicado com sucesso.",
+        "PublishLogID": "Identificador de log no Composio referente à chamada final de publicação."
+      }
+    },
+    "PublishMediaParams": {
+      "description": "Parâmetros para publicar no perfil um contêiner de foto, vídeo, Reel, Story ou carrossel já pronto.",
+      "fields": {
+        "CreationID": "Identificador numérico obrigatório do contêiner gerado antes por CreateMedia, CreateMediaContainer ou CreateCarousel.",
+        "GraphAPIVersion": "Versão da Graph API usada na publicação.",
+        "IGUserID": "Identificador numérico obrigatório da conta profissional ou \"me\" para a conta autenticada.",
+        "MaxWaitSeconds": "Tempo máximo em segundos que a ferramenta aguarda o contêiner chegar a FINISHED antes de publicar.",
+        "PollIntervalSeconds": "Intervalo em segundos entre verificações de status enquanto o contêiner processa."
+      }
+    },
+    "PublishPhotoRequest": {
+      "description": "Dados de entrada para publicar uma foto única no feed usando o fluxo completo de PublishPhoto.",
+      "fields": {
+        "AltText": "Texto alternativo opcional de acessibilidade para a imagem (até 1.000 caracteres).",
+        "Caption": "Legenda opcional da foto, com até 2.200 caracteres.",
+        "IGUserID": "Identificador numérico obrigatório da conta Comercial ou de Criador.",
+        "ImageURL": "Endereço HTTP/HTTPS público da foto para a Meta baixar."
+      }
+    },
+    "PublishPhotoResult": {
+      "description": "Resultado do fluxo de PublishPhoto, preservando o contêiner criado mesmo se uma etapa posterior falhar.",
+      "fields": {
+        "ContainerID": "Identificador do contêiner rascunho criado na primeira etapa.",
+        "MediaID": "Identificador da foto já publicada no perfil do Instagram.",
+        "PublishLogID": "Identificador do log de execução da chamada final de publicação no Composio.",
+        "Status": "Último estado de processamento retornado pela Meta antes de publicar ou falhar."
+      }
+    },
+    "PublishVideoRequest": {
+      "description": "Dados de entrada para preparar, aguardar processamento e publicar um Reel ou Story em vídeo via PublishVideo.",
+      "fields": {
+        "Caption": "Legenda opcional exibida no vídeo publicado (até 2.200 caracteres).",
+        "CoverURL": "Endereço HTTP/HTTPS público de uma imagem de capa personalizada.",
+        "IGUserID": "Identificador numérico obrigatório da conta profissional.",
+        "MediaType": "Formato do vídeo no Instagram, como \"REELS\" (padrão quando vazio) ou \"STORIES\".",
+        "VideoURL": "Endereço HTTP/HTTPS público do arquivo de vídeo."
+      }
+    },
+    "PublishVideoResult": {
+      "description": "Resultado de PublishVideo, mantendo o contêiner e o último status mesmo quando o processamento ou a publicação falha.",
+      "fields": {
+        "ContainerID": "Identificador do contêiner de vídeo criado na etapa inicial.",
+        "MediaID": "Identificador do Reel ou Story publicado no Instagram.",
+        "PublishLogID": "Identificador do log da chamada de publicação no Composio.",
+        "Status": "Último estado observado durante a espera de processamento na Meta."
+      }
+    },
+    "CreateCommentParams": {
+      "description": "Dados para publicar um novo comentário em uma foto, vídeo, Reel ou carrossel.",
+      "fields": {
+        "GraphAPIVersion": "Versão da Graph API usada ao enviar o comentário.",
+        "IGMediaID": "Identificador numérico obrigatório da publicação que receberá o comentário.",
+        "Message": "Texto obrigatório do comentário publicado no post."
+      }
+    },
+    "CreateCommentReplyParams": {
+      "description": "Dados para responder publicamente embaixo de um comentário existente.",
+      "fields": {
+        "GraphAPIVersion": "Versão da Graph API usada na resposta.",
+        "IGCommentID": "Identificador numérico obrigatório do comentário que será respondido.",
+        "Message": "Texto obrigatório da resposta exibida abaixo do comentário."
+      }
+    },
+    "DeleteCommentParams": {
+      "description": "Parâmetros para apagar definitivamente um comentário em uma mídia da conta.",
+      "fields": {
+        "GraphAPIVersion": "Versão da Graph API usada na exclusão.",
+        "IGCommentID": "Identificador numérico obrigatório do comentário a remover."
+      }
+    },
+    "DeleteMessengerProfileParams": {
+      "description": "Parâmetros para remover campos do perfil de mensagens, como perguntas iniciais (quebra-gelos).",
+      "fields": {
+        "Fields": "Lista obrigatória com os nomes das propriedades do perfil de mensagens a apagar.",
+        "GraphAPIVersion": "Versão da Graph API usada na remoção.",
+        "IGUserID": "Identificador numérico obrigatório da conta Comercial que terá os campos removidos."
+      }
+    },
+    "GetCommentParams": {
+      "description": "Parâmetros para consultar texto, autor, data e estado de ocultação de um comentário.",
+      "fields": {
+        "Fields": "Campos separados por vírgula devolvidos para o comentário, como id, text, username e hidden.",
+        "GraphAPIVersion": "Versão da Graph API usada na leitura.",
+        "IGCommentID": "Identificador numérico obrigatório do comentário consultado."
+      }
+    },
+    "GetConversationParams": {
+      "description": "Parâmetros para consultar os detalhes de uma conversa específica no Instagram Direct.",
+      "fields": {
+        "ConversationID": "Identificador obrigatório da conversa no Direct.",
+        "GraphAPIVersion": "Versão da Graph API usada na consulta (padrão \"v26.0\")."
+      }
+    },
+    "GetMessageParams": {
+      "description": "Parâmetros para ler uma mensagem específica trocada no Instagram Direct.",
+      "fields": {
+        "Fields": "Campos separados por vírgula pedidos para a mensagem, como id, message, from e created_time.",
+        "GraphAPIVersion": "Versão da Graph API usada na leitura.",
+        "MessageID": "Identificador opaco obrigatório da mensagem no Direct."
+      }
+    },
+    "GetMessagingUserProfileParams": {
+      "description": "Parâmetros para consultar o perfil público de quem iniciou conversa no Direct.",
+      "fields": {
+        "Fields": "Campos separados por vírgula pedidos para o contato, como name, username e profile_pic.",
+        "GraphAPIVersion": "Versão da Graph API usada na consulta.",
+        "RecipientID": "Identificador numérico IGSID obrigatório recebido via webhook ou listagem de conversas."
+      }
+    },
+    "GetMessengerProfileParams": {
+      "description": "Parâmetros para ler as configurações atuais do perfil de mensagens da conta, como quebra-gelos.",
+      "fields": {
+        "Fields": "Campos separados por vírgula do perfil de mensagens a consultar, como ice_breakers.",
+        "GraphAPIVersion": "Versão da Graph API usada na leitura (padrão \"v26.0\").",
+        "IGUserID": "Identificador numérico obrigatório da conta profissional."
+      }
+    },
+    "ListCommentRepliesParams": {
+      "description": "Parâmetros para listar as respostas publicadas embaixo de um comentário.",
+      "fields": {
+        "After": "Cursor para avançar para a página seguinte de respostas.",
+        "Before": "Cursor para retornar à página anterior de respostas.",
+        "Fields": "Campos separados por vírgula desejados em cada resposta.",
+        "GraphAPIVersion": "Versão da Graph API usada na consulta.",
+        "IGCommentID": "Identificador numérico obrigatório do comentário principal.",
+        "Limit": "Quantidade máxima de respostas por página (até 100)."
+      }
+    },
+    "ListConversationsParams": {
+      "description": "Parâmetros para listar as conversas da caixa de mensagens diretas da conta.",
+      "fields": {
+        "After": "Cursor devolvido em paging.cursors.after para avançar à próxima página.",
+        "Fields": "Campos exatos separados por vírgula para cada conversa retornada.",
+        "GraphAPIVersion": "Versão da Graph API usada na listagem.",
+        "IGUserID": "Identificador numérico da conta profissional dona da caixa de entrada.",
+        "Limit": "Número máximo de conversas trazidas nesta página.",
+        "Platform": "Plataforma usada para filtrar conversas, como \"instagram\".",
+        "UserID": "Identificador IGSID opcional para localizar a conversa com uma pessoa específica."
+      }
+    },
+    "ListMediaCommentsParams": {
+      "description": "Parâmetros da ferramenta descontinuada para paginar comentários de uma publicação.",
+      "fields": {
+        "After": "Cursor para avançar à próxima página de comentários.",
+        "Before": "Cursor para voltar à página anterior de comentários.",
+        "Fields": "Campos separados por vírgula selecionados para cada comentário.",
+        "GraphAPIVersion": "Versão da Graph API usada na consulta.",
+        "IGMediaID": "Identificador numérico obrigatório da foto, vídeo ou carrossel.",
+        "Limit": "Quantidade de comentários por página (normalmente entre 50 e 100)."
+      }
+    },
+    "ListMessagesParams": {
+      "description": "Parâmetros para listar as mensagens trocadas dentro de uma conversa do Direct.",
+      "fields": {
+        "After": "Cursor de paginação para carregar mensagens mais antigas.",
+        "ConversationID": "Identificador obrigatório da conversa no Direct.",
+        "Fields": "Campos exatos separados por vírgula pedidos para cada mensagem.",
+        "GraphAPIVersion": "Versão da Graph API usada na consulta.",
+        "Limit": "Quantidade máxima de mensagens trazidas por página."
+      }
+    },
+    "ListPageConversationsParams": {
+      "description": "Parâmetros para listar conversas da conta profissional com filtro opcional por usuário ou plataforma.",
+      "fields": {
+        "After": "Cursor para avançar à próxima página de conversas.",
+        "Fields": "Campos exatos separados por vírgula para cada conversa.",
+        "GraphAPIVersion": "Versão da Graph API usada na consulta (padrão \"v26.0\").",
+        "IGUserID": "Identificador numérico obrigatório da conta Comercial.",
+        "Limit": "Quantidade máxima de conversas por página.",
+        "Platform": "Filtro opcional de plataforma das conversas.",
+        "UserID": "Identificador IGSID opcional para filtrar a conversa com um cliente específico."
+      }
+    },
+    "ListPostCommentsParams": {
+      "description": "Parâmetros da ferramenta descontinuada para listar os comentários de um post.",
+      "fields": {
+        "After": "Cursor para avançar à próxima página de comentários.",
+        "Before": "Cursor para retroceder à página anterior.",
+        "Fields": "Campos separados por vírgula retornados em cada comentário.",
+        "GraphAPIVersion": "Versão da Graph API usada na chamada.",
+        "IGPostID": "Identificador numérico obrigatório da publicação.",
+        "Limit": "Número máximo de comentários por página (até 100)."
+      }
+    },
+    "ReplyToCommentParams": {
+      "description": "Parâmetros da ferramenta descontinuada para responder publicamente a um comentário em mídia própria.",
+      "fields": {
+        "GraphAPIVersion": "Versão da Graph API usada na resposta.",
+        "IGCommentID": "Identificador obrigatório do comentário em publicação pertencente à conta conectada.",
+        "Message": "Texto obrigatório da resposta, sujeito às políticas de conteúdo do Instagram."
+      }
+    },
+    "ReplyToMentionParams": {
+      "description": "Dados para publicar uma resposta em uma foto, vídeo ou comentário de outra conta onde o perfil foi mencionado.",
+      "fields": {
+        "CommentID": "Identificador opcional do comentário específico onde ocorreu a menção.",
+        "GraphAPIVersion": "Versão da Graph API usada na chamada.",
+        "IGUserID": "Identificador numérico obrigatório da conta profissional que foi mencionada.",
+        "MediaID": "Identificador obrigatório da publicação onde a conta foi mencionada.",
+        "Message": "Texto obrigatório da resposta pública à menção."
+      }
+    },
+    "SendPrivateReplyParams": {
+      "description": "Dados para enviar uma mensagem privada no Direct diretamente ao autor de um comentário público.",
+      "fields": {
+        "GraphAPIVersion": "Versão da Graph API usada no envio.",
+        "IGCommentID": "Identificador numérico obrigatório do comentário cujo autor receberá a mensagem privada.",
+        "IGUserID": "Identificador numérico opcional da conta profissional que envia a resposta.",
+        "Message": "Texto obrigatório da mensagem enviada no privado."
+      }
+    },
+    "SetCommentHiddenParams": {
+      "description": "Parâmetros para ocultar ou tornar visível novamente um comentário em uma mídia da conta.",
+      "fields": {
+        "GraphAPIVersion": "Versão da Graph API usada na moderação.",
+        "Hide": "Quando verdadeiro, esconde o comentário dos demais visitantes; quando falso, volta a exibi-lo.",
+        "IGCommentID": "Identificador numérico obrigatório do comentário moderado."
+      }
+    },
+    "SetCommentsEnabledParams": {
+      "description": "Parâmetros para abrir ou fechar os comentários de uma publicação já no ar.",
+      "fields": {
+        "CommentEnabled": "Quando verdadeiro, libera novos comentários; quando falso, bloqueia comentários na publicação.",
+        "GraphAPIVersion": "Versão da Graph API usada na alteração.",
+        "IGMediaID": "Identificador numérico obrigatório da publicação pertencente à conta."
+      }
+    },
+    "UpdateMessengerProfileParams": {
+      "description": "Parâmetros para gravar perguntas iniciais (quebra-gelos) exibidas quando alguém abre o Direct da loja.",
+      "fields": {
+        "GraphAPIVersion": "Versão da Graph API usada na atualização.",
+        "IGUserID": "Identificador numérico obrigatório da conta Comercial.",
+        "IceBreakers": "Lista obrigatória de objetos JSON com pergunta e payload exibidos no início da conversa.",
+        "Locale": "Código de idioma aplicado à lista principal de quebra-gelos, como \"pt_BR\".",
+        "LocalizedIceBreakers": "Conjuntos extras opcionais de quebra-gelos traduzidos para outros idiomas."
+      }
+    },
+    "CreateWelcomeFlowParams": {
+      "description": "Dados para cadastrar um fluxo automático de mensagens de boas-vindas no Direct.",
+      "fields": {
+        "EligiblePlatforms": "Plataformas em que o fluxo de boas-vindas pode ser acionado.",
+        "GraphAPIVersion": "Versão da Graph API usada ao gravar o fluxo.",
+        "IGUserID": "Identificador numérico da conta profissional dona do fluxo.",
+        "Name": "Nome obrigatório usado para identificar o fluxo de boas-vindas no painel.",
+        "WelcomeMessageFlow": "Lista obrigatória e ordenada das etapas de mensagens e opções do fluxo."
+      }
+    },
+    "DeleteWelcomeFlowParams": {
+      "description": "Parâmetros para apagar definitivamente um fluxo de mensagens de boas-vindas.",
+      "fields": {
+        "FlowID": "Identificador obrigatório do fluxo de boas-vindas a excluir.",
+        "GraphAPIVersion": "Versão da Graph API usada na exclusão.",
+        "IGUserID": "Identificador numérico da conta profissional."
+      }
+    },
+    "GetWelcomeFlowParams": {
+      "description": "Parâmetros para consultar nome, plataformas e etapas de um fluxo de boas-vindas.",
+      "fields": {
+        "FlowID": "Identificador obrigatório do fluxo consultado.",
+        "GraphAPIVersion": "Versão da Graph API usada na leitura.",
+        "IGUserID": "Identificador numérico da conta profissional."
+      }
+    },
+    "ListWelcomeFlowsParams": {
+      "description": "Parâmetros para listar os fluxos de mensagens de boas-vindas cadastrados na conta.",
+      "fields": {
+        "After": "Cursor para carregar a página seguinte de fluxos.",
+        "GraphAPIVersion": "Versão da Graph API usada na listagem.",
+        "IGUserID": "Identificador numérico da conta profissional.",
+        "Limit": "Quantidade máxima de fluxos devolvidos por página."
+      }
+    },
+    "MarkSeenParams": {
+      "description": "Parâmetros para marcar como lidas as mensagens enviadas por um contato no Direct.",
+      "fields": {
+        "GraphAPIVersion": "Versão da Graph API usada na ação (como \"v21.0\").",
+        "IGUserID": "Identificador numérico da conta Comercial.",
+        "RecipientID": "Identificador IGSID obrigatório do contato cuja conversa será marcada como vista."
+      }
+    },
+    "ReactToMessageParams": {
+      "description": "Parâmetros para adicionar ou retirar uma reação com emoji em uma mensagem do Direct.",
+      "fields": {
+        "Action": "Ação desejada sobre a reação: \"react\" para aplicar ou \"unreact\" para remover.",
+        "GraphAPIVersion": "Versão da Graph API usada na reação.",
+        "IGUserID": "Identificador numérico da conta profissional; assume \"me\" se omitido.",
+        "MessageID": "Identificador obrigatório da mensagem que receberá ou perderá a reação.",
+        "Reaction": "Emoji UTF-8 não vazio aplicado à mensagem quando Action for \"react\".",
+        "RecipientID": "Identificador IGSID obrigatório do participante da conversa."
+      }
+    },
+    "SendAttachmentParams": {
+      "description": "Dados para enviar um arquivo de áudio, vídeo ou PDF em uma conversa do Instagram Direct.",
+      "fields": {
+        "AttachmentFile": "Arquivo local de áudio, vídeo ou PDF exposto via URL temporária pela ferramenta.",
+        "AttachmentType": "Tipo do anexo enviado: \"audio\", \"video\" ou \"file\".",
+        "AttachmentURL": "Endereço HTTP/HTTPS público do áudio, vídeo ou PDF.",
+        "GraphAPIVersion": "Versão da Graph API usada no envio.",
+        "IGUserID": "Identificador numérico da conta profissional; assume \"me\" se omitido.",
+        "RecipientID": "Identificador IGSID obrigatório do destinatário no Direct.",
+        "UseHumanAgentTag": "Quando verdadeiro, marca o envio com a tag HUMAN_AGENT da Meta para atendimento humano elegível."
+      }
+    },
+    "SendButtonTemplateParams": {
+      "description": "Dados para enviar uma mensagem de texto acompanhada de botões clicáveis no Direct.",
+      "fields": {
+        "Buttons": "Lista obrigatória de objetos JSON definindo os botões exibidos abaixo do texto.",
+        "GraphAPIVersion": "Versão da Graph API usada no envio.",
+        "IGUserID": "Identificador numérico da conta profissional; assume \"me\" se omitido.",
+        "RecipientID": "Identificador IGSID obrigatório do destinatário no Direct.",
+        "Text": "Texto principal obrigatório exibido acima dos botões.",
+        "UseHumanAgentTag": "Aplica a tag HUMAN_AGENT da Meta quando o envio ocorre em resposta humana elegível."
+      }
+    },
+    "SendGenericTemplateParams": {
+      "description": "Dados para enviar cartões estruturados (imagem, título, subtítulo e botões) no Direct.",
+      "fields": {
+        "Elements": "Lista obrigatória de cartões em JSON exibidos em carrossel na conversa.",
+        "GraphAPIVersion": "Versão da Graph API usada no envio.",
+        "IGUserID": "Identificador numérico da conta profissional; assume \"me\" se omitido.",
+        "RecipientID": "Identificador IGSID obrigatório do destinatário no Direct.",
+        "UseHumanAgentTag": "Sinaliza o envio com a tag HUMAN_AGENT da Meta quando elegível."
+      }
+    },
+    "SendImageParams": {
+      "description": "Dados para enviar uma única imagem por link público em uma conversa do Direct.",
+      "fields": {
+        "GraphAPIVersion": "Versão da Graph API usada no envio (como \"v21.0\").",
+        "IGUserID": "Identificador numérico da conta Comercial.",
+        "ImageURL": "Endereço HTTP/HTTPS público obrigatório da imagem.",
+        "RecipientID": "Identificador IGSID obrigatório do destinatário.",
+        "UseHumanAgentTag": "Aplica a tag HUMAN_AGENT da Meta para respostas humanas dentro da janela estendida."
+      }
+    },
+    "SendImagesParams": {
+      "description": "Dados para enviar várias imagens juntas em uma única mensagem do Instagram Direct.",
+      "fields": {
+        "GraphAPIVersion": "Versão da Graph API usada no envio.",
+        "IGUserID": "Identificador numérico da conta profissional; assume \"me\" se omitido.",
+        "Images": "Lista obrigatória com as URLs públicas das imagens enviadas juntas.",
+        "RecipientID": "Identificador IGSID obrigatório do destinatário.",
+        "UseHumanAgentTag": "Aplica a tag HUMAN_AGENT da Meta quando a resposta humana for elegível."
+      }
+    },
+    "SendQuickRepliesParams": {
+      "description": "Dados para enviar uma mensagem acompanhada de botões de resposta rápida no Direct.",
+      "fields": {
+        "GraphAPIVersion": "Versão da Graph API usada no envio.",
+        "IGUserID": "Identificador numérico da conta profissional; assume \"me\" se omitido.",
+        "QuickReplies": "Lista obrigatória de opções rápidas clicáveis exibidas ao cliente.",
+        "RecipientID": "Identificador IGSID obrigatório do destinatário.",
+        "Text": "Pergunta ou texto obrigatório exibido acima das opções rápidas.",
+        "UseHumanAgentTag": "Aplica a tag HUMAN_AGENT da Meta para atendimento humano elegível."
+      }
+    },
+    "SendStickerParams": {
+      "description": "Dados para enviar uma figurinha (como o coração padrão) em uma conversa do Direct.",
+      "fields": {
+        "GraphAPIVersion": "Versão da Graph API usada no envio.",
+        "IGUserID": "Identificador numérico da conta profissional; assume \"me\" se omitido.",
+        "RecipientID": "Identificador IGSID obrigatório do destinatário.",
+        "Sticker": "Tipo de figurinha do Instagram a enviar, como \"like_heart\".",
+        "UseHumanAgentTag": "Aplica a tag HUMAN_AGENT da Meta quando elegível."
+      }
+    },
+    "SendTextMessageParams": {
+      "description": "Dados para enviar uma mensagem de texto simples no Instagram Direct.",
+      "fields": {
+        "GraphAPIVersion": "Versão da Graph API usada no envio.",
+        "IGUserID": "Identificador numérico da conta Comercial (opcional ao usar /me/messages).",
+        "RecipientID": "Identificador IGSID real obrigatório obtido em ListConversations ou ListMessages.",
+        "ReplyToMessageID": "Identificador opcional (mid) de uma mensagem anterior para responder citando-a.",
+        "Text": "Conteúdo textual obrigatório da mensagem entregue ao cliente.",
+        "UseHumanAgentTag": "Aplica a tag HUMAN_AGENT da Meta em respostas humanas elegíveis."
+      }
+    },
+    "SetPersistentMenuParams": {
+      "description": "Dados para configurar o menu fixo exibido na janela de conversa do Instagram Direct.",
+      "fields": {
+        "GraphAPIVersion": "Versão da Graph API usada na configuração.",
+        "IGUserID": "Identificador numérico da conta profissional.",
+        "PersistentMenu": "Lista obrigatória com a definição padrão do menu e eventuais traduções por idioma."
+      }
+    },
+    "SetTypingIndicatorParams": {
+      "description": "Parâmetros para ligar ou desligar o aviso de digitando na conversa do cliente no Direct.",
+      "fields": {
+        "GraphAPIVersion": "Versão da Graph API usada na ação.",
+        "IGUserID": "Identificador numérico da conta profissional; assume \"me\" se omitido.",
+        "IsTyping": "Quando verdadeiro, exibe os pontinhos de digitando; quando falso, desliga o indicador.",
+        "RecipientID": "Identificador IGSID obrigatório do destinatário."
+      }
+    },
+    "SharePostInMessageParams": {
+      "description": "Dados para encaminhar uma publicação da própria conta dentro de uma conversa no Direct.",
+      "fields": {
+        "GraphAPIVersion": "Versão da Graph API usada no envio.",
+        "IGPostID": "Identificador obrigatório de uma publicação no ar pertencente à conta da empresa.",
+        "IGUserID": "Identificador numérico da conta profissional; assume \"me\" se omitido.",
+        "RecipientID": "Identificador IGSID obrigatório do destinatário.",
+        "UseHumanAgentTag": "Aplica a tag HUMAN_AGENT da Meta quando elegível."
+      }
+    },
+    "UpdateWelcomeFlowParams": {
+      "description": "Dados para editar nome, plataformas elegíveis ou etapas de um fluxo de boas-vindas existente.",
+      "fields": {
+        "EligiblePlatforms": "Nova lista de plataformas onde o fluxo poderá atuar.",
+        "FlowID": "Identificador obrigatório do fluxo de boas-vindas a atualizar.",
+        "GraphAPIVersion": "Versão da Graph API usada na atualização.",
+        "IGUserID": "Identificador numérico da conta profissional.",
+        "Name": "Novo nome do fluxo de boas-vindas.",
+        "WelcomeMessageFlow": "Nova sequência de etapas que substituirá o fluxo atual."
+      }
+    },
+    "UploadAttachmentParams": {
+      "description": "Dados para subir uma imagem na Meta e receber um attachment_id reutilizável em várias mensagens do Direct.",
+      "fields": {
+        "GraphAPIVersion": "Versão da Graph API usada no upload.",
+        "IGUserID": "Identificador numérico obrigatório da conta profissional.",
+        "ImageFile": "Arquivo de imagem enviado pela ferramenta para hospedagem temporária e upload.",
+        "ImageURL": "Endereço HTTP/HTTPS público da imagem que a Meta armazenará para reutilização."
+      }
+    },
+    "ToolResult": {
+      "description": "Envelope genérico retornado pelos métodos de baixo nível do toolkit do Instagram no Composio.",
+      "fields": {
+        "Data": "JSON bruto devolvido pela ferramenta; use Decode para preencher uma struct Go.",
+        "LogID": "Identificador único da execução nos logs do Composio para depuração.",
+        "SessionInfo": "Metadados de sessão devolvidos junto com a resposta, quando presentes."
+      }
+    }
+  },
+  "entries": {
+    "Client.CreateCarousel": {
+      "summary": "Monta o contêiner pai de um carrossel reunindo de 2 a 20 fotos ou vídeos, mas ainda não publica no perfil. Depois que o contêiner atingir FINISHED em GetPostStatus, chame PublishMedia para colocar o carrossel no ar.",
+      "when": "Quando você quer controlar cada etapa de um carrossel manualmente (como adicionar colaboradores ou local) antes de liberar a publicação no feed.",
+      "returns": "Envelope com o identificador do contêiner de carrossel criado (creation_id), resposta HTTP do Composio e erro.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "res, _, err := client.CreateCarousel(ctx, instagram.CreateCarouselParams{\n\tIGUserID: \"17841400000000001\",\n\tChildren: []string{\"17890000000000011\", \"17890000000000012\"},\n\tCaption:  \"Coleção de outono chegou na loja. Arraste para o lado para ver todas as cores.\",\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(res.LogID)",
+      "mcp_excluded_reason": "Criação de container de baixo nível é encapsulada por instagram_publish_carousel (grupo isolado)."
+    },
+    "Client.CreateMedia": {
+      "summary": "Prepara uma foto, vídeo, Reel, Story ou slide de carrossel em um contêiner rascunho na Meta, sem publicar ainda no perfil. O post só vai ao ar depois de aguardar o status FINISHED em GetPostStatus e chamar PublishMedia.",
+      "when": "Use na primeira etapa do fluxo manual de publicação quando precisar de opções extras como marcação de usuários, colaboradores, Story de imagem ou slides individuais de carrossel.",
+      "returns": "Identificador do contêiner recém-criado dentro de ToolResult.Data, acompanhado da resposta HTTP e de eventual erro.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "criado, _, err := client.CreateMedia(ctx, instagram.CreateMediaParams{\n\tIGUserID: \"17841400000000001\",\n\tImageURL: \"https://cdn.example.com/vitrine-outono.jpg\",\n\tCaption:  \"Vitrine nova montada hoje cedo na loja.\",\n\tAltText:  \"Arara com casacos bege e bolsas de couro na vitrine da loja\",\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(string(criado.Data))",
+      "mcp_excluded_reason": "Criação de container de baixo nível é encapsulada por instagram_publish_photo e instagram_publish_video (grupo isolado)."
+    },
+    "Client.CreateMediaContainer": {
+      "summary": "Ferramenta descontinuada que prepara o arquivo de foto, vídeo, Reel ou Story em um contêiner na Meta sem publicar nada ainda no perfil. Após o processamento terminar, é obrigatório chamar PublishMedia (ou o método legado CreatePost) para publicar.",
+      "when": "Apenas em integrações antigas que dependem do slug legado INSTAGRAM_CREATE_MEDIA_CONTAINER; em código novo, prefira CreateMedia ou os atalhos PublishPhoto e PublishVideo.",
+      "returns": "Payload bruto contendo o ID do contêiner preparado, junto à resposta HTTP do Composio e erro.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "res, _, err := client.CreateMediaContainer(ctx, instagram.CreateMediaContainerParams{\n\tIGUserID:  \"17841400000000001\",\n\tMediaType: \"IMAGE\",\n\tImageURL:  \"https://cdn.example.com/promocao-semana.jpg\",\n\tCaption:   \"Desconto de 20% em toda a linha de bolsas até sábado.\",\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(res.LogID)",
+      "mcp_excluded_reason": "Criação de container de baixo nível é encapsulada pelas ferramentas isoladas de publicação."
+    },
+    "Client.CreatePost": {
+      "summary": "Ferramenta descontinuada que publica no perfil do Instagram um contêiner já preparado e finalizado por CreateMediaContainer ou CreateCarousel. Assim que a chamada conclui, o post fica visível para os seguidores.",
+      "when": "Somente para manter código legado acoplado ao slug INSTAGRAM_CREATE_POST; em fluxos novos, prefira PublishMedia.",
+      "returns": "Dados brutos com o identificador da publicação já no ar, a resposta HTTP do Composio e erro.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "res, _, err := client.CreatePost(ctx, instagram.CreatePostParams{\n\tIGUserID:   \"17841400000000001\",\n\tCreationID: \"17890000000000055\",\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(res.LogID)",
+      "mcp_excluded_reason": "Criação de post de baixo nível é encapsulada por instagram_publish_photo e instagram_publish_video (grupo isolado)."
+    },
+    "Client.EnableWebhooks": {
+      "summary": "Ativa a assinatura de eventos em tempo real (webhooks) na conta profissional do Instagram para que seu servidor seja avisado de novos comentários ou mensagens.",
+      "when": "Ao configurar o recebimento automático de avisos de atendimento ou moderação logo após conectar a conta da loja.",
+      "returns": "Confirmação da ativação dos campos assinados no payload bruto, mais a resposta HTTP e erro.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "res, _, err := client.EnableWebhooks(ctx, instagram.EnableWebhooksParams{\n\tSubscribedFields: []json.RawMessage{\n\t\tjson.RawMessage(`\"comments\"`),\n\t\tjson.RawMessage(`\"messages\"`),\n\t},\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(res.LogID)",
+      "mcp_excluded_reason": "Administração de assinaturas de webhooks fica fora do servidor MCP."
+    },
+    "Client.GetMedia": {
+      "summary": "Consulta os detalhes de uma publicação específica do perfil, como legenda, formato, data de publicação, link permanente e endereço da mídia.",
+      "when": "Depois de listar ou receber o ID de um post para exibir a prévia completa ou conferir se ele ainda está no ar.",
+      "returns": "Objeto JSON da publicação com os campos solicitados, a resposta HTTP do Composio e erro.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "res, _, err := client.GetMedia(ctx, instagram.GetMediaParams{\n\tIGMediaID: \"17858625294504375\",\n\tFields:    \"id,caption,media_type,permalink,timestamp\",\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(string(res.Data))"
+    },
+    "Client.GetMediaInsights": {
+      "summary": "Busca métricas de desempenho de uma publicação específica, como alcance, curtidas, comentários, compartilhamentos e salvamentos.",
+      "when": "Para montar relatórios de resultado de campanha ou descobrir quais fotos e Reels geraram mais salvamentos na conta.",
+      "returns": "Lista de métricas com valores e descrições em JSON bruto, além da resposta HTTP e erro.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "res, _, err := client.GetMediaInsights(ctx, instagram.GetMediaInsightsParams{\n\tIGMediaID: \"17858625294504375\",\n\tMetric: []json.RawMessage{\n\t\tjson.RawMessage(`\"reach\"`),\n\t\tjson.RawMessage(`\"saved\"`),\n\t},\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(string(res.Data))"
+    },
+    "Client.GetMultipleNodes": {
+      "summary": "Consulta até 50 objetos do Instagram Graph (como vários posts ou comentários) em uma única chamada em lote.",
+      "when": "Para reduzir chamadas ao Composio quando seu painel precisa carregar detalhes de dezenas de publicações ou comentários de uma vez.",
+      "returns": "Mapa JSON indexado pelo ID de cada objeto consultado, resposta HTTP do Composio e erro.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "res, _, err := client.GetMultipleNodes(ctx, instagram.GetMultipleNodesParams{\n\tObjectIDs: []string{\"17858625294504375\", \"17858625294504376\"},\n\tFields:    \"id,caption,media_type\",\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(string(res.Data))",
+      "mcp_excluded_reason": "Consulta em lote de nós arbitrários fica fora do MCP; use instagram_get_post."
+    },
+    "Client.GetPostInsights": {
+      "summary": "Ferramenta descontinuada que consulta métricas de desempenho de uma publicação usando nomes soltos ou pacotes prontos (como image_basic e reels_basic).",
+      "when": "Somente ao manter rotinas antigas que dependem de MetricPreset; em relatórios novos, prefira GetMediaInsights.",
+      "returns": "Indicadores numéricos da publicação em JSON bruto, acompanhados da resposta HTTP e erro.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "res, _, err := client.GetPostInsights(ctx, instagram.GetPostInsightsParams{\n\tIGPostID:     \"17858625294504375\",\n\tMetricPreset: \"image_basic\",\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(string(res.Data))",
+      "mcp_excluded_reason": "Descontinuado no toolkit da Composio; substituído por instagram_get_post_insights (GetMediaInsights)."
+    },
+    "Client.GetPostStatus": {
+      "summary": "Verifica em que estágio está o processamento de um contêiner criado na Meta (IN_PROGRESS, FINISHED, ERROR, EXPIRED ou PUBLISHED).",
+      "when": "Entre CreateMedia (ou CreateCarousel) e PublishMedia para ter certeza de que o vídeo ou foto terminou de processar antes de tentar publicar.",
+      "returns": "Estado atual do contêiner (status_code e status) em ToolResult.Data, resposta HTTP e erro.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "res, _, err := client.GetPostStatus(ctx, instagram.GetPostStatusParams{\n\tCreationID: \"17890000000000055\",\n\tFields:     \"status_code,status\",\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(string(res.Data))",
+      "mcp_excluded_reason": "A verificação do status do container é feita internamente pelos ajudantes de publicação."
+    },
+    "Client.GetPublishingLimit": {
+      "summary": "Consulta quantas publicações via API a conta já fez na janela móvel de 24 horas e qual é o limite total liberado pela Meta.",
+      "when": "Antes de disparar uma fila agendada de posts ou carrosséis para evitar estourar a cota diária da conta.",
+      "returns": "Contagem de uso atual e configuração de cota da conta em JSON, além da resposta HTTP e erro.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "res, _, err := client.GetPublishingLimit(ctx, instagram.GetPublishingLimitParams{\n\tIGUserID: \"17841400000000001\",\n\tFields:   \"config,quota_usage\",\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(string(res.Data))"
+    },
+    "Client.GetUserInfo": {
+      "summary": "Busca os dados públicos e cadastrais da conta profissional conectada, como @usuário, nome, biografia, foto de perfil e total de seguidores.",
+      "when": "Logo após conectar a conta no Composio para mostrar qual perfil do Instagram está ativo e descobrir o IGUserID numérico.",
+      "returns": "Perfil resumido da conta em ToolResult.Data, acompanhado da resposta HTTP e de eventual erro.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "res, _, err := client.GetUserInfo(ctx, instagram.GetUserInfoParams{\n\tIGUserID: \"17841400000000001\",\n\tFields:   \"id,username,name,followers_count,media_count\",\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(string(res.Data))"
+    },
+    "Client.GetUserInsights": {
+      "summary": "Lê métricas agregadas da conta profissional no período escolhido, incluindo alcance, visitas ao perfil e perfil demográfico da audiência.",
+      "when": "Para alimentar painéis semanais ou mensais de crescimento da conta sem precisar somar post por post.",
+      "returns": "Séries temporais ou totais de métricas da conta no payload bruto, resposta HTTP do Composio e erro.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "res, _, err := client.GetUserInsights(ctx, instagram.GetUserInsightsParams{\n\tIGUserID:   \"17841400000000001\",\n\tMetric:     []json.RawMessage{json.RawMessage(`\"reach\"`)},\n\tPeriod:     \"day\",\n\tMetricType: \"total_value\",\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(string(res.Data))"
+    },
+    "Client.ListLiveMedia": {
+      "summary": "Lista as transmissões ao vivo que estão acontecendo na conta profissional dentro do intervalo informado.",
+      "when": "Para detectar se há uma live no ar e acompanhar comentários ou métricas durante a transmissão.",
+      "returns": "Coleção JSON com as transmissões ao vivo ativas, mais a resposta HTTP e erro.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "res, _, err := client.ListLiveMedia(ctx, instagram.ListLiveMediaParams{\n\tIGUserID: \"17841400000000001\",\n\tFields:   \"id,media_type,timestamp\",\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(string(res.Data))",
+      "mcp_excluded_reason": "Listagem de transmissões ao vivo fica fora da superfície principal do MCP."
+    },
+    "Client.ListMedia": {
+      "summary": "Ferramenta descontinuada que pagina as publicações recentes do perfil profissional.",
+      "when": "Em integrações legadas que ainda usam o slug INSTAGRAM_GET_USER_MEDIA para ler a grade do perfil.",
+      "returns": "Página de publicações com cursores de navegação em JSON bruto, resposta HTTP e erro.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "limite := int64(20)\nres, _, err := client.ListMedia(ctx, instagram.ListMediaParams{\n\tIGUserID: \"17841400000000001\",\n\tLimit:    &limite,\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(string(res.Data))"
+    },
+    "Client.ListMediaChildren": {
+      "summary": "Lista todas as fotos e vídeos individuais que fazem parte de um carrossel já publicado.",
+      "when": "Quando você encontra um post do tipo CAROUSEL_ALBUM e precisa exibir ou auditar cada slide separadamente.",
+      "returns": "Lista JSON dos itens internos do carrossel com seus IDs e tipos de mídia, resposta HTTP e erro.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "res, _, err := client.ListMediaChildren(ctx, instagram.ListMediaChildrenParams{\n\tIGMediaID: \"17858625294504375\",\n\tFields:    \"id,media_type,media_url\",\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(string(res.Data))",
+      "mcp_excluded_reason": "Listagem de itens filhos de carrossel fica fora da superfície principal do MCP."
+    },
+    "Client.ListStories": {
+      "summary": "Lista os Stories que ainda estão visíveis no perfil profissional (publicados nas últimas 24 horas).",
+      "when": "Para conferir os Stories ativos no ar e coletar os IDs antes de consultar o alcance ou as respostas de cada um.",
+      "returns": "Coleção paginada de Stories ativos em ToolResult.Data, resposta HTTP do Composio e erro.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "limite := int64(10)\nres, _, err := client.ListStories(ctx, instagram.ListStoriesParams{\n\tIGUserID: \"17841400000000001\",\n\tFields:   \"id,media_type,timestamp\",\n\tLimit:    &limite,\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(string(res.Data))",
+      "mcp_excluded_reason": "Listagem de Stories temporários fica fora da superfície principal do MCP."
+    },
+    "Client.ListSubscribedApps": {
+      "summary": "Lista quais aplicativos da Meta estão inscritos para receber notificações de webhook da conta conectada.",
+      "when": "Ao diagnosticar por que comentários ou mensagens não estão chegando ao seu servidor de webhooks.",
+      "returns": "Lista de aplicativos inscritos e campos ativos em JSON, acompanhada da resposta HTTP e erro.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "res, _, err := client.ListSubscribedApps(ctx, instagram.ListSubscribedAppsParams{\n\tGraphAPIVersion: \"v26.0\",\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(string(res.Data))",
+      "mcp_excluded_reason": "Administração de assinaturas de webhooks fica fora do servidor MCP."
+    },
+    "Client.ListTaggedMedia": {
+      "summary": "Lista publicações feitas por outras contas do Instagram nas quais o seu perfil foi marcado.",
+      "when": "Para monitorar clientes ou parceiros que marcaram a loja em fotos e acompanhar repercussão orgânica.",
+      "returns": "Página de mídias onde a conta aparece marcada com cursores de paginação, resposta HTTP e erro.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "limite := int64(25)\nres, _, err := client.ListTaggedMedia(ctx, instagram.ListTaggedMediaParams{\n\tIGUserID: \"17841400000000001\",\n\tFields:   \"id,caption,permalink,timestamp\",\n\tLimit:    &limite,\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(string(res.Data))",
+      "mcp_excluded_reason": "Listagem de mídias marcadas fica fora da superfície principal do MCP."
+    },
+    "Client.ListUserMedia": {
+      "summary": "Ferramenta descontinuada que lista as publicações de uma conta com filtros de período (Since e Until) e seleção de campos.",
+      "when": "Para varrer o histórico de posts de uma conta em um intervalo de datas quando o fluxo ainda usa INSTAGRAM_GET_IG_USER_MEDIA.",
+      "returns": "Coleção paginada de publicações filtradas em JSON bruto, resposta HTTP do Composio e erro.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "limite := int64(25)\nres, _, err := client.ListUserMedia(ctx, instagram.ListUserMediaParams{\n\tIGUserID: \"17841400000000001\",\n\tFields:   \"id,caption,media_type,permalink\",\n\tLimit:    &limite,\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(string(res.Data))",
+      "mcp_excluded_reason": "Descontinuado no toolkit da Composio; substituído por instagram_list_posts (ListMedia)."
+    },
+    "Client.PublishCarousel": {
+      "summary": "Executa o fluxo completo de um carrossel de 2 a 20 slides: cria cada contêiner filho, aguarda todos atingirem FINISHED, monta o contêiner pai, espera novamente e publica no feed.",
+      "when": "Como caminho principal para publicar galerias de fotos e vídeos sem precisar orquestrar contêineres filhos nem polling manualmente.",
+      "returns": "PublishCarouselResult com os IDs dos slides criados, o contêiner pai, o último status e o MediaID publicado, mais erro.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "errors": [
+        {
+          "name": "ErrMediaNotReady",
+          "description": "Algum slide ou o contêiner pai falhou, expirou ou não terminou o processamento dentro do limite de tentativas. Nada é publicado nesse caso."
+        },
+        {
+          "name": "ErrPublishResultUncertain",
+          "description": "A publicação concluiu sem devolver media_id. Confira o perfil antes de repetir para evitar carrossel duplicado."
+        }
+      ],
+      "example": "res, err := client.PublishCarousel(ctx, instagram.PublishCarouselRequest{\n\tIGUserID: \"17841400000000001\",\n\tCaption:  \"Detalhes do novo tênis esportivo em 2 ângulos.\",\n\tItems: []instagram.CarouselItem{\n\t\t{ImageURL: \"https://cdn.example.com/tenis-frente.jpg\", AltText: \"Vista frontal do tênis branco\"},\n\t\t{ImageURL: \"https://cdn.example.com/tenis-lateral.jpg\", AltText: \"Vista lateral com solado emborrachado\"},\n\t},\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(res.MediaID)"
+    },
+    "Client.PublishMedia": {
+      "summary": "Publica imediatamente no perfil do Instagram um contêiner já criado por CreateMedia ou CreateCarousel e pronto no estado FINISHED. A publicação aparece na hora para os seguidores.",
+      "when": "Na segunda e última etapa do fluxo manual de publicação, depois de confirmar que o contêiner terminou de processar.",
+      "returns": "JSON bruto contendo o identificador da mídia publicada no perfil, resposta HTTP do Composio e erro.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "criado, _, err := client.CreateMedia(ctx, instagram.CreateMediaParams{\n\tIGUserID: \"17841400000000001\",\n\tImageURL: \"https://cdn.example.com/novidade.jpg\",\n\tCaption:  \"Novidade disponível na loja física e no site.\",\n})\nif err != nil {\n\treturn err\n}\nvar cont struct{ ID string `json:\"id\"` }\nif err := criado.Decode(&cont); err != nil {\n\treturn err\n}\npub, _, err := client.PublishMedia(ctx, instagram.PublishMediaParams{\n\tIGUserID:   \"17841400000000001\",\n\tCreationID: cont.ID,\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(string(pub.Data))",
+      "mcp_excluded_reason": "Publicação de container de baixo nível é encapsulada pelas ferramentas isoladas de publicação."
+    },
+    "Client.PublishPhoto": {
+      "summary": "Cria o contêiner de uma foto, aguarda o processamento atingir FINISHED na Meta e publica a imagem no feed da conta em uma única chamada.",
+      "when": "Sempre que quiser publicar uma foto com legenda e texto alternativo sem gerenciar polling nem chamadas separadas.",
+      "returns": "PublishPhotoResult com ContainerID, Status, MediaID publicado e PublishLogID, além de eventual erro.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "errors": [
+        {
+          "name": "ErrMediaNotReady",
+          "description": "A imagem falhou no download pela Meta, expirou ou não chegou a FINISHED no prazo configurado."
+        },
+        {
+          "name": "ErrPublishResultUncertain",
+          "description": "A chamada final de publicação não trouxe media_id. Verifique o perfil antes de publicar novamente."
+        }
+      ],
+      "example": "res, err := client.PublishPhoto(ctx, instagram.PublishPhotoRequest{\n\tIGUserID: \"17841400000000001\",\n\tImageURL: \"https://cdn.example.com/cafe-manha.jpg\",\n\tCaption:  \"Pão quentinho saindo agora do forno.\",\n\tAltText:  \"Cesta de pães artesanais sobre balcão de madeira\",\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(res.MediaID)"
+    },
+    "Client.PublishVideo": {
+      "summary": "Envia a URL de um vídeo para criar o contêiner (Reel por padrão ou Story), aguarda a transcodificação atingir FINISHED e publica no perfil.",
+      "when": "Para publicar Reels ou Stories em vídeo com capa personalizada sem escrever o laço de verificação de status.",
+      "returns": "PublishVideoResult contendo ContainerID, último Status, MediaID no ar e PublishLogID, mais erro.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "errors": [
+        {
+          "name": "ErrMediaNotReady",
+          "description": "A transcodificação falhou, o contêiner expirou ou ultrapassou o limite de tentativas de polling."
+        },
+        {
+          "name": "ErrPublishResultUncertain",
+          "description": "O vídeo pode já estar publicado, mas sem media_id na resposta. Confira o perfil antes de repetir."
+        }
+      ],
+      "example": "res, err := client.PublishVideo(ctx, instagram.PublishVideoRequest{\n\tIGUserID:  \"17841400000000001\",\n\tVideoURL:  \"https://cdn.example.com/bastidores.mp4\",\n\tMediaType: \"REELS\",\n\tCaption:   \"Um minuto nos bastidores da produção de hoje.\",\n\tCoverURL:  \"https://cdn.example.com/capa-bastidores.jpg\",\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(res.MediaID)"
+    },
+    "Client.CreateComment": {
+      "summary": "Publica um novo comentário em uma foto, vídeo, Reel ou carrossel com o nome da conta conectada. O comentário aparece na hora abaixo da publicação.",
+      "when": "Para fixar uma informação complementar da loja (como link na bio ou aviso de estoque) logo após publicar o post.",
+      "returns": "Identificador do comentário recém-publicado em ToolResult.Data, mais a resposta HTTP e erro.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "res, _, err := client.CreateComment(ctx, instagram.CreateCommentParams{\n\tIGMediaID: \"17858625294504375\",\n\tMessage:   \"Tamanhos do P ao GG disponíveis na loja e no site hoje!\",\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(res.LogID)",
+      "mcp_excluded_reason": "Criação direta de comentário em mídia arbitrária fica fora do MCP; use instagram_reply_comment (grupo isolado)."
+    },
+    "Client.CreateCommentReply": {
+      "summary": "Publica uma resposta com o nome do perfil diretamente embaixo de um comentário existente na mídia.",
+      "when": "Para responder publicamente à dúvida de um cliente sobre preço, prazo ou disponibilidade logo abaixo do comentário dele.",
+      "returns": "Dados do comentário-resposta criado (incluindo o novo ID), resposta HTTP do Composio e erro.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "res, _, err := client.CreateCommentReply(ctx, instagram.CreateCommentReplyParams{\n\tIGCommentID: \"17900000000000099\",\n\tMessage:     \"Olá! Ainda temos no tamanho M, te enviei os detalhes no Direct.\",\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(res.LogID)"
+    },
+    "Client.DeleteComment": {
+      "summary": "Remove definitivamente um comentário de uma publicação da conta. Depois de apagado, o comentário some para todos e não pode ser recuperado.",
+      "when": "Na moderação de spam, golpes ou ofensas nos posts da loja quando ocultar o comentário não for suficiente.",
+      "returns": "Confirmação de exclusão no payload bruto, acompanhada da resposta HTTP e de eventual erro.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "res, _, err := client.DeleteComment(ctx, instagram.DeleteCommentParams{\n\tIGCommentID: \"17900000000000099\",\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(res.LogID)"
+    },
+    "Client.DeleteMessengerProfile": {
+      "summary": "Apaga propriedades configuradas no perfil de mensagens da conta, como as perguntas iniciais (quebra-gelos) exibidas ao abrir o Direct.",
+      "when": "Ao desligar uma campanha sazonal de perguntas prontas no Direct ou limpar configurações antigas antes de gravar novas.",
+      "returns": "Resultado da remoção no payload JSON do Composio, resposta HTTP e erro.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "res, _, err := client.DeleteMessengerProfile(ctx, instagram.DeleteMessengerProfileParams{\n\tIGUserID: \"17841400000000001\",\n\tFields:   []string{\"ice_breakers\"},\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(res.LogID)",
+      "mcp_excluded_reason": "Administração de perfil do Messenger fica fora do servidor MCP."
+    },
+    "Client.GetComment": {
+      "summary": "Lê texto, nome de usuário do autor, horário e status de ocultação de um comentário específico.",
+      "when": "Ao receber o ID de um comentário via webhook e precisar ler o texto completo antes de decidir se responde ou modera.",
+      "returns": "Objeto JSON com os atributos pedidos do comentário, resposta HTTP do Composio e erro.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "res, _, err := client.GetComment(ctx, instagram.GetCommentParams{\n\tIGCommentID: \"17900000000000099\",\n\tFields:      \"id,text,username,timestamp,hidden\",\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(string(res.Data))"
+    },
+    "Client.GetConversation": {
+      "summary": "Consulta os dados de uma conversa específica do Instagram Direct, incluindo participantes e data da última interação.",
+      "when": "Quando você já tem o identificador da conversa e precisa conferir quem está participando antes de listar as mensagens.",
+      "returns": "Metadados da conversa em ToolResult.Data, resposta HTTP e eventual erro.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "res, _, err := client.GetConversation(ctx, instagram.GetConversationParams{\n\tConversationID: \"conv_exemplo_01\",\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(string(res.Data))",
+      "mcp_excluded_reason": "Mensagens diretas contêm conversas privadas de usuários e ficam fora do servidor MCP."
+    },
+    "Client.GetMessage": {
+      "summary": "Lê o texto, remetente, anexos e horário de uma única mensagem do Instagram Direct pelo seu identificador.",
+      "when": "Para abrir o conteúdo completo de uma mensagem específica recebida em um evento de atendimento.",
+      "returns": "Estrutura JSON da mensagem solicitada, resposta HTTP do Composio e erro.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "res, _, err := client.GetMessage(ctx, instagram.GetMessageParams{\n\tMessageID: \"mid_exemplo_01\",\n\tFields:    \"id,message,from,created_time\",\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(string(res.Data))",
+      "mcp_excluded_reason": "Mensagens diretas contêm conversas privadas de usuários e ficam fora do servidor MCP."
+    },
+    "Client.GetMessagingUserProfile": {
+      "summary": "Consulta o nome, o @usuário e a foto de perfil da pessoa que mandou mensagem no Instagram Direct.",
+      "when": "Para identificar o cliente pelo nome no painel de atendimento logo após receber o IGSID dele no webhook.",
+      "returns": "Perfil público do contato do Direct em JSON bruto, resposta HTTP e erro.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "res, _, err := client.GetMessagingUserProfile(ctx, instagram.GetMessagingUserProfileParams{\n\tRecipientID: \"17841400000000999\",\n\tFields:      \"name,username,profile_pic\",\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(string(res.Data))",
+      "mcp_excluded_reason": "Consulta de perfis de mensagens diretas fica fora do servidor MCP."
+    },
+    "Client.GetMessengerProfile": {
+      "summary": "Lê as configurações atuais do perfil de mensagens da conta, como as perguntas de quebra-gelo exibidas no Direct.",
+      "when": "Para conferir quais perguntas rápidas estão ativas no Direct da loja antes de alterá-las ou removê-las.",
+      "returns": "Configurações do perfil de mensagens em ToolResult.Data, resposta HTTP do Composio e erro.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "res, _, err := client.GetMessengerProfile(ctx, instagram.GetMessengerProfileParams{\n\tIGUserID: \"17841400000000001\",\n\tFields:   \"ice_breakers\",\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(string(res.Data))",
+      "mcp_excluded_reason": "Administração de perfil do Messenger fica fora do servidor MCP."
+    },
+    "Client.ListCommentReplies": {
+      "summary": "Lista as respostas publicadas embaixo de um comentário específico, com suporte a paginação.",
+      "when": "Para conferir se a equipe já respondeu à dúvida de um cliente ou ler toda a conversa gerada em um comentário.",
+      "returns": "Página JSON de respostas do comentário com cursores de navegação, resposta HTTP e erro.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "limite := int64(25)\nres, _, err := client.ListCommentReplies(ctx, instagram.ListCommentRepliesParams{\n\tIGCommentID: \"17900000000000099\",\n\tFields:      \"id,text,username,timestamp\",\n\tLimit:       &limite,\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(string(res.Data))"
+    },
+    "Client.ListConversations": {
+      "summary": "Lista as conversas da caixa de mensagens diretas da conta profissional, podendo filtrar por uma pessoa específica.",
+      "when": "Para sincronizar a fila de atendimentos do Direct da loja e descobrir os identificadores das conversas abertas.",
+      "returns": "Lista paginada de conversas do Direct em JSON bruto, resposta HTTP do Composio e erro.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "limite := int64(20)\nres, _, err := client.ListConversations(ctx, instagram.ListConversationsParams{\n\tIGUserID: \"17841400000000001\",\n\tPlatform: \"instagram\",\n\tLimit:    &limite,\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(string(res.Data))",
+      "mcp_excluded_reason": "Mensagens diretas contêm conversas privadas de usuários e ficam fora do servidor MCP."
+    },
+    "Client.ListMediaComments": {
+      "summary": "Ferramenta descontinuada que lista os comentários feitos em uma foto, vídeo, Reel ou carrossel da conta.",
+      "when": "Em rotinas existentes de moderação ou coleta de dúvidas que ainda usam o slug INSTAGRAM_GET_IG_MEDIA_COMMENTS.",
+      "returns": "Página de comentários da publicação com cursores de paginação, resposta HTTP e erro.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "limite := int64(50)\nres, _, err := client.ListMediaComments(ctx, instagram.ListMediaCommentsParams{\n\tIGMediaID: \"17858625294504375\",\n\tFields:    \"id,text,username,timestamp\",\n\tLimit:     &limite,\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(string(res.Data))",
+      "mcp_excluded_reason": "Descontinuado no toolkit da Composio; substituído por instagram_list_comments (ListPostComments)."
+    },
+    "Client.ListMessages": {
+      "summary": "Lista as mensagens trocadas dentro de uma conversa específica do Instagram Direct.",
+      "when": "Depois de escolher uma conversa em ListConversations para carregar o histórico de atendimento e obter o IGSID do cliente.",
+      "returns": "Página JSON com as mensagens da conversa e cursor de continuação, resposta HTTP e erro.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "limite := int64(30)\nres, _, err := client.ListMessages(ctx, instagram.ListMessagesParams{\n\tConversationID: \"conv_exemplo_01\",\n\tFields:         \"id,message,from,created_time\",\n\tLimit:          &limite,\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(string(res.Data))",
+      "mcp_excluded_reason": "Mensagens diretas contêm conversas privadas de usuários e ficam fora do servidor MCP."
+    },
+    "Client.ListPageConversations": {
+      "summary": "Lista conversas do Direct vinculadas à conta profissional com filtro opcional por IGSID do cliente ou plataforma.",
+      "when": "Quando você precisa encontrar rapidamente a conversa existente com um cliente específico pelo UserID dele.",
+      "returns": "Coleção paginada de conversas correspondentes ao filtro, resposta HTTP do Composio e erro.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "limite := int64(15)\nres, _, err := client.ListPageConversations(ctx, instagram.ListPageConversationsParams{\n\tIGUserID: \"17841400000000001\",\n\tPlatform: \"instagram\",\n\tLimit:    &limite,\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(string(res.Data))",
+      "mcp_excluded_reason": "Mensagens diretas contêm conversas privadas de usuários e ficam fora do servidor MCP."
+    },
+    "Client.ListPostComments": {
+      "summary": "Ferramenta descontinuada que retorna os comentários de uma publicação específica do Instagram.",
+      "when": "Ao manter fluxos antigos de triagem de comentários ligados ao slug INSTAGRAM_GET_POST_COMMENTS.",
+      "returns": "Lista paginada de comentários do post em JSON bruto, resposta HTTP e eventual erro.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "limite := int64(50)\nres, _, err := client.ListPostComments(ctx, instagram.ListPostCommentsParams{\n\tIGPostID: \"17858625294504375\",\n\tFields:   \"id,text,username,timestamp\",\n\tLimit:    &limite,\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(string(res.Data))"
+    },
+    "Client.ReplyToComment": {
+      "summary": "Ferramenta descontinuada que publica uma resposta embaixo de um comentário em uma mídia da própria conta.",
+      "when": "Somente em integrações antigas presas a INSTAGRAM_REPLY_TO_COMMENT; em código novo, use CreateCommentReply.",
+      "returns": "Payload bruto com o identificador da resposta publicada, resposta HTTP do Composio e erro.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "res, _, err := client.ReplyToComment(ctx, instagram.ReplyToCommentParams{\n\tIGCommentID: \"17900000000000099\",\n\tMessage:     \"Obrigado pelo carinho! Qualquer dúvida estamos por aqui.\",\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(res.LogID)",
+      "mcp_excluded_reason": "Substituído por instagram_reply_comment (CreateCommentReply) no servidor MCP."
+    },
+    "Client.ReplyToMention": {
+      "summary": "Publica um comentário em uma foto, vídeo ou comentário de outra conta onde o seu perfil foi marcado com @menção.",
+      "when": "Para agradecer ou atender um cliente que mencionou o @ da loja na legenda ou nos comentários de outro perfil.",
+      "returns": "Identificador do comentário criado na publicação mencionada, resposta HTTP e erro.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "res, _, err := client.ReplyToMention(ctx, instagram.ReplyToMentionParams{\n\tIGUserID: \"17841400000000001\",\n\tMediaID:  \"17858625294509999\",\n\tMessage:  \"Adoramos ver o pedido chegando aí! Muito obrigado pela marcação.\",\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(res.LogID)",
+      "mcp_excluded_reason": "Respostas a menções ficam fora do servidor MCP."
+    },
+    "Client.SendPrivateReply": {
+      "summary": "Envia uma mensagem privada no Instagram Direct para a pessoa que escreveu um comentário público em uma publicação da conta.",
+      "when": "Quando um cliente comenta \"quero\" ou pede preço no post e a loja quer continuar o atendimento no privado sem expor dados pessoais.",
+      "returns": "Identificadores da mensagem privada enviada e do destinatário em JSON, resposta HTTP e erro.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "res, _, err := client.SendPrivateReply(ctx, instagram.SendPrivateReplyParams{\n\tIGUserID:    \"17841400000000001\",\n\tIGCommentID: \"17900000000000099\",\n\tMessage:     \"Oi! Vi seu comentário na foto da jaqueta. Quer que eu te passe as medidas?\",\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(res.LogID)",
+      "mcp_excluded_reason": "Respostas privadas por DM a comentários ficam fora do servidor MCP."
+    },
+    "Client.SetCommentHidden": {
+      "summary": "Esconde ou volta a exibir um comentário em uma mídia da conta. Quando oculto, outros seguidores deixam de vê-lo, mas o autor continua vendo o próprio comentário.",
+      "when": "Para moderar comentários inconvenientes ou links de concorrentes sem apagar o registro nem alertar imediatamente quem comentou.",
+      "returns": "Confirmação do novo estado de visibilidade do comentário em JSON, resposta HTTP e erro.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "res, _, err := client.SetCommentHidden(ctx, instagram.SetCommentHiddenParams{\n\tIGCommentID: \"17900000000000099\",\n\tHide:        true,\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(res.LogID)"
+    },
+    "Client.SetCommentsEnabled": {
+      "summary": "Abre ou fecha a caixa de comentários de uma publicação já no ar no perfil da conta.",
+      "when": "Para travar novos comentários em comunicados sensíveis ou reabrir a interação quando a moderação estiver disponível.",
+      "returns": "Confirmação da alteração na disponibilidade de comentários, resposta HTTP do Composio e erro.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "res, _, err := client.SetCommentsEnabled(ctx, instagram.SetCommentsEnabledParams{\n\tIGMediaID:      \"17858625294504375\",\n\tCommentEnabled: false,\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(res.LogID)",
+      "mcp_excluded_reason": "Alteração global de habilitação de comentários em posts fica fora do servidor MCP."
+    },
+    "Client.UpdateMessengerProfile": {
+      "summary": "Grava ou substitui as perguntas iniciais (quebra-gelos) que aparecem como atalhos clicáveis quando um cliente abre o Direct da conta pela primeira vez.",
+      "when": "Para oferecer atalhos prontos como \"Horário de funcionamento\" ou \"Acompanhar pedido\" logo na entrada do Direct.",
+      "returns": "Confirmação da gravação do perfil de mensagens no payload bruto, resposta HTTP e erro.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "res, _, err := client.UpdateMessengerProfile(ctx, instagram.UpdateMessengerProfileParams{\n\tIGUserID: \"17841400000000001\",\n\tLocale:   \"pt_BR\",\n\tIceBreakers: []json.RawMessage{\n\t\tjson.RawMessage(`{\"question\":\"Qual o horário de funcionamento?\",\"payload\":\"HORARIO\"}`),\n\t},\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(res.LogID)",
+      "mcp_excluded_reason": "Administração de perfil do Messenger fica fora do servidor MCP."
+    },
+    "Client.CreateWelcomeFlow": {
+      "summary": "Cadastra um fluxo automático de mensagens de boas-vindas no Direct com etapas ordenadas para receber novos clientes.",
+      "when": "Para automatizar o primeiro atendimento de quem chega por anúncios de clique para Direct ou abre o chat da loja.",
+      "returns": "Identificador do fluxo de boas-vindas criado em ToolResult.Data, resposta HTTP e erro.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "res, _, err := client.CreateWelcomeFlow(ctx, instagram.CreateWelcomeFlowParams{\n\tIGUserID: \"17841400000000001\",\n\tName:     \"Boas-vindas catálogo\",\n\tWelcomeMessageFlow: []json.RawMessage{\n\t\tjson.RawMessage(`{\"message\":{\"text\":\"Olá! Como podemos ajudar hoje?\"}}`),\n\t},\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(res.LogID)",
+      "mcp_excluded_reason": "Automações de Messenger e fluxos de boas-vindas ficam fora do servidor MCP."
+    },
+    "Client.DeleteWelcomeFlow": {
+      "summary": "Exclui permanentemente um fluxo de mensagens de boas-vindas da conta profissional.",
+      "when": "Ao encerrar uma campanha ou retirar do ar um roteiro de boas-vindas que não será mais usado.",
+      "returns": "Confirmação da exclusão do fluxo no payload bruto, resposta HTTP do Composio e erro.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "res, _, err := client.DeleteWelcomeFlow(ctx, instagram.DeleteWelcomeFlowParams{\n\tIGUserID: \"17841400000000001\",\n\tFlowID:   \"flow_exemplo_01\",\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(res.LogID)",
+      "mcp_excluded_reason": "Automações de Messenger e fluxos de boas-vindas ficam fora do servidor MCP."
+    },
+    "Client.GetWelcomeFlow": {
+      "summary": "Consulta o nome, as plataformas elegíveis e todas as etapas configuradas em um fluxo de boas-vindas específico.",
+      "when": "Para revisar a estrutura atual de um fluxo antes de editá-lo com UpdateWelcomeFlow.",
+      "returns": "Definição completa do fluxo de boas-vindas em JSON, resposta HTTP e eventual erro.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "res, _, err := client.GetWelcomeFlow(ctx, instagram.GetWelcomeFlowParams{\n\tIGUserID: \"17841400000000001\",\n\tFlowID:   \"flow_exemplo_01\",\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(string(res.Data))",
+      "mcp_excluded_reason": "Automações de Messenger e fluxos de boas-vindas ficam fora do servidor MCP."
+    },
+    "Client.ListWelcomeFlows": {
+      "summary": "Lista todos os fluxos de mensagens de boas-vindas cadastrados na conta profissional.",
+      "when": "Para exibir no painel administrativo quais fluxos existem e capturar o FlowID de cada um.",
+      "returns": "Página JSON com os fluxos cadastrados e cursor de paginação, resposta HTTP e erro.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "limite := int64(20)\nres, _, err := client.ListWelcomeFlows(ctx, instagram.ListWelcomeFlowsParams{\n\tIGUserID: \"17841400000000001\",\n\tLimit:    &limite,\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(string(res.Data))",
+      "mcp_excluded_reason": "Automações de Messenger e fluxos de boas-vindas ficam fora do servidor MCP."
+    },
+    "Client.MarkSeen": {
+      "summary": "Marca como visualizadas as mensagens enviadas por um cliente no Instagram Direct, exibindo a confirmação de leitura na conversa.",
+      "when": "Assim que um atendente abre a conversa no painel ou o robô começa a processar a mensagem do cliente.",
+      "returns": "Confirmação do registro de leitura no payload do Composio, resposta HTTP e erro.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "res, _, err := client.MarkSeen(ctx, instagram.MarkSeenParams{\n\tIGUserID:    \"17841400000000001\",\n\tRecipientID: \"17841400000000999\",\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(res.LogID)",
+      "mcp_excluded_reason": "Alterações de estado em mensagens diretas ficam fora do servidor MCP."
+    },
+    "Client.ReactToMessage": {
+      "summary": "Adiciona ou remove uma reação com emoji em uma mensagem específica dentro do Instagram Direct.",
+      "when": "Para sinalizar rapidamente com um emoji que o pedido ou comprovante enviado pelo cliente foi recebido.",
+      "returns": "Confirmação da reação aplicada ou removida em JSON, resposta HTTP e erro.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "res, _, err := client.ReactToMessage(ctx, instagram.ReactToMessageParams{\n\tIGUserID:    \"17841400000000001\",\n\tRecipientID: \"17841400000000999\",\n\tMessageID:   \"mid_exemplo_01\",\n\tAction:      \"react\",\n\tReaction:    \"❤️\",\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(res.LogID)",
+      "mcp_excluded_reason": "Reações em mensagens diretas ficam fora do servidor MCP."
+    },
+    "Client.SendAttachment": {
+      "summary": "Envia um arquivo de áudio, vídeo ou PDF dentro de uma conversa no Instagram Direct.",
+      "when": "Para encaminhar um catálogo em PDF, um áudio explicativo ou um vídeo curto de demonstração ao cliente no atendimento.",
+      "returns": "Identificador da mensagem com anexo entregue ao cliente em JSON, resposta HTTP e erro.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "res, _, err := client.SendAttachment(ctx, instagram.SendAttachmentParams{\n\tIGUserID:       \"17841400000000001\",\n\tRecipientID:    \"17841400000000999\",\n\tAttachmentType: \"file\",\n\tAttachmentURL:  \"https://cdn.example.com/catalogo-outono.pdf\",\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(res.LogID)",
+      "mcp_excluded_reason": "Envio de mensagens diretas (DM) fica fora do servidor MCP."
+    },
+    "Client.SendButtonTemplate": {
+      "summary": "Envia no Direct uma mensagem com texto acompanhado de botões clicáveis (como abrir site ou disparar uma opção do atendimento).",
+      "when": "Para guiar o cliente a escolher uma ação direta no chat, como abrir a página de rastreio ou falar com o suporte.",
+      "returns": "Identificador da mensagem com botões entregue na conversa, resposta HTTP do Composio e erro.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "res, _, err := client.SendButtonTemplate(ctx, instagram.SendButtonTemplateParams{\n\tIGUserID:    \"17841400000000001\",\n\tRecipientID: \"17841400000000999\",\n\tText:        \"Escolha o que você precisa fazer agora:\",\n\tButtons: []json.RawMessage{\n\t\tjson.RawMessage(`{\"type\":\"web_url\",\"url\":\"https://example.com/rastreio\",\"title\":\"Rastrear pedido\"}`),\n\t},\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(res.LogID)",
+      "mcp_excluded_reason": "Envio de mensagens diretas (DM) fica fora do servidor MCP."
+    },
+    "Client.SendGenericTemplate": {
+      "summary": "Envia cartões em formato de carrossel no Instagram Direct, cada um com imagem, título, subtítulo e botões.",
+      "when": "Para mostrar opções de produtos com foto, preço e botão de compra direto na conversa do cliente.",
+      "returns": "Identificador da mensagem com cartões enviada ao destinatário, resposta HTTP e erro.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "res, _, err := client.SendGenericTemplate(ctx, instagram.SendGenericTemplateParams{\n\tIGUserID:    \"17841400000000001\",\n\tRecipientID: \"17841400000000999\",\n\tElements: []json.RawMessage{\n\t\tjson.RawMessage(`{\"title\":\"Jaqueta Jeans\",\"subtitle\":\"R$ 249,90\",\"image_url\":\"https://cdn.example.com/jaqueta.jpg\"}`),\n\t},\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(res.LogID)",
+      "mcp_excluded_reason": "Envio de mensagens diretas (DM) fica fora do servidor MCP."
+    },
+    "Client.SendImage": {
+      "summary": "Envia uma foto por URL pública diretamente para um cliente em uma conversa do Instagram Direct.",
+      "when": "Para mandar a foto de um produto, tabela de medidas ou comprovante visual durante o atendimento.",
+      "returns": "Identificador da mensagem de imagem entregue no Direct, resposta HTTP do Composio e erro.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "res, _, err := client.SendImage(ctx, instagram.SendImageParams{\n\tIGUserID:    \"17841400000000001\",\n\tRecipientID: \"17841400000000999\",\n\tImageURL:    \"https://cdn.example.com/tabela-medidas.jpg\",\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(res.LogID)",
+      "mcp_excluded_reason": "Envio de mensagens diretas (DM) fica fora do servidor MCP."
+    },
+    "Client.SendImages": {
+      "summary": "Envia várias fotos juntas em uma única mensagem dentro do Instagram Direct.",
+      "when": "Para mostrar mais de uma cor ou ângulo de um produto de uma vez só sem poluir a conversa com várias mensagens separadas.",
+      "returns": "Identificador da mensagem enviada com o conjunto de imagens, resposta HTTP e erro.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "res, _, err := client.SendImages(ctx, instagram.SendImagesParams{\n\tIGUserID:    \"17841400000000001\",\n\tRecipientID: \"17841400000000999\",\n\tImages: []string{\n\t\t\"https://cdn.example.com/bolsa-preta.jpg\",\n\t\t\"https://cdn.example.com/bolsa-caramelo.jpg\",\n\t},\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(res.LogID)",
+      "mcp_excluded_reason": "Envio de mensagens diretas (DM) fica fora do servidor MCP."
+    },
+    "Client.SendQuickReplies": {
+      "summary": "Envia uma pergunta no Direct acompanhada de botões de resposta rápida que somem assim que o cliente toca em uma opção.",
+      "when": "Em triagens rápidas de atendimento, como perguntar o tamanho desejado ou o motivo do contato.",
+      "returns": "Identificador da mensagem com opções rápidas enviada, resposta HTTP do Composio e erro.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "res, _, err := client.SendQuickReplies(ctx, instagram.SendQuickRepliesParams{\n\tIGUserID:    \"17841400000000001\",\n\tRecipientID: \"17841400000000999\",\n\tText:        \"Qual tamanho você procura?\",\n\tQuickReplies: []json.RawMessage{\n\t\tjson.RawMessage(`{\"content_type\":\"text\",\"title\":\"Tamanho P\",\"payload\":\"TAM_P\"}`),\n\t\tjson.RawMessage(`{\"content_type\":\"text\",\"title\":\"Tamanho M\",\"payload\":\"TAM_M\"}`),\n\t},\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(res.LogID)",
+      "mcp_excluded_reason": "Envio de mensagens diretas (DM) fica fora do servidor MCP."
+    },
+    "Client.SendSticker": {
+      "summary": "Envia uma figurinha do Instagram (como o coração like_heart) em uma conversa do Direct.",
+      "when": "Para encerrar um atendimento de forma simpática ou responder a um elogio sem escrever um texto longo.",
+      "returns": "Identificador da mensagem de figurinha enviada ao cliente, resposta HTTP e erro.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "res, _, err := client.SendSticker(ctx, instagram.SendStickerParams{\n\tIGUserID:    \"17841400000000001\",\n\tRecipientID: \"17841400000000999\",\n\tSticker:     \"like_heart\",\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(res.LogID)",
+      "mcp_excluded_reason": "Envio de mensagens diretas (DM) fica fora do servidor MCP."
+    },
+    "Client.SendTextMessage": {
+      "summary": "Envia uma mensagem de texto no Instagram Direct para um cliente, podendo responder citando uma mensagem anterior pelo ReplyToMessageID.",
+      "when": "No atendimento diário pelo Direct para responder dúvidas, enviar links de pagamento ou atualizar o status de um pedido.",
+      "returns": "Identificador da mensagem de texto entregue e do destinatário em JSON, resposta HTTP e erro.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "res, _, err := client.SendTextMessage(ctx, instagram.SendTextMessageParams{\n\tIGUserID:    \"17841400000000001\",\n\tRecipientID: \"17841400000000999\",\n\tText:        \"Oi! Seu pedido #4821 já foi separado e sai para entrega ainda hoje.\",\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(res.LogID)",
+      "mcp_excluded_reason": "Envio de mensagens diretas (DM) fica fora do servidor MCP."
+    },
+    "Client.SetPersistentMenu": {
+      "summary": "Configura o menu fixo exibido dentro da conversa do Direct para que o cliente acesse atalhos da loja a qualquer momento.",
+      "when": "Para manter opções permanentes como \"Ver catálogo\", \"Trocas e devoluções\" e \"Falar com atendente\" sempre acessíveis no chat.",
+      "returns": "Confirmação da gravação do menu fixo em ToolResult.Data, resposta HTTP e erro.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "res, _, err := client.SetPersistentMenu(ctx, instagram.SetPersistentMenuParams{\n\tIGUserID: \"17841400000000001\",\n\tPersistentMenu: []json.RawMessage{\n\t\tjson.RawMessage(`{\"locale\":\"default\",\"call_to_actions\":[{\"type\":\"web_url\",\"title\":\"Visitar loja\",\"url\":\"https://example.com\"}]}`),\n\t},\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(res.LogID)",
+      "mcp_excluded_reason": "Administração de menu persistente do Messenger fica fora do servidor MCP."
+    },
+    "Client.SetTypingIndicator": {
+      "summary": "Liga ou desliga o indicador visual de digitando na janela do Direct para o cliente saber que a resposta está sendo preparada.",
+      "when": "Enquanto o sistema consulta estoque ou gera uma resposta mais demorada, evitando que o cliente ache que a conversa travou.",
+      "returns": "Confirmação da mudança do indicador de digitação em JSON, resposta HTTP e erro.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "res, _, err := client.SetTypingIndicator(ctx, instagram.SetTypingIndicatorParams{\n\tIGUserID:    \"17841400000000001\",\n\tRecipientID: \"17841400000000999\",\n\tIsTyping:    true,\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(res.LogID)",
+      "mcp_excluded_reason": "Indicadores de digitação em mensagens diretas ficam fora do servidor MCP."
+    },
+    "Client.SharePostInMessage": {
+      "summary": "Compartilha uma publicação já no ar da própria conta dentro de uma conversa no Instagram Direct.",
+      "when": "Quando um cliente pergunta sobre uma peça específica e você quer enviar o post correspondente direto no chat.",
+      "returns": "Identificador da mensagem com a publicação compartilhada, resposta HTTP do Composio e erro.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "res, _, err := client.SharePostInMessage(ctx, instagram.SharePostInMessageParams{\n\tIGUserID:    \"17841400000000001\",\n\tRecipientID: \"17841400000000999\",\n\tIGPostID:    \"17858625294504375\",\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(res.LogID)",
+      "mcp_excluded_reason": "Envio de mensagens diretas (DM) fica fora do servidor MCP."
+    },
+    "Client.UpdateWelcomeFlow": {
+      "summary": "Altera o nome, as plataformas elegíveis ou as etapas de um fluxo de mensagens de boas-vindas já cadastrado.",
+      "when": "Para atualizar o texto de recepção ou ajustar opções do menu de boas-vindas sem precisar apagar e recriar o fluxo.",
+      "returns": "Confirmação do fluxo atualizado no payload bruto, resposta HTTP e erro.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "res, _, err := client.UpdateWelcomeFlow(ctx, instagram.UpdateWelcomeFlowParams{\n\tIGUserID: \"17841400000000001\",\n\tFlowID:   \"flow_exemplo_01\",\n\tName:     \"Boas-vindas inverno\",\n\tWelcomeMessageFlow: []json.RawMessage{\n\t\tjson.RawMessage(`{\"message\":{\"text\":\"Bem-vindo à nova coleção de inverno!\"}}`),\n\t},\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(res.LogID)",
+      "mcp_excluded_reason": "Automações de Messenger e fluxos de boas-vindas ficam fora do servidor MCP."
+    },
+    "Client.UploadAttachment": {
+      "summary": "Faz o upload prévio de uma imagem na Meta para gerar um attachment_id reutilizável em vários envios no Direct sem subir o arquivo toda vez.",
+      "when": "Quando a mesma imagem (como tabela de medidas ou banner promocional) será disparada para muitos clientes no atendimento.",
+      "returns": "Identificador do anexo salvo (attachment_id) em ToolResult.Data, resposta HTTP e erro.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "res, _, err := client.UploadAttachment(ctx, instagram.UploadAttachmentParams{\n\tIGUserID: \"17841400000000001\",\n\tImageURL: \"https://cdn.example.com/tabela-medidas.jpg\",\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(string(res.Data))",
+      "mcp_excluded_reason": "Upload de anexos para mensagens diretas fica fora do servidor MCP."
+    },
+    "Client.Version": {
+      "summary": "Devolve a versão do toolkit do Instagram atualmente configurada nesta instância do cliente.",
+      "when": "Para registrar em logs de inicialização ou suporte qual revisão do toolkit está fixada no cliente.",
+      "returns": "Texto com a versão ativa do toolkit (padrão DefaultVersion).",
+      "route_reason": "Leitura local do campo guardado no cliente Go, sem chamada de rede.",
+      "example": "fmt.Println(client.Version())",
+      "mcp_excluded_reason": "Retorna apenas a versão fixada do toolkit no cliente Go, sem necessidade de exposição como ferramenta MCP."
+    },
+    "NewClient": {
+      "summary": "Constrói um cliente tipado do Instagram usando um cliente base *composio.Client já inicializado.",
+      "when": "Quando o sistema compartilha uma mesma conexão do Composio entre vários SDKs ou aplica transporte HTTP próprio.",
+      "params": {
+        "base": "Cliente base *composio.Client já autenticado com a chave da API do Composio.",
+        "opts": "Opções opcionais como WithConnectedAccountID, WithUserID, WithVersion, WithPollInterval e WithMaxPollAttempts."
+      },
+      "returns": "Ponteiro para Client pronto para uso concorrente, ou erro se o cliente base ou alguma opção for inválida.",
+      "example": "base, err := composio.NewClientFromEnv()\nif err != nil {\n\treturn err\n}\nc, err := instagram.NewClient(\n\tbase,\n\tinstagram.WithConnectedAccountID(\"ca_exemplo_01\"),\n\tinstagram.WithUserID(\"loja_exemplo_01\"),\n)\nif err != nil {\n\treturn err\n}\nfmt.Println(c.Version())"
+    },
+    "NewClientFromEnv": {
+      "summary": "Inicializa o cliente base do Composio e o cliente do Instagram lendo COMPOSIO_API_KEY e as variáveis COMPOSIO_INSTAGRAM_* do ambiente.",
+      "when": "Na subida rápida de servidores, workers ou CLIs que recebem credenciais e conta conectada por variáveis de ambiente.",
+      "params": {
+        "opts": "Opções funcionais opcionais que sobrescrevem os valores lidos do ambiente."
+      },
+      "returns": "Ponteiro para Client configurado, ou erro caso faltem credenciais obrigatórias ou alguma opção falhe.",
+      "example": "c, err := instagram.NewClientFromEnv(instagram.WithVersion(instagram.DefaultVersion))\nif err != nil {\n\treturn err\n}\nfmt.Println(c.Version())"
+    },
+    "WithConnectedAccountID": {
+      "summary": "Configura o identificador padrão da conta conectada do Instagram no Composio enviado em todas as chamadas.",
+      "when": "Passe em NewClient ou NewClientFromEnv quando o cliente atuar sempre sobre uma conta conectada fixa.",
+      "params": {
+        "id": "Identificador não vazio da conta conectada no Composio (como \"ca_exemplo_01\")."
+      },
+      "returns": "Option que grava a conta conectada padrão no cliente.",
+      "example": "c, err := instagram.NewClientFromEnv(instagram.WithConnectedAccountID(\"ca_exemplo_01\"))\nif err != nil {\n\treturn err\n}\nfmt.Println(c.Version())"
+    },
+    "WithMaxPollAttempts": {
+      "summary": "Altera o limite máximo de consultas de status feitas pelos atalhos PublishPhoto, PublishVideo e PublishCarousel antes de desistir.",
+      "when": "Ao publicar vídeos mais longos que demoram mais para terminar a transcodificação na Meta.",
+      "params": {
+        "n": "Número inteiro maior ou igual a 1 indicando quantas verificações executar (padrão 20)."
+      },
+      "returns": "Option que redefine o limite de tentativas de polling no cliente.",
+      "example": "c, err := instagram.NewClientFromEnv(instagram.WithMaxPollAttempts(40))\nif err != nil {\n\treturn err\n}\nfmt.Println(c.Version())"
+    },
+    "WithPollInterval": {
+      "summary": "Define o tempo de espera entre cada verificação de status de processamento nos atalhos de publicação.",
+      "when": "Para espaçar mais as consultas em vídeos pesados ou reduzir o intervalo em testes automatizados.",
+      "params": {
+        "d": "Duração estritamente positiva de espera entre consultas (padrão 3 segundos)."
+      },
+      "returns": "Option que ajusta o intervalo de polling no cliente.",
+      "example": "c, err := instagram.NewClientFromEnv(instagram.WithPollInterval(5 * time.Second))\nif err != nil {\n\treturn err\n}\nfmt.Println(c.Version())"
+    },
+    "WithUserID": {
+      "summary": "Define o identificador padrão do usuário final no Composio enviado em cada execução de ferramenta.",
+      "when": "Em aplicações multiusuário onde o Composio resolve a conta conectada do Instagram a partir do usuário final.",
+      "params": {
+        "id": "Identificador não vazio do usuário final registrado no Composio."
+      },
+      "returns": "Option que grava o usuário final padrão no cliente.",
+      "example": "c, err := instagram.NewClientFromEnv(instagram.WithUserID(\"loja_exemplo_01\"))\nif err != nil {\n\treturn err\n}\nfmt.Println(c.Version())"
+    },
+    "WithVersion": {
+      "summary": "Substitui a versão padrão fixada (DefaultVersion) do toolkit do Instagram usada nas chamadas ao Composio.",
+      "when": "Quando você precisa fixar ou validar uma revisão específica do toolkit antes de atualizar o padrão do sistema.",
+      "params": {
+        "version": "Texto não vazio com o identificador da versão do toolkit do Instagram."
+      },
+      "returns": "Option que substitui a versão do toolkit no cliente.",
+      "example": "c, err := instagram.NewClientFromEnv(instagram.WithVersion(\"20261225_00\"))\nif err != nil {\n\treturn err\n}\nfmt.Println(c.Version())"
+    }
+  }
+}

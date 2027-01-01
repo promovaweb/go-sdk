@@ -1,0 +1,1126 @@
+{
+  "common_params": {
+    "account": {
+      "description": "Apelido da conta Composio cadastrada para o usuário autenticado; obrigatório quando há mais de uma conta.",
+      "example": "principal"
+    },
+    "auth_config_id": {
+      "description": "Identificador (nanoid) da configuração de autenticação no projeto Composio.",
+      "example": "ac_gmail"
+    },
+    "auth_scheme": {
+      "description": "Esquema de autenticação do serviço (por exemplo, OAUTH2 ou API_KEY).",
+      "example": "OAUTH2"
+    },
+    "connected_account_id": {
+      "description": "Identificador (nanoid) da conta conectada pertencente ao usuário autenticado.",
+      "example": "ca_alice_gmail"
+    },
+    "cursor": {
+      "description": "Cursor de paginação devolvido em next_cursor na chamada anterior.",
+      "example": "cur_page_2"
+    },
+    "limit": {
+      "description": "Quantidade máxima de itens retornados por página.",
+      "example": "25"
+    },
+    "prefix": {
+      "description": "Prefixo opcional (sem diferenciar maiúsculas de minúsculas) para filtrar slugs.",
+      "example": "GMAIL_"
+    },
+    "search": {
+      "description": "Texto de busca livre para filtrar itens pelo nome ou identificador.",
+      "example": "gmail"
+    },
+    "slug": {
+      "description": "Identificador único (slug) do serviço ou tipo de gatilho no Composio.",
+      "example": "gmail"
+    },
+    "tool_slug": {
+      "description": "Slug da ferramenta no Composio (por exemplo, GMAIL_FETCH_EMAILS).",
+      "example": "GMAIL_FETCH_EMAILS"
+    },
+    "toolkit_slug": {
+      "description": "Slug do serviço (toolkit) no Composio (por exemplo, gmail ou slack).",
+      "example": "gmail"
+    },
+    "toolkit_slugs": {
+      "description": "Lista de slugs de serviços (toolkits) para restringir a consulta.",
+      "example": "[\"gmail\",\"slack\"]"
+    },
+    "toolkit_version": {
+      "description": "Versão específica do serviço (toolkit) a consultar.",
+      "example": "20261216_01"
+    },
+    "trigger_id": {
+      "description": "Identificador (nanoid) da instância de gatilho pertencente ao usuário autenticado.",
+      "example": "trig_alice_1"
+    },
+    "version": {
+      "description": "Versão específica do serviço ou ferramenta a consultar ou fixar na chamada.",
+      "example": "20261216_01"
+    }
+  },
+  "groups": {
+    "accounts": {
+      "description": "Lista as contas Composio cadastradas para o usuário autenticado (somente apelido e rótulo, sem chaves de API).",
+      "enable": "habilitado por padrão"
+    },
+    "auth_configs": {
+      "description": "Consulta configurações de autenticação do projeto sem nunca devolver segredos de cliente, credenciais ou dados de proxy.",
+      "enable": "sdkmcp.WithGroups(\"auth_configs\")"
+    },
+    "connections": {
+      "description": "Consulta contas conectadas e saúde de reconexão do usuário autenticado, gera links de conexão sob confirmação e renomeia apelidos.",
+      "enable": "leitura habilitada por padrão; escrita com sdkmcp.AllowWrite() + sdkmcp.WithGroups(\"connections\")"
+    },
+    "disconnect": {
+      "description": "Grupo isolado para revogar tokens, excluir contas conectadas e apagar instâncias de gatilho, sempre exibindo serviço e conta na confirmação.",
+      "enable": "composiomcp.WithDisconnect() + sdkmcp.AllowDelete() + sdkmcp.WithGroups(\"disconnect\")"
+    },
+    "logs": {
+      "description": "Consulta registros de execução de ferramentas com janela de período e limite de itens, redigindo segredos e links de conexão.",
+      "enable": "habilitado por padrão"
+    },
+    "tool_execute": {
+      "description": "Grupo isolado para executar ferramentas autorizadas na lista explícita WithAllowedTools, sempre com confirmação exibindo serviço, ferramenta, conta e argumentos.",
+      "enable": "composiomcp.WithAllowedTools(\"...\") + sdkmcp.AllowWrite() + sdkmcp.WithGroups(\"tool_execute\")"
+    },
+    "toolkits": {
+      "description": "Consulta serviços (toolkits), categorias, changelogs, escopos OAuth, cobertura e recomendações de permissões.",
+      "enable": "list_toolkits e get_toolkit habilitados por padrão; demais com sdkmcp.WithGroups(\"toolkits\")"
+    },
+    "tools": {
+      "description": "Pesquisa ferramentas do catálogo do Composio, inspeciona parâmetros de entrada e lista slugs disponíveis.",
+      "enable": "list_tools e get_tool habilitados por padrão; demais com sdkmcp.WithGroups(\"tools\")"
+    },
+    "triggers": {
+      "description": "Lista gatilhos ativos e tipos de gatilho do usuário autenticado, além de criar, atualizar ou pausar gatilhos mediante confirmação.",
+      "enable": "list_active_triggers e list_trigger_types habilitados por padrão; demais com sdkmcp.WithGroups(\"triggers\")"
+    }
+  },
+  "tools": {
+    "composio_check_scope_coverage": {
+      "description": "Verifica quais ferramentas de um serviço funcionam integralmente ou com restrições dado um conjunto de escopos OAuth.",
+      "example_prompt": "quais ferramentas do Gmail funcionam apenas com o escopo gmail.readonly?",
+      "methods": [
+        "Toolkits.ScopeCoverage"
+      ],
+      "params": {
+        "scopes": {
+          "description": "Lista de nomes exatos de escopos OAuth a avaliar.",
+          "example": "[\"gmail.readonly\"]"
+        }
+      },
+      "returns": {
+        "description": "Listas de ferramentas totalmente cobertas e parcialmente cobertas pelos escopos informados.",
+        "fields": [
+          {
+            "description": "Slugs das ferramentas que funcionam para todas as entradas com os escopos informados.",
+            "name": "covered_tools",
+            "type": "array"
+          },
+          {
+            "description": "Ferramentas cobertas apenas para parte das entradas, com suas limitações.",
+            "name": "partially_covered_tools",
+            "type": "array"
+          }
+        ]
+      }
+    },
+    "composio_connections_health": {
+      "description": "Percorre as contas conectadas do usuário autenticado e separa quais estão ativas, pendentes ou precisando ser reconectadas, indicando complete=true apenas quando todas as páginas foram lidas sem omissões.",
+      "example_prompt": "quais das minhas contas conectadas no Composio expiraram ou precisam ser refeitas?",
+      "methods": [
+        "ConnectedAccounts.List"
+      ],
+      "returns": {
+        "description": "Resumo da saúde das contas conectadas do usuário, com listas de contas que exigem reconexão ou conclusão.",
+        "fields": [
+          {
+            "description": "Quantidade de contas conectadas ativas.",
+            "name": "active_count",
+            "type": "integer"
+          },
+          {
+            "description": "Contas expiradas, com falha, inativas ou desabilitadas que precisam ser reconectadas.",
+            "name": "needs_reauth_accounts",
+            "type": "array"
+          },
+          {
+            "description": "Contas iniciadas que ainda aguardam conclusão da autorização.",
+            "name": "pending_accounts",
+            "type": "array"
+          },
+          {
+            "description": "Verdadeiro somente quando todas as páginas foram lidas e nenhum item sem dono verificado foi descartado.",
+            "name": "complete",
+            "type": "boolean"
+          }
+        ]
+      }
+    },
+    "composio_create_connect_link": {
+      "confirmation_example": "Create Composio connect link for account \"principal\":\n- Auth config: ac_gmail (\"Gmail OAuth\")\n- Service (toolkit): \"gmail\"\n- New connection alias: \"Gmail Vendas\"\n- Callback URL: https://app.promovaweb.com/callback\n- Recipient: link will be returned only to the requesting user (\"local\").",
+      "description": "Gera um link hospedado no Composio para o usuário autenticado conectar uma nova conta no serviço da configuração informada, sem nunca expor link_token.",
+      "errors": [
+        {
+          "code": "uncertain_outcome",
+          "description": "Falha de rede, prazo ou HTTP 5xx após o envio; confira em composio_list_connected_accounts antes de gerar outro link."
+        }
+      ],
+      "example_prompt": "gere um link para eu conectar meu Gmail usando a configuração ac_gmail",
+      "methods": [
+        "ConnectedAccounts.Link"
+      ],
+      "params": {
+        "alias": {
+          "description": "Apelido opcional para identificar a nova conta conectada.",
+          "example": "Gmail Vendas"
+        },
+        "callback_url": {
+          "description": "Endereço HTTPS público opcional para redirecionar o usuário após concluir a conexão.",
+          "example": "https://app.promovaweb.com/callback"
+        }
+      },
+      "returns": {
+        "description": "Identificador da conta criada, URL de conexão exclusiva para quem pediu e validade do link.",
+        "fields": [
+          {
+            "description": "Identificador da nova conta conectada.",
+            "name": "connected_account_id",
+            "type": "string"
+          },
+          {
+            "description": "Link de conexão destinado exclusivamente ao solicitante.",
+            "name": "redirect_url",
+            "type": "string"
+          },
+          {
+            "description": "Data e hora de expiração do link.",
+            "name": "expires_at",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    "composio_delete_connected_account": {
+      "confirmation_example": "Permanently delete connected account in \"principal\":\n- Service (toolkit): \"gmail\"\n- Connected account ID: ca_alice_gmail\n- Account alias: \"Gmail Comercial\"\n- Current status: \"ACTIVE\"\n- Revoke tokens on delete: true\n- Effect: permanently deletes this connected account; this action cannot be undone.",
+      "description": "Exclui permanentemente uma conta conectada do usuário autenticado, exibindo serviço, conta e status atual na confirmação. Pertence ao grupo isolado disconnect.",
+      "errors": [
+        {
+          "code": "uncertain_outcome",
+          "description": "Falha de rede ou HTTP 5xx após o envio; verifique em composio_list_connected_accounts antes de repetir."
+        }
+      ],
+      "example_prompt": "remova definitivamente a minha conta conectada ca_alice_gmail revogando os tokens",
+      "methods": [
+        "ConnectedAccounts.Delete"
+      ],
+      "params": {
+        "revoke_on_delete": {
+          "description": "Quando verdadeiro, solicita também a revogação dos tokens no provedor ao excluir.",
+          "example": "true"
+        }
+      },
+      "returns": {
+        "description": "Confirmação da exclusão e eventual identificador do job de revogação.",
+        "fields": [
+          {
+            "description": "Indica se a conta conectada foi removida.",
+            "name": "success",
+            "type": "boolean"
+          },
+          {
+            "description": "Identificador do processo de revogação em segundo plano, quando iniciado.",
+            "name": "revoke_job_id",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    "composio_delete_trigger": {
+      "confirmation_example": "Permanently delete trigger in \"principal\":\n- Trigger ID: trig_alice_1\n- Current state: active\n- Trigger name: \"GMAIL_NEW_GMAIL_MESSAGE\"\n- Service (toolkit): \"gmail\"\n- Connected account: ca_alice_gmail (\"Gmail Comercial\")\n- Effect: permanently deletes this trigger instance and stops future events.",
+      "description": "Exclui permanentemente uma instância de gatilho do usuário autenticado, mostrando o nome do serviço, do gatilho e da conta conectada na confirmação. Pertence ao grupo isolado disconnect.",
+      "errors": [
+        {
+          "code": "uncertain_outcome",
+          "description": "Falha de rede ou HTTP 5xx após o envio; confira em composio_list_active_triggers antes de repetir."
+        }
+      ],
+      "example_prompt": "apague definitivamente o gatilho trig_alice_1",
+      "methods": [
+        "Triggers.DeleteInstance"
+      ],
+      "returns": {
+        "description": "Confirmação de exclusão da instância de gatilho.",
+        "fields": [
+          {
+            "description": "Identificador do gatilho excluído.",
+            "name": "trigger_id",
+            "type": "string"
+          },
+          {
+            "description": "Verdadeiro quando a exclusão foi aceita pelo Composio.",
+            "name": "deleted",
+            "type": "boolean"
+          }
+        ]
+      }
+    },
+    "composio_execute_tool": {
+      "confirmation_example": "Execute Composio tool in \"principal\":\n- Service (toolkit): \"gmail\"\n- Tool: GMAIL_FETCH_EMAILS (\"Fetch Emails\")\n- Connected account: ca_alice_gmail (alias=\"Gmail Comercial\") [status=\"ACTIVE\"]\n- Version: 20261216_01\n- Arguments:\n{\n  \"max_results\": 5\n}\n- Effect: runs the external tool against the connected service account.",
+      "description": "Executa uma ferramenta da lista explícita WithAllowedTools sobre uma conta conectada ativa do mesmo serviço pertencente ao usuário autenticado, exigindo confirmação com serviço, ferramenta, conta e argumentos. Pertence ao grupo isolado tool_execute.",
+      "errors": [
+        {
+          "code": "tool_not_allowed",
+          "description": "A ferramenta não está na lista WithAllowedTools ou a lista está vazia."
+        },
+        {
+          "code": "service_mismatch",
+          "description": "A conta conectada pertence a um serviço diferente do serviço da ferramenta."
+        },
+        {
+          "code": "account_not_active",
+          "description": "A conta conectada não está ativa ou está desabilitada."
+        },
+        {
+          "code": "uncertain_outcome",
+          "description": "Falha de rede ou HTTP 5xx após disparar a ferramenta; confira em composio_list_execution_logs antes de tentar novamente."
+        }
+      ],
+      "example_prompt": "execute a ferramenta GMAIL_FETCH_EMAILS na conta ca_alice_gmail buscando 5 mensagens",
+      "methods": [
+        "Tools.Execute"
+      ],
+      "params": {
+        "arguments": {
+          "description": "Objeto JSON com os argumentos de entrada da ferramenta (números inteiros grandes são preservados sem conversão para float64).",
+          "example": "{\"max_results\":5}"
+        }
+      },
+      "returns": {
+        "description": "Resultado da execução com segredos redigidos e saída marcada como conteúdo não confiável; em falha, sinaliza claramente status failed e aviso de efeito parcial.",
+        "fields": [
+          {
+            "description": "Identificador do registro de execução no Composio.",
+            "name": "log_id",
+            "type": "string"
+          },
+          {
+            "description": "Indica se a ferramenta concluiu com sucesso.",
+            "name": "successful",
+            "type": "boolean"
+          },
+          {
+            "description": "Estado final da execução (succeeded ou failed).",
+            "name": "status",
+            "type": "string"
+          },
+          {
+            "description": "Saída da ferramenta com segredos redigidos e envolvida em UntrustedText.",
+            "name": "result",
+            "type": "object"
+          }
+        ]
+      }
+    },
+    "composio_get_auth_config": {
+      "description": "Consulta os metadados de uma configuração de autenticação pelo identificador, ocultando integralmente credenciais, segredos compartilhados e configurações de proxy.",
+      "example_prompt": "mostre os detalhes seguros da configuração de autenticação ac_gmail",
+      "methods": [
+        "AuthConfigs.Get"
+      ],
+      "returns": {
+        "description": "Metadados seguros da configuração de autenticação.",
+        "fields": [
+          {
+            "description": "Identificador da configuração.",
+            "name": "id",
+            "type": "string"
+          },
+          {
+            "description": "Serviço associado à configuração.",
+            "name": "toolkit_slug",
+            "type": "string"
+          },
+          {
+            "description": "Esquema de autenticação utilizado.",
+            "name": "auth_scheme",
+            "type": "string"
+          },
+          {
+            "description": "Estado atual da configuração.",
+            "name": "status",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    "composio_get_connected_account": {
+      "description": "Inspeciona os metadados seguros de uma conta conectada do usuário autenticado (serviço, status, escopos solicitados e datas), sem nunca devolver tokens ou credenciais.",
+      "example_prompt": "mostre o estado e os escopos da minha conta conectada ca_alice_gmail",
+      "methods": [
+        "ConnectedAccounts.Get"
+      ],
+      "returns": {
+        "description": "Metadados sem segredos da conta conectada.",
+        "fields": [
+          {
+            "description": "Identificador da conta conectada.",
+            "name": "id",
+            "type": "string"
+          },
+          {
+            "description": "Serviço conectado.",
+            "name": "toolkit_slug",
+            "type": "string"
+          },
+          {
+            "description": "Status atual no Composio.",
+            "name": "status",
+            "type": "string"
+          },
+          {
+            "description": "Classificação operacional (active, pending ou needs_reauth).",
+            "name": "health",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    "composio_get_execution_log": {
+      "description": "Inspeciona um registro de execução pelo ID após comprovar a posse do usuário autenticado, redigindo tokens, chaves e links de conexão.",
+      "example_prompt": "abra os detalhes do registro de execução log_1",
+      "methods": [
+        "Logs.GetExecution"
+      ],
+      "params": {
+        "log_id": {
+          "description": "Identificador do registro devolvido por composio_list_execution_logs.",
+          "example": "log_1"
+        }
+      },
+      "returns": {
+        "description": "Detalhes do registro com dados redigidos e mensagens marcadas como conteúdo não confiável.",
+        "fields": [
+          {
+            "description": "Identificador do registro.",
+            "name": "id",
+            "type": "string"
+          },
+          {
+            "description": "Resultado da execução.",
+            "name": "status",
+            "type": "string"
+          },
+          {
+            "description": "Dados da execução com segredos e URLs sensíveis redigidos.",
+            "name": "data",
+            "type": "object"
+          }
+        ]
+      }
+    },
+    "composio_get_scope_grant_context": {
+      "description": "Consulta as dimensões de contexto aceitas por um serviço ao calcular recomendações de escopos OAuth.",
+      "example_prompt": "quais opções de contexto de escopo o toolkit gmail aceita?",
+      "methods": [
+        "Toolkits.ScopeGrantContext"
+      ],
+      "returns": {
+        "description": "Contexto padrão e dimensões aceitas pelo serviço.",
+        "fields": [
+          {
+            "description": "Contexto padrão aplicado quando nenhuma opção é sobrescrita.",
+            "name": "default_grant_context",
+            "type": "object"
+          },
+          {
+            "description": "Dimensões configuráveis para refinar a recomendação de escopos.",
+            "name": "grant_context_dimensions",
+            "type": "array"
+          }
+        ]
+      }
+    },
+    "composio_get_tool": {
+      "description": "Inspeciona uma ferramenta do Composio pelo slug, mostrando descrição, parâmetros de entrada, escopos exigidos e versões disponíveis.",
+      "example_prompt": "quais parâmetros a ferramenta GMAIL_FETCH_EMAILS exige?",
+      "methods": [
+        "Tools.Get"
+      ],
+      "returns": {
+        "description": "Definição completa da ferramenta com textos externos marcados como não confiáveis.",
+        "fields": [
+          {
+            "description": "Identificador único da ferramenta.",
+            "name": "slug",
+            "type": "string"
+          },
+          {
+            "description": "Schema JSON dos parâmetros aceitos pela ferramenta.",
+            "name": "input_parameters",
+            "type": "object"
+          },
+          {
+            "description": "Escopos OAuth necessários para executar a ferramenta.",
+            "name": "scopes",
+            "type": "array"
+          }
+        ]
+      }
+    },
+    "composio_get_toolkit": {
+      "description": "Obtém detalhes de um serviço (toolkit) no Composio, incluindo esquemas de autenticação suportados e links de documentação sem credenciais.",
+      "example_prompt": "mostre os detalhes do serviço gmail no Composio",
+      "methods": [
+        "Toolkits.Get"
+      ],
+      "returns": {
+        "description": "Metadados do serviço com nome e descrição marcados como conteúdo não confiável.",
+        "fields": [
+          {
+            "description": "Slug do serviço.",
+            "name": "slug",
+            "type": "string"
+          },
+          {
+            "description": "Indica se o serviço está habilitado.",
+            "name": "enabled",
+            "type": "boolean"
+          },
+          {
+            "description": "Esquemas de autenticação gerenciados pelo Composio.",
+            "name": "composio_managed_auth_schemes",
+            "type": "array"
+          }
+        ]
+      }
+    },
+    "composio_get_toolkit_changelog": {
+      "description": "Consulta o histórico recente de versões dos serviços (toolkits) no Composio.",
+      "example_prompt": "mostre as atualizações recentes dos serviços no Composio",
+      "methods": [
+        "Toolkits.Changelog"
+      ],
+      "returns": {
+        "description": "Lista de serviços com a quantidade de versões no changelog.",
+        "fields": [
+          {
+            "description": "Serviços com histórico de versões.",
+            "name": "items",
+            "type": "array"
+          }
+        ]
+      }
+    },
+    "composio_get_trigger_type": {
+      "description": "Consulta o schema de configuração, o formato do payload e as instruções de montagem de um tipo de gatilho no Composio.",
+      "example_prompt": "como configurar o gatilho GMAIL_NEW_GMAIL_MESSAGE?",
+      "methods": [
+        "Triggers.GetType"
+      ],
+      "params": {
+        "toolkit_versions": {
+          "description": "Especificação opcional de versão do serviço.",
+          "example": "20261216_01"
+        }
+      },
+      "returns": {
+        "description": "Detalhes do tipo de gatilho com descrições e instruções marcadas como não confiáveis.",
+        "fields": [
+          {
+            "description": "Slug do tipo de gatilho.",
+            "name": "slug",
+            "type": "string"
+          },
+          {
+            "description": "Mecanismos suportados (webhook ou poll).",
+            "name": "types",
+            "type": "array"
+          },
+          {
+            "description": "Schema JSON da configuração do gatilho.",
+            "name": "config_schema",
+            "type": "object"
+          }
+        ]
+      }
+    },
+    "composio_list_accounts": {
+      "description": "Lista as contas Composio configuradas para o usuário autenticado neste servidor MCP, exibindo apenas apelido e rótulo.",
+      "example_prompt": "quais contas Composio estão configuradas para mim?",
+      "methods": [],
+      "returns": {
+        "description": "Lista de apelidos e rótulos das contas do usuário.",
+        "fields": [
+          {
+            "description": "Contas disponíveis para uso no parâmetro account.",
+            "name": "accounts",
+            "type": "array"
+          },
+          {
+            "description": "Total de contas configuradas para o usuário.",
+            "name": "count",
+            "type": "integer"
+          }
+        ]
+      }
+    },
+    "composio_list_active_triggers": {
+      "description": "Lista as instâncias de gatilho do usuário autenticado sem expor estado interno nem segredos, descartando itens sem dono verificado.",
+      "example_prompt": "quais gatilhos estão ativos nas minhas contas conectadas?",
+      "methods": [
+        "Triggers.ListActive"
+      ],
+      "params": {
+        "connected_account_ids": {
+          "description": "Lista opcional de IDs de contas conectadas para filtrar os gatilhos.",
+          "example": "[\"ca_alice_gmail\"]"
+        },
+        "show_disabled": {
+          "description": "Quando verdadeiro, inclui também gatilhos desabilitados.",
+          "example": "false"
+        },
+        "trigger_names": {
+          "description": "Lista opcional de slugs de gatilhos para filtrar o resultado.",
+          "example": "[\"GMAIL_NEW_GMAIL_MESSAGE\"]"
+        }
+      },
+      "returns": {
+        "description": "Instâncias de gatilho do usuário e indicador de leitura completa.",
+        "fields": [
+          {
+            "description": "Gatilhos ativos ou pausados pertencentes ao usuário.",
+            "name": "items",
+            "type": "array"
+          },
+          {
+            "description": "Verdadeiro somente quando não há próxima página nem itens omitidos.",
+            "name": "complete",
+            "type": "boolean"
+          }
+        ]
+      }
+    },
+    "composio_list_auth_configs": {
+      "description": "Lista as configurações de autenticação cadastradas no projeto Composio sem nunca expor credenciais ou segredos.",
+      "example_prompt": "liste as configurações de autenticação disponíveis para o Gmail",
+      "methods": [
+        "AuthConfigs.List"
+      ],
+      "params": {
+        "show_disabled": {
+          "description": "Quando verdadeiro, inclui configurações desabilitadas.",
+          "example": "false"
+        }
+      },
+      "returns": {
+        "description": "Lista sem segredos das configurações de autenticação do projeto.",
+        "fields": [
+          {
+            "description": "Configurações de autenticação encontradas.",
+            "name": "items",
+            "type": "array"
+          },
+          {
+            "description": "Verdadeiro quando não há próxima página.",
+            "name": "complete",
+            "type": "boolean"
+          }
+        ]
+      }
+    },
+    "composio_list_connected_accounts": {
+      "description": "Lista as contas conectadas do usuário autenticado, filtráveis por serviço e status, sem devolver tokens ou credenciais.",
+      "example_prompt": "liste minhas contas conectadas no Composio e o estado de cada uma",
+      "methods": [
+        "ConnectedAccounts.List"
+      ],
+      "params": {
+        "statuses": {
+          "description": "Lista opcional de status para filtrar contas conectadas (ACTIVE, INITIATED, INITIALIZING, INACTIVE, EXPIRED ou FAILED).",
+          "example": "[\"ACTIVE\",\"EXPIRED\"]"
+        }
+      },
+      "returns": {
+        "description": "Contas conectadas verificadas do usuário, contagens por saúde e indicador complete.",
+        "fields": [
+          {
+            "description": "Resumo seguro de cada conta conectada.",
+            "name": "items",
+            "type": "array"
+          },
+          {
+            "description": "Total de contas ativas nesta página.",
+            "name": "active_count",
+            "type": "integer"
+          },
+          {
+            "description": "Total de contas que exigem reconexão nesta página.",
+            "name": "needs_reauth_count",
+            "type": "integer"
+          },
+          {
+            "description": "Verdadeiro somente quando não há próxima página nem itens sem dono verificado.",
+            "name": "complete",
+            "type": "boolean"
+          }
+        ]
+      }
+    },
+    "composio_list_execution_logs": {
+      "description": "Consulta registros de execução de ferramentas do usuário autenticado dentro de um período limitado (padrão últimos 7 dias em America/Sao_Paulo, máximo 31 dias) e até 50 itens por página.",
+      "example_prompt": "mostre o que foi executado e o que falhou nos últimos 7 dias no Composio",
+      "methods": [
+        "Logs.QueryExecutions"
+      ],
+      "params": {
+        "end_date": {
+          "description": "Data final no formato AAAA-MM-DD (fuso America/Sao_Paulo).",
+          "example": "2027-01-15"
+        },
+        "start_date": {
+          "description": "Data inicial no formato AAAA-MM-DD (fuso America/Sao_Paulo; janela máxima de 31 dias).",
+          "example": "2027-01-09"
+        },
+        "status": {
+          "description": "Filtro opcional pelo resultado da execução.",
+          "enum_descriptions": {
+            "error": "Execuções encerradas com erro",
+            "failed": "Execuções marcadas como falha",
+            "success": "Execuções concluídas com sucesso"
+          },
+          "example": "failed"
+        }
+      },
+      "returns": {
+        "description": "Registros de execução do período com contagens de sucesso e falha e indicador complete.",
+        "fields": [
+          {
+            "description": "Datas efetivas e fuso horário usados na consulta.",
+            "name": "period",
+            "type": "object"
+          },
+          {
+            "description": "Registros de execução com mensagens marcadas como não confiáveis.",
+            "name": "items",
+            "type": "array"
+          },
+          {
+            "description": "Quantidade de execuções bem-sucedidas na página.",
+            "name": "succeeded_count",
+            "type": "integer"
+          },
+          {
+            "description": "Quantidade de falhas na página.",
+            "name": "failed_count",
+            "type": "integer"
+          },
+          {
+            "description": "Verdadeiro somente quando todos os registros do período couberam na resposta.",
+            "name": "complete",
+            "type": "boolean"
+          },
+          {
+            "description": "Verdadeiro quando todos os itens retornados trouxeram dono explícito correspondente ao usuário; falso quando algum item veio sem dono e dependeu apenas do filtro enviado à API.",
+            "name": "owner_verified",
+            "type": "boolean"
+          }
+        ]
+      }
+    },
+    "composio_list_tool_slugs": {
+      "description": "Lista os slugs das ferramentas cadastradas no Composio com filtro opcional por prefixo e limite de itens.",
+      "example_prompt": "liste os slugs das ferramentas do Gmail disponíveis",
+      "methods": [
+        "Tools.Enum"
+      ],
+      "returns": {
+        "description": "Slugs filtrados e indicador complete.",
+        "fields": [
+          {
+            "description": "Lista de slugs que atendem ao prefixo.",
+            "name": "slugs",
+            "type": "array"
+          },
+          {
+            "description": "Total de slugs encontrados antes do corte por limite.",
+            "name": "total_matched",
+            "type": "integer"
+          },
+          {
+            "description": "Verdadeiro somente quando todos os slugs encontrados foram retornados.",
+            "name": "complete",
+            "type": "boolean"
+          }
+        ]
+      }
+    },
+    "composio_list_toolkit_categories": {
+      "description": "Lista as categorias usadas pelo Composio para agrupar serviços (toolkits).",
+      "example_prompt": "quais categorias de serviços existem no Composio?",
+      "methods": [
+        "Toolkits.Categories"
+      ],
+      "returns": {
+        "description": "Categorias disponíveis no catálogo.",
+        "fields": [
+          {
+            "description": "Identificadores e nomes das categorias.",
+            "name": "items",
+            "type": "array"
+          }
+        ]
+      }
+    },
+    "composio_list_toolkit_scopes": {
+      "description": "Lista os escopos OAuth documentados para um serviço (toolkit) no Composio.",
+      "example_prompt": "quais escopos OAuth o serviço gmail oferece no Composio?",
+      "methods": [
+        "Toolkits.ListScopes"
+      ],
+      "returns": {
+        "description": "Lista de escopos disponíveis para o serviço e versão consultada.",
+        "fields": [
+          {
+            "description": "Escopos documentados no catálogo do serviço.",
+            "name": "scopes",
+            "type": "array"
+          },
+          {
+            "description": "Versão concreta do serviço consultada.",
+            "name": "toolkit_version",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    "composio_list_toolkits": {
+      "description": "Lista os serviços (toolkits) disponíveis no Composio com filtro opcional por texto ou categoria.",
+      "example_prompt": "quais serviços de e-mail existem no Composio?",
+      "methods": [
+        "Toolkits.List"
+      ],
+      "params": {
+        "category": {
+          "description": "Slug opcional de categoria para filtrar serviços.",
+          "example": "email"
+        }
+      },
+      "returns": {
+        "description": "Serviços encontrados com descrições marcadas como não confiáveis.",
+        "fields": [
+          {
+            "description": "Lista de serviços com slug, esquemas de autenticação e tipo.",
+            "name": "items",
+            "type": "array"
+          },
+          {
+            "description": "Verdadeiro quando não há próxima página.",
+            "name": "complete",
+            "type": "boolean"
+          }
+        ]
+      }
+    },
+    "composio_list_toolkits_multi": {
+      "description": "Busca metadados de uma lista específica de serviços (toolkits) em uma única chamada.",
+      "example_prompt": "busque os detalhes dos toolkits gmail e slack de uma vez",
+      "methods": [
+        "Toolkits.ListMulti"
+      ],
+      "params": {
+        "toolkits": {
+          "description": "Lista de slugs de serviços a consultar.",
+          "example": "[\"gmail\",\"slack\"]"
+        }
+      },
+      "returns": {
+        "description": "Metadados dos serviços solicitados.",
+        "fields": [
+          {
+            "description": "Serviços devolvidos pela API.",
+            "name": "items",
+            "type": "array"
+          }
+        ]
+      }
+    },
+    "composio_list_tools": {
+      "description": "Pesquisa e lista ferramentas do Composio por serviço, palavra-chave, consulta semântica ou tags.",
+      "example_prompt": "quais ferramentas existem para ler e-mails no Gmail?",
+      "methods": [
+        "Tools.List"
+      ],
+      "params": {
+        "query": {
+          "description": "Consulta semântica opcional descrevendo a tarefa desejada.",
+          "example": "fetch unread emails"
+        },
+        "tags": {
+          "description": "Lista opcional de tags para filtrar ferramentas.",
+          "example": "[\"read\"]"
+        }
+      },
+      "returns": {
+        "description": "Ferramentas encontradas com nomes e descrições marcados como não confiáveis.",
+        "fields": [
+          {
+            "description": "Ferramentas com slug, serviço, escopos e versão.",
+            "name": "items",
+            "type": "array"
+          },
+          {
+            "description": "Verdadeiro quando não há próxima página.",
+            "name": "complete",
+            "type": "boolean"
+          }
+        ]
+      }
+    },
+    "composio_list_trigger_type_slugs": {
+      "description": "Lista os slugs dos tipos de gatilho disponíveis no Composio com filtro opcional por prefixo e limite.",
+      "example_prompt": "liste os slugs de gatilhos do Gmail",
+      "methods": [
+        "Triggers.EnumTypes"
+      ],
+      "returns": {
+        "description": "Slugs de tipos de gatilho encontrados e indicador complete.",
+        "fields": [
+          {
+            "description": "Slugs retornados dentro do limite.",
+            "name": "slugs",
+            "type": "array"
+          },
+          {
+            "description": "Verdadeiro somente quando todos os slugs encontrados couberam na página.",
+            "name": "complete",
+            "type": "boolean"
+          }
+        ]
+      }
+    },
+    "composio_list_trigger_types": {
+      "description": "Lista os tipos de gatilho disponíveis no Composio, filtráveis por serviço.",
+      "example_prompt": "quais tipos de gatilho o Gmail oferece no Composio?",
+      "methods": [
+        "Triggers.ListTypes"
+      ],
+      "returns": {
+        "description": "Tipos de gatilho com descrições marcadas como não confiáveis.",
+        "fields": [
+          {
+            "description": "Tipos de gatilho disponíveis.",
+            "name": "items",
+            "type": "array"
+          },
+          {
+            "description": "Verdadeiro quando não há próxima página.",
+            "name": "complete",
+            "type": "boolean"
+          }
+        ]
+      }
+    },
+    "composio_recommend_scopes": {
+      "description": "Calcula o conjunto mínimo recomendado de escopos OAuth para usar determinadas ferramentas de um serviço.",
+      "example_prompt": "quais escopos mínimos preciso pedir para usar GMAIL_FETCH_EMAILS?",
+      "methods": [
+        "Toolkits.RecommendScopes"
+      ],
+      "params": {
+        "tools": {
+          "description": "Lista opcional de slugs de ferramentas; vazia calcula para todas as ferramentas do serviço.",
+          "example": "[\"GMAIL_FETCH_EMAILS\"]"
+        }
+      },
+      "returns": {
+        "description": "Escopos OAuth recomendados para as ferramentas escolhidas.",
+        "fields": [
+          {
+            "description": "Conjunto recomendado de escopos retornado pelo Composio.",
+            "name": "scopes",
+            "type": "object"
+          }
+        ]
+      }
+    },
+    "composio_revoke_connected_account": {
+      "confirmation_example": "Revoke connected account in \"principal\":\n- Service (toolkit): \"gmail\"\n- Connected account ID: ca_alice_gmail\n- Account alias: \"Gmail Comercial\"\n- Current status: \"ACTIVE\"\n- Effect: revokes provider OAuth tokens; the account will require reconnection.",
+      "description": "Revoga os tokens OAuth e desconecta uma conta conectada do usuário autenticado, mostrando serviço e conta na confirmação. Pertence ao grupo isolado disconnect.",
+      "errors": [
+        {
+          "code": "uncertain_outcome",
+          "description": "Falha de rede ou HTTP 5xx após o envio; confira o estado em composio_get_connected_account."
+        }
+      ],
+      "example_prompt": "desconecte e revogue os tokens da minha conta ca_alice_gmail",
+      "methods": [
+        "ConnectedAccounts.Revoke"
+      ],
+      "returns": {
+        "description": "Novo status da conta conectada e quantidade de tokens revogados.",
+        "fields": [
+          {
+            "description": "Status atualizado da conta conectada.",
+            "name": "status",
+            "type": "string"
+          },
+          {
+            "description": "Quantidade de tokens revogados no provedor.",
+            "name": "revoked_token_count",
+            "type": "integer"
+          }
+        ]
+      }
+    },
+    "composio_update_connected_account": {
+      "confirmation_example": "Update connected account in \"principal\":\n- Connected account ID: ca_alice_gmail\n- Service (toolkit): \"gmail\"\n- Current status: \"ACTIVE\"\n- Changes: Alias: Gmail Comercial -\u003e Gmail Financeiro",
+      "description": "Altera o apelido legível de uma conta conectada do usuário autenticado mediante confirmação humana, sem alterar credenciais.",
+      "errors": [
+        {
+          "code": "uncertain_outcome",
+          "description": "Falha de rede ou HTTP 5xx após o envio; confira em composio_get_connected_account."
+        }
+      ],
+      "example_prompt": "renomeie a conta conectada ca_alice_gmail para Gmail Financeiro",
+      "methods": [
+        "ConnectedAccounts.Update"
+      ],
+      "params": {
+        "alias": {
+          "description": "Novo apelido legível para identificar a conta conectada.",
+          "example": "Gmail Financeiro"
+        }
+      },
+      "returns": {
+        "description": "Confirmação da atualização do apelido.",
+        "fields": [
+          {
+            "description": "Identificador da conta atualizada.",
+            "name": "connected_account_id",
+            "type": "string"
+          },
+          {
+            "description": "Indica se a alteração foi salva.",
+            "name": "success",
+            "type": "boolean"
+          }
+        ]
+      }
+    },
+    "composio_update_trigger": {
+      "confirmation_example": "Update trigger in \"principal\":\n- Trigger ID: trig_alice_1\n- Trigger name: \"GMAIL_NEW_GMAIL_MESSAGE\"\n- Connected account: ca_alice_gmail\n- Current status: enabled\n- New status: disable\n- New egress URL: https://hooks.example.com/updated",
+      "description": "Ativa ou pausa uma instância de gatilho do usuário autenticado mediante confirmação (e opcionalmente altera egress_url somente quando WithEgressHosts está configurado no servidor).",
+      "errors": [
+        {
+          "code": "egress_not_allowed",
+          "description": "egress_url só é aceito quando o servidor configura WithEgressHosts."
+        },
+        {
+          "code": "uncertain_outcome",
+          "description": "Falha de rede ou HTTP 5xx após o envio; confira em composio_list_active_triggers."
+        }
+      ],
+      "example_prompt": "pause o gatilho trig_alice_1",
+      "methods": [
+        "Triggers.UpdateInstance"
+      ],
+      "params": {
+        "egress_url": {
+          "description": "Endereço HTTPS de entrega restrito aos hosts liberados por WithEgressHosts (disponível somente quando configurado no servidor).",
+          "example": "https://hooks.example.com/updated"
+        },
+        "status": {
+          "description": "Estado desejado para a instância de gatilho.",
+          "enum_descriptions": {
+            "disable": "Pausa o recebimento de eventos do gatilho",
+            "enable": "Reativa o recebimento de eventos do gatilho"
+          },
+          "example": "disable"
+        }
+      },
+      "returns": {
+        "description": "Identificador do gatilho e status devolvido pela API.",
+        "fields": [
+          {
+            "description": "Identificador do gatilho atualizado.",
+            "name": "trigger_id",
+            "type": "string"
+          },
+          {
+            "description": "Confirmação do estado pela API.",
+            "name": "status",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    "composio_upsert_trigger": {
+      "confirmation_example": "Create or update trigger in \"principal\":\n- Trigger: GMAIL_NEW_GMAIL_MESSAGE (\"New Gmail Message\")\n- Service (toolkit): \"gmail\"\n- Connected account: ca_alice_gmail (alias=\"Gmail Comercial\", status=\"ACTIVE\")\n- Delivery type: poll\n- Polling interval: 10 min\n- Egress URL: https://hooks.example.com/gmail\n- Trigger config:\n{\n  \"labelIds\": \"INBOX\"\n}",
+      "description": "Cria ou atualiza uma instância de gatilho para uma conta conectada do usuário autenticado mediante confirmação humana.",
+      "errors": [
+        {
+          "code": "egress_not_allowed",
+          "description": "egress_url só é aceito quando o servidor configura WithEgressHosts."
+        },
+        {
+          "code": "uncertain_outcome",
+          "description": "Falha de rede ou HTTP 5xx após o envio; confira em composio_list_active_triggers."
+        }
+      ],
+      "example_prompt": "crie um gatilho GMAIL_NEW_GMAIL_MESSAGE por polling a cada 10 minutos na conta ca_alice_gmail",
+      "methods": [
+        "Triggers.UpsertInstance"
+      ],
+      "params": {
+        "egress_url": {
+          "description": "Endereço HTTPS de entrega restrito aos hosts liberados por WithEgressHosts (disponível somente quando configurado no servidor).",
+          "example": "https://hooks.example.com/gmail"
+        },
+        "polling_interval": {
+          "description": "Intervalo opcional em minutos entre consultas para gatilhos do tipo poll.",
+          "example": "10"
+        },
+        "trigger_config": {
+          "description": "Objeto JSON opcional com a configuração específica do tipo de gatilho.",
+          "example": "{\"labelIds\":\"INBOX\"}"
+        },
+        "trigger_slug": {
+          "description": "Slug do tipo de gatilho a criar ou atualizar.",
+          "example": "GMAIL_NEW_GMAIL_MESSAGE"
+        },
+        "type": {
+          "description": "Mecanismo de entrega dos eventos do gatilho.",
+          "enum_descriptions": {
+            "poll": "Verificação periódica agendada pelo Composio",
+            "webhook": "Notificação em tempo real enviada pelo provedor"
+          },
+          "example": "poll"
+        }
+      },
+      "returns": {
+        "description": "Identificador do gatilho criado ou atualizado e mecanismo efetivo.",
+        "fields": [
+          {
+            "description": "Identificador da instância de gatilho.",
+            "name": "trigger_id",
+            "type": "string"
+          },
+          {
+            "description": "Mecanismo efetivo de entrega (webhook ou poll).",
+            "name": "type",
+            "type": "string"
+          },
+          {
+            "description": "Intervalo em minutos quando em modo poll.",
+            "name": "polling_interval",
+            "type": "integer"
+          }
+        ]
+      }
+    }
+  }
+}

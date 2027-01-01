@@ -1,0 +1,292 @@
+{
+  "common_params": {
+    "account": {
+      "description": "Apelido da conta Google Tarefas cadastrada para o usuário autenticado; obrigatório quando há mais de uma conta.",
+      "example": "pessoal"
+    },
+    "destination_task_list_id": {
+      "description": "ID da lista de destino para mover a tarefa.",
+      "example": "list_work"
+    },
+    "due": {
+      "description": "Data de vencimento no formato AAAA-MM-DD (a API guarda apenas a data calendário, sem horário).",
+      "example": "2027-02-20"
+    },
+    "due_max": {
+      "description": "Data máxima de vencimento (inclusiva, formato AAAA-MM-DD).",
+      "example": "2027-02-28"
+    },
+    "due_min": {
+      "description": "Data mínima de vencimento (inclusiva, formato AAAA-MM-DD).",
+      "example": "2027-02-01"
+    },
+    "limit": {
+      "description": "Quantidade máxima de itens retornados por página (1 a 100).",
+      "example": "20"
+    },
+    "notes": {
+      "description": "Notas ou detalhes adicionais da tarefa (até 8.192 caracteres).",
+      "example": "Conferir cláusula de renovação"
+    },
+    "page_token": {
+      "description": "Cursor de paginação retornado pela chamada anterior.",
+      "example": "page_2"
+    },
+    "parent_task_id": {
+      "description": "ID da tarefa pai para criar ou mover como subtarefa.",
+      "example": "task_parent"
+    },
+    "previous_task_id": {
+      "description": "ID da tarefa irmã anterior para posicionamento na mesma hierarquia.",
+      "example": "task_prev"
+    },
+    "reference_date": {
+      "description": "Data de referência no formato AAAA-MM-DD para cálculo de atraso (padrão: hoje em America/Sao_Paulo).",
+      "example": "2027-02-15"
+    },
+    "show_completed": {
+      "description": "Inclui tarefas concluídas na listagem quando true.",
+      "example": "true"
+    },
+    "show_hidden": {
+      "description": "Inclui tarefas ocultas (limpas anteriormente) quando true.",
+      "example": "false"
+    },
+    "task_id": {
+      "description": "Identificador da tarefa no Google Tarefas.",
+      "example": "task_open"
+    },
+    "task_list_id": {
+      "description": "Identificador da lista de tarefas (ou @default para a lista principal).",
+      "example": "list_main"
+    },
+    "title": {
+      "description": "Título da tarefa ou lista de tarefas (até 1.024 caracteres).",
+      "example": "Revisar contrato anual"
+    }
+  },
+  "description": "Referência das ferramentas do servidor MCP do Google Tarefas pelo Composio, com leitura segura por padrão e grupos isolados sob confirmação humana.",
+  "groups": {
+    "accounts": {
+      "description": "Consulta as contas Google Tarefas cadastradas para o usuário autenticado.",
+      "enable": "Ativo por padrão no perfil somente leitura.",
+      "title": "Contas (perfil padrão)"
+    },
+    "lists": {
+      "description": "Leitura de listas de tarefas e metadados no perfil padrão somente leitura.",
+      "enable": "Ativo por padrão no perfil somente leitura.",
+      "title": "Listas de tarefas (perfil padrão)"
+    },
+    "permanent_delete": {
+      "description": "Grupo isolado desligado por padrão (ativado com WithPermanentDelete()) para exclusão irreversível de tarefas e listas sob confirmação humana.",
+      "enable": "Desligado por padrão; habilite com tasksmcp.WithPermanentDelete(), sdkmcp.AllowDelete() e sdkmcp.WithGroups(\"permanent_delete\").",
+      "title": "Exclusão permanente (isolado)"
+    },
+    "tasks": {
+      "description": "Leitura de tarefas, pendências e atrasadas em America/Sao_Paulo no perfil padrão somente leitura.",
+      "enable": "Ativo por padrão no perfil somente leitura.",
+      "title": "Tarefas (perfil padrão)"
+    },
+    "tasks_write": {
+      "description": "Grupo isolado desligado por padrão (ativado com WithTasksWrite()) para criar, editar, concluir, reabrir, mover, gerenciar listas e ocultar concluídas sob confirmação humana.",
+      "enable": "Desligado por padrão; habilite com tasksmcp.WithTasksWrite(), sdkmcp.AllowWrite() e sdkmcp.WithGroups(\"tasks_write\").",
+      "title": "Escrita e organização (isolado)"
+    }
+  },
+  "tools": {
+    "tasks_clear_completed_tasks": {
+      "confirmation_example": "Hide completed tasks in Google Tasks list \"Pessoal\" (list_main) on \"pessoal\" (\"Tarefas Pessoais\").\nAccount: \"pessoal\" (\"Tarefas Pessoais\")\nTask list: \"Pessoal\" (list_main)\nAffected tasks: 1 completed task(s) will be hidden\nNOTE: Google Tasks clear only hides completed tasks (hidden=true) from the default view; it does NOT permanently delete them.",
+      "description": "Oculta as tarefas concluídas da visualização padrão de uma lista (sem apagá-las definitivamente).",
+      "example_prompt": "Oculte as tarefas concluídas da minha lista principal.",
+      "methods": [
+        "Client.ClearTasks"
+      ],
+      "returns": {
+        "description": "Confirmação de limpeza com permanently_deleted=false e aviso explícito de que apenas oculta."
+      },
+      "when": "Use para limpar visualmente tarefas já concluídas após confirmar quantas serão ocultadas."
+    },
+    "tasks_complete_task": {
+      "confirmation_example": "Complete Google Task \"Enviar proposta\" (task_open) on \"pessoal\" (\"Tarefas Pessoais\").\nAccount: \"pessoal\" (\"Tarefas Pessoais\")\nTask list: \"Pessoal\" (list_main)\nTask: \"Enviar proposta\" (task_open)\nStatus: needsAction -\u003e completed\nDue: 2027-02-10\n--- BEGIN Notes (2 lines, 26 chars) ---\n\u003e Revisar valores\n\u003e Anexar PDF\n--- END Notes ---\nSubtasks: 0 subtasks",
+      "description": "Marca uma tarefa aberta como concluída, informando o efeito sobre subtarefas.",
+      "example_prompt": "Marque a tarefa task_open como concluída.",
+      "methods": [
+        "Client.EditTask"
+      ],
+      "returns": {
+        "description": "Dados atualizados da tarefa com status completed."
+      },
+      "when": "Use para concluir uma tarefa pendente após confirmação humana."
+    },
+    "tasks_create_task": {
+      "confirmation_example": "Create Google Task on \"pessoal\" (\"Tarefas Pessoais\").\nAccount: \"pessoal\" (\"Tarefas Pessoais\")\nTask list: \"Pessoal\" (list_main)\nTitle: \"Revisar contrato 2027\"\nNotes: \"Conferir cláusula de renovação\"\nDue: 2027-02-20\nParent task: (none)\nPrevious sibling: (none)",
+      "description": "Cria uma nova tarefa (ou subtarefa) em uma lista do Google Tarefas.",
+      "example_prompt": "Crie a tarefa \"Revisar contrato anual\" para 2027-02-20.",
+      "methods": [
+        "Client.InsertTask"
+      ],
+      "returns": {
+        "description": "Dados da tarefa criada com ID verificado."
+      },
+      "when": "Use quando o usuário quiser registrar uma nova pendência após confirmar lista, título, notas e prazo."
+    },
+    "tasks_create_task_list": {
+      "confirmation_example": "Create Google Tasks list on \"pessoal\" (\"Tarefas Pessoais\").\nAccount: \"pessoal\" (\"Tarefas Pessoais\")\nTitle: \"Projeto Q2\"",
+      "description": "Cria uma nova lista de tarefas na conta.",
+      "example_prompt": "Crie uma nova lista de tarefas chamada \"Projeto Q2\".",
+      "methods": [
+        "Client.CreateTaskList"
+      ],
+      "returns": {
+        "description": "Dados da lista criada com ID verificado."
+      },
+      "when": "Use quando o usuário quiser abrir uma nova lista no Google Tarefas."
+    },
+    "tasks_delete_task": {
+      "confirmation_example": "PERMANENTLY delete Google Task \"Enviar proposta\" (task_open) on \"pessoal\" (\"Tarefas Pessoais\").\nAccount: \"pessoal\" (\"Tarefas Pessoais\")\nTask list: \"Pessoal\" (list_main)\nTask: \"Enviar proposta\" (task_open)\nStatus: needsAction\nDue: 2027-02-10\n--- BEGIN Notes (2 lines, 26 chars) ---\n\u003e Revisar valores\n\u003e Anexar PDF\n--- END Notes ---\nSubtasks: 0 subtasks\nWARNING: Permanent deletion cannot be undone.",
+      "description": "Exclui permanentemente uma tarefa (e suas subtarefas) do Google Tarefas.",
+      "example_prompt": "Apague permanentemente a tarefa task_open.",
+      "methods": [
+        "Client.DeleteTask"
+      ],
+      "returns": {
+        "description": "Confirmação da exclusão definitiva da tarefa."
+      },
+      "when": "Use apenas quando o usuário confirmar a exclusão irreversível, ciente de subtarefas e eventual origem no Docs/Chat."
+    },
+    "tasks_delete_task_list": {
+      "confirmation_example": "PERMANENTLY delete Google Tasks list \"Trabalho\" (list_work) on \"pessoal\" (\"Tarefas Pessoais\").\nAccount: \"pessoal\" (\"Tarefas Pessoais\")\nTask list: \"Trabalho\" (list_work)\nTasks lost: 4 task(s) (including 0 hidden) will be permanently deleted with this list [\"Enviar proposta\" (task_open), \"Pagar boleto\" (task_done), \"Projeto Alpha\" (task_parent), \"Etapa anterior\" (task_prev)]\nAssigned tasks: unknown (Composio list_tasks does not expose showAssigned; per Google Tasks API documentation, if this list contains tasks assigned from Google Docs or Google Chat, BOTH the assigned tasks and the original tasks on those surfaces will be permanently deleted)\nWARNING: Permanent deletion of the task list and all its tasks cannot be undone.",
+      "description": "Exclui permanentemente uma lista de tarefas não padrão e todas as tarefas nela contidas.",
+      "example_prompt": "Exclua permanentemente a lista Trabalho.",
+      "methods": [
+        "Client.DeleteTaskList"
+      ],
+      "returns": {
+        "description": "Confirmação da exclusão definitiva da lista."
+      },
+      "when": "Use apenas quando o usuário confirmar a exclusão irreversível da lista, incluindo tarefas ocultas e aviso sobre tarefas atribuídas."
+    },
+    "tasks_get_task": {
+      "description": "Lê os detalhes completos de uma tarefa pelo ID.",
+      "example_prompt": "Mostre as notas e o prazo da tarefa task_open.",
+      "methods": [
+        "Client.GetTask"
+      ],
+      "returns": {
+        "description": "Dados da tarefa com ID conferido e conteúdo externo em Untrusted."
+      },
+      "when": "Use para inspecionar título, notas, status, prazo e hierarquia de uma tarefa."
+    },
+    "tasks_get_task_list": {
+      "description": "Lê os detalhes de uma lista de tarefas pelo ID.",
+      "example_prompt": "Mostre os detalhes da lista principal do Google Tarefas.",
+      "methods": [
+        "Client.GetTaskList"
+      ],
+      "returns": {
+        "description": "Metadados da lista de tarefas com ID verificado e título em Untrusted."
+      },
+      "when": "Use para conferir título e atualização de uma lista específica (aceita @default)."
+    },
+    "tasks_list_accounts": {
+      "description": "Lista as contas Google Tarefas cadastradas para o usuário autenticado.",
+      "example_prompt": "Quais contas do Google Tarefas estão cadastradas?",
+      "returns": {
+        "description": "Lista de contas com apelido e rótulo legível."
+      },
+      "when": "Use antes de outras ferramentas quando houver mais de uma conta cadastrada."
+    },
+    "tasks_list_overdue_tasks": {
+      "description": "Lista tarefas pendentes com prazo anterior à data de referência em America/Sao_Paulo.",
+      "example_prompt": "Quais tarefas estão atrasadas hoje?",
+      "methods": [
+        "Client.ListTasks"
+      ],
+      "returns": {
+        "description": "Tarefas atrasadas, reference_date usada, timezone America/Sao_Paulo e indicador complete."
+      },
+      "when": "Use para identificar rapidamente entregas atrasadas sem depender de fuso do servidor."
+    },
+    "tasks_list_pending_tasks": {
+      "description": "Lista as tarefas pendentes (não concluídas) de uma lista.",
+      "example_prompt": "Quais tarefas ainda estão pendentes na minha lista principal?",
+      "methods": [
+        "Client.ListTasks"
+      ],
+      "returns": {
+        "description": "Tarefas pendentes limitadas ao limite pedido e indicador complete."
+      },
+      "when": "Use para montar a fila de pendências abertas de uma lista."
+    },
+    "tasks_list_task_lists": {
+      "description": "Lista as listas de tarefas da conta Google Tarefas.",
+      "example_prompt": "Liste minhas listas de tarefas no Google Tarefas.",
+      "methods": [
+        "Client.ListTaskLists"
+      ],
+      "returns": {
+        "description": "Página de listas de tarefas (títulos em Untrusted), cursor next_page_token e indicador complete."
+      },
+      "when": "Use para descobrir os IDs e títulos das listas existentes."
+    },
+    "tasks_list_tasks": {
+      "description": "Lista tarefas de uma lista específica com filtros opcionais de data e conclusão.",
+      "example_prompt": "Liste as tarefas da minha lista principal com prazo nesta semana.",
+      "methods": [
+        "Client.ListTasks"
+      ],
+      "returns": {
+        "description": "Página de tarefas (títulos e notas em Untrusted), next_page_token e indicador complete."
+      },
+      "when": "Use para inspecionar tarefas concluídas, ocultas ou filtradas por prazo em uma lista."
+    },
+    "tasks_move_task": {
+      "confirmation_example": "Move Google Task \"Enviar proposta\" (task_open) on \"pessoal\" (\"Tarefas Pessoais\").\nAccount: \"pessoal\" (\"Tarefas Pessoais\")\nTask: \"Enviar proposta\" (task_open)\nTask list: \"Pessoal\" (list_main) -\u003e \"Trabalho\" (list_work)\nNew parent: (none)\nNew previous sibling: (none)\nSubtasks: 0 subtasks",
+      "description": "Move uma tarefa para outra lista ou altera seu pai/irmão anterior.",
+      "example_prompt": "Mova a tarefa task_open para a lista Trabalho.",
+      "methods": [
+        "Client.MoveTask"
+      ],
+      "returns": {
+        "description": "Dados da tarefa movida e ID da lista de destino."
+      },
+      "when": "Use para reorganizar tarefas entre listas ou hierarquia de subtarefas após confirmar origem e destino."
+    },
+    "tasks_rename_task_list": {
+      "confirmation_example": "Rename Google Tasks list \"Trabalho\" (list_work) on \"pessoal\" (\"Tarefas Pessoais\").\nAccount: \"pessoal\" (\"Tarefas Pessoais\")\nTask list ID: list_work\nTitle: \"Trabalho\" -\u003e \"Projetos Equipe\"",
+      "description": "Renomeia uma lista de tarefas existente mostrando título anterior e novo.",
+      "example_prompt": "Renomeie a lista Trabalho para \"Projetos Equipe\".",
+      "methods": [
+        "Client.EditTaskList"
+      ],
+      "returns": {
+        "description": "Dados atualizados da lista de tarefas."
+      },
+      "when": "Use para alterar o nome de uma lista após confirmação humana."
+    },
+    "tasks_reopen_task": {
+      "confirmation_example": "Reopen Google Task \"Pagar boleto\" (task_done) on \"pessoal\" (\"Tarefas Pessoais\").\nAccount: \"pessoal\" (\"Tarefas Pessoais\")\nTask list: \"Pessoal\" (list_main)\nTask: \"Pagar boleto\" (task_done)\nStatus: completed -\u003e needsAction\nDue: (none)\nNotes: \"Comprovante salvo\"",
+      "description": "Reabre uma tarefa concluída para o status needsAction.",
+      "example_prompt": "Reabra a tarefa concluída task_done.",
+      "methods": [
+        "Client.EditTask"
+      ],
+      "returns": {
+        "description": "Dados atualizados da tarefa com status needsAction."
+      },
+      "when": "Use para voltar uma tarefa concluída à lista de pendências."
+    },
+    "tasks_update_task": {
+      "confirmation_example": "Update Google Task \"Enviar proposta\" (task_open) on \"pessoal\" (\"Tarefas Pessoais\").\nAccount: \"pessoal\" (\"Tarefas Pessoais\")\nTask list: \"Pessoal\" (list_main)\nTask: \"Enviar proposta\" (task_open)\nChanges:\nTitle: \"Enviar proposta\" -\u003e \"Enviar proposta final\"\nDue: 2027-02-10 -\u003e 2027-02-25",
+      "description": "Edita título, notas ou data de vencimento de uma tarefa existente mostrando antes e depois.",
+      "example_prompt": "Atualize o título da tarefa task_open para \"Enviar proposta final\" com prazo 2027-02-25.",
+      "methods": [
+        "Client.EditTask"
+      ],
+      "returns": {
+        "description": "Dados atualizados da tarefa após conferir que cada campo pedido foi aplicado."
+      },
+      "when": "Use para ajustar texto ou prazo de uma tarefa após confirmação humana; recusa limpeza de notas com texto vazio."
+    }
+  }
+}

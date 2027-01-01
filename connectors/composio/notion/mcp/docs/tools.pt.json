@@ -1,0 +1,802 @@
+{
+  "common_params": {
+    "account": {
+      "description": "Apelido da conta Notion cadastrada para o usuário autenticado; obrigatório quando há mais de uma conta.",
+      "example": "workspace"
+    },
+    "block_id": {
+      "description": "UUID do bloco ou página no Notion.",
+      "example": "blk_1"
+    },
+    "database_id": {
+      "description": "UUID da base de dados (database) no Notion.",
+      "example": "db_1"
+    },
+    "limit": {
+      "description": "Quantidade máxima de itens retornados por página (1 a 50, padrão 20).",
+      "example": "20"
+    },
+    "markdown": {
+      "description": "Conteúdo em Markdown no formato do Notion.",
+      "example": "# Seção 1\n\nConteúdo atualizado."
+    },
+    "page_id": {
+      "description": "UUID da página no Notion.",
+      "example": "pg_1"
+    },
+    "parent_id": {
+      "description": "UUID da página ou base de dados mãe no Notion.",
+      "example": "pg_root"
+    },
+    "sort_direction": {
+      "description": "Direção da ordenação.",
+      "enum_descriptions": {
+        "ascending": "Ordem crescente (mais antigo ou A-Z primeiro).",
+        "descending": "Ordem decrescente (mais recente ou Z-A primeiro)."
+      },
+      "example": "descending"
+    },
+    "start_cursor": {
+      "description": "Cursor de paginação devolvido em next_cursor na chamada anterior.",
+      "example": "cur_2"
+    },
+    "text": {
+      "description": "Texto livre a gravar ou comentar.",
+      "example": "Texto da atualização."
+    },
+    "title": {
+      "description": "Título da página no Notion.",
+      "example": "Roadmap Q1"
+    }
+  },
+  "groups": {
+    "accounts": {
+      "description": "Lista contas Notion cadastradas, identidade da integração conectada e usuários do workspace.",
+      "enable": "habilitado por padrão"
+    },
+    "archive": {
+      "description": "Grupo isolado para arquivar ou restaurar páginas e apagar blocos, sempre conferindo ID e título na confirmação.",
+      "enable": "notionmcp.WithArchive() + sdkmcp.AllowDelete() + sdkmcp.WithGroups(\"archive\")"
+    },
+    "comments": {
+      "description": "Consulta comentários de páginas e blocos com marcação Untrusted.",
+      "enable": "habilitado por padrão"
+    },
+    "databases": {
+      "description": "Lê o esquema de bases de dados e consulta linhas com filtro, ordenação e paginação.",
+      "enable": "habilitado por padrão"
+    },
+    "pages": {
+      "description": "Lê metadados de páginas, conteúdo completo em Markdown e blocos filhos com verificação de ID.",
+      "enable": "habilitado por padrão"
+    },
+    "search": {
+      "description": "Pesquisa páginas e bases de dados do workspace pelo título.",
+      "enable": "habilitado por padrão"
+    },
+    "write": {
+      "description": "Escrita comum sob confirmação: criar página, anexar texto, substituir Markdown, criar item em base, comentar, duplicar e mover página (sem arquivar nem publicar na web).",
+      "enable": "sdkmcp.AllowWrite() + sdkmcp.WithGroups(\"write\")"
+    }
+  },
+  "tools": {
+    "notion_append_content": {
+      "confirmation_example": "Append content to Notion page \"pg_1\" (\"Roadmap Q1\") on account \"workspace\" (\"Notion Equipe\")\n--- BEGIN Content to append (1 lines, 21 chars) ---\n\u003e Nova nota adicionada.\n--- END Content to append ---",
+      "description": "Adiciona parágrafos de texto ao final de uma página verificada do Notion sob confirmação.",
+      "example_prompt": "adicione uma nota ao final da página pg_1",
+      "methods": [
+        "Client.AppendContent",
+        "Client.AppendTextBlocks"
+      ],
+      "returns": {
+        "description": "Resumo dos blocos gravados.",
+        "fields": [
+          {
+            "description": "Apelido da conta Notion.",
+            "name": "account",
+            "type": "string"
+          },
+          {
+            "description": "UUID da página destino.",
+            "name": "parent_id",
+            "type": "string"
+          },
+          {
+            "description": "Quantidade de blocos criados.",
+            "name": "chunks",
+            "type": "integer"
+          },
+          {
+            "description": "ID do último bloco inserido.",
+            "name": "last_block_id",
+            "type": "string"
+          },
+          {
+            "description": "Estado final (appended).",
+            "name": "status",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    "notion_archive_page": {
+      "confirmation_example": "ARCHIVE (move to trash) Notion page \"pg_1\" on account \"workspace\" (\"Notion Equipe\")\nTitle: \"Roadmap Q1\"\nLast edited: \"2027-01-01T12:00:00Z\"\nSubpages/databases archived together: none",
+      "description": "Arquiva (move para a lixeira) uma página verificada do Notion (grupo isolado archive).",
+      "example_prompt": "arquive a página pg_1 do meu Notion",
+      "methods": [
+        "Client.ArchivePage"
+      ],
+      "returns": {
+        "description": "Confirmação do arquivamento da página.",
+        "fields": [
+          {
+            "description": "Apelido da conta Notion.",
+            "name": "account",
+            "type": "string"
+          },
+          {
+            "description": "UUID da página arquivada.",
+            "name": "page_id",
+            "type": "string"
+          },
+          {
+            "description": "Estado final (archived).",
+            "name": "status",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    "notion_create_comment": {
+      "confirmation_example": "Create Notion comment on account \"workspace\" (\"Notion Equipe\")\nPage: \"pg_1\" (\"Roadmap Q1\")\n--- BEGIN Comment (1 lines, 9 chars) ---\n\u003e Aprovado!\n--- END Comment ---",
+      "description": "Adiciona um comentário em uma página verificada ou discussão existente do Notion sob confirmação.",
+      "example_prompt": "comente 'Aprovado!' na página pg_1",
+      "methods": [
+        "Client.CreateComment"
+      ],
+      "params": {
+        "discussion_id": {
+          "description": "UUID da discussão existente (informe parent_page_id ou discussion_id).",
+          "example": "disc_1"
+        },
+        "parent_page_id": {
+          "description": "UUID da página onde o comentário será criado (informe parent_page_id ou discussion_id).",
+          "example": "pg_1"
+        }
+      },
+      "returns": {
+        "description": "Identificador do comentário criado.",
+        "fields": [
+          {
+            "description": "Apelido da conta Notion.",
+            "name": "account",
+            "type": "string"
+          },
+          {
+            "description": "ID do comentário criado.",
+            "name": "comment_id",
+            "type": "string"
+          },
+          {
+            "description": "Estado final (created).",
+            "name": "status",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    "notion_create_database_item": {
+      "confirmation_example": "Create item in Notion database \"db_1\" (\"Projetos 2027\") on account \"workspace\" (\"Notion Equipe\")\nProperty \"Nome\" (title): \"Entrega X\"\n--- BEGIN Content (1 lines, 5 chars) ---\n\u003e Notas\n--- END Content ---",
+      "description": "Cria uma nova linha (item) em uma base de dados verificada do Notion sob confirmação.",
+      "example_prompt": "adicione o projeto 'Entrega X' na base db_1",
+      "methods": [
+        "Client.CreateDatabaseItem",
+        "Client.InsertRow"
+      ],
+      "params": {
+        "content": {
+          "description": "Texto opcional para o corpo da linha criada.",
+          "example": "Detalhes da entrega"
+        },
+        "title_name": {
+          "description": "Nome exato da propriedade de título na base.",
+          "example": "Nome"
+        },
+        "title_value": {
+          "description": "Título da nova linha.",
+          "example": "Entrega X"
+        }
+      },
+      "returns": {
+        "description": "Identificador e URL da linha criada.",
+        "fields": [
+          {
+            "description": "Apelido da conta Notion.",
+            "name": "account",
+            "type": "string"
+          },
+          {
+            "description": "UUID da base de dados.",
+            "name": "database_id",
+            "type": "string"
+          },
+          {
+            "description": "UUID do item criado.",
+            "name": "item_id",
+            "type": "string"
+          },
+          {
+            "description": "URL da linha no Notion.",
+            "name": "url",
+            "type": "string"
+          },
+          {
+            "description": "Estado final (created).",
+            "name": "status",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    "notion_create_page": {
+      "confirmation_example": "Create Notion page on account \"workspace\" (\"Notion Equipe\")\nParent (page): \"pg_root\" (\"Hub Principal\")\nTitle: \"Guia Novo\"\nIcon: \"📘\"\n--- BEGIN Markdown (1 lines, 9 chars) ---\n\u003e # Seção 1\n--- END Markdown ---",
+      "description": "Cria uma nova página no Notion com conteúdo opcional em Markdown sob confirmação.",
+      "example_prompt": "crie a página 'Guia Novo' dentro de pg_root",
+      "methods": [
+        "Client.CreateMarkdownPage",
+        "Client.CreatePage"
+      ],
+      "params": {
+        "icon": {
+          "description": "Emoji opcional para o ícone da página.",
+          "example": "📘"
+        }
+      },
+      "returns": {
+        "description": "Identificador e URL da página criada.",
+        "fields": [
+          {
+            "description": "Apelido da conta Notion.",
+            "name": "account",
+            "type": "string"
+          },
+          {
+            "description": "UUID da página criada.",
+            "name": "page_id",
+            "type": "string"
+          },
+          {
+            "description": "URL da página no Notion.",
+            "name": "url",
+            "type": "string"
+          },
+          {
+            "description": "Estado final (created).",
+            "name": "status",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    "notion_delete_block": {
+      "confirmation_example": "DELETE (archive) Notion block \"blk_1\" on account \"workspace\" (\"Notion Equipe\")\nType: \"paragraph\"\nText: \"Paragrafo original\"\nChild blocks deleted together (1): \"Primeiro bloco\" (\"paragraph\", \"blk_child_1\")",
+      "description": "Apaga (arquiva) um bloco verificado do Notion (grupo isolado archive).",
+      "example_prompt": "remova o bloco blk_1 da página",
+      "methods": [
+        "Client.DeleteBlock",
+        "Client.FetchBlockMetadata"
+      ],
+      "returns": {
+        "description": "Confirmação da exclusão do bloco.",
+        "fields": [
+          {
+            "description": "Apelido da conta Notion.",
+            "name": "account",
+            "type": "string"
+          },
+          {
+            "description": "UUID do bloco apagado.",
+            "name": "block_id",
+            "type": "string"
+          },
+          {
+            "description": "Estado final (deleted).",
+            "name": "status",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    "notion_duplicate_page": {
+      "confirmation_example": "Duplicate Notion page \"pg_1\" (\"Roadmap Q1\") on account \"workspace\" (\"Notion Equipe\")\nDestination (page): \"pg_root\" (\"Hub Principal\")\nNew title: \"Copia Q1\"",
+      "description": "Duplica uma página verificada do Notion dentro de outro pai sob confirmação.",
+      "example_prompt": "duplique a página pg_1 para pg_root com título 'Copia Q1'",
+      "methods": [
+        "Client.DuplicatePage"
+      ],
+      "returns": {
+        "description": "Identificador da página duplicada.",
+        "fields": [
+          {
+            "description": "Apelido da conta Notion.",
+            "name": "account",
+            "type": "string"
+          },
+          {
+            "description": "UUID da nova página.",
+            "name": "new_page_id",
+            "type": "string"
+          },
+          {
+            "description": "Estado final (duplicated).",
+            "name": "status",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    "notion_get_database": {
+      "description": "Lê título, descrição e esquema de propriedades de uma base de dados do Notion com verificação de ID.",
+      "example_prompt": "quais colunas existem na base db_1?",
+      "methods": [
+        "Client.FetchDatabase"
+      ],
+      "returns": {
+        "description": "Metadados e propriedades da base de dados.",
+        "fields": [
+          {
+            "description": "Apelido da conta Notion.",
+            "name": "account",
+            "type": "string"
+          },
+          {
+            "description": "UUID verificado da base.",
+            "name": "database_id",
+            "type": "string"
+          },
+          {
+            "description": "Título marcado como Untrusted.",
+            "name": "title",
+            "type": "object"
+          },
+          {
+            "description": "Mapa de propriedades (nome -\u003e tipo).",
+            "name": "properties",
+            "type": "object"
+          }
+        ]
+      }
+    },
+    "notion_get_page": {
+      "description": "Lê metadados e título (Untrusted) de uma página do Notion conferindo o ID devolvido.",
+      "example_prompt": "mostre os dados da página pg_1",
+      "methods": [
+        "Client.RetrievePage"
+      ],
+      "returns": {
+        "description": "Metadados da página.",
+        "fields": [
+          {
+            "description": "Apelido da conta Notion.",
+            "name": "account",
+            "type": "string"
+          },
+          {
+            "description": "UUID verificado da página.",
+            "name": "page_id",
+            "type": "string"
+          },
+          {
+            "description": "Título marcado como Untrusted.",
+            "name": "title",
+            "type": "object"
+          },
+          {
+            "description": "Indica se a página está arquivada.",
+            "name": "archived",
+            "type": "boolean"
+          }
+        ]
+      }
+    },
+    "notion_get_page_markdown": {
+      "description": "Lê o conteúdo completo de uma página do Notion em Markdown (Untrusted) após verificar o ID.",
+      "example_prompt": "leia o conteúdo completo da página pg_1",
+      "methods": [
+        "Client.GetPageMarkdown"
+      ],
+      "params": {
+        "include_transcript": {
+          "description": "Quando verdadeiro, inclui transcrições de reuniões quando disponíveis.",
+          "example": "false"
+        }
+      },
+      "returns": {
+        "description": "Título e corpo Markdown da página marcados como Untrusted.",
+        "fields": [
+          {
+            "description": "Apelido da conta Notion.",
+            "name": "account",
+            "type": "string"
+          },
+          {
+            "description": "UUID verificado da página.",
+            "name": "page_id",
+            "type": "string"
+          },
+          {
+            "description": "Título marcado como Untrusted.",
+            "name": "title",
+            "type": "object"
+          },
+          {
+            "description": "Conteúdo Markdown marcado como Untrusted.",
+            "name": "markdown",
+            "type": "object"
+          }
+        ]
+      }
+    },
+    "notion_get_workspace_user": {
+      "description": "Obtém a identidade da integração ou usuário conectado no Notion.",
+      "example_prompt": "qual integração do Notion está conectada nesta conta?",
+      "methods": [
+        "Client.WhoAmI"
+      ],
+      "returns": {
+        "description": "Identificador, tipo e nome (Untrusted) do usuário conectado.",
+        "fields": [
+          {
+            "description": "Apelido da conta Notion.",
+            "name": "account",
+            "type": "string"
+          },
+          {
+            "description": "ID do usuário ou bot.",
+            "name": "user_id",
+            "type": "string"
+          },
+          {
+            "description": "Tipo (person ou bot).",
+            "name": "type",
+            "type": "string"
+          },
+          {
+            "description": "Nome marcado como Untrusted.",
+            "name": "name",
+            "type": "object"
+          }
+        ]
+      }
+    },
+    "notion_list_accounts": {
+      "description": "Lista os apelidos e rótulos das contas Notion cadastradas para o usuário autenticado.",
+      "example_prompt": "quais workspaces do Notion estão cadastrados?",
+      "methods": [],
+      "returns": {
+        "description": "Lista de contas disponíveis.",
+        "fields": [
+          {
+            "description": "Contas cadastradas (alias e label).",
+            "name": "accounts",
+            "type": "array"
+          },
+          {
+            "description": "Total de contas.",
+            "name": "count",
+            "type": "integer"
+          },
+          {
+            "description": "Sempre true.",
+            "name": "complete",
+            "type": "boolean"
+          }
+        ]
+      }
+    },
+    "notion_list_block_children": {
+      "description": "Lista os blocos filhos de uma página ou bloco do Notion com paginação e texto marcado como Untrusted.",
+      "example_prompt": "liste os blocos filhos da página pg_1",
+      "methods": [
+        "Client.FetchBlockContents"
+      ],
+      "returns": {
+        "description": "Lista paginada de blocos filhos.",
+        "fields": [
+          {
+            "description": "Apelido da conta Notion.",
+            "name": "account",
+            "type": "string"
+          },
+          {
+            "description": "UUID do bloco mãe.",
+            "name": "block_id",
+            "type": "string"
+          },
+          {
+            "description": "Blocos retornados.",
+            "name": "blocks",
+            "type": "array"
+          },
+          {
+            "description": "Quantidade retornada.",
+            "name": "count",
+            "type": "integer"
+          },
+          {
+            "description": "Indica se não há mais páginas.",
+            "name": "complete",
+            "type": "boolean"
+          }
+        ]
+      }
+    },
+    "notion_list_comments": {
+      "description": "Lista os comentários de uma página ou bloco do Notion com texto marcado como Untrusted.",
+      "example_prompt": "quais comentários existem na página pg_1?",
+      "methods": [
+        "Client.FetchComments"
+      ],
+      "returns": {
+        "description": "Lista paginada de comentários.",
+        "fields": [
+          {
+            "description": "Apelido da conta Notion.",
+            "name": "account",
+            "type": "string"
+          },
+          {
+            "description": "Comentários encontrados.",
+            "name": "comments",
+            "type": "array"
+          },
+          {
+            "description": "Quantidade retornada.",
+            "name": "count",
+            "type": "integer"
+          },
+          {
+            "description": "Indica se não há mais páginas.",
+            "name": "complete",
+            "type": "boolean"
+          }
+        ]
+      }
+    },
+    "notion_list_users": {
+      "description": "Lista os usuários do workspace Notion conectado (IDs, tipos e nomes marcados como Untrusted).",
+      "example_prompt": "quem faz parte do meu workspace do Notion?",
+      "methods": [
+        "Client.ListUsers"
+      ],
+      "returns": {
+        "description": "Lista paginada de usuários do workspace.",
+        "fields": [
+          {
+            "description": "Apelido da conta Notion.",
+            "name": "account",
+            "type": "string"
+          },
+          {
+            "description": "Usuários retornados.",
+            "name": "users",
+            "type": "array"
+          },
+          {
+            "description": "Quantidade retornada.",
+            "name": "count",
+            "type": "integer"
+          },
+          {
+            "description": "Indica se não há mais páginas.",
+            "name": "complete",
+            "type": "boolean"
+          }
+        ]
+      }
+    },
+    "notion_move_page": {
+      "confirmation_example": "Move Notion page \"pg_1\" (\"Roadmap Q1\") on account \"workspace\" (\"Notion Equipe\")\nLast edited: \"2027-01-01T12:00:00Z\"\nCurrent parent (page): \"pg_root\" (\"Hub Principal\")\nNew parent (page): \"pg_dest\" (\"Arquivo 2027\")",
+      "description": "Move uma página verificada do Notion para outro pai sob confirmação.",
+      "example_prompt": "mova a página pg_1 para dentro de pg_dest",
+      "methods": [
+        "Client.MovePage"
+      ],
+      "params": {
+        "parent": {
+          "description": "UUID da página ou base de dados de destino.",
+          "example": "pg_dest"
+        }
+      },
+      "returns": {
+        "description": "Confirmação da movimentação da página.",
+        "fields": [
+          {
+            "description": "Apelido da conta Notion.",
+            "name": "account",
+            "type": "string"
+          },
+          {
+            "description": "UUID da página movida.",
+            "name": "page_id",
+            "type": "string"
+          },
+          {
+            "description": "Novo pai.",
+            "name": "parent",
+            "type": "string"
+          },
+          {
+            "description": "Estado final (moved).",
+            "name": "status",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    "notion_query_database": {
+      "description": "Consulta linhas de uma base de dados do Notion com filtro opcional, ordenação e paginação.",
+      "example_prompt": "liste os projetos com Status igual a Ativo na base db_1",
+      "methods": [
+        "Client.QueryDatabaseSimple",
+        "Client.QueryDatabase",
+        "Client.QueryDatabaseWithFilter"
+      ],
+      "params": {
+        "filter_operator": {
+          "description": "Operador de filtro (ex.: equals, contains, is_not_empty).",
+          "example": "equals"
+        },
+        "filter_property": {
+          "description": "Nome exato da propriedade filtrada.",
+          "example": "Status"
+        },
+        "filter_property_type": {
+          "description": "Tipo da propriedade filtrada (ex.: select, status, rich_text, checkbox).",
+          "example": "select"
+        },
+        "filter_value": {
+          "description": "Valor de comparação do filtro.",
+          "example": "Ativo"
+        },
+        "sort_property": {
+          "description": "Propriedade ou timestamp (created_time/last_edited_time) para ordenação.",
+          "example": "last_edited_time"
+        }
+      },
+      "returns": {
+        "description": "Linhas retornadas pela consulta.",
+        "fields": [
+          {
+            "description": "Apelido da conta Notion.",
+            "name": "account",
+            "type": "string"
+          },
+          {
+            "description": "UUID da base consultada.",
+            "name": "database_id",
+            "type": "string"
+          },
+          {
+            "description": "Linhas encontradas (títulos como Untrusted).",
+            "name": "rows",
+            "type": "array"
+          },
+          {
+            "description": "Quantidade retornada.",
+            "name": "count",
+            "type": "integer"
+          },
+          {
+            "description": "Indica se não há mais páginas.",
+            "name": "complete",
+            "type": "boolean"
+          }
+        ]
+      }
+    },
+    "notion_restore_page": {
+      "confirmation_example": "Restore Notion page \"pg_archived\" from archive on account \"workspace\" (\"Notion Equipe\")\nTitle: \"Roadmap Q1\"",
+      "description": "Restaura uma página arquivada do Notion (grupo isolado archive).",
+      "example_prompt": "restaure a página arquivada pg_1",
+      "methods": [
+        "Client.ArchivePage"
+      ],
+      "returns": {
+        "description": "Confirmação da restauração da página.",
+        "fields": [
+          {
+            "description": "Apelido da conta Notion.",
+            "name": "account",
+            "type": "string"
+          },
+          {
+            "description": "UUID da página restaurada.",
+            "name": "page_id",
+            "type": "string"
+          },
+          {
+            "description": "Estado final (restored).",
+            "name": "status",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    "notion_search": {
+      "description": "Pesquisa páginas e bases de dados do Notion pelo título com paginação.",
+      "example_prompt": "encontre páginas sobre Roadmap no meu Notion",
+      "methods": [
+        "Client.Search",
+        "Client.SearchPages"
+      ],
+      "params": {
+        "object_type": {
+          "description": "Restringe a busca a páginas ou bases de dados.",
+          "enum_descriptions": {
+            "database": "Retorna apenas bases de dados.",
+            "page": "Retorna apenas páginas."
+          },
+          "example": "page"
+        },
+        "query": {
+          "description": "Texto opcional para buscar no título.",
+          "example": "Roadmap"
+        }
+      },
+      "returns": {
+        "description": "Resultados encontrados com títulos marcados como Untrusted.",
+        "fields": [
+          {
+            "description": "Apelido da conta Notion.",
+            "name": "account",
+            "type": "string"
+          },
+          {
+            "description": "Itens encontrados.",
+            "name": "items",
+            "type": "array"
+          },
+          {
+            "description": "Quantidade retornada.",
+            "name": "count",
+            "type": "integer"
+          },
+          {
+            "description": "Indica se não há mais páginas.",
+            "name": "complete",
+            "type": "boolean"
+          }
+        ]
+      }
+    },
+    "notion_update_page_markdown": {
+      "confirmation_example": "Replace Markdown of Notion page \"pg_1\" (\"Roadmap Q1\") on account \"workspace\" (\"Notion Equipe\") - existing page body will be overwritten\nLast edited: \"2027-01-01T12:00:00Z\"\nNested subpages/databases that would be erased: none\n--- BEGIN Current Markdown (will be replaced) (3 lines, 35 chars) ---\n\u003e # Roadmap Q1\n\u003e \n\u003e - Entregar piloto MCP\n--- END Current Markdown (will be replaced) ---\n--- BEGIN Replacement Markdown (1 lines, 20 chars) ---\n\u003e # Roadmap Atualizado\n--- END Replacement Markdown ---",
+      "description": "Substitui o conteúdo Markdown de uma página verificada do Notion sob confirmação.",
+      "example_prompt": "atualize o Markdown da página pg_1 com o novo texto",
+      "methods": [
+        "Client.UpdatePageMarkdown"
+      ],
+      "returns": {
+        "description": "Confirmação da atualização do Markdown.",
+        "fields": [
+          {
+            "description": "Apelido da conta Notion.",
+            "name": "account",
+            "type": "string"
+          },
+          {
+            "description": "UUID da página atualizada.",
+            "name": "page_id",
+            "type": "string"
+          },
+          {
+            "description": "Estado final (updated).",
+            "name": "status",
+            "type": "string"
+          }
+        ]
+      }
+    }
+  }
+}
