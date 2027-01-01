@@ -1,0 +1,2471 @@
+{
+  "schema_version": "1.0.0",
+  "module": "gmail",
+  "version": "0.1.0",
+  "title": "Ferramentas MCP do Gmail pelo Composio",
+  "description": "Referência completa das ferramentas MCP para triagem, leitura, rascunhos, organização e envio protegido de e-mails no Gmail via Composio.",
+  "groups": [
+    {
+      "name": "accounts",
+      "description": "Lista contas Gmail cadastradas para o usuário autenticado e consulta o resumo da caixa de entrada.",
+      "isolated": false,
+      "default": true,
+      "enable": "habilitado por padrão",
+      "tools": [
+        "gmail_get_profile",
+        "gmail_list_accounts"
+      ]
+    },
+    {
+      "name": "attachments",
+      "description": "Baixa anexos em memória com limite rígido de 2 MiB, sem gravar em disco nem abrir URLs remotas.",
+      "isolated": false,
+      "default": false,
+      "enable": "sdkmcp.WithGroups(\"attachments\")",
+      "tools": [
+        "gmail_download_attachment"
+      ]
+    },
+    {
+      "name": "drafts",
+      "description": "Lista rascunhos pendentes e lê o conteúdo completo de um rascunho com marcação Untrusted.",
+      "isolated": false,
+      "default": true,
+      "enable": "habilitado por padrão",
+      "tools": [
+        "gmail_get_draft",
+        "gmail_list_drafts"
+      ]
+    },
+    {
+      "name": "inbox",
+      "description": "Consulta mensagens não lidas de hoje, busca por pessoa/assunto/período e lê mensagens e conversas inteiras com proteção contra HTML escondido.",
+      "isolated": false,
+      "default": true,
+      "enable": "habilitado por padrão",
+      "tools": [
+        "gmail_get_message",
+        "gmail_get_thread",
+        "gmail_get_today_unread",
+        "gmail_list_threads",
+        "gmail_search_messages"
+      ]
+    },
+    {
+      "name": "labels",
+      "description": "Lista marcadores de sistema e do usuário com totais de mensagens e não lidas.",
+      "isolated": false,
+      "default": true,
+      "enable": "habilitado por padrão",
+      "tools": [
+        "gmail_list_labels"
+      ]
+    },
+    {
+      "name": "permanent_delete",
+      "description": "Grupo isolado para exclusão permanente de mensagens, conversas, lotes (até 20), rascunhos e marcadores, sem passar pela Lixeira.",
+      "isolated": true,
+      "default": false,
+      "enable": "gmailmcp.WithPermanentDelete() + sdkmcp.AllowDelete() + sdkmcp.WithGroups(\"permanent_delete\")",
+      "tools": [
+        "gmail_batch_delete_messages",
+        "gmail_delete_draft",
+        "gmail_delete_label",
+        "gmail_delete_message",
+        "gmail_delete_thread"
+      ]
+    },
+    {
+      "name": "send",
+      "description": "Grupo isolado para enviar e-mails, responder (incluindo responder a todos), encaminhar e enviar rascunhos, com confirmação completa e destaque para destinatários fora da conversa.",
+      "isolated": true,
+      "default": false,
+      "enable": "gmailmcp.WithSendEmail() + sdkmcp.AllowWrite() + sdkmcp.WithGroups(\"send\")",
+      "tools": [
+        "gmail_forward_message",
+        "gmail_reply_to_thread",
+        "gmail_send_draft",
+        "gmail_send_email"
+      ]
+    },
+    {
+      "name": "write",
+      "description": "Escrita comum sob confirmação: criar e atualizar rascunhos, gerenciar marcadores, mover para a Lixeira, restaurar e arquivar ou enviar para a Lixeira em lote (máximo 20).",
+      "isolated": false,
+      "default": false,
+      "enable": "sdkmcp.AllowWrite() + sdkmcp.WithGroups(\"write\")",
+      "tools": [
+        "gmail_archive_messages",
+        "gmail_batch_trash_messages",
+        "gmail_create_draft",
+        "gmail_create_label",
+        "gmail_modify_message_labels",
+        "gmail_modify_thread_labels",
+        "gmail_trash_message",
+        "gmail_trash_thread",
+        "gmail_untrash_message",
+        "gmail_untrash_thread",
+        "gmail_update_draft",
+        "gmail_update_label"
+      ]
+    }
+  ],
+  "tools": [
+    {
+      "name": "gmail_archive_messages",
+      "local_name": "archive_messages",
+      "description": "Arquiva de 1 a 20 mensagens removendo o marcador INBOX; a confirmação exibe remetente e assunto de cada mensagem.",
+      "example_prompt": "arquive as mensagens msg_1 e msg_2 da minha caixa de entrada",
+      "group": "write",
+      "default": false,
+      "permission": "write",
+      "confirmation": {
+        "required": true,
+        "example_preview": "Archive 2 Gmail message(s) (remove INBOX) on account \"trabalho\" (\"Gmail Trabalho\")\n1. [\"msg_1\"] From: \"bob@example.com\" | Subject: \"Assunto msg_1\"\n2. [\"msg_2\"] From: \"bob@example.com\" | Subject: \"Assunto msg_2\""
+      },
+      "enable": "sdkmcp.AllowWrite() + sdkmcp.WithGroups(\"write\")",
+      "methods": [
+        "Client.BatchModifyMessages"
+      ],
+      "params": [
+        {
+          "name": "account",
+          "type": "string",
+          "required": false,
+          "description": "Apelido da conta Gmail cadastrada para o usuário autenticado; obrigatório quando há mais de uma conta.",
+          "example": "trabalho"
+        },
+        {
+          "name": "message_ids",
+          "type": "array",
+          "required": true,
+          "description": "Lista de 1 a 20 IDs únicos de mensagens do Gmail.",
+          "example": "[\"msg_1\",\"msg_2\"]"
+        }
+      ],
+      "returns": {
+        "description": "Resumo da operação de arquivamento em lote.",
+        "fields": [
+          {
+            "name": "account",
+            "type": "string",
+            "description": "Apelido da conta Gmail."
+          },
+          {
+            "name": "message_ids",
+            "type": "array",
+            "description": "IDs das mensagens arquivadas."
+          },
+          {
+            "name": "count",
+            "type": "integer",
+            "description": "Quantidade de mensagens arquivadas."
+          },
+          {
+            "name": "status",
+            "type": "string",
+            "description": "Estado final da operação (archived)."
+          }
+        ]
+      }
+    },
+    {
+      "name": "gmail_batch_delete_messages",
+      "local_name": "batch_delete_messages",
+      "description": "Apaga permanentemente de 1 a 20 mensagens sem passar pela Lixeira; a confirmação exibe remetente e assunto de cada mensagem.",
+      "example_prompt": "apague definitivamente as mensagens msg_1 e msg_2",
+      "group": "permanent_delete",
+      "isolated": true,
+      "default": false,
+      "permission": "delete",
+      "confirmation": {
+        "required": true,
+        "example_preview": "PERMANENTLY delete 2 Gmail message(s) on account \"trabalho\" (\"Gmail Trabalho\") - irreversible, bypasses Trash\n1. [\"msg_1\"] From: \"bob@example.com\" | Subject: \"Assunto msg_1\"\n2. [\"msg_2\"] From: \"bob@example.com\" | Subject: \"Assunto msg_2\""
+      },
+      "enable": "gmailmcp.WithPermanentDelete() + sdkmcp.AllowDelete() + sdkmcp.WithGroups(\"permanent_delete\")",
+      "methods": [
+        "Client.BatchDeleteMessages"
+      ],
+      "params": [
+        {
+          "name": "account",
+          "type": "string",
+          "required": false,
+          "description": "Apelido da conta Gmail cadastrada para o usuário autenticado; obrigatório quando há mais de uma conta.",
+          "example": "trabalho"
+        },
+        {
+          "name": "message_ids",
+          "type": "array",
+          "required": true,
+          "description": "Lista de 1 a 20 IDs únicos de mensagens do Gmail.",
+          "example": "[\"msg_1\",\"msg_2\"]"
+        }
+      ],
+      "returns": {
+        "description": "Resumo da exclusão permanente em lote.",
+        "fields": [
+          {
+            "name": "account",
+            "type": "string",
+            "description": "Apelido da conta Gmail."
+          },
+          {
+            "name": "message_ids",
+            "type": "array",
+            "description": "IDs das mensagens apagadas."
+          },
+          {
+            "name": "count",
+            "type": "integer",
+            "description": "Quantidade de mensagens apagadas."
+          },
+          {
+            "name": "status",
+            "type": "string",
+            "description": "Estado final (permanently_deleted)."
+          }
+        ]
+      }
+    },
+    {
+      "name": "gmail_batch_trash_messages",
+      "local_name": "batch_trash_messages",
+      "description": "Move de 1 a 20 mensagens para a Lixeira em lote; a confirmação exibe remetente e assunto de cada mensagem.",
+      "example_prompt": "mova as mensagens msg_1 e msg_2 para a lixeira",
+      "group": "write",
+      "default": false,
+      "permission": "write",
+      "confirmation": {
+        "required": true,
+        "example_preview": "Move 2 Gmail message(s) to Trash on account \"trabalho\" (\"Gmail Trabalho\")\n1. [\"msg_1\"] From: \"bob@example.com\" | Subject: \"Assunto msg_1\"\n2. [\"msg_2\"] From: \"bob@example.com\" | Subject: \"Assunto msg_2\""
+      },
+      "enable": "sdkmcp.AllowWrite() + sdkmcp.WithGroups(\"write\")",
+      "methods": [
+        "Client.BatchModifyMessages"
+      ],
+      "params": [
+        {
+          "name": "account",
+          "type": "string",
+          "required": false,
+          "description": "Apelido da conta Gmail cadastrada para o usuário autenticado; obrigatório quando há mais de uma conta.",
+          "example": "trabalho"
+        },
+        {
+          "name": "message_ids",
+          "type": "array",
+          "required": true,
+          "description": "Lista de 1 a 20 IDs únicos de mensagens do Gmail.",
+          "example": "[\"msg_1\",\"msg_2\"]"
+        }
+      ],
+      "returns": {
+        "description": "Resumo da movimentação em lote para a Lixeira.",
+        "fields": [
+          {
+            "name": "account",
+            "type": "string",
+            "description": "Apelido da conta Gmail."
+          },
+          {
+            "name": "message_ids",
+            "type": "array",
+            "description": "IDs das mensagens movidas para a Lixeira."
+          },
+          {
+            "name": "count",
+            "type": "integer",
+            "description": "Quantidade de mensagens movidas."
+          },
+          {
+            "name": "status",
+            "type": "string",
+            "description": "Estado final (trashed)."
+          }
+        ]
+      }
+    },
+    {
+      "name": "gmail_create_draft",
+      "local_name": "create_draft",
+      "description": "Cria um novo rascunho no Gmail mediante confirmação humana, sem enviar o e-mail.",
+      "example_prompt": "crie um rascunho para bob@example.com com assunto Proposta e o texto combinado",
+      "group": "write",
+      "default": false,
+      "permission": "write",
+      "confirmation": {
+        "required": true,
+        "example_preview": "Create Gmail draft (not sent) on account \"trabalho\" (\"Gmail Trabalho\")\nTo: bob@example.com\nCC: (none)\nBCC: (none)\nSubject: \"Proposta\"\nFormat HTML: false\nInclude signature: false\n--- BEGIN Body (1 lines, 26 chars) ---\n\u003e Olá Bob, segue a proposta.\n--- END Body ---"
+      },
+      "enable": "sdkmcp.AllowWrite() + sdkmcp.WithGroups(\"write\")",
+      "methods": [
+        "Client.ComposeDraft",
+        "Client.CreateDraft"
+      ],
+      "params": [
+        {
+          "name": "account",
+          "type": "string",
+          "required": false,
+          "description": "Apelido da conta Gmail cadastrada para o usuário autenticado; obrigatório quando há mais de uma conta.",
+          "example": "trabalho"
+        },
+        {
+          "name": "bcc",
+          "type": "array",
+          "required": false,
+          "description": "Lista de endereços de e-mail em cópia oculta (CCO).",
+          "example": "[\"auditoria@example.com\"]"
+        },
+        {
+          "name": "body",
+          "type": "string",
+          "required": false,
+          "description": "Corpo completo da mensagem ou do rascunho.",
+          "example": "Olá, segue a atualização combinada."
+        },
+        {
+          "name": "cc",
+          "type": "array",
+          "required": false,
+          "description": "Lista de endereços de e-mail em cópia (CC).",
+          "example": "[\"carol@example.com\"]"
+        },
+        {
+          "name": "include_signature",
+          "type": "boolean",
+          "required": false,
+          "description": "Quando verdadeiro, anexa a assinatura configurada no Gmail.",
+          "example": "true"
+        },
+        {
+          "name": "is_html",
+          "type": "boolean",
+          "required": false,
+          "description": "Quando verdadeiro, indica que o corpo está em formato HTML.",
+          "example": "false"
+        },
+        {
+          "name": "subject",
+          "type": "string",
+          "required": false,
+          "description": "Assunto do e-mail ou rascunho (linha única).",
+          "example": "Fechamento Q1"
+        },
+        {
+          "name": "thread_id",
+          "type": "string",
+          "required": false,
+          "description": "Identificador da conversa (thread) no Gmail.",
+          "example": "thr_1"
+        },
+        {
+          "name": "to",
+          "type": "array",
+          "required": false,
+          "description": "Lista de endereços de e-mail dos destinatários principais (Para).",
+          "example": "[\"bob@example.com\"]"
+        }
+      ],
+      "returns": {
+        "description": "Identificadores do rascunho criado.",
+        "fields": [
+          {
+            "name": "account",
+            "type": "string",
+            "description": "Apelido da conta Gmail."
+          },
+          {
+            "name": "draft_id",
+            "type": "string",
+            "description": "ID do rascunho criado."
+          },
+          {
+            "name": "message_id",
+            "type": "string",
+            "description": "ID da mensagem associada ao rascunho."
+          },
+          {
+            "name": "thread_id",
+            "type": "string",
+            "description": "ID da conversa quando vinculado a uma thread."
+          },
+          {
+            "name": "status",
+            "type": "string",
+            "description": "Estado final (draft_created)."
+          }
+        ]
+      }
+    },
+    {
+      "name": "gmail_create_label",
+      "local_name": "create_label",
+      "description": "Cria um novo marcador de usuário no Gmail sob confirmação.",
+      "example_prompt": "crie um marcador chamado VIP visível na barra lateral",
+      "group": "write",
+      "default": false,
+      "permission": "write",
+      "confirmation": {
+        "required": true,
+        "example_preview": "Create Gmail label \"VIP\" on account \"trabalho\" (\"Gmail Trabalho\")\nLabel list visibility: labelShow"
+      },
+      "enable": "sdkmcp.AllowWrite() + sdkmcp.WithGroups(\"write\")",
+      "methods": [
+        "Client.CreateLabel"
+      ],
+      "params": [
+        {
+          "name": "account",
+          "type": "string",
+          "required": false,
+          "description": "Apelido da conta Gmail cadastrada para o usuário autenticado; obrigatório quando há mais de uma conta.",
+          "example": "trabalho"
+        },
+        {
+          "name": "background_color",
+          "type": "string",
+          "required": false,
+          "description": "Cor de fundo hexadecimal da paleta do Gmail.",
+          "example": "#16a766"
+        },
+        {
+          "name": "label_list_visibility",
+          "type": "string",
+          "required": false,
+          "description": "Visibilidade do marcador na barra lateral do Gmail.",
+          "enum": [
+            {
+              "value": "labelShow",
+              "description": "Exibe o marcador sempre na lista lateral."
+            },
+            {
+              "value": "labelShowIfUnread",
+              "description": "Exibe o marcador apenas quando houver mensagens não lidas."
+            },
+            {
+              "value": "labelHide",
+              "description": "Oculta o marcador na lista lateral."
+            }
+          ],
+          "example": "labelShow"
+        },
+        {
+          "name": "message_list_visibility",
+          "type": "string",
+          "required": false,
+          "description": "Visibilidade do marcador na lista de mensagens.",
+          "enum": [
+            {
+              "value": "show",
+              "description": "Exibe as mensagens com este marcador na lista principal."
+            },
+            {
+              "value": "hide",
+              "description": "Oculta as mensagens com este marcador na lista principal."
+            }
+          ],
+          "example": "show"
+        },
+        {
+          "name": "name",
+          "type": "string",
+          "required": true,
+          "description": "Nome do novo marcador.",
+          "example": "VIP"
+        },
+        {
+          "name": "text_color",
+          "type": "string",
+          "required": false,
+          "description": "Cor do texto hexadecimal da paleta do Gmail.",
+          "example": "#ffffff"
+        }
+      ],
+      "returns": {
+        "description": "Dados do marcador criado.",
+        "fields": [
+          {
+            "name": "account",
+            "type": "string",
+            "description": "Apelido da conta Gmail."
+          },
+          {
+            "name": "label_id",
+            "type": "string",
+            "description": "ID do marcador criado."
+          },
+          {
+            "name": "name",
+            "type": "string",
+            "description": "Nome do marcador."
+          },
+          {
+            "name": "status",
+            "type": "string",
+            "description": "Estado final (label_created)."
+          }
+        ]
+      }
+    },
+    {
+      "name": "gmail_delete_draft",
+      "local_name": "delete_draft",
+      "description": "Apaga permanentemente um rascunho do Gmail (grupo isolado permanent_delete).",
+      "example_prompt": "apague definitivamente o rascunho dr_1",
+      "group": "permanent_delete",
+      "isolated": true,
+      "default": false,
+      "permission": "delete",
+      "confirmation": {
+        "required": true,
+        "example_preview": "PERMANENTLY delete Gmail draft \"dr_1\" on account \"trabalho\" (\"Gmail Trabalho\") - irreversible\nTo: \"bob@example.com, outsider@external.org\"\nSubject: \"Rascunho 1\""
+      },
+      "enable": "gmailmcp.WithPermanentDelete() + sdkmcp.AllowDelete() + sdkmcp.WithGroups(\"permanent_delete\")",
+      "methods": [
+        "Client.DeleteDraft"
+      ],
+      "params": [
+        {
+          "name": "account",
+          "type": "string",
+          "required": false,
+          "description": "Apelido da conta Gmail cadastrada para o usuário autenticado; obrigatório quando há mais de uma conta.",
+          "example": "trabalho"
+        },
+        {
+          "name": "draft_id",
+          "type": "string",
+          "required": true,
+          "description": "Identificador do rascunho no Gmail.",
+          "example": "dr_1"
+        }
+      ],
+      "returns": {
+        "description": "Confirmação da exclusão permanente do rascunho.",
+        "fields": [
+          {
+            "name": "account",
+            "type": "string",
+            "description": "Apelido da conta Gmail."
+          },
+          {
+            "name": "draft_id",
+            "type": "string",
+            "description": "ID do rascunho apagado."
+          },
+          {
+            "name": "status",
+            "type": "string",
+            "description": "Estado final (permanently_deleted)."
+          }
+        ]
+      }
+    },
+    {
+      "name": "gmail_delete_label",
+      "local_name": "delete_label",
+      "description": "Apaga permanentemente um marcador criado pelo usuário sem apagar as mensagens marcadas (grupo isolado permanent_delete).",
+      "example_prompt": "exclua definitivamente o marcador Label_1",
+      "group": "permanent_delete",
+      "isolated": true,
+      "default": false,
+      "permission": "delete",
+      "confirmation": {
+        "required": true,
+        "example_preview": "PERMANENTLY delete Gmail label \"Projetos\" (\"Label_1\") on account \"trabalho\" (\"Gmail Trabalho\") - irreversible\nMessages carrying label: 5 (messages are not deleted)"
+      },
+      "enable": "gmailmcp.WithPermanentDelete() + sdkmcp.AllowDelete() + sdkmcp.WithGroups(\"permanent_delete\")",
+      "methods": [
+        "Client.DeleteLabel"
+      ],
+      "params": [
+        {
+          "name": "account",
+          "type": "string",
+          "required": false,
+          "description": "Apelido da conta Gmail cadastrada para o usuário autenticado; obrigatório quando há mais de uma conta.",
+          "example": "trabalho"
+        },
+        {
+          "name": "label_id",
+          "type": "string",
+          "required": true,
+          "description": "Identificador do marcador no Gmail.",
+          "example": "Label_1"
+        }
+      ],
+      "returns": {
+        "description": "Confirmação da exclusão permanente do marcador.",
+        "fields": [
+          {
+            "name": "account",
+            "type": "string",
+            "description": "Apelido da conta Gmail."
+          },
+          {
+            "name": "label_id",
+            "type": "string",
+            "description": "ID do marcador apagado."
+          },
+          {
+            "name": "status",
+            "type": "string",
+            "description": "Estado final (permanently_deleted)."
+          }
+        ]
+      }
+    },
+    {
+      "name": "gmail_delete_message",
+      "local_name": "delete_message",
+      "description": "Apaga permanentemente uma mensagem do Gmail sem passar pela Lixeira (grupo isolado permanent_delete).",
+      "example_prompt": "apague definitivamente a mensagem msg_1",
+      "group": "permanent_delete",
+      "isolated": true,
+      "default": false,
+      "permission": "delete",
+      "confirmation": {
+        "required": true,
+        "example_preview": "PERMANENTLY delete Gmail message \"msg_1\" on account \"trabalho\" (\"Gmail Trabalho\") - irreversible, bypasses Trash\nFrom: \"bob@example.com\"\nSubject: \"Assunto msg_1\""
+      },
+      "enable": "gmailmcp.WithPermanentDelete() + sdkmcp.AllowDelete() + sdkmcp.WithGroups(\"permanent_delete\")",
+      "methods": [
+        "Client.DeleteMessage"
+      ],
+      "params": [
+        {
+          "name": "account",
+          "type": "string",
+          "required": false,
+          "description": "Apelido da conta Gmail cadastrada para o usuário autenticado; obrigatório quando há mais de uma conta.",
+          "example": "trabalho"
+        },
+        {
+          "name": "message_id",
+          "type": "string",
+          "required": true,
+          "description": "Identificador da mensagem no Gmail.",
+          "example": "msg_1"
+        }
+      ],
+      "returns": {
+        "description": "Confirmação da exclusão permanente da mensagem.",
+        "fields": [
+          {
+            "name": "account",
+            "type": "string",
+            "description": "Apelido da conta Gmail."
+          },
+          {
+            "name": "message_id",
+            "type": "string",
+            "description": "ID da mensagem apagada."
+          },
+          {
+            "name": "status",
+            "type": "string",
+            "description": "Estado final (permanently_deleted)."
+          }
+        ]
+      }
+    },
+    {
+      "name": "gmail_delete_thread",
+      "local_name": "delete_thread",
+      "description": "Apaga permanentemente uma conversa inteira do Gmail sem passar pela Lixeira (grupo isolado permanent_delete).",
+      "example_prompt": "apague definitivamente a conversa thr_1",
+      "group": "permanent_delete",
+      "isolated": true,
+      "default": false,
+      "permission": "delete",
+      "confirmation": {
+        "required": true,
+        "example_preview": "PERMANENTLY delete Gmail thread \"thr_1\" (2 message(s)) on account \"trabalho\" (\"Gmail Trabalho\") - irreversible, bypasses Trash\n1. [\"msg_1\"] From: \"Bob \u003cbob@example.com\u003e\" | Subject: \"Projeto X\"\n2. [\"msg_2\"] From: \"Carol \u003ccarol@example.com\u003e\" | Subject: \"Projeto X\""
+      },
+      "enable": "gmailmcp.WithPermanentDelete() + sdkmcp.AllowDelete() + sdkmcp.WithGroups(\"permanent_delete\")",
+      "methods": [
+        "Client.DeleteThread"
+      ],
+      "params": [
+        {
+          "name": "account",
+          "type": "string",
+          "required": false,
+          "description": "Apelido da conta Gmail cadastrada para o usuário autenticado; obrigatório quando há mais de uma conta.",
+          "example": "trabalho"
+        },
+        {
+          "name": "thread_id",
+          "type": "string",
+          "required": true,
+          "description": "Identificador da conversa (thread) no Gmail.",
+          "example": "thr_1"
+        }
+      ],
+      "returns": {
+        "description": "Confirmação da exclusão permanente da conversa.",
+        "fields": [
+          {
+            "name": "account",
+            "type": "string",
+            "description": "Apelido da conta Gmail."
+          },
+          {
+            "name": "thread_id",
+            "type": "string",
+            "description": "ID da conversa apagada."
+          },
+          {
+            "name": "status",
+            "type": "string",
+            "description": "Estado final (permanently_deleted)."
+          }
+        ]
+      }
+    },
+    {
+      "name": "gmail_download_attachment",
+      "local_name": "download_attachment",
+      "description": "Baixa um anexo em memória com limite máximo de 2 MiB, sem gravar em disco e sem abrir URLs remotas.",
+      "example_prompt": "baixe o anexo notas.txt da mensagem msg_1",
+      "group": "attachments",
+      "default": false,
+      "permission": "read",
+      "confirmation": {
+        "required": false
+      },
+      "enable": "sdkmcp.WithGroups(\"attachments\")",
+      "methods": [
+        "Client.DownloadAttachment",
+        "Client.GetAttachment"
+      ],
+      "params": [
+        {
+          "name": "account",
+          "type": "string",
+          "required": false,
+          "description": "Apelido da conta Gmail cadastrada para o usuário autenticado; obrigatório quando há mais de uma conta.",
+          "example": "trabalho"
+        },
+        {
+          "name": "attachment_id",
+          "type": "string",
+          "required": true,
+          "description": "ID interno do anexo obtido via gmail_get_message ou gmail_get_thread.",
+          "example": "att_small"
+        },
+        {
+          "name": "file_name",
+          "type": "string",
+          "required": true,
+          "description": "Nome simples do arquivo do anexo (sem separadores de diretório).",
+          "example": "notas.txt"
+        },
+        {
+          "name": "message_id",
+          "type": "string",
+          "required": true,
+          "description": "Identificador da mensagem no Gmail.",
+          "example": "msg_1"
+        }
+      ],
+      "returns": {
+        "description": "Conteúdo do anexo em memória em base64 e texto higienizado (Untrusted) quando aplicável.",
+        "fields": [
+          {
+            "name": "account",
+            "type": "string",
+            "description": "Apelido da conta Gmail."
+          },
+          {
+            "name": "message_id",
+            "type": "string",
+            "description": "ID da mensagem."
+          },
+          {
+            "name": "attachment_id",
+            "type": "string",
+            "description": "ID do anexo."
+          },
+          {
+            "name": "filename",
+            "type": "object",
+            "description": "Nome do arquivo marcado como Untrusted."
+          },
+          {
+            "name": "mime_type",
+            "type": "string",
+            "description": "Tipo MIME do anexo."
+          },
+          {
+            "name": "size_bytes",
+            "type": "integer",
+            "description": "Tamanho em bytes."
+          },
+          {
+            "name": "content_base64",
+            "type": "string",
+            "description": "Conteúdo codificado em base64 padrão."
+          },
+          {
+            "name": "written_disk",
+            "type": "boolean",
+            "description": "Sempre false: confirma que nada foi gravado em disco."
+          }
+        ]
+      }
+    },
+    {
+      "name": "gmail_forward_message",
+      "local_name": "forward_message",
+      "description": "Encaminha uma mensagem existente (grupo isolado send), listando todos os destinatários sem corte, destacando destinatários fora da conversa original e exibindo anexos e corpo inteiro.",
+      "example_prompt": "encaminhe a mensagem msg_1 para partner@external.org com uma nota inicial",
+      "group": "send",
+      "isolated": true,
+      "default": false,
+      "permission": "write",
+      "confirmation": {
+        "required": true,
+        "example_preview": "Forward Gmail message \"msg_1\" from account \"trabalho\" (\"Gmail Trabalho\") - cannot be undone\nOriginal sender: \"bob@example.com\"\nSubject: \"Fwd: Assunto msg_1\"\nTo (1): partner@external.org\nCC (0): (none)\nBCC (0): (none)\nAttachments (1): \"notas.txt\" (\"text/plain\", 12 bytes)\nInclude signature: false\nWARNING: recipients outside original conversation: partner@external.org\n--- BEGIN Additional text (1 lines, 23 chars) ---\n\u003e Segue para sua análise.\n--- END Additional text ---\n--- BEGIN Forwarded body (1 lines, 23 chars) ---\n\u003e Corpo da mensagem msg_1\n--- END Forwarded body ---"
+      },
+      "enable": "gmailmcp.WithSendEmail() + sdkmcp.AllowWrite() + sdkmcp.WithGroups(\"send\")",
+      "methods": [
+        "Client.ForwardMessage"
+      ],
+      "params": [
+        {
+          "name": "account",
+          "type": "string",
+          "required": false,
+          "description": "Apelido da conta Gmail cadastrada para o usuário autenticado; obrigatório quando há mais de uma conta.",
+          "example": "trabalho"
+        },
+        {
+          "name": "additional_text",
+          "type": "string",
+          "required": false,
+          "description": "Texto adicional inserido antes da mensagem encaminhada.",
+          "example": "Segue para sua análise."
+        },
+        {
+          "name": "bcc",
+          "type": "array",
+          "required": false,
+          "description": "Lista de endereços de e-mail em cópia oculta (CCO).",
+          "example": "[\"auditoria@example.com\"]"
+        },
+        {
+          "name": "cc",
+          "type": "array",
+          "required": false,
+          "description": "Lista de endereços de e-mail em cópia (CC).",
+          "example": "[\"carol@example.com\"]"
+        },
+        {
+          "name": "include_signature",
+          "type": "boolean",
+          "required": false,
+          "description": "Quando verdadeiro, anexa a assinatura configurada no Gmail.",
+          "example": "true"
+        },
+        {
+          "name": "message_id",
+          "type": "string",
+          "required": true,
+          "description": "Identificador da mensagem no Gmail.",
+          "example": "msg_1"
+        },
+        {
+          "name": "recipients",
+          "type": "array",
+          "required": true,
+          "description": "Lista de endereços de e-mail que receberão o encaminhamento.",
+          "example": "[\"partner@external.org\"]"
+        }
+      ],
+      "returns": {
+        "description": "Identificadores da mensagem encaminhada.",
+        "fields": [
+          {
+            "name": "account",
+            "type": "string",
+            "description": "Apelido da conta Gmail."
+          },
+          {
+            "name": "message_id",
+            "type": "string",
+            "description": "ID da mensagem encaminhada."
+          },
+          {
+            "name": "thread_id",
+            "type": "string",
+            "description": "ID da conversa."
+          },
+          {
+            "name": "status",
+            "type": "string",
+            "description": "Estado final (forwarded)."
+          }
+        ]
+      }
+    },
+    {
+      "name": "gmail_get_draft",
+      "local_name": "get_draft",
+      "description": "Lê um rascunho pendente por completo, marcando assunto, destinatários, corpo e nomes de anexos como Untrusted.",
+      "example_prompt": "mostre o conteúdo completo do rascunho dr_1",
+      "group": "drafts",
+      "default": true,
+      "permission": "read",
+      "confirmation": {
+        "required": false
+      },
+      "enable": "Ligada no perfil padrão.",
+      "methods": [
+        "Client.GetDraft"
+      ],
+      "params": [
+        {
+          "name": "account",
+          "type": "string",
+          "required": false,
+          "description": "Apelido da conta Gmail cadastrada para o usuário autenticado; obrigatório quando há mais de uma conta.",
+          "example": "trabalho"
+        },
+        {
+          "name": "draft_id",
+          "type": "string",
+          "required": true,
+          "description": "Identificador do rascunho no Gmail.",
+          "example": "dr_1"
+        }
+      ],
+      "returns": {
+        "description": "Detalhes do rascunho com campos externos marcados como Untrusted.",
+        "fields": [
+          {
+            "name": "account",
+            "type": "string",
+            "description": "Apelido da conta Gmail."
+          },
+          {
+            "name": "draft_id",
+            "type": "string",
+            "description": "ID do rascunho."
+          },
+          {
+            "name": "subject",
+            "type": "object",
+            "description": "Assunto marcado como Untrusted."
+          },
+          {
+            "name": "body",
+            "type": "object",
+            "description": "Corpo higienizado e marcado como Untrusted."
+          },
+          {
+            "name": "attachments",
+            "type": "array",
+            "description": "Metadados dos anexos."
+          }
+        ]
+      }
+    },
+    {
+      "name": "gmail_get_message",
+      "local_name": "get_message",
+      "description": "Lê uma mensagem específica removendo texto escondido em HTML, marcando assunto, corpo, remetente e nomes de anexo como Untrusted e sem abrir links ou imagens.",
+      "example_prompt": "leia a mensagem msg_1 por completo",
+      "group": "inbox",
+      "default": true,
+      "permission": "read",
+      "confirmation": {
+        "required": false
+      },
+      "enable": "Ligada no perfil padrão.",
+      "methods": [
+        "Client.GetMessage"
+      ],
+      "params": [
+        {
+          "name": "account",
+          "type": "string",
+          "required": false,
+          "description": "Apelido da conta Gmail cadastrada para o usuário autenticado; obrigatório quando há mais de uma conta.",
+          "example": "trabalho"
+        },
+        {
+          "name": "message_id",
+          "type": "string",
+          "required": true,
+          "description": "Identificador da mensagem no Gmail.",
+          "example": "msg_1"
+        }
+      ],
+      "returns": {
+        "description": "Conteúdo higienizado da mensagem e metadados dos anexos.",
+        "fields": [
+          {
+            "name": "account",
+            "type": "string",
+            "description": "Apelido da conta Gmail."
+          },
+          {
+            "name": "message_id",
+            "type": "string",
+            "description": "ID da mensagem."
+          },
+          {
+            "name": "thread_id",
+            "type": "string",
+            "description": "ID da conversa."
+          },
+          {
+            "name": "subject",
+            "type": "object",
+            "description": "Assunto marcado como Untrusted."
+          },
+          {
+            "name": "sender",
+            "type": "object",
+            "description": "Remetente marcado como Untrusted."
+          },
+          {
+            "name": "body",
+            "type": "object",
+            "description": "Corpo limpo marcado como Untrusted."
+          },
+          {
+            "name": "hidden_removed",
+            "type": "integer",
+            "description": "Quantidade de trechos escondidos ou caracteres invisíveis removidos."
+          },
+          {
+            "name": "security_warnings",
+            "type": "array",
+            "description": "Avisos de segurança sobre conteúdo escondido ou imagens omitidas."
+          },
+          {
+            "name": "attachments",
+            "type": "array",
+            "description": "Lista de anexos com nome (Untrusted), tipo MIME e tamanho."
+          }
+        ]
+      }
+    },
+    {
+      "name": "gmail_get_profile",
+      "local_name": "get_profile",
+      "description": "Obtém o endereço de e-mail da caixa conectada e os totais de mensagens e conversas.",
+      "example_prompt": "qual é o endereço e o total de mensagens da minha caixa do Gmail?",
+      "group": "accounts",
+      "default": true,
+      "permission": "read",
+      "confirmation": {
+        "required": false
+      },
+      "enable": "Ligada no perfil padrão.",
+      "methods": [
+        "Client.GetProfile"
+      ],
+      "params": [
+        {
+          "name": "account",
+          "type": "string",
+          "required": false,
+          "description": "Apelido da conta Gmail cadastrada para o usuário autenticado; obrigatório quando há mais de uma conta.",
+          "example": "trabalho"
+        }
+      ],
+      "returns": {
+        "description": "Resumo da caixa de entrada autenticada.",
+        "fields": [
+          {
+            "name": "account",
+            "type": "string",
+            "description": "Apelido da conta Gmail."
+          },
+          {
+            "name": "email_address",
+            "type": "string",
+            "description": "Endereço de e-mail autenticado."
+          },
+          {
+            "name": "messages_total",
+            "type": "integer",
+            "description": "Total de mensagens na caixa."
+          },
+          {
+            "name": "threads_total",
+            "type": "integer",
+            "description": "Total de conversas na caixa."
+          },
+          {
+            "name": "history_id",
+            "type": "string",
+            "description": "Identificador atual do histórico da caixa."
+          }
+        ]
+      }
+    },
+    {
+      "name": "gmail_get_thread",
+      "local_name": "get_thread",
+      "description": "Lê uma conversa inteira do Gmail em ordem cronológica, higienizando HTML escondido e listando todos os participantes.",
+      "example_prompt": "leia a conversa inteira thr_1",
+      "group": "inbox",
+      "default": true,
+      "permission": "read",
+      "confirmation": {
+        "required": false
+      },
+      "enable": "Ligada no perfil padrão.",
+      "methods": [
+        "Client.GetThread"
+      ],
+      "params": [
+        {
+          "name": "account",
+          "type": "string",
+          "required": false,
+          "description": "Apelido da conta Gmail cadastrada para o usuário autenticado; obrigatório quando há mais de uma conta.",
+          "example": "trabalho"
+        },
+        {
+          "name": "thread_id",
+          "type": "string",
+          "required": true,
+          "description": "Identificador da conversa (thread) no Gmail.",
+          "example": "thr_1"
+        }
+      ],
+      "returns": {
+        "description": "Mensagens da conversa, lista de participantes e indicador de completude.",
+        "fields": [
+          {
+            "name": "account",
+            "type": "string",
+            "description": "Apelido da conta Gmail."
+          },
+          {
+            "name": "thread_id",
+            "type": "string",
+            "description": "ID da conversa."
+          },
+          {
+            "name": "messages",
+            "type": "array",
+            "description": "Lista de mensagens higienizadas da conversa."
+          },
+          {
+            "name": "count",
+            "type": "integer",
+            "description": "Quantidade de mensagens retornadas."
+          },
+          {
+            "name": "participants",
+            "type": "array",
+            "description": "Endereços participantes da conversa."
+          },
+          {
+            "name": "complete",
+            "type": "boolean",
+            "description": "Indica se todas as páginas da conversa foram lidas."
+          }
+        ]
+      }
+    },
+    {
+      "name": "gmail_get_today_unread",
+      "local_name": "get_today_unread",
+      "description": "Lista as mensagens não lidas que chegaram hoje no fuso America/Sao_Paulo, com assunto, remetente e resumo marcados como Untrusted.",
+      "example_prompt": "o que chegou hoje no meu Gmail e ainda não foi lido?",
+      "group": "inbox",
+      "default": true,
+      "permission": "read",
+      "confirmation": {
+        "required": false
+      },
+      "enable": "Ligada no perfil padrão.",
+      "methods": [
+        "Client.FetchEmails",
+        "Client.SearchMessages"
+      ],
+      "params": [
+        {
+          "name": "account",
+          "type": "string",
+          "required": false,
+          "description": "Apelido da conta Gmail cadastrada para o usuário autenticado; obrigatório quando há mais de uma conta.",
+          "example": "trabalho"
+        },
+        {
+          "name": "limit",
+          "type": "integer",
+          "required": false,
+          "description": "Quantidade máxima de itens retornados por página (entre 1 e 50; padrão 20).",
+          "example": "20"
+        },
+        {
+          "name": "page_token",
+          "type": "string",
+          "required": false,
+          "description": "Token de paginação devolvido em next_page_token na chamada anterior.",
+          "example": "tok_page_2"
+        }
+      ],
+      "returns": {
+        "description": "Mensagens não lidas recebidas hoje e controle de paginação.",
+        "fields": [
+          {
+            "name": "account",
+            "type": "string",
+            "description": "Apelido da conta Gmail."
+          },
+          {
+            "name": "date",
+            "type": "string",
+            "description": "Data consultada no formato YYYY-MM-DD."
+          },
+          {
+            "name": "timezone",
+            "type": "string",
+            "description": "Fuso horário utilizado (America/Sao_Paulo)."
+          },
+          {
+            "name": "messages",
+            "type": "array",
+            "description": "Mensagens encontradas."
+          },
+          {
+            "name": "count",
+            "type": "integer",
+            "description": "Quantidade retornada nesta página."
+          },
+          {
+            "name": "complete",
+            "type": "boolean",
+            "description": "Indica se todas as mensagens foram retornadas."
+          }
+        ]
+      }
+    },
+    {
+      "name": "gmail_list_accounts",
+      "local_name": "list_accounts",
+      "description": "Lista os apelidos e rótulos das contas Gmail cadastradas para o usuário autenticado, sem expor chaves.",
+      "example_prompt": "quais contas do Gmail estão disponíveis neste servidor?",
+      "group": "accounts",
+      "default": true,
+      "permission": "read",
+      "confirmation": {
+        "required": false
+      },
+      "enable": "Ligada no perfil padrão.",
+      "params": [],
+      "returns": {
+        "description": "Lista de contas cadastradas para o usuário autenticado.",
+        "fields": [
+          {
+            "name": "accounts",
+            "type": "array",
+            "description": "Contas cadastradas com alias e label."
+          },
+          {
+            "name": "count",
+            "type": "integer",
+            "description": "Total de contas retornadas."
+          },
+          {
+            "name": "complete",
+            "type": "boolean",
+            "description": "Sempre true."
+          }
+        ]
+      }
+    },
+    {
+      "name": "gmail_list_drafts",
+      "local_name": "list_drafts",
+      "description": "Lista os rascunhos pendentes na caixa de entrada com assunto, destinatário e trecho marcados como Untrusted.",
+      "example_prompt": "quais rascunhos estão pendentes no meu Gmail?",
+      "group": "drafts",
+      "default": true,
+      "permission": "read",
+      "confirmation": {
+        "required": false
+      },
+      "enable": "Ligada no perfil padrão.",
+      "methods": [
+        "Client.ListDrafts"
+      ],
+      "params": [
+        {
+          "name": "account",
+          "type": "string",
+          "required": false,
+          "description": "Apelido da conta Gmail cadastrada para o usuário autenticado; obrigatório quando há mais de uma conta.",
+          "example": "trabalho"
+        },
+        {
+          "name": "limit",
+          "type": "integer",
+          "required": false,
+          "description": "Quantidade máxima de itens retornados por página (entre 1 e 50; padrão 20).",
+          "example": "20"
+        },
+        {
+          "name": "page_token",
+          "type": "string",
+          "required": false,
+          "description": "Token de paginação devolvido em next_page_token na chamada anterior.",
+          "example": "tok_page_2"
+        }
+      ],
+      "returns": {
+        "description": "Lista paginada de rascunhos pendentes.",
+        "fields": [
+          {
+            "name": "account",
+            "type": "string",
+            "description": "Apelido da conta Gmail."
+          },
+          {
+            "name": "drafts",
+            "type": "array",
+            "description": "Rascunhos encontrados."
+          },
+          {
+            "name": "count",
+            "type": "integer",
+            "description": "Quantidade retornada."
+          },
+          {
+            "name": "complete",
+            "type": "boolean",
+            "description": "Indica se todas as páginas foram lidas."
+          }
+        ]
+      }
+    },
+    {
+      "name": "gmail_list_labels",
+      "local_name": "list_labels",
+      "description": "Lista todos os marcadores de sistema e do usuário no Gmail com totais de mensagens e não lidas.",
+      "example_prompt": "quais marcadores existem no meu Gmail?",
+      "group": "labels",
+      "default": true,
+      "permission": "read",
+      "confirmation": {
+        "required": false
+      },
+      "enable": "Ligada no perfil padrão.",
+      "methods": [
+        "Client.ListLabels"
+      ],
+      "params": [
+        {
+          "name": "account",
+          "type": "string",
+          "required": false,
+          "description": "Apelido da conta Gmail cadastrada para o usuário autenticado; obrigatório quando há mais de uma conta.",
+          "example": "trabalho"
+        }
+      ],
+      "returns": {
+        "description": "Lista de marcadores com contagens.",
+        "fields": [
+          {
+            "name": "account",
+            "type": "string",
+            "description": "Apelido da conta Gmail."
+          },
+          {
+            "name": "labels",
+            "type": "array",
+            "description": "Marcadores da caixa."
+          },
+          {
+            "name": "count",
+            "type": "integer",
+            "description": "Total de marcadores."
+          },
+          {
+            "name": "complete",
+            "type": "boolean",
+            "description": "Sempre true."
+          }
+        ]
+      }
+    },
+    {
+      "name": "gmail_list_threads",
+      "local_name": "list_threads",
+      "description": "Lista conversas (threads) do Gmail com filtro opcional na sintaxe de busca.",
+      "example_prompt": "liste minhas conversas não lidas no Gmail",
+      "group": "inbox",
+      "default": true,
+      "permission": "read",
+      "confirmation": {
+        "required": false
+      },
+      "enable": "Ligada no perfil padrão.",
+      "methods": [
+        "Client.ListThreads"
+      ],
+      "params": [
+        {
+          "name": "account",
+          "type": "string",
+          "required": false,
+          "description": "Apelido da conta Gmail cadastrada para o usuário autenticado; obrigatório quando há mais de uma conta.",
+          "example": "trabalho"
+        },
+        {
+          "name": "limit",
+          "type": "integer",
+          "required": false,
+          "description": "Quantidade máxima de itens retornados por página (entre 1 e 50; padrão 20).",
+          "example": "20"
+        },
+        {
+          "name": "page_token",
+          "type": "string",
+          "required": false,
+          "description": "Token de paginação devolvido em next_page_token na chamada anterior.",
+          "example": "tok_page_2"
+        },
+        {
+          "name": "query",
+          "type": "string",
+          "required": false,
+          "description": "Termos de busca na sintaxe do Gmail (por exemplo, is:unread).",
+          "example": "is:unread"
+        }
+      ],
+      "returns": {
+        "description": "Lista paginada de conversas.",
+        "fields": [
+          {
+            "name": "account",
+            "type": "string",
+            "description": "Apelido da conta Gmail."
+          },
+          {
+            "name": "threads",
+            "type": "array",
+            "description": "Conversas retornadas."
+          },
+          {
+            "name": "count",
+            "type": "integer",
+            "description": "Quantidade retornada."
+          },
+          {
+            "name": "complete",
+            "type": "boolean",
+            "description": "Indica se não há mais páginas."
+          }
+        ]
+      }
+    },
+    {
+      "name": "gmail_modify_message_labels",
+      "local_name": "modify_message_labels",
+      "description": "Adiciona ou remove marcadores de uma mensagem (por exemplo, marcar como lida ou aplicar etiqueta).",
+      "example_prompt": "marque a mensagem msg_1 como lida removendo UNREAD",
+      "group": "write",
+      "default": false,
+      "permission": "write",
+      "confirmation": {
+        "required": true,
+        "example_preview": "Modify labels on Gmail message \"msg_1\" on account \"trabalho\" (\"Gmail Trabalho\")\nFrom: \"bob@example.com\"\nSubject: \"Assunto msg_1\"\nAdd labels: (none)\nRemove labels: UNREAD"
+      },
+      "enable": "sdkmcp.AllowWrite() + sdkmcp.WithGroups(\"write\")",
+      "methods": [
+        "Client.ModifyMessageLabels"
+      ],
+      "params": [
+        {
+          "name": "account",
+          "type": "string",
+          "required": false,
+          "description": "Apelido da conta Gmail cadastrada para o usuário autenticado; obrigatório quando há mais de uma conta.",
+          "example": "trabalho"
+        },
+        {
+          "name": "add_label_ids",
+          "type": "array",
+          "required": false,
+          "description": "Lista de IDs de marcadores a adicionar.",
+          "example": "[\"Label_1\"]"
+        },
+        {
+          "name": "message_id",
+          "type": "string",
+          "required": true,
+          "description": "Identificador da mensagem no Gmail.",
+          "example": "msg_1"
+        },
+        {
+          "name": "remove_label_ids",
+          "type": "array",
+          "required": false,
+          "description": "Lista de IDs de marcadores a remover.",
+          "example": "[\"UNREAD\"]"
+        }
+      ],
+      "returns": {
+        "description": "Resumo dos marcadores alterados na mensagem.",
+        "fields": [
+          {
+            "name": "account",
+            "type": "string",
+            "description": "Apelido da conta Gmail."
+          },
+          {
+            "name": "message_id",
+            "type": "string",
+            "description": "ID da mensagem."
+          },
+          {
+            "name": "added_label_ids",
+            "type": "array",
+            "description": "Marcadores adicionados."
+          },
+          {
+            "name": "removed_label_ids",
+            "type": "array",
+            "description": "Marcadores removidos."
+          },
+          {
+            "name": "status",
+            "type": "string",
+            "description": "Estado final (labels_updated)."
+          }
+        ]
+      }
+    },
+    {
+      "name": "gmail_modify_thread_labels",
+      "local_name": "modify_thread_labels",
+      "description": "Adiciona ou remove marcadores de uma conversa inteira.",
+      "example_prompt": "aplique o marcador Label_1 na conversa thr_1",
+      "group": "write",
+      "default": false,
+      "permission": "write",
+      "confirmation": {
+        "required": true,
+        "example_preview": "Modify labels on Gmail thread \"thr_1\" (2 message(s)) on account \"trabalho\" (\"Gmail Trabalho\")\nSubject: \"Projeto X\"\nAdd labels: Label_1\nRemove labels: (none)"
+      },
+      "enable": "sdkmcp.AllowWrite() + sdkmcp.WithGroups(\"write\")",
+      "methods": [
+        "Client.ModifyThreadLabels"
+      ],
+      "params": [
+        {
+          "name": "account",
+          "type": "string",
+          "required": false,
+          "description": "Apelido da conta Gmail cadastrada para o usuário autenticado; obrigatório quando há mais de uma conta.",
+          "example": "trabalho"
+        },
+        {
+          "name": "add_label_ids",
+          "type": "array",
+          "required": false,
+          "description": "Lista de IDs de marcadores a adicionar.",
+          "example": "[\"Label_1\"]"
+        },
+        {
+          "name": "remove_label_ids",
+          "type": "array",
+          "required": false,
+          "description": "Lista de IDs de marcadores a remover.",
+          "example": "[\"UNREAD\"]"
+        },
+        {
+          "name": "thread_id",
+          "type": "string",
+          "required": true,
+          "description": "Identificador da conversa (thread) no Gmail.",
+          "example": "thr_1"
+        }
+      ],
+      "returns": {
+        "description": "Resumo dos marcadores alterados na conversa.",
+        "fields": [
+          {
+            "name": "account",
+            "type": "string",
+            "description": "Apelido da conta Gmail."
+          },
+          {
+            "name": "thread_id",
+            "type": "string",
+            "description": "ID da conversa."
+          },
+          {
+            "name": "added_label_ids",
+            "type": "array",
+            "description": "Marcadores adicionados."
+          },
+          {
+            "name": "removed_label_ids",
+            "type": "array",
+            "description": "Marcadores removidos."
+          },
+          {
+            "name": "status",
+            "type": "string",
+            "description": "Estado final (labels_updated)."
+          }
+        ]
+      }
+    },
+    {
+      "name": "gmail_reply_to_thread",
+      "local_name": "reply_to_thread",
+      "description": "Responde a uma conversa existente (grupo isolado send), suportando responder a todos listando cada pessoa e destacando destinatários fora da conversa.",
+      "example_prompt": "responda a todos na conversa thr_1 confirmando a reunião",
+      "group": "send",
+      "isolated": true,
+      "default": false,
+      "permission": "write",
+      "confirmation": {
+        "required": true,
+        "example_preview": "Reply to Gmail thread \"thr_1\" from account \"trabalho\" (\"Gmail Trabalho\") - cannot be undone\nSubject: \"Re: Projeto X\"\nReply all: true\nTo (2): bob@example.com, carol@example.com\nCC (2): eve@example.com, outsider@external.org\nBCC (0): (none)\nAttachments: (none)\nFormat HTML: false\nInclude signature: false\nWARNING: recipients outside this conversation: outsider@external.org\n--- BEGIN Body (1 lines, 21 chars) ---\n\u003e Concordo com o plano.\n--- END Body ---"
+      },
+      "enable": "gmailmcp.WithSendEmail() + sdkmcp.AllowWrite() + sdkmcp.WithGroups(\"send\")",
+      "methods": [
+        "Client.ReplyThread",
+        "Client.ReplyToThread"
+      ],
+      "params": [
+        {
+          "name": "account",
+          "type": "string",
+          "required": false,
+          "description": "Apelido da conta Gmail cadastrada para o usuário autenticado; obrigatório quando há mais de uma conta.",
+          "example": "trabalho"
+        },
+        {
+          "name": "bcc",
+          "type": "array",
+          "required": false,
+          "description": "Lista de endereços de e-mail em cópia oculta (CCO).",
+          "example": "[\"auditoria@example.com\"]"
+        },
+        {
+          "name": "body",
+          "type": "string",
+          "required": true,
+          "description": "Corpo completo da mensagem ou do rascunho.",
+          "example": "Olá, segue a atualização combinada."
+        },
+        {
+          "name": "cc",
+          "type": "array",
+          "required": false,
+          "description": "Lista de endereços de e-mail em cópia (CC).",
+          "example": "[\"carol@example.com\"]"
+        },
+        {
+          "name": "include_signature",
+          "type": "boolean",
+          "required": false,
+          "description": "Quando verdadeiro, anexa a assinatura configurada no Gmail.",
+          "example": "true"
+        },
+        {
+          "name": "is_html",
+          "type": "boolean",
+          "required": false,
+          "description": "Quando verdadeiro, indica que o corpo está em formato HTML.",
+          "example": "false"
+        },
+        {
+          "name": "reply_all",
+          "type": "boolean",
+          "required": false,
+          "description": "Quando verdadeiro, inclui todos os participantes da conversa listando cada endereço na prévia.",
+          "example": "true"
+        },
+        {
+          "name": "thread_id",
+          "type": "string",
+          "required": true,
+          "description": "Identificador da conversa (thread) no Gmail.",
+          "example": "thr_1"
+        },
+        {
+          "name": "to",
+          "type": "array",
+          "required": false,
+          "description": "Lista de endereços de e-mail dos destinatários principais (Para).",
+          "example": "[\"bob@example.com\"]"
+        }
+      ],
+      "returns": {
+        "description": "Identificadores da resposta enviada.",
+        "fields": [
+          {
+            "name": "account",
+            "type": "string",
+            "description": "Apelido da conta Gmail."
+          },
+          {
+            "name": "message_id",
+            "type": "string",
+            "description": "ID da mensagem enviada."
+          },
+          {
+            "name": "thread_id",
+            "type": "string",
+            "description": "ID da conversa."
+          },
+          {
+            "name": "status",
+            "type": "string",
+            "description": "Estado final (replied)."
+          }
+        ]
+      }
+    },
+    {
+      "name": "gmail_search_messages",
+      "local_name": "search_messages",
+      "description": "Busca mensagens por remetente, destinatário, assunto, período (YYYY-MM-DD em America/Sao_Paulo), marcadores ou consulta Gmail.",
+      "example_prompt": "encontre e-mails de bob@example.com sobre Proposta nesta semana",
+      "group": "inbox",
+      "default": true,
+      "permission": "read",
+      "confirmation": {
+        "required": false
+      },
+      "enable": "Ligada no perfil padrão.",
+      "methods": [
+        "Client.FetchEmails",
+        "Client.SearchMessages"
+      ],
+      "params": [
+        {
+          "name": "account",
+          "type": "string",
+          "required": false,
+          "description": "Apelido da conta Gmail cadastrada para o usuário autenticado; obrigatório quando há mais de uma conta.",
+          "example": "trabalho"
+        },
+        {
+          "name": "end_date",
+          "type": "string",
+          "required": false,
+          "description": "Data final inclusiva no formato YYYY-MM-DD (America/Sao_Paulo).",
+          "example": "2027-01-31"
+        },
+        {
+          "name": "from",
+          "type": "string",
+          "required": false,
+          "description": "Filtra por nome ou e-mail do remetente.",
+          "example": "bob@example.com"
+        },
+        {
+          "name": "has_attachment",
+          "type": "boolean",
+          "required": false,
+          "description": "Quando verdadeiro, restringe a mensagens com anexos.",
+          "example": "true"
+        },
+        {
+          "name": "include_spam_trash",
+          "type": "boolean",
+          "required": false,
+          "description": "Quando verdadeiro, inclui SPAM e Lixeira na busca.",
+          "example": "false"
+        },
+        {
+          "name": "label_ids",
+          "type": "array",
+          "required": false,
+          "description": "Lista de IDs de marcadores obrigatórios (lógica E).",
+          "example": "[\"INBOX\"]"
+        },
+        {
+          "name": "limit",
+          "type": "integer",
+          "required": false,
+          "description": "Quantidade máxima de itens retornados por página (entre 1 e 50; padrão 20).",
+          "example": "20"
+        },
+        {
+          "name": "page_token",
+          "type": "string",
+          "required": false,
+          "description": "Token de paginação devolvido em next_page_token na chamada anterior.",
+          "example": "tok_page_2"
+        },
+        {
+          "name": "query",
+          "type": "string",
+          "required": false,
+          "description": "Termos de busca na sintaxe do Gmail (por exemplo, is:unread).",
+          "example": "is:unread"
+        },
+        {
+          "name": "start_date",
+          "type": "string",
+          "required": false,
+          "description": "Data inicial inclusiva no formato YYYY-MM-DD (America/Sao_Paulo).",
+          "example": "2027-01-01"
+        },
+        {
+          "name": "subject",
+          "type": "string",
+          "required": false,
+          "description": "Assunto do e-mail ou rascunho (linha única).",
+          "example": "Fechamento Q1"
+        },
+        {
+          "name": "to",
+          "type": "string",
+          "required": false,
+          "description": "Filtra por nome ou e-mail do destinatário.",
+          "example": "alice@example.com"
+        },
+        {
+          "name": "unread_only",
+          "type": "boolean",
+          "required": false,
+          "description": "Quando verdadeiro, retorna apenas mensagens não lidas.",
+          "example": "true"
+        }
+      ],
+      "returns": {
+        "description": "Mensagens encontradas com campos de conteúdo marcados como Untrusted.",
+        "fields": [
+          {
+            "name": "account",
+            "type": "string",
+            "description": "Apelido da conta Gmail."
+          },
+          {
+            "name": "query",
+            "type": "string",
+            "description": "Consulta Gmail efetivamente executada."
+          },
+          {
+            "name": "messages",
+            "type": "array",
+            "description": "Lista de mensagens encontradas."
+          },
+          {
+            "name": "count",
+            "type": "integer",
+            "description": "Quantidade retornada."
+          },
+          {
+            "name": "complete",
+            "type": "boolean",
+            "description": "Indica se não há mais páginas."
+          }
+        ]
+      }
+    },
+    {
+      "name": "gmail_send_draft",
+      "local_name": "send_draft",
+      "description": "Envia um rascunho existente (grupo isolado send) após carregar e exibir todos os destinatários sem corte, assunto, corpo inteiro e anexos.",
+      "example_prompt": "envie o rascunho dr_1 depois de me mostrar todos os destinatários",
+      "group": "send",
+      "isolated": true,
+      "default": false,
+      "permission": "write",
+      "confirmation": {
+        "required": true,
+        "example_preview": "Send Gmail draft \"dr_1\" from account \"trabalho\" (\"Gmail Trabalho\") - cannot be undone\nTo (2): bob@example.com, outsider@external.org\nCC (1): carol@example.com\nBCC (1): audit@example.com\nSubject: \"Rascunho 1\"\nAttachments (1): \"contrato.pdf\" (\"application/pdf\", 1024 bytes)\nWARNING: recipients outside this conversation: audit@example.com, outsider@external.org\n--- BEGIN Body (1 lines, 27 chars) ---\n\u003e Texto completo do rascunho.\n--- END Body ---"
+      },
+      "enable": "gmailmcp.WithSendEmail() + sdkmcp.AllowWrite() + sdkmcp.WithGroups(\"send\")",
+      "methods": [
+        "Client.SendDraft"
+      ],
+      "params": [
+        {
+          "name": "account",
+          "type": "string",
+          "required": false,
+          "description": "Apelido da conta Gmail cadastrada para o usuário autenticado; obrigatório quando há mais de uma conta.",
+          "example": "trabalho"
+        },
+        {
+          "name": "draft_id",
+          "type": "string",
+          "required": true,
+          "description": "Identificador do rascunho no Gmail.",
+          "example": "dr_1"
+        }
+      ],
+      "returns": {
+        "description": "Identificadores da mensagem enviada a partir do rascunho.",
+        "fields": [
+          {
+            "name": "account",
+            "type": "string",
+            "description": "Apelido da conta Gmail."
+          },
+          {
+            "name": "draft_id",
+            "type": "string",
+            "description": "ID do rascunho enviado."
+          },
+          {
+            "name": "message_id",
+            "type": "string",
+            "description": "ID da mensagem enviada."
+          },
+          {
+            "name": "thread_id",
+            "type": "string",
+            "description": "ID da conversa."
+          },
+          {
+            "name": "status",
+            "type": "string",
+            "description": "Estado final (sent)."
+          }
+        ]
+      }
+    },
+    {
+      "name": "gmail_send_email",
+      "local_name": "send_email",
+      "description": "Envia um novo e-mail (grupo isolado send), exibindo na confirmação conta, todos os destinatários (Para, CC, CCO sem corte), assunto, corpo inteiro e anexos.",
+      "example_prompt": "envie um e-mail para bob@example.com com assunto Fechamento Q1",
+      "group": "send",
+      "isolated": true,
+      "default": false,
+      "permission": "write",
+      "confirmation": {
+        "required": true,
+        "example_preview": "Send email from account \"trabalho\" (\"Gmail Trabalho\") - cannot be undone\nTo (1): bob@example.com\nCC (1): carol@example.com\nBCC (0): (none)\nSubject: \"Fechamento Q1\"\nAttachments: (none)\nFormat HTML: false\nInclude signature: false\n--- BEGIN Body (1 lines, 34 chars) ---\n\u003e Olá, segue o resumo do fechamento.\n--- END Body ---"
+      },
+      "enable": "gmailmcp.WithSendEmail() + sdkmcp.AllowWrite() + sdkmcp.WithGroups(\"send\")",
+      "methods": [
+        "Client.SendEmail",
+        "Client.SendMessage"
+      ],
+      "params": [
+        {
+          "name": "account",
+          "type": "string",
+          "required": false,
+          "description": "Apelido da conta Gmail cadastrada para o usuário autenticado; obrigatório quando há mais de uma conta.",
+          "example": "trabalho"
+        },
+        {
+          "name": "bcc",
+          "type": "array",
+          "required": false,
+          "description": "Lista de endereços de e-mail em cópia oculta (CCO).",
+          "example": "[\"auditoria@example.com\"]"
+        },
+        {
+          "name": "body",
+          "type": "string",
+          "required": false,
+          "description": "Corpo completo da mensagem ou do rascunho.",
+          "example": "Olá, segue a atualização combinada."
+        },
+        {
+          "name": "cc",
+          "type": "array",
+          "required": false,
+          "description": "Lista de endereços de e-mail em cópia (CC).",
+          "example": "[\"carol@example.com\"]"
+        },
+        {
+          "name": "from",
+          "type": "string",
+          "required": false,
+          "description": "Alias verificado de envio (send-as) opcional.",
+          "example": "alias@example.com"
+        },
+        {
+          "name": "include_signature",
+          "type": "boolean",
+          "required": false,
+          "description": "Quando verdadeiro, anexa a assinatura configurada no Gmail.",
+          "example": "true"
+        },
+        {
+          "name": "is_html",
+          "type": "boolean",
+          "required": false,
+          "description": "Quando verdadeiro, indica que o corpo está em formato HTML.",
+          "example": "false"
+        },
+        {
+          "name": "subject",
+          "type": "string",
+          "required": false,
+          "description": "Assunto do e-mail ou rascunho (linha única).",
+          "example": "Fechamento Q1"
+        },
+        {
+          "name": "to",
+          "type": "array",
+          "required": false,
+          "description": "Lista de endereços de e-mail dos destinatários principais (Para).",
+          "example": "[\"bob@example.com\"]"
+        }
+      ],
+      "returns": {
+        "description": "Identificadores da mensagem enviada.",
+        "fields": [
+          {
+            "name": "account",
+            "type": "string",
+            "description": "Apelido da conta Gmail."
+          },
+          {
+            "name": "message_id",
+            "type": "string",
+            "description": "ID da mensagem enviada."
+          },
+          {
+            "name": "thread_id",
+            "type": "string",
+            "description": "ID da conversa."
+          },
+          {
+            "name": "status",
+            "type": "string",
+            "description": "Estado final (sent)."
+          }
+        ]
+      }
+    },
+    {
+      "name": "gmail_trash_message",
+      "local_name": "trash_message",
+      "description": "Move uma mensagem para a Lixeira do Gmail (reversível dentro do prazo de retenção), com confirmação exibindo remetente e assunto.",
+      "example_prompt": "mova a mensagem msg_1 para a lixeira",
+      "group": "write",
+      "default": false,
+      "permission": "write",
+      "confirmation": {
+        "required": true,
+        "example_preview": "Move Gmail message \"msg_1\" to Trash on account \"trabalho\" (\"Gmail Trabalho\")\nFrom: \"bob@example.com\"\nSubject: \"Assunto msg_1\""
+      },
+      "enable": "sdkmcp.AllowWrite() + sdkmcp.WithGroups(\"write\")",
+      "methods": [
+        "Client.MoveToTrash"
+      ],
+      "params": [
+        {
+          "name": "account",
+          "type": "string",
+          "required": false,
+          "description": "Apelido da conta Gmail cadastrada para o usuário autenticado; obrigatório quando há mais de uma conta.",
+          "example": "trabalho"
+        },
+        {
+          "name": "message_id",
+          "type": "string",
+          "required": true,
+          "description": "Identificador da mensagem no Gmail.",
+          "example": "msg_1"
+        }
+      ],
+      "returns": {
+        "description": "Confirmação da movimentação para a Lixeira.",
+        "fields": [
+          {
+            "name": "account",
+            "type": "string",
+            "description": "Apelido da conta Gmail."
+          },
+          {
+            "name": "message_id",
+            "type": "string",
+            "description": "ID da mensagem."
+          },
+          {
+            "name": "status",
+            "type": "string",
+            "description": "Estado final (trashed)."
+          }
+        ]
+      }
+    },
+    {
+      "name": "gmail_trash_thread",
+      "local_name": "trash_thread",
+      "description": "Move uma conversa inteira para a Lixeira do Gmail, listando as mensagens na confirmação.",
+      "example_prompt": "mova a conversa thr_1 para a lixeira",
+      "group": "write",
+      "default": false,
+      "permission": "write",
+      "confirmation": {
+        "required": true,
+        "example_preview": "Move Gmail thread \"thr_1\" (2 message(s)) to Trash on account \"trabalho\" (\"Gmail Trabalho\")\n1. [\"msg_1\"] From: \"Bob \u003cbob@example.com\u003e\" | Subject: \"Projeto X\"\n2. [\"msg_2\"] From: \"Carol \u003ccarol@example.com\u003e\" | Subject: \"Projeto X\""
+      },
+      "enable": "sdkmcp.AllowWrite() + sdkmcp.WithGroups(\"write\")",
+      "methods": [
+        "Client.MoveThreadToTrash"
+      ],
+      "params": [
+        {
+          "name": "account",
+          "type": "string",
+          "required": false,
+          "description": "Apelido da conta Gmail cadastrada para o usuário autenticado; obrigatório quando há mais de uma conta.",
+          "example": "trabalho"
+        },
+        {
+          "name": "thread_id",
+          "type": "string",
+          "required": true,
+          "description": "Identificador da conversa (thread) no Gmail.",
+          "example": "thr_1"
+        }
+      ],
+      "returns": {
+        "description": "Confirmação da movimentação da conversa para a Lixeira.",
+        "fields": [
+          {
+            "name": "account",
+            "type": "string",
+            "description": "Apelido da conta Gmail."
+          },
+          {
+            "name": "thread_id",
+            "type": "string",
+            "description": "ID da conversa."
+          },
+          {
+            "name": "status",
+            "type": "string",
+            "description": "Estado final (trashed)."
+          }
+        ]
+      }
+    },
+    {
+      "name": "gmail_untrash_message",
+      "local_name": "untrash_message",
+      "description": "Restaura uma mensagem da Lixeira do Gmail mediante confirmação.",
+      "example_prompt": "restaure a mensagem msg_1 da lixeira",
+      "group": "write",
+      "default": false,
+      "permission": "write",
+      "confirmation": {
+        "required": true,
+        "example_preview": "Restore Gmail message \"msg_1\" from Trash on account \"trabalho\" (\"Gmail Trabalho\")\nFrom: \"bob@example.com\"\nSubject: \"Assunto msg_1\""
+      },
+      "enable": "sdkmcp.AllowWrite() + sdkmcp.WithGroups(\"write\")",
+      "methods": [
+        "Client.UntrashMessage"
+      ],
+      "params": [
+        {
+          "name": "account",
+          "type": "string",
+          "required": false,
+          "description": "Apelido da conta Gmail cadastrada para o usuário autenticado; obrigatório quando há mais de uma conta.",
+          "example": "trabalho"
+        },
+        {
+          "name": "message_id",
+          "type": "string",
+          "required": true,
+          "description": "Identificador da mensagem no Gmail.",
+          "example": "msg_1"
+        }
+      ],
+      "returns": {
+        "description": "Confirmação da restauração da mensagem.",
+        "fields": [
+          {
+            "name": "account",
+            "type": "string",
+            "description": "Apelido da conta Gmail."
+          },
+          {
+            "name": "message_id",
+            "type": "string",
+            "description": "ID da mensagem."
+          },
+          {
+            "name": "status",
+            "type": "string",
+            "description": "Estado final (restored)."
+          }
+        ]
+      }
+    },
+    {
+      "name": "gmail_untrash_thread",
+      "local_name": "untrash_thread",
+      "description": "Restaura uma conversa inteira da Lixeira do Gmail mediante confirmação.",
+      "example_prompt": "restaure a conversa thr_1 da lixeira",
+      "group": "write",
+      "default": false,
+      "permission": "write",
+      "confirmation": {
+        "required": true,
+        "example_preview": "Restore Gmail thread \"thr_1\" (2 message(s)) from Trash on account \"trabalho\" (\"Gmail Trabalho\")\n1. [\"msg_1\"] From: \"Bob \u003cbob@example.com\u003e\" | Subject: \"Projeto X\"\n2. [\"msg_2\"] From: \"Carol \u003ccarol@example.com\u003e\" | Subject: \"Projeto X\""
+      },
+      "enable": "sdkmcp.AllowWrite() + sdkmcp.WithGroups(\"write\")",
+      "methods": [
+        "Client.UntrashThread"
+      ],
+      "params": [
+        {
+          "name": "account",
+          "type": "string",
+          "required": false,
+          "description": "Apelido da conta Gmail cadastrada para o usuário autenticado; obrigatório quando há mais de uma conta.",
+          "example": "trabalho"
+        },
+        {
+          "name": "thread_id",
+          "type": "string",
+          "required": true,
+          "description": "Identificador da conversa (thread) no Gmail.",
+          "example": "thr_1"
+        }
+      ],
+      "returns": {
+        "description": "Confirmação da restauração da conversa.",
+        "fields": [
+          {
+            "name": "account",
+            "type": "string",
+            "description": "Apelido da conta Gmail."
+          },
+          {
+            "name": "thread_id",
+            "type": "string",
+            "description": "ID da conversa."
+          },
+          {
+            "name": "status",
+            "type": "string",
+            "description": "Estado final (restored)."
+          }
+        ]
+      }
+    },
+    {
+      "name": "gmail_update_draft",
+      "local_name": "update_draft",
+      "description": "Substitui o conteúdo de um rascunho existente mostrando os dados atuais e o texto novo completo na confirmação.",
+      "example_prompt": "atualize o rascunho dr_1 com o novo assunto e corpo",
+      "group": "write",
+      "default": false,
+      "permission": "write",
+      "confirmation": {
+        "required": true,
+        "example_preview": "Replace Gmail draft \"dr_1\" on account \"trabalho\" (\"Gmail Trabalho\") - existing draft content will be overwritten\nCurrent subject: \"Rascunho 1\" | New subject: \"Proposta revisada\"\nCurrent To: \"bob@example.com, outsider@external.org\" | New To: bob@example.com\nCC: (none)\nBCC: (none)\nFormat HTML: false\nInclude signature: false\nCurrent body length: 27 chars\n--- BEGIN New body (1 lines, 33 chars) ---\n\u003e Olá Bob, segue a versão revisada.\n--- END New body ---"
+      },
+      "enable": "sdkmcp.AllowWrite() + sdkmcp.WithGroups(\"write\")",
+      "methods": [
+        "Client.UpdateDraft"
+      ],
+      "params": [
+        {
+          "name": "account",
+          "type": "string",
+          "required": false,
+          "description": "Apelido da conta Gmail cadastrada para o usuário autenticado; obrigatório quando há mais de uma conta.",
+          "example": "trabalho"
+        },
+        {
+          "name": "bcc",
+          "type": "array",
+          "required": false,
+          "description": "Lista de endereços de e-mail em cópia oculta (CCO).",
+          "example": "[\"auditoria@example.com\"]"
+        },
+        {
+          "name": "body",
+          "type": "string",
+          "required": false,
+          "description": "Corpo completo da mensagem ou do rascunho.",
+          "example": "Olá, segue a atualização combinada."
+        },
+        {
+          "name": "cc",
+          "type": "array",
+          "required": false,
+          "description": "Lista de endereços de e-mail em cópia (CC).",
+          "example": "[\"carol@example.com\"]"
+        },
+        {
+          "name": "draft_id",
+          "type": "string",
+          "required": true,
+          "description": "Identificador do rascunho no Gmail.",
+          "example": "dr_1"
+        },
+        {
+          "name": "include_signature",
+          "type": "boolean",
+          "required": false,
+          "description": "Quando verdadeiro, anexa a assinatura configurada no Gmail.",
+          "example": "true"
+        },
+        {
+          "name": "is_html",
+          "type": "boolean",
+          "required": false,
+          "description": "Quando verdadeiro, indica que o corpo está em formato HTML.",
+          "example": "false"
+        },
+        {
+          "name": "subject",
+          "type": "string",
+          "required": false,
+          "description": "Assunto do e-mail ou rascunho (linha única).",
+          "example": "Fechamento Q1"
+        },
+        {
+          "name": "thread_id",
+          "type": "string",
+          "required": false,
+          "description": "Identificador da conversa (thread) no Gmail.",
+          "example": "thr_1"
+        },
+        {
+          "name": "to",
+          "type": "array",
+          "required": false,
+          "description": "Lista de endereços de e-mail dos destinatários principais (Para).",
+          "example": "[\"bob@example.com\"]"
+        }
+      ],
+      "returns": {
+        "description": "Confirmação da atualização do rascunho.",
+        "fields": [
+          {
+            "name": "account",
+            "type": "string",
+            "description": "Apelido da conta Gmail."
+          },
+          {
+            "name": "draft_id",
+            "type": "string",
+            "description": "ID do rascunho atualizado."
+          },
+          {
+            "name": "status",
+            "type": "string",
+            "description": "Estado final (draft_updated)."
+          }
+        ]
+      }
+    },
+    {
+      "name": "gmail_update_label",
+      "local_name": "update_label",
+      "description": "Atualiza o nome ou a visibilidade de um marcador existente do usuário sob confirmação.",
+      "example_prompt": "renomeie o marcador Label_1 para Clientes VIP",
+      "group": "write",
+      "default": false,
+      "permission": "write",
+      "confirmation": {
+        "required": true,
+        "example_preview": "Update Gmail label \"Label_1\" (current name: \"Projetos\") on account \"trabalho\" (\"Gmail Trabalho\")\nNew name: \"Projetos VIP\""
+      },
+      "enable": "sdkmcp.AllowWrite() + sdkmcp.WithGroups(\"write\")",
+      "methods": [
+        "Client.GetLabel",
+        "Client.UpdateLabel"
+      ],
+      "params": [
+        {
+          "name": "account",
+          "type": "string",
+          "required": false,
+          "description": "Apelido da conta Gmail cadastrada para o usuário autenticado; obrigatório quando há mais de uma conta.",
+          "example": "trabalho"
+        },
+        {
+          "name": "label_id",
+          "type": "string",
+          "required": true,
+          "description": "Identificador do marcador no Gmail.",
+          "example": "Label_1"
+        },
+        {
+          "name": "label_list_visibility",
+          "type": "string",
+          "required": false,
+          "description": "Visibilidade do marcador na barra lateral do Gmail.",
+          "enum": [
+            {
+              "value": "labelShow",
+              "description": "Exibe o marcador sempre na lista lateral."
+            },
+            {
+              "value": "labelShowIfUnread",
+              "description": "Exibe o marcador apenas quando houver mensagens não lidas."
+            },
+            {
+              "value": "labelHide",
+              "description": "Oculta o marcador na lista lateral."
+            }
+          ],
+          "example": "labelShow"
+        },
+        {
+          "name": "message_list_visibility",
+          "type": "string",
+          "required": false,
+          "description": "Visibilidade do marcador na lista de mensagens.",
+          "enum": [
+            {
+              "value": "show",
+              "description": "Exibe as mensagens com este marcador na lista principal."
+            },
+            {
+              "value": "hide",
+              "description": "Oculta as mensagens com este marcador na lista principal."
+            }
+          ],
+          "example": "show"
+        },
+        {
+          "name": "name",
+          "type": "string",
+          "required": false,
+          "description": "Novo nome de exibição do marcador.",
+          "example": "Clientes VIP"
+        }
+      ],
+      "returns": {
+        "description": "Confirmação da atualização do marcador.",
+        "fields": [
+          {
+            "name": "account",
+            "type": "string",
+            "description": "Apelido da conta Gmail."
+          },
+          {
+            "name": "label_id",
+            "type": "string",
+            "description": "ID do marcador atualizado."
+          },
+          {
+            "name": "status",
+            "type": "string",
+            "description": "Estado final (label_updated)."
+          }
+        ]
+      }
+    }
+  ]
+}

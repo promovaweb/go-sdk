@@ -1,0 +1,1436 @@
+{
+  "schema_version": 1,
+  "sdk": {
+    "name": "google-sheets-composio-sdk-go",
+    "title": "Google Planilhas (Composio) SDK para Go",
+    "description": "SDK da Promovaweb para você integrar o Google Planilhas pelo Composio no seu sistema desenvolvido em Go."
+  },
+  "common_params": {
+    "ctx": "Contexto Go usado para cancelar a operação, impor prazo máximo e propagar rastreamento na chamada."
+  },
+  "common_errors": [
+    {
+      "name": "ErrProviderAPI",
+      "description": "A API do Google Planilhas rejeitou a operação (por exemplo, permissão negada, planilha inexistente, argumento inválido ou cota excedida). Extraia *ProviderError com errors.As para inspecionar o código, o status HTTP e o LogID antes de ajustar os dados ou tentar novamente."
+    },
+    {
+      "name": "composio.ErrToolExecution",
+      "description": "A plataforma Composio não conseguiu concluir a ferramenta (por exemplo, conta conectada ausente, parâmetro obrigatório faltando ou configuração de autenticação inválida). Verifique a mensagem e o LogID em *composio.ToolExecutionError e corrija a conta conectada ou os parâmetros enviados."
+    },
+    {
+      "name": "composio.ErrWriteResponseUnreadable",
+      "description": "A requisição de escrita foi enviada, mas a resposta HTTP não pôde ser lida com segurança. Não repita a chamada automaticamente; confira primeiro na planilha se a alteração já foi gravada."
+    },
+    {
+      "name": "composio.ErrRateLimited",
+      "description": "O limite de requisições foi atingido no Composio ou no Google Planilhas. Aguarde o intervalo informado pela resposta antes de repetir leituras."
+    },
+    {
+      "name": "composio.ErrUnauthorized",
+      "description": "A chave de API do Composio está ausente, expirada ou inválida. Revise COMPOSIO_API_KEY ou a credencial configurada no cliente base."
+    }
+  ],
+  "services": {
+    "Client": "Cliente tipado para executar ações do Google Planilhas por meio de um *composio.Client, com versão fixada do toolkit, atalhos de leitura e escrita e separação entre erros do Google e da plataforma Composio. Seguro para uso concorrente."
+  },
+  "constants": {
+    "DefaultVersion": "Versão padrão fixada do toolkit do Google Planilhas no Composio (20261224_00), usada por NewClient quando WithVersion não é informada.",
+    "InsertDataInsertRows": "Valor INSERT_ROWS para inserir novas linhas ao anexar dados, sem sobrescrever células existentes abaixo da tabela.",
+    "InsertDataOverwrite": "Valor OVERWRITE para sobrescrever células existentes abaixo da tabela detectada ao anexar dados.",
+    "SlugAddSheet": "Identificador da ferramenta GOOGLESHEETS_ADD_SHEET no Composio, usada para adicionar uma nova aba a uma planilha existente.",
+    "SlugAggregateColumnData": "Identificador da ferramenta GOOGLESHEETS_AGGREGATE_COLUMN_DATA no Composio, usada para calcular agregações em uma coluna com filtros opcionais.",
+    "SlugAppendDimension": "Identificador da ferramenta GOOGLESHEETS_APPEND_DIMENSION no Composio, usada para acrescentar linhas ou colunas vazias ao final de uma aba.",
+    "SlugAppendValues": "Identificador da ferramenta GOOGLESHEETS_SPREADSHEETS_VALUES_APPEND no Composio, usada para anexar valores ao fim de uma tabela.",
+    "SlugAutoResizeDimensions": "Identificador da ferramenta GOOGLESHEETS_AUTO_RESIZE_DIMENSIONS no Composio, usada para ajustar automaticamente largura de colunas ou altura de linhas.",
+    "SlugBatchClearValues": "Identificador da ferramenta GOOGLESHEETS_SPREADSHEETS_VALUES_BATCH_CLEAR no Composio, usada para limpar valores de vários intervalos de uma só vez.",
+    "SlugBatchClearValuesByDataFilter": "Identificador da ferramenta GOOGLESHEETS_BATCH_CLEAR_VALUES_BY_DATA_FILTER no Composio, usada para limpar valores selecionados por filtros de dados.",
+    "SlugBatchGet": "Identificador da ferramenta GOOGLESHEETS_BATCH_GET no Composio, usada para ler vários intervalos A1 em uma única chamada.",
+    "SlugBatchGetValuesByDataFilter": "Identificador da ferramenta GOOGLESHEETS_SPREADSHEETS_VALUES_BATCH_GET_BY_DATA_FILTER no Composio, usada para ler valores de múltiplos intervalos por filtros de dados.",
+    "SlugBatchUpdate": "Identificador da ferramenta legada GOOGLESHEETS_BATCH_UPDATE no Composio, mantida para compatibilidade na atualização de valores a partir de uma célula inicial.",
+    "SlugBatchUpdateValuesByDataFilter": "Identificador da ferramenta GOOGLESHEETS_BATCH_UPDATE_VALUES_BY_DATA_FILTER no Composio, usada para atualizar vários intervalos identificados por filtros de dados.",
+    "SlugClearBasicFilter": "Identificador da ferramenta GOOGLESHEETS_CLEAR_BASIC_FILTER no Composio, usada para remover o filtro básico ativo de uma aba.",
+    "SlugClearValues": "Identificador da ferramenta GOOGLESHEETS_CLEAR_VALUES no Composio, usada para apagar os valores de um intervalo A1 preservando a formatação.",
+    "SlugCopySheetTo": "Identificador da ferramenta GOOGLESHEETS_SPREADSHEETS_SHEETS_COPY_TO no Composio, usada para copiar uma aba para outra planilha.",
+    "SlugCreateChart": "Identificador da ferramenta GOOGLESHEETS_CREATE_CHART no Composio, usada para criar um gráfico em uma aba.",
+    "SlugCreateColumn": "Identificador da ferramenta GOOGLESHEETS_CREATE_SPREADSHEET_COLUMN no Composio, usada para inserir uma nova coluna em uma aba.",
+    "SlugCreateRow": "Identificador da ferramenta GOOGLESHEETS_CREATE_SPREADSHEET_ROW no Composio, usada para inserir uma nova linha em uma aba.",
+    "SlugCreateSpreadsheet": "Identificador da ferramenta GOOGLESHEETS_CREATE_GOOGLE_SHEET1 no Composio, usada para criar uma planilha nova no Google Planilhas.",
+    "SlugDeleteChart": "Identificador da ferramenta GOOGLESHEETS_DELETE_CHART no Composio, usada para remover permanentemente um gráfico da planilha.",
+    "SlugDeleteDimension": "Identificador da ferramenta GOOGLESHEETS_DELETE_DIMENSION no Composio, usada para excluir permanentemente linhas ou colunas de uma aba.",
+    "SlugDeleteSheet": "Identificador da ferramenta GOOGLESHEETS_DELETE_SHEET no Composio, usada para excluir permanentemente uma aba da planilha.",
+    "SlugExecuteSQL": "Identificador da ferramenta legada GOOGLESHEETS_EXECUTE_SQL no Composio, usada para rodar consultas e comandos SQL diretamente sobre uma planilha.",
+    "SlugExportDriveFile": "Identificador da ferramenta GOOGLESHEETS_EXPORT_DRIVE_FILE no Composio, usada para exportar uma planilha nativa do Google Drive para XLSX, PDF, CSV e outros formatos.",
+    "SlugExportSheetAsPDF": "Identificador da ferramenta GOOGLESHEETS_EXPORT_SHEET_AS_PDF no Composio, usada para exportar uma aba específica em PDF com opções de impressão.",
+    "SlugFindReplace": "Identificador da ferramenta GOOGLESHEETS_FIND_REPLACE no Composio, usada para localizar e substituir textos ou padrões na planilha.",
+    "SlugFindWorksheetByTitle": "Identificador da ferramenta legada GOOGLESHEETS_FIND_WORKSHEET_BY_TITLE no Composio, usada para localizar uma aba pelo título exato.",
+    "SlugFormatCell": "Identificador da ferramenta GOOGLESHEETS_FORMAT_CELL no Composio, usada para aplicar estilo, cores, bordas, alinhamento e formato numérico a células.",
+    "SlugGetBatchValues": "Identificador da ferramenta legada GOOGLESHEETS_GET_BATCH_VALUES no Composio, usada para ler vários intervalos em lote.",
+    "SlugGetConditionalFormatRules": "Identificador da ferramenta GOOGLESHEETS_GET_CONDITIONAL_FORMAT_RULES no Composio, usada para consultar as regras de formatação condicional de uma planilha.",
+    "SlugGetDataValidationRules": "Identificador da ferramenta GOOGLESHEETS_GET_DATA_VALIDATION_RULES no Composio, usada para consultar as regras de validação de dados configuradas.",
+    "SlugGetDriveFileMetadata": "Identificador da ferramenta GOOGLESHEETS_GET_DRIVE_FILE_METADATA no Composio, usada para ler metadados de um arquivo no Google Drive.",
+    "SlugGetSheetNames": "Identificador da ferramenta GOOGLESHEETS_GET_SHEET_NAMES no Composio, usada para listar os nomes das abas de uma planilha.",
+    "SlugGetSpreadsheetByDataFilter": "Identificador da ferramenta GOOGLESHEETS_GET_SPREADSHEET_BY_DATA_FILTER no Composio, usada para buscar partes de uma planilha filtradas por critérios de dados.",
+    "SlugGetSpreadsheetInfo": "Identificador da ferramenta GOOGLESHEETS_GET_SPREADSHEET_INFO no Composio, usada para obter metadados gerais, abas e grade opcional de uma planilha.",
+    "SlugGetTableSchema": "Identificador da ferramenta legada GOOGLESHEETS_GET_TABLE_SCHEMA no Composio, usada para inferir o esquema de colunas de uma tabela na planilha.",
+    "SlugGetValues": "Identificador da ferramenta GOOGLESHEETS_VALUES_GET no Composio, usada para ler os valores de um intervalo A1 ou R1C1.",
+    "SlugInsertDimension": "Identificador da ferramenta GOOGLESHEETS_INSERT_DIMENSION no Composio, usada para inserir linhas ou colunas em uma posição específica da aba.",
+    "SlugListCharts": "Identificador da ferramenta GOOGLESHEETS_LIST_CHARTS no Composio, usada para listar os gráficos presentes na planilha ou em uma aba.",
+    "SlugListDriveChanges": "Identificador da ferramenta GOOGLESHEETS_LIST_DRIVE_CHANGES no Composio, usada para acompanhar alterações incrementais de arquivos no Google Drive.",
+    "SlugListTables": "Identificador da ferramenta legada GOOGLESHEETS_LIST_TABLES no Composio, usada para detectar tabelas estruturadas dentro de uma planilha.",
+    "SlugLookupRow": "Identificador da ferramenta GOOGLESHEETS_LOOKUP_SPREADSHEET_ROW no Composio, usada para localizar a linha cujo conteúdo de célula corresponde exatamente a um texto.",
+    "SlugMoveChart": "Identificador da ferramenta GOOGLESHEETS_MOVE_CHART no Composio, usada para reposicionar ou redimensionar um gráfico existente.",
+    "SlugMoveSpreadsheetToFolder": "Identificador da ferramenta GOOGLESHEETS_MOVE_SPREADSHEET_TO_FOLDER no Composio, usada para mover uma planilha para outra pasta do Google Drive.",
+    "SlugMutateConditionalFormatRules": "Identificador da ferramenta GOOGLESHEETS_MUTATE_CONDITIONAL_FORMAT_RULES no Composio, usada para adicionar, alterar, mover ou excluir regras de formatação condicional.",
+    "SlugQueryTable": "Identificador da ferramenta GOOGLESHEETS_QUERY_TABLE no Composio, usada para executar consultas SQL SELECT em uma planilha.",
+    "SlugSearchDeveloperMetadata": "Identificador da ferramenta GOOGLESHEETS_SEARCH_DEVELOPER_METADATA no Composio, usada para buscar metadados de desenvolvedor associados a elementos da planilha.",
+    "SlugSearchSpreadsheets": "Identificador da ferramenta GOOGLESHEETS_SEARCH_SPREADSHEETS no Composio, usada para pesquisar planilhas no Google Drive.",
+    "SlugSetBasicFilter": "Identificador da ferramenta GOOGLESHEETS_SET_BASIC_FILTER no Composio, usada para configurar um filtro básico em uma aba.",
+    "SlugSetDataValidationRule": "Identificador da ferramenta GOOGLESHEETS_SET_DATA_VALIDATION_RULE no Composio, usada para definir ou remover regras de validação de dados em um intervalo.",
+    "SlugSheetFromJSON": "Identificador da ferramenta legada GOOGLESHEETS_SHEET_FROM_JSON no Composio, usada para criar uma planilha nova a partir de uma lista de objetos JSON.",
+    "SlugSortRange": "Identificador da ferramenta GOOGLESHEETS_SORT_RANGE no Composio, usada para ordenar os dados de um intervalo por uma ou mais colunas.",
+    "SlugUpdateChart": "Identificador da ferramenta GOOGLESHEETS_UPDATE_CHART no Composio, usada para substituir a especificação de um gráfico existente.",
+    "SlugUpdateDimensionProperties": "Identificador da ferramenta GOOGLESHEETS_UPDATE_DIMENSION_PROPERTIES no Composio, usada para ocultar, exibir ou redimensionar linhas e colunas.",
+    "SlugUpdateSheetProperties": "Identificador da ferramenta GOOGLESHEETS_UPDATE_SHEET_PROPERTIES no Composio, usada para alterar propriedades de uma aba, como nome, cor ou estado oculto.",
+    "SlugUpdateSpreadsheetProperties": "Identificador da ferramenta GOOGLESHEETS_UPDATE_SPREADSHEET_PROPERTIES no Composio, usada para atualizar título, localidade, fuso horário e recálculo da planilha.",
+    "SlugUpdateValues": "Identificador da ferramenta GOOGLESHEETS_VALUES_UPDATE no Composio, usada para gravar valores em um intervalo A1 específico.",
+    "SlugUpdateValuesBatch": "Identificador da ferramenta GOOGLESHEETS_UPDATE_VALUES_BATCH no Composio, usada para gravar valores em vários intervalos em uma única chamada.",
+    "SlugUpsertRows": "Identificador da ferramenta GOOGLESHEETS_UPSERT_ROWS no Composio, usada para atualizar linhas existentes ou inserir novas com base em uma coluna chave.",
+    "ValueInputRaw": "Valor RAW para gravar os textos exatamente como enviados, sem interpretar fórmulas. Padrão seguro adotado pelos atalhos de escrita.",
+    "ValueInputUserEntered": "Valor USER_ENTERED para interpretar fórmulas, datas e números como se fossem digitados na interface do Google Planilhas. Use apenas com dados confiáveis.",
+    "ValueRenderFormatted": "Valor FORMATTED_VALUE para devolver os valores formatados exatamente como aparecem na tela do Google Planilhas.",
+    "ValueRenderFormula": "Valor FORMULA para devolver o texto original das fórmulas em vez do resultado calculado.",
+    "ValueRenderUnformatted": "Valor UNFORMATTED_VALUE para devolver números, booleanos e textos puros sem formatação visual."
+  },
+  "errors": {
+    "ErrCreateResultUncertain": "A ferramenta de criação concluiu sem devolver o spreadsheet_id da nova planilha. Antes de tentar criar outra, verifique no Google Drive se a planilha já foi gerada para evitar duplicidade, consultando LogID e Raw no CreateResult.",
+    "ErrInitialDataNotWritten": "A planilha foi criada (SpreadsheetID já está preenchido em CreateResult), mas não foi possível gravar o cabeçalho ou as linhas iniciais. Use o SpreadsheetID retornado para gravar os dados manualmente com UpdateRange sem recriar o arquivo.",
+    "ErrProviderAPI": "A falha ocorreu na própria API do Google Planilhas, e não na plataforma Composio. Use errors.As para extrair *ProviderError, ler o status HTTP, o código do Google e o LogID e decidir se deve corrigir a chamada ou aguardar nova tentativa.",
+    "ErrUnrecognizedResponse": "O retorno da ferramenta não seguiu nenhum formato conhecido de valores do Google Planilhas. Inspecione LogID e Raw no resultado devolvido para identificar o formato retornado antes de reprocessar."
+  },
+  "types": {
+    "AddSheetParams": {
+      "description": "Parâmetros para criar uma nova aba em uma planilha existente.",
+      "fields": {
+        "ForceUnique": "Quando verdadeiro, acrescenta sufixo numérico automático (_2, _3) se já existir uma aba com o mesmo nome.",
+        "Properties": "Objeto JSON opcional com propriedades avançadas da grade, como cor da guia, posição, dimensões e visibilidade.",
+        "SpreadsheetID": "Identificador da planilha onde a nova aba será criada.",
+        "Title": "Nome exibido na guia da nova aba."
+      }
+    },
+    "AggregateColumnDataParams": {
+      "description": "Parâmetros para agregar valores de uma coluna aplicando filtros opcionais sobre as linhas.",
+      "fields": {
+        "AdditionalFilters": "Lista de condições extras no formato coluna e valor aplicadas com lógica E junto ao filtro principal.",
+        "CaseSensitive": "Define se a comparação do texto filtrado diferencia maiúsculas de minúsculas.",
+        "HasHeaderRow": "Indica se a primeira linha da aba contém os títulos das colunas.",
+        "Operation": "Operação matemática desejada sobre a coluna alvo (como soma, média, contagem, mínimo, máximo ou percentual).",
+        "PercentageTotal": "Valor total de referência usado quando a operação escolhida calcula percentual.",
+        "SearchColumn": "Coluna examinada para selecionar quais linhas entram no cálculo.",
+        "SearchValue": "Valor exato procurado na coluna de filtro.",
+        "SheetName": "Nome exato da aba que contém os dados.",
+        "SpreadsheetID": "Identificador da planilha consultada.",
+        "TargetColumn": "Coluna cujos valores serão agregados."
+      }
+    },
+    "AppendDimensionParams": {
+      "description": "Parâmetros para adicionar linhas ou colunas vazias ao final de uma aba.",
+      "fields": {
+        "Dimension": "Eixo a expandir na aba: ROWS para linhas ou COLUMNS para colunas.",
+        "IncludeSpreadsheetInResponse": "Quando verdadeiro, inclui o recurso atualizado da planilha no retorno.",
+        "Length": "Quantidade de linhas ou colunas a acrescentar ao final da grade.",
+        "ResponseIncludeGridData": "Quando verdadeiro, inclui os dados das células na planilha devolvida no retorno.",
+        "ResponseRanges": "Lista de intervalos A1 que limitam quais partes da planilha aparecem no retorno.",
+        "SheetID": "Identificador numérico (sheetId) da aba que receberá as novas linhas ou colunas.",
+        "SpreadsheetID": "Identificador da planilha a alterar."
+      }
+    },
+    "AppendRowsRequest": {
+      "description": "Configuração do atalho AppendRows para anexar linhas ao final de uma tabela.",
+      "fields": {
+        "InsertDataOption": "Controla se novas linhas são inseridas (InsertDataInsertRows) ou se células abaixo da tabela são sobrescritas (InsertDataOverwrite). Padrão: InsertDataInsertRows.",
+        "Range": "Intervalo A1 qualificado com a aba que localiza a tabela de destino (por exemplo, 'Vendas'!A:D).",
+        "Rows": "Matriz bidimensional com as linhas a anexar; nil pula a célula e string vazia grava texto vazio.",
+        "SpreadsheetID": "Identificador da planilha de destino.",
+        "ValueInputOption": "Define se os valores entram literais (ValueInputRaw, padrão seguro) ou interpretados como fórmulas e datas (ValueInputUserEntered)."
+      }
+    },
+    "AppendRowsResult": {
+      "description": "Resumo normalizado da operação de anexação de linhas retornado por AppendRows.",
+      "fields": {
+        "LogID": "Identificador do log de execução no Composio para rastreamento e depuração.",
+        "Raw": "Payload JSON bruto devolvido pela ferramenta, preservado inclusive em caso de erro.",
+        "SpreadsheetID": "Identificador da planilha atualizada.",
+        "TableRange": "Intervalo A1 da tabela na qual as novas linhas foram anexadas.",
+        "UpdatedCells": "Total de células efetivamente gravadas na anexação.",
+        "UpdatedColumns": "Quantidade de colunas preenchidas nas linhas anexadas.",
+        "UpdatedRange": "Intervalo A1 exato ocupado pelas células recém-anexadas.",
+        "UpdatedRows": "Quantidade de linhas adicionadas pela operação."
+      }
+    },
+    "AppendValuesParams": {
+      "description": "Parâmetros para anexar uma matriz de valores ao final de uma tabela no Google Planilhas.",
+      "fields": {
+        "IncludeValuesInResponse": "Quando verdadeiro, devolve no retorno os valores efetivamente anexados.",
+        "InsertDataOption": "Define se a API insere novas linhas (INSERT_ROWS) ou sobrescreve células existentes abaixo da tabela (OVERWRITE).",
+        "MajorDimension": "Indica se cada item da matriz representa uma linha (ROWS) ou uma coluna (COLUMNS).",
+        "Range": "Intervalo em notação A1 usado para localizar a tabela lógica de destino.",
+        "ResponseDateTimeRenderOption": "Formato desejado para datas, horários e durações nos valores devolvidos.",
+        "ResponseValueRenderOption": "Modo de renderização dos valores quando incluídos na resposta.",
+        "SpreadsheetID": "Identificador da planilha onde os valores serão anexados.",
+        "ValueInputOption": "Modo de interpretação dos valores enviados: RAW ou USER_ENTERED.",
+        "Values": "Lista de linhas ou colunas em JSON representando a matriz bidimensional a anexar."
+      }
+    },
+    "AutoResizeDimensionsParams": {
+      "description": "Parâmetros para redimensionar automaticamente a largura de colunas ou altura de linhas conforme o conteúdo.",
+      "fields": {
+        "Dimension": "Eixo a ajustar automaticamente: ROWS ou COLUMNS.",
+        "EndIndex": "Índice final exclusivo (base zero) do intervalo de linhas ou colunas.",
+        "SheetID": "Identificador numérico da aba a redimensionar, opcional quando o nome é informado.",
+        "SheetName": "Nome da aba a redimensionar, opcional quando o identificador numérico é informado.",
+        "SpreadsheetID": "Identificador da planilha que contém a aba.",
+        "StartIndex": "Índice inicial inclusivo (base zero) do intervalo a redimensionar."
+      }
+    },
+    "BatchClearValuesByDataFilterParams": {
+      "description": "Parâmetros para limpar permanentemente valores de múltiplos intervalos selecionados por filtros de dados.",
+      "fields": {
+        "DataFilters": "Lista de objetos DataFilter em JSON que definem quais intervalos terão os valores apagados.",
+        "SpreadsheetID": "Identificador da planilha cujos intervalos serão limpos."
+      }
+    },
+    "BatchClearValuesParams": {
+      "description": "Parâmetros para limpar permanentemente os valores de vários intervalos A1 ou R1C1 em uma chamada.",
+      "fields": {
+        "Ranges": "Lista de intervalos em notação A1 ou R1C1 (codificados como strings JSON) cujos valores serão apagados.",
+        "SpreadsheetID": "Identificador da planilha a limpar."
+      }
+    },
+    "BatchGetParams": {
+      "description": "Parâmetros para ler valores de vários intervalos A1 em uma única chamada.",
+      "fields": {
+        "DateTimeRenderOption": "Formato de retorno para datas, horas e durações.",
+        "EmptyStringsFiltered": "Indica se strings vazias devem ser removidas do resultado devolvido.",
+        "MajorDimension": "Orientação da matriz devolvida: ROWS para linhas ou COLUMNS para colunas.",
+        "Ranges": "Lista de intervalos em notação A1 que serão lidos.",
+        "SpreadsheetID": "Identificador da planilha consultada.",
+        "ValueRenderOption": "Modo de apresentação dos valores lidos: FORMATTED_VALUE, UNFORMATTED_VALUE ou FORMULA."
+      }
+    },
+    "BatchGetValuesByDataFilterParams": {
+      "description": "Parâmetros para ler valores de múltiplos intervalos escolhidos por filtros de dados.",
+      "fields": {
+        "DataFilters": "Lista de objetos DataFilter em JSON indicando os intervalos ou metadados a ler.",
+        "DateTimeRenderOption": "Formato usado para serializar datas, horários e durações no retorno.",
+        "MajorDimension": "Organização das matrizes retornadas: ROWS ou COLUMNS.",
+        "SpreadsheetID": "Identificador da planilha de origem.",
+        "ValueRenderOption": "Forma como os valores aparecem na resposta: formatados, puros ou como fórmula."
+      }
+    },
+    "BatchUpdateParams": {
+      "description": "Parâmetros da ferramenta legada para gravar uma matriz de valores a partir de uma célula inicial.",
+      "fields": {
+        "FirstCellLocation": "Célula inicial em notação A1 sem prefixo de aba (por exemplo, A1 ou B2).",
+        "IncludeValuesInResponse": "Quando verdadeiro, devolve os valores gravados na resposta da chamada.",
+        "SheetName": "Nome exato da aba que receberá os valores.",
+        "SpreadsheetID": "Identificador da planilha a atualizar.",
+        "ValueInputOption": "Define se o Google Planilhas grava o texto literal (RAW) ou interpreta fórmulas (USER_ENTERED).",
+        "Values": "Matriz bidimensional em JSON na qual cada elemento interno representa uma linha de células."
+      }
+    },
+    "BatchUpdateValuesByDataFilterParams": {
+      "description": "Parâmetros para gravar valores em vários intervalos localizados por filtros de dados.",
+      "fields": {
+        "Data": "Lista de objetos JSON associando cada DataFilter à matriz de novos valores.",
+        "IncludeValuesInResponse": "Quando verdadeiro, inclui na resposta os valores das células atualizadas.",
+        "ResponseDateTimeRenderOption": "Formato desejado para datas e horários nos valores devolvidos.",
+        "ResponseValueRenderOption": "Modo de renderização dos valores incluídos na resposta.",
+        "SpreadsheetID": "Identificador da planilha de destino.",
+        "ValueInputOption": "Define se os dados enviados entram como texto literal (RAW) ou interpretados (USER_ENTERED)."
+      }
+    },
+    "ClearBasicFilterParams": {
+      "description": "Parâmetros para remover o filtro básico aplicado a uma aba.",
+      "fields": {
+        "IncludeSpreadsheetInResponse": "Quando verdadeiro, retorna o recurso atualizado da planilha.",
+        "ResponseIncludeGridData": "Quando verdadeiro, inclui dados das células no recurso devolvido.",
+        "ResponseRanges": "Intervalos A1 para restringir os dados incluídos na resposta.",
+        "SheetID": "Identificador numérico da aba cujo filtro básico será removido.",
+        "SpreadsheetID": "Identificador da planilha."
+      }
+    },
+    "ClearValuesParams": {
+      "description": "Parâmetros para apagar permanentemente os valores de um intervalo mantendo a formatação das células.",
+      "fields": {
+        "Range": "Intervalo em notação A1 cujos valores serão removidos (por exemplo, 'Vendas'!A2:E50).",
+        "SpreadsheetID": "Identificador da planilha que contém o intervalo."
+      }
+    },
+    "CopySheetToParams": {
+      "description": "Parâmetros para copiar uma aba inteira para outra planilha do Google Planilhas.",
+      "fields": {
+        "DestinationSpreadsheetID": "Identificador da planilha que receberá a cópia da aba.",
+        "SheetID": "Identificador numérico da aba de origem a ser copiada.",
+        "SpreadsheetID": "Identificador da planilha onde a aba original está."
+      }
+    },
+    "CreateChartParams": {
+      "description": "Parâmetros para inserir um gráfico em uma aba a partir de um intervalo de dados ou especificação JSON.",
+      "fields": {
+        "BackgroundBlue": "Componente azul da cor de fundo do gráfico, entre 0.0 e 1.0.",
+        "BackgroundGreen": "Componente verde da cor de fundo do gráfico, entre 0.0 e 1.0.",
+        "BackgroundRed": "Componente vermelho da cor de fundo do gráfico, entre 0.0 e 1.0.",
+        "ChartSpec": "Especificação completa ChartSpec em JSON para controle avançado do gráfico.",
+        "ChartType": "Tipo de gráfico a criar (por exemplo, BAR, LINE, COLUMN ou PIE).",
+        "DataRange": "Intervalo contíguo em notação A1 com os dados que alimentam o gráfico.",
+        "LegendPosition": "Posição da legenda no gráfico (por exemplo, BOTTOM_LEGEND ou RIGHT_LEGEND).",
+        "SheetID": "Identificador numérico da aba onde o gráfico será posicionado.",
+        "SpreadsheetID": "Identificador da planilha que receberá o gráfico.",
+        "Subtitle": "Subtítulo opcional exibido abaixo do título do gráfico.",
+        "Title": "Título opcional exibido no topo do gráfico.",
+        "XAxisTitle": "Rótulo opcional para o eixo horizontal.",
+        "YAxisTitle": "Rótulo opcional para o eixo vertical."
+      }
+    },
+    "CreateColumnParams": {
+      "description": "Parâmetros para inserir uma nova coluna em uma aba existente.",
+      "fields": {
+        "IncludeSpreadsheetInResponse": "Quando verdadeiro, devolve a planilha atualizada na resposta.",
+        "InheritFromBefore": "Quando verdadeiro, copia a formatação e a largura da coluna imediatamente à esquerda.",
+        "InsertIndex": "Posição base zero onde a nova coluna será inserida.",
+        "ResponseIncludeGridData": "Quando verdadeiro, inclui os dados de grade no recurso devolvido.",
+        "ResponseRanges": "Intervalos A1 que limitam os dados retornados na resposta.",
+        "SheetID": "Identificador numérico da aba que receberá a coluna.",
+        "SheetName": "Nome da aba onde a coluna será criada, alternativa ao identificador numérico.",
+        "SpreadsheetID": "Identificador da planilha alvo."
+      }
+    },
+    "CreateRequest": {
+      "description": "Configuração do atalho Create para gerar uma nova planilha já preenchida com cabeçalhos e linhas iniciais.",
+      "fields": {
+        "FolderID": "Identificador da pasta do Google Drive onde a planilha será criada; tem prioridade sobre FolderName.",
+        "FolderName": "Nome da pasta do Google Drive usada quando FolderID não for informado.",
+        "Headers": "Lista opcional de títulos gravados na primeira linha da aba inicial.",
+        "Rows": "Linhas de dados iniciais gravadas logo abaixo dos cabeçalhos.",
+        "Title": "Nome dado à nova planilha no Google Drive.",
+        "ValueInputOption": "Modo de interpretação dos dados iniciais; usa ValueInputRaw por padrão."
+      }
+    },
+    "CreateResult": {
+      "description": "Metadados da planilha criada e informações de escrita inicial retornados por Create.",
+      "fields": {
+        "LogID": "Identificador do log de execução no Composio referente à criação da planilha.",
+        "Raw": "Payload JSON original devolvido pela chamada de criação.",
+        "SheetName": "Nome real da primeira aba devolvido pelo Google Planilhas na criação.",
+        "SpreadsheetID": "Identificador único da planilha recém-criada.",
+        "SpreadsheetURL": "Endereço web da nova planilha, quando informado na resposta.",
+        "Title": "Título final confirmado pela API para a planilha criada.",
+        "UpdatedRange": "Intervalo A1 efetivamente preenchido quando cabeçalhos ou linhas iniciais foram enviados."
+      }
+    },
+    "CreateRowParams": {
+      "description": "Parâmetros para inserir uma nova linha em uma aba existente.",
+      "fields": {
+        "IncludeSpreadsheetInResponse": "Quando verdadeiro, inclui o recurso completo da planilha na resposta.",
+        "InheritFromBefore": "Quando verdadeiro, herda o estilo da linha imediatamente acima do ponto de inserção.",
+        "InsertIndex": "Índice base zero no qual a nova linha será inserida.",
+        "ResponseIncludeGridData": "Quando verdadeiro, inclui os dados de células no recurso devolvido.",
+        "ResponseRanges": "Lista de intervalos A1 para restringir os dados incluídos na resposta.",
+        "SheetID": "Identificador numérico da aba onde a linha será inserida.",
+        "SheetName": "Nome da aba de destino, alternativa ao identificador numérico.",
+        "SpreadsheetID": "Identificador da planilha."
+      }
+    },
+    "CreateSpreadsheetParams": {
+      "description": "Parâmetros para criar uma nova planilha vazia no Google Planilhas.",
+      "fields": {
+        "FolderID": "Identificador da pasta do Google Drive que receberá o arquivo.",
+        "FolderName": "Nome da pasta do Google Drive onde salvar a planilha quando FolderID não é passado.",
+        "Title": "Título da nova planilha."
+      }
+    },
+    "DeleteChartParams": {
+      "description": "Parâmetros para excluir permanentemente um gráfico de uma planilha.",
+      "fields": {
+        "ChartID": "Identificador numérico único do gráfico (objectId ou chartId) a remover.",
+        "SpreadsheetID": "Identificador da planilha onde o gráfico está."
+      }
+    },
+    "DeleteDimensionParams": {
+      "description": "Parâmetros para excluir permanentemente um intervalo de linhas ou colunas de uma aba.",
+      "fields": {
+        "DeleteDimensionRequest": "Objeto JSON completo com a especificação nativa de exclusão de dimensão, quando usado diretamente.",
+        "Dimension": "Eixo a excluir: ROWS para linhas ou COLUMNS para colunas.",
+        "EndIndex": "Índice final exclusivo (base zero) das linhas ou colunas a apagar.",
+        "IncludeSpreadsheetInResponse": "Quando verdadeiro, devolve a planilha atualizada na resposta.",
+        "ResponseIncludeGridData": "Quando verdadeiro, inclui os dados da grade na planilha retornada.",
+        "ResponseRanges": "Intervalos A1 que limitam quais trechos da planilha aparecem na resposta.",
+        "SheetID": "Identificador numérico da aba afetada.",
+        "SheetName": "Nome da aba onde as linhas ou colunas serão excluídas.",
+        "SpreadsheetID": "Identificador da planilha.",
+        "StartIndex": "Índice inicial inclusivo (base zero) das linhas ou colunas a apagar."
+      }
+    },
+    "DeleteSheetParams": {
+      "description": "Parâmetros para remover permanentemente uma aba inteira da planilha.",
+      "fields": {
+        "IncludeSpreadsheetInResponse": "Quando verdadeiro, devolve o recurso atualizado da planilha.",
+        "ResponseIncludeGridData": "Quando verdadeiro, inclui dados das células na resposta.",
+        "ResponseRanges": "Intervalos A1 para limitar o conteúdo devolvido na resposta.",
+        "SheetID": "Identificador numérico da aba que será excluída permanentemente.",
+        "SpreadsheetID": "Identificador da planilha que contém a aba."
+      }
+    },
+    "ExecuteSQLParams": {
+      "description": "Parâmetros da ferramenta legada para rodar instruções SQL sobre uma planilha.",
+      "fields": {
+        "DeleteMethod": "Define como comandos DELETE agem: clear limpa os valores preservando as linhas, enquanto remove_rows apaga as linhas e desloca os dados para cima.",
+        "DryRun": "Quando verdadeiro, simula comandos de escrita sem gravar alterações na planilha.",
+        "SQL": "Instrução SQL completa a executar sobre as abas da planilha.",
+        "SpreadsheetID": "Identificador da planilha alvo da instrução."
+      }
+    },
+    "ExportDriveFileParams": {
+      "description": "Parâmetros para exportar uma planilha nativa do Google Drive para outro formato de arquivo.",
+      "fields": {
+        "FileID": "Identificador opaco do arquivo no Google Drive (não o título nem a URL).",
+        "MIMEType": "Tipo MIME de destino aceito pelo Drive, como XLSX, ODS, PDF, HTML compactado, CSV ou TSV."
+      }
+    },
+    "ExportSheetAsPDFParams": {
+      "description": "Parâmetros para exportar uma aba específica em PDF com controle de margens, orientação e área de impressão.",
+      "fields": {
+        "BottomMargin": "Margem inferior da página PDF.",
+        "EndColumnIndex": "Índice final da coluna incluída na área de impressão.",
+        "EndRowIndex": "Índice final da linha incluída na área de impressão.",
+        "FitToWidth": "Quando verdadeiro, ajusta o conteúdo para caber na largura de uma página.",
+        "LeftMargin": "Margem esquerda da página PDF.",
+        "Portrait": "Quando verdadeiro, gera o PDF em modo retrato; quando falso, em modo paisagem.",
+        "PrintTitles": "Define se o título da planilha é impresso no PDF.",
+        "RepeatFrozenRows": "Quando verdadeiro, repete as linhas congeladas no topo de cada página.",
+        "RightMargin": "Margem direita da página PDF.",
+        "SheetID": "Identificador numérico (gid) da aba a exportar.",
+        "ShowGridlines": "Define se as linhas de grade aparecem no documento gerado.",
+        "ShowSheetName": "Define se o nome da aba aparece impresso no PDF.",
+        "SpreadsheetID": "Identificador ou URL completa da planilha no Google Planilhas.",
+        "StartColumnIndex": "Índice inicial da coluna incluída na área de impressão.",
+        "StartRowIndex": "Índice inicial da linha incluída na área de impressão.",
+        "TopMargin": "Margem superior da página PDF."
+      }
+    },
+    "FindReplaceParams": {
+      "description": "Parâmetros para localizar e substituir conteúdo em uma aba, intervalo ou planilha inteira.",
+      "fields": {
+        "AllSheets": "Quando verdadeiro, aplica a busca e substituição em todas as abas da planilha.",
+        "EndColumnIndex": "Índice final exclusivo (base zero) da coluna quando a busca usa coordenadas de grade.",
+        "EndRowIndex": "Índice final exclusivo (base zero) da linha quando a busca usa coordenadas de grade.",
+        "Find": "Texto ou expressão regular procurada nas células.",
+        "IncludeFormulas": "Quando verdadeiro, procura e substitui também dentro de fórmulas.",
+        "MatchCase": "Quando verdadeiro, exige correspondência exata entre maiúsculas e minúsculas.",
+        "MatchEntireCell": "Quando verdadeiro, substitui apenas células cujo conteúdo inteiro bate com o termo procurado.",
+        "Range": "Intervalo em notação A1 que restringe onde a substituição ocorre.",
+        "RangeSheetID": "Identificador numérico da aba usado junto às coordenadas de grade.",
+        "Replace": "Novo texto que substituirá cada ocorrência encontrada.",
+        "SearchByRegex": "Quando verdadeiro, interpreta o texto procurado como expressão regular.",
+        "SheetID": "Identificador numérico da aba inteira onde buscar.",
+        "SheetName": "Nome da aba onde aplicar a busca e substituição.",
+        "SpreadsheetID": "Identificador da planilha a alterar.",
+        "StartColumnIndex": "Índice inicial inclusivo (base zero) da coluna para busca por grade.",
+        "StartRowIndex": "Índice inicial inclusivo (base zero) da linha para busca por grade."
+      }
+    },
+    "FindWorksheetByTitleParams": {
+      "description": "Parâmetros da ferramenta legada para encontrar uma aba pelo título exato.",
+      "fields": {
+        "SpreadsheetID": "Identificador da planilha inspecionada.",
+        "WorksheetTitle": "Título exato da aba procurada, diferenciando maiúsculas e minúsculas."
+      }
+    },
+    "FormatCellParams": {
+      "description": "Parâmetros para aplicar formatação visual, tipográfica, de bordas e de números a uma ou mais células.",
+      "fields": {
+        "BackgroundAlpha": "Opacidade da cor de fundo entre 0.0 (transparente) e 1.0 (opaco).",
+        "BackgroundColor": "Cor de fundo da célula em hexadecimal de seis dígitos.",
+        "Blue": "Componente azul da cor de fundo entre 0.0 e 1.0.",
+        "Bold": "Ativa ou remove negrito no texto da célula.",
+        "BorderColor": "Cor da borda em hexadecimal de seis dígitos.",
+        "BorderStyle": "Estilo de traço da borda aceito pelo Google Planilhas (como SOLID, DASHED ou DOTTED).",
+        "EndColumnIndex": "Índice final exclusivo (base zero) da coluna ao formatar por coordenadas.",
+        "EndRowIndex": "Índice final exclusivo (base zero) da linha ao formatar por coordenadas.",
+        "FontFamily": "Família tipográfica aplicada ao texto (por exemplo, Inter ou Arial).",
+        "FontSize": "Tamanho da fonte em pontos.",
+        "Green": "Componente verde da cor de fundo entre 0.0 e 1.0.",
+        "HorizontalAlignment": "Alinhamento horizontal do conteúdo (LEFT, CENTER ou RIGHT).",
+        "HyperlinkDisplayType": "Define se links aparecem vinculados ao texto ou em texto simples.",
+        "Italic": "Ativa ou remove itálico no texto.",
+        "NumberFormatPattern": "Máscara opcional de formatação numérica ou de data (por exemplo, #,##0.00).",
+        "NumberFormatType": "Categoria de formato numérico exibido ao usuário (NUMBER, CURRENCY, DATE, PERCENT e similares).",
+        "PaddingBottom": "Espaçamento interno inferior da célula em pixels.",
+        "PaddingLeft": "Espaçamento interno esquerdo da célula em pixels.",
+        "PaddingRight": "Espaçamento interno direito da célula em pixels.",
+        "PaddingTop": "Espaçamento interno superior da célula em pixels.",
+        "Range": "Intervalo em notação A1 recomendado para selecionar as células a formatar.",
+        "Red": "Componente vermelho da cor de fundo entre 0.0 e 1.0.",
+        "SheetName": "Nome da aba onde estão as células formatadas.",
+        "SpreadsheetID": "Identificador da planilha a formatar.",
+        "StartColumnIndex": "Índice inicial inclusivo (base zero) da coluna ao formatar por coordenadas.",
+        "StartRowIndex": "Índice inicial inclusivo (base zero) da linha ao formatar por coordenadas.",
+        "Strikethrough": "Ativa ou remove texto tachado.",
+        "TextColor": "Cor do texto em hexadecimal de seis dígitos.",
+        "TextDirection": "Direção de leitura do texto na célula (LEFT_TO_RIGHT ou RIGHT_TO_LEFT).",
+        "TextLink": "Endereço de hiperlink aplicado ao texto da célula.",
+        "TextRotationAngle": "Ângulo de rotação do texto entre -90 e 90 graus.",
+        "TextRotationVertical": "Quando verdadeiro, orienta o texto na vertical de cima para baixo.",
+        "Underline": "Ativa ou remove sublinhado no texto.",
+        "VerticalAlignment": "Alinhamento vertical do conteúdo na célula (TOP, MIDDLE ou BOTTOM).",
+        "WorksheetID": "Identificador numérico da aba, alternativa ao nome.",
+        "WrapStrategy": "Regra de quebra de linha dentro da célula (OVERFLOW_CELL, CLIP ou WRAP)."
+      }
+    },
+    "GetBatchValuesParams": {
+      "description": "Parâmetros da ferramenta legada para ler vários intervalos de células em uma chamada.",
+      "fields": {
+        "DateTimeRenderOption": "Modo de representação de datas, horas e durações na resposta.",
+        "MajorDimension": "Organização das matrizes devolvidas: ROWS ou COLUMNS.",
+        "Ranges": "Lista de intervalos em notação A1 ou R1C1 a consultar.",
+        "SpreadsheetID": "Identificador da planilha consultada.",
+        "ValueRenderOption": "Modo de renderização dos valores devolvidos."
+      }
+    },
+    "GetConditionalFormatRulesParams": {
+      "description": "Parâmetros para listar as regras de formatação condicional configuradas na planilha.",
+      "fields": {
+        "ExcludeTablesInBandedRanges": "Quando verdadeiro, omite tabelas dentro de intervalos com cores alternadas.",
+        "SheetID": "Filtra as regras apenas para a aba com este identificador numérico.",
+        "SheetTitle": "Filtra as regras apenas para a aba com este nome exato.",
+        "SpreadsheetID": "Identificador da planilha inspecionada."
+      }
+    },
+    "GetDataValidationRulesParams": {
+      "description": "Parâmetros para inspecionar as regras de validação de dados aplicadas às células.",
+      "fields": {
+        "IncludeEmpty": "Quando verdadeiro, inclui na saída células sem validação configurada.",
+        "Ranges": "Lista opcional de intervalos A1 para restringir a varredura.",
+        "SheetID": "Identificador numérico opcional para filtrar por uma aba.",
+        "SheetTitle": "Nome opcional para filtrar por uma aba específica.",
+        "SpreadsheetID": "Identificador da planilha consultada."
+      }
+    },
+    "GetDriveFileMetadataParams": {
+      "description": "Parâmetros para obter metadados de um arquivo no Google Drive associado à conta conectada.",
+      "fields": {
+        "Fields": "Máscara de campos do Google Drive para resposta parcial (por exemplo, id,name,mimeType,modifiedTime).",
+        "FileID": "Identificador opaco do arquivo no Google Drive.",
+        "IncludeLabels": "Identificadores de rótulos do Drive separados por vírgula a incluir em labelInfo.",
+        "IncludePermissionsForView": "Informe published para incluir permissões da visualização publicada.",
+        "SupportsAllDrives": "Indica que o chamador trabalha tanto com Meu Drive quanto com drives compartilhados."
+      }
+    },
+    "GetSheetNamesParams": {
+      "description": "Parâmetros para listar os nomes das abas existentes em uma planilha.",
+      "fields": {
+        "ExcludeHidden": "Quando verdadeiro, oculta da listagem as abas marcadas como escondidas.",
+        "SpreadsheetID": "Identificador da planilha consultada."
+      }
+    },
+    "GetSpreadsheetByDataFilterParams": {
+      "description": "Parâmetros para recuperar uma planilha filtrando apenas os trechos compatíveis com filtros de dados.",
+      "fields": {
+        "DataFilters": "Lista de filtros DataFilter em JSON para selecionar intervalos ou metadados.",
+        "ExcludeTablesInBandedRanges": "Quando verdadeiro, exclui tabelas presentes em intervalos alternados.",
+        "IncludeGridData": "Quando verdadeiro, retorna também o conteúdo das células selecionadas.",
+        "SpreadsheetID": "Identificador da planilha consultada."
+      }
+    },
+    "GetSpreadsheetInfoParams": {
+      "description": "Parâmetros para consultar propriedades gerais, estrutura de abas e grade opcional de uma planilha.",
+      "fields": {
+        "ExcludeTablesInBandedRanges": "Quando verdadeiro, omite tabelas dentro de intervalos com faixas alternadas.",
+        "Fields": "Máscara opcional de campos no formato do Google para limitar o tamanho da resposta.",
+        "IncludeGridData": "Quando verdadeiro, inclui valores e formatação das células; ignorado se Fields for preenchido.",
+        "Ranges": "Lista opcional de intervalos A1 para restringir os dados de grade retornados.",
+        "SpreadsheetID": "Identificador ou URL completa da planilha."
+      }
+    },
+    "GetTableSchemaParams": {
+      "description": "Parâmetros da ferramenta legada para inspecionar o esquema de colunas de uma tabela na planilha.",
+      "fields": {
+        "SampleSize": "Quantidade de linhas amostradas para inferir os tipos das colunas.",
+        "SheetName": "Nome da aba usado para desambiguar tabelas com o mesmo nome em abas diferentes.",
+        "SpreadsheetID": "Identificador da planilha.",
+        "TableName": "Nome da tabela devolvido por ListTables ou título visível da aba."
+      }
+    },
+    "GetValuesParams": {
+      "description": "Parâmetros para ler os valores de um intervalo A1 ou R1C1, com suporte opcional a paginação por linhas.",
+      "fields": {
+        "DateTimeRenderOption": "Define como datas, horas e durações são serializadas na resposta.",
+        "EndRow": "Número da linha final inclusiva (base um) para leitura fatiada.",
+        "MajorDimension": "Organização das listas devolvidas: ROWS ou COLUMNS.",
+        "MaxResponseBytes": "Tamanho máximo em bytes para o resultado serializado da chamada.",
+        "NextPageToken": "Token de continuação devolvido por uma leitura anterior com limite de tamanho.",
+        "Range": "Intervalo em notação A1 ou R1C1 a ser lido.",
+        "SpreadsheetID": "Identificador da planilha consultada.",
+        "StartRow": "Número da linha inicial inclusiva (base um) para leitura fatiada.",
+        "ValueRenderOption": "Modo de exibição dos valores: FORMATTED_VALUE, UNFORMATTED_VALUE ou FORMULA."
+      }
+    },
+    "InsertDimensionParams": {
+      "description": "Parâmetros para inserir um bloco de linhas ou colunas em uma posição escolhida da aba.",
+      "fields": {
+        "IncludeSpreadsheetInResponse": "Quando verdadeiro, inclui o recurso atualizado da planilha na resposta.",
+        "InsertDimension": "Objeto JSON com a definição do eixo, índices de inserção e herança de formatação.",
+        "ResponseIncludeGridData": "Quando verdadeiro, inclui os dados de grade na planilha retornada.",
+        "ResponseRanges": "Intervalos A1 para limitar o conteúdo devolvido na resposta.",
+        "SpreadsheetID": "Identificador da planilha."
+      }
+    },
+    "ListChartsParams": {
+      "description": "Parâmetros para listar os gráficos existentes em uma planilha ou em uma aba específica.",
+      "fields": {
+        "ChartID": "Filtra a busca para devolver apenas o gráfico com este identificador numérico.",
+        "IncludeSpec": "Quando verdadeiro, retorna a especificação completa ChartSpec de cada gráfico.",
+        "SheetID": "Restringe a listagem aos gráficos de uma única aba pelo seu identificador numérico.",
+        "SpreadsheetID": "Identificador ou URL completa da planilha."
+      }
+    },
+    "ListDriveChangesParams": {
+      "description": "Parâmetros para consultar a lista incremental de alterações de arquivos no Google Drive.",
+      "fields": {
+        "DriveID": "Identificador do drive compartilhado cujo histórico de alterações será lido.",
+        "IncludeCorpusRemovals": "Quando verdadeiro, inclui arquivos removidos do escopo atual mesmo que continuem acessíveis.",
+        "IncludeItemsFromAllDrives": "Quando verdadeiro, inclui alterações tanto do Meu Drive quanto de drives compartilhados.",
+        "IncludeLabels": "Lista de IDs de rótulos separados por vírgula a incluir nos arquivos alterados.",
+        "IncludePermissionsForView": "Informe published para incluir permissões da visualização publicada.",
+        "IncludeRemoved": "Quando verdadeiro, inclui registros de exclusão ou perda de acesso.",
+        "PageSize": "Quantidade máxima de alterações devolvidas por página.",
+        "PageToken": "Token de página obtido da chamada anterior ou do ponto inicial de leitura do Drive.",
+        "RestrictToMyDrive": "Quando verdadeiro, restringe o feed apenas à hierarquia do Meu Drive.",
+        "Spaces": "Espaços do Drive consultados, separados por vírgula (por exemplo, drive).",
+        "SupportsAllDrives": "Declara suporte a itens do Meu Drive e de drives compartilhados."
+      }
+    },
+    "ListTablesParams": {
+      "description": "Parâmetros da ferramenta legada para detectar tabelas estruturadas dentro de uma planilha.",
+      "fields": {
+        "MinColumns": "Número mínimo de colunas exigido para reconhecer um bloco como tabela.",
+        "MinConfidence": "Pontuação mínima de confiança entre 0.0 e 1.0 para aceitar a detecção.",
+        "MinRows": "Número mínimo de linhas de dados exigido para reconhecer uma tabela.",
+        "SpreadsheetID": "Identificador real da planilha analisada."
+      }
+    },
+    "LookupRowParams": {
+      "description": "Parâmetros para procurar uma linha contendo um valor exato de célula.",
+      "fields": {
+        "CaseSensitive": "Quando verdadeiro, exige correspondência exata de maiúsculas e minúsculas.",
+        "DateTimeRenderOption": "Formato de retorno de datas e horas na linha encontrada.",
+        "NormalizeWhitespace": "Quando verdadeiro, remove espaços extras no início e no fim das células antes de comparar.",
+        "Query": "Texto exato procurado no conteúdo inteiro de uma célula da linha.",
+        "Range": "Intervalo A1 opcional para limitar onde a busca acontece.",
+        "SpreadsheetID": "Identificador da planilha pesquisada.",
+        "ValueRenderOption": "Modo de renderização das células da linha devolvida."
+      }
+    },
+    "MoveChartParams": {
+      "description": "Parâmetros para mover ou redimensionar um gráfico para outra posição, aba existente ou aba nova.",
+      "fields": {
+        "AnchorColumnIndex": "Índice base zero da coluna onde o gráfico será ancorado em sobreposição.",
+        "AnchorRowIndex": "Índice base zero da linha onde o gráfico será ancorado em sobreposição.",
+        "AnchorSheetID": "Identificador numérico da aba usada como âncora para posicionamento em sobreposição.",
+        "ChartID": "Identificador numérico do gráfico a reposicionar.",
+        "HeightPixels": "Nova altura do gráfico em pixels.",
+        "NewSheet": "Quando verdadeiro, move o gráfico para uma nova aba dedicada.",
+        "OffsetXPixels": "Deslocamento horizontal em pixels a partir da célula âncora.",
+        "OffsetYPixels": "Deslocamento vertical em pixels a partir da célula âncora.",
+        "SpreadsheetID": "Identificador da planilha que contém o gráfico.",
+        "TargetSheetID": "Identificador numérico de uma aba existente de destino para o gráfico.",
+        "WidthPixels": "Nova largura do gráfico em pixels."
+      }
+    },
+    "MoveSpreadsheetToFolderParams": {
+      "description": "Parâmetros para mover uma planilha para outra pasta no Google Drive.",
+      "fields": {
+        "DestinationFolderID": "Identificador da pasta de destino que passará a conter a planilha.",
+        "SpreadsheetID": "Identificador da planilha que será movida."
+      }
+    },
+    "MutateConditionalFormatRulesParams": {
+      "description": "Parâmetros para adicionar, substituir, reordenar ou excluir uma regra de formatação condicional.",
+      "fields": {
+        "Index": "Posição base zero da regra alvo na lista da aba.",
+        "NewIndex": "Nova posição base zero usada quando a operação é MOVE.",
+        "Operation": "Ação desejada sobre as regras: ADD, UPDATE, DELETE ou MOVE.",
+        "Rule": "Definição JSON da regra de formatação condicional usada em ADD ou UPDATE.",
+        "SheetID": "Identificador numérico da aba que terá a regra modificada.",
+        "SpreadsheetID": "Identificador da planilha."
+      }
+    },
+    "QueryTableParams": {
+      "description": "Parâmetros para consultar dados de uma planilha usando uma instrução SQL SELECT.",
+      "fields": {
+        "IncludeFormulas": "Quando verdadeiro, devolve o texto das fórmulas em vez dos valores calculados.",
+        "SQL": "Consulta SQL SELECT a executar sobre as abas da planilha.",
+        "SpreadsheetID": "Identificador de uma planilha nativa do Google Planilhas."
+      }
+    },
+    "ReadRowsRequest": {
+      "description": "Configuração do atalho ReadRows para ler um intervalo e mapear cada linha pelos nomes das colunas.",
+      "fields": {
+        "Range": "Intervalo em notação A1 a ler (por exemplo, 'Vendas'!A1:E100).",
+        "SpreadsheetID": "Identificador da planilha consultada.",
+        "ValueRenderOption": "Modo de renderização das células; assume ValueRenderFormatted quando omitido."
+      }
+    },
+    "ReadRowsResult": {
+      "description": "Resultado estruturado de ReadRows com cabeçalhos normalizados, linhas em mapa, matriz bruta e payload original.",
+      "fields": {
+        "Headers": "Nomes únicos das colunas extraídos da primeira linha; colunas vazias viram col_N e repetidas recebem sufixo numérico.",
+        "LogID": "Identificador do log de execução no Composio.",
+        "Range": "Intervalo A1 efetivamente resolvido pelo Google Planilhas.",
+        "Raw": "Payload JSON bruto devolvido pela ferramenta, útil para diagnóstico mesmo quando ocorre erro.",
+        "Rows": "Lista de mapas a partir da segunda linha, associando cada nome de cabeçalho ao texto exato da célula.",
+        "Values": "Matriz bidimensional decodificada preservando números como json.Number para evitar perda de precisão."
+      }
+    },
+    "SearchDeveloperMetadataParams": {
+      "description": "Parâmetros para buscar metadados de desenvolvedor gravados em células, abas ou na planilha.",
+      "fields": {
+        "DataFilters": "Lista de filtros DataFilter em JSON descrevendo quais metadados recuperar.",
+        "SpreadsheetID": "Identificador da planilha consultada."
+      }
+    },
+    "SearchSpreadsheetsParams": {
+      "description": "Parâmetros para pesquisar planilhas no Google Drive com filtros de nome, conteúdo, data e compartilhamento.",
+      "fields": {
+        "CreatedAfter": "Retorna apenas planilhas criadas após esta data.",
+        "IncludeSharedDrives": "Quando verdadeiro, inclui planilhas armazenadas em drives compartilhados acessíveis.",
+        "IncludeTrashed": "Quando verdadeiro, inclui planilhas que estão na lixeira.",
+        "MaxResults": "Quantidade máxima de planilhas retornadas na página.",
+        "ModifiedAfter": "Retorna apenas planilhas modificadas após esta data.",
+        "OrderBy": "Critério de ordenação dos resultados, podendo combinar campos separados por vírgula.",
+        "PageToken": "Token para buscar a próxima página de resultados.",
+        "Query": "Termo ou expressão de busca aplicada às planilhas.",
+        "SearchType": "Modo de pesquisa: name busca no início do nome do arquivo e content pesquisa no texto completo.",
+        "SharedWithMe": "Quando verdadeiro, limita a busca a planilhas compartilhadas com o usuário conectado.",
+        "StarredOnly": "Quando verdadeiro, retorna somente planilhas marcadas com estrela."
+      }
+    },
+    "SetBasicFilterParams": {
+      "description": "Parâmetros para ativar ou substituir o filtro básico de uma aba.",
+      "fields": {
+        "Filter": "Objeto JSON BasicFilter definindo intervalo, critérios e ordenação do filtro.",
+        "IncludeSpreadsheetInResponse": "Quando verdadeiro, inclui o recurso atualizado da planilha na resposta.",
+        "ResponseIncludeGridData": "Quando verdadeiro, inclui dados das células no recurso devolvido.",
+        "ResponseRanges": "Intervalos A1 para restringir os dados incluídos na resposta.",
+        "SpreadsheetID": "Identificador da planilha."
+      }
+    },
+    "SetDataValidationRuleParams": {
+      "description": "Parâmetros para aplicar ou remover uma regra de validação de dados em um intervalo de células.",
+      "fields": {
+        "ConditionValues": "Lista JSON de valores exigidos por validações condicionais, como limites numéricos.",
+        "EndColumnIndex": "Índice final exclusivo (base zero) da coluna do intervalo validado.",
+        "EndRowIndex": "Índice final exclusivo (base zero) da linha do intervalo validado.",
+        "FilteredRowsIncluded": "Define se a validação alcança também linhas ocultas por filtros.",
+        "Formula": "Fórmula personalizada usada quando a validação depende de uma expressão.",
+        "InputMessage": "Mensagem de orientação exibida quando a pessoa seleciona a célula.",
+        "Mode": "Modo da operação: SET aplica a regra e CLEAR remove qualquer validação existente no intervalo.",
+        "SheetID": "Identificador numérico da aba alvo.",
+        "ShowCustomUi": "Quando verdadeiro, exibe lista suspensa na célula para escolhas pré-definidas.",
+        "SourceRangeA1": "Intervalo A1 de origem quando os valores permitidos vêm de outra parte da planilha.",
+        "SpreadsheetID": "Identificador da planilha.",
+        "StartColumnIndex": "Índice inicial inclusivo (base zero) da coluna do intervalo validado.",
+        "StartRowIndex": "Índice inicial inclusivo (base zero) da linha do intervalo validado.",
+        "Strict": "Quando verdadeiro, bloqueia entradas inválidas; quando falso, exibe apenas um aviso.",
+        "ValidationType": "Tipo de validação aplicada ao intervalo (por exemplo, ONE_OF_LIST ou NUMBER_GREATER).",
+        "Values": "Lista JSON de opções fixas permitidas em listas suspensas."
+      }
+    },
+    "SheetFromJSONParams": {
+      "description": "Parâmetros da ferramenta legada para criar uma planilha nova a partir de uma lista de objetos JSON.",
+      "fields": {
+        "SheetJSON": "Lista de objetos JSON em que cada elemento vira uma linha da planilha.",
+        "SheetName": "Nome atribuído à primeira aba da planilha criada.",
+        "Title": "Título da nova planilha no Google Drive."
+      }
+    },
+    "SortRangeParams": {
+      "description": "Parâmetros para ordenar as linhas de um intervalo segundo uma ou mais colunas.",
+      "fields": {
+        "IncludeSpreadsheetInResponse": "Quando verdadeiro, devolve a planilha atualizada na resposta.",
+        "Range": "Objeto JSON GridRange especificando a aba e os limites do intervalo a ordenar.",
+        "ResponseIncludeGridData": "Quando verdadeiro, inclui dados das células no recurso devolvido.",
+        "ResponseRanges": "Intervalos A1 para limitar os dados retornados na resposta.",
+        "SortSpecs": "Lista JSON de especificações indicando a coluna e a direção (crescente ou decrescente) de cada nível de ordenação.",
+        "SpreadsheetID": "Identificador da planilha."
+      }
+    },
+    "ToolResult": {
+      "description": "Saída estruturada devolvida por qualquer ferramenta do Google Planilhas executada via Composio.",
+      "fields": {
+        "Data": "Payload JSON bruto retornado pela ferramenta, que pode ser decodificado com o método Decode.",
+        "LogID": "Identificador único da execução nos logs do Composio.",
+        "SessionInfo": "Metadados opcionais de sessão devolvidos junto à execução."
+      }
+    },
+    "UpdateChartParams": {
+      "description": "Parâmetros para atualizar a especificação completa de um gráfico existente.",
+      "fields": {
+        "ChartID": "Identificador numérico do gráfico que será alterado.",
+        "ChartSpec": "Objeto JSON completo ChartSpec que substitui a configuração atual do gráfico.",
+        "SpreadsheetID": "Identificador da planilha onde o gráfico está."
+      }
+    },
+    "UpdateDimensionPropertiesParams": {
+      "description": "Parâmetros para alterar largura de colunas, altura de linhas ou estado oculto de dimensões.",
+      "fields": {
+        "Dimension": "Eixo modificado: ROWS para linhas ou COLUMNS para colunas.",
+        "EndIndex": "Índice final exclusivo (base zero) das linhas ou colunas alteradas.",
+        "HiddenByUser": "Quando verdadeiro, oculta as linhas ou colunas; quando falso, volta a exibi-las.",
+        "IncludeSpreadsheetInResponse": "Quando verdadeiro, devolve o recurso atualizado da planilha.",
+        "PixelSize": "Nova altura (para linhas) ou largura (para colunas) em pixels.",
+        "ResponseIncludeGridData": "Quando verdadeiro, inclui os dados de células na resposta.",
+        "ResponseRanges": "Intervalos A1 para restringir os dados incluídos na resposta.",
+        "SheetID": "Identificador numérico da aba modificada.",
+        "SheetName": "Nome da aba modificada, alternativa ao identificador numérico.",
+        "SpreadsheetID": "Identificador da planilha.",
+        "StartIndex": "Índice inicial inclusivo (base zero) do intervalo de linhas ou colunas."
+      }
+    },
+    "UpdateRangeRequest": {
+      "description": "Configuração do atalho UpdateRange para sobrescrever células em um intervalo A1 específico.",
+      "fields": {
+        "Range": "Célula ou intervalo A1 a atualizar (por exemplo, 'Vendas'!B2:C3).",
+        "SpreadsheetID": "Identificador da planilha alvo.",
+        "ValueInputOption": "Define se os valores entram literais (ValueInputRaw, padrão) ou interpretados como fórmulas (ValueInputUserEntered).",
+        "Values": "Matriz bidimensional com os novos valores; nil mantém o valor anterior da célula e string vazia limpa o conteúdo."
+      }
+    },
+    "UpdateRangeResult": {
+      "description": "Resumo normalizado da atualização de intervalo devolvido por UpdateRange.",
+      "fields": {
+        "LogID": "Identificador do log de execução no Composio.",
+        "Raw": "Payload JSON bruto devolvido pela ferramenta, preservado também em falhas.",
+        "SpreadsheetID": "Identificador da planilha atualizada.",
+        "UpdatedCells": "Total de células modificadas na operação.",
+        "UpdatedColumns": "Quantidade de colunas alcançadas pela gravação.",
+        "UpdatedRange": "Intervalo A1 exato que recebeu os novos valores.",
+        "UpdatedRows": "Quantidade de linhas alteradas pela gravação."
+      }
+    },
+    "UpdateSheetPropertiesParams": {
+      "description": "Parâmetros para atualizar propriedades de uma aba, como nome, cor da guia, índice ou visibilidade.",
+      "fields": {
+        "IncludeSpreadsheetInResponse": "Quando verdadeiro, devolve a planilha atualizada na resposta.",
+        "ResponseIncludeGridData": "Quando verdadeiro, inclui dados das células na resposta.",
+        "ResponseRanges": "Intervalos A1 para limitar o conteúdo devolvido na resposta.",
+        "SpreadsheetID": "Identificador da planilha.",
+        "UpdateSheetProperties": "Objeto JSON contendo as propriedades da aba e a máscara de campos a atualizar."
+      }
+    },
+    "UpdateSpreadsheetPropertiesParams": {
+      "description": "Parâmetros para alterar propriedades globais da planilha, como título, localidade e fuso horário.",
+      "fields": {
+        "Fields": "Máscara de campos separados por vírgula indicando quais propriedades serão alteradas (por exemplo, title,timeZone).",
+        "IncludeSpreadsheetInResponse": "Quando verdadeiro, inclui a planilha atualizada na resposta.",
+        "Properties": "Objeto JSON com os novos valores das propriedades globais da planilha.",
+        "ResponseIncludeGridData": "Quando verdadeiro, inclui os valores das células na resposta.",
+        "ResponseRanges": "Intervalos A1 para limitar os dados devolvidos na resposta.",
+        "SpreadsheetID": "Identificador da planilha."
+      }
+    },
+    "UpdateValuesBatchParams": {
+      "description": "Parâmetros para sobrescrever valores em vários intervalos diferentes em uma única chamada.",
+      "fields": {
+        "Data": "Lista JSON de blocos ValueRange, cada um com seu intervalo A1 e matriz de valores.",
+        "IncludeValuesInResponse": "Quando verdadeiro, devolve na resposta os valores efetivamente gravados.",
+        "ResponseDateTimeRenderOption": "Formato de retorno de datas e horas nas células devolvidas.",
+        "ResponseValueRenderOption": "Modo de renderização dos valores incluídos na resposta.",
+        "SpreadsheetID": "Identificador da planilha atualizada.",
+        "ValueInputOption": "Modo de interpretação dos dados enviados: RAW ou USER_ENTERED."
+      }
+    },
+    "UpdateValuesParams": {
+      "description": "Parâmetros para sobrescrever os valores de um intervalo A1 específico.",
+      "fields": {
+        "AutoExpandSheet": "Quando verdadeiro, amplia automaticamente linhas ou colunas se o intervalo ultrapassar os limites atuais da aba.",
+        "IncludeValuesInResponse": "Quando verdadeiro, devolve na resposta os valores gravados.",
+        "MajorDimension": "Indica se a matriz enviada está organizada por linhas (ROWS) ou colunas (COLUMNS).",
+        "Range": "Intervalo em notação A1 que terá seus valores sobrescritos.",
+        "ResponseDatetimeRenderOption": "Formato de datas, horas e durações nos valores devolvidos.",
+        "ResponseValueRenderOption": "Modo de exibição dos valores retornados na resposta.",
+        "SpreadsheetID": "Identificador da planilha alvo.",
+        "ValueInputOption": "Define se os valores entram literais (RAW) ou interpretados como fórmulas e datas (USER_ENTERED).",
+        "Values": "Matriz bidimensional em JSON com os novos valores das células."
+      }
+    },
+    "UpsertRowsParams": {
+      "description": "Parâmetros para atualizar linhas existentes ou inserir novas usando uma coluna chave de correspondência.",
+      "fields": {
+        "Headers": "Lista JSON com os nomes das colunas correspondentes às linhas enviadas.",
+        "KeyColumn": "Nome do cabeçalho da coluna usada como chave única para encontrar linhas já existentes.",
+        "KeyColumnIndex": "Índice base zero da coluna chave, alternativa ao nome do cabeçalho.",
+        "NormalizationMessage": "Campo interno opcional para registrar mensagens de normalização da entrada.",
+        "Rows": "Matriz bidimensional em JSON com as linhas a atualizar ou inserir.",
+        "SheetName": "Nome da aba onde a tabela está localizada.",
+        "SpreadsheetID": "Identificador da planilha.",
+        "StrictMode": "Define como tratar linhas com número de colunas diferente do cabeçalho.",
+        "TableStart": "Célula inicial onde começa o cabeçalho da tabela (por exemplo, A1)."
+      }
+    }
+  },
+  "entries": {
+    "Client.AddSheet": {
+      "summary": "Adiciona uma nova aba em uma planilha existente do Google Planilhas.",
+      "when": "Quando você precisa abrir uma aba separada para um novo mês, departamento ou importação sem criar outro arquivo.",
+      "returns": "Resultado da execução com o JSON da nova aba criada (incluindo o identificador numérico sheetId), a resposta HTTP do Composio e um possível erro.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "forceUnique := true\nres, _, err := client.AddSheet(ctx, sheets.AddSheetParams{\n\tSpreadsheetID: \"planilha_exemplo_01\",\n\tTitle:         \"Vendas 2027\",\n\tForceUnique:   &forceUnique,\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(res.LogID, string(res.Data))"
+    },
+    "Client.AggregateColumnData": {
+      "summary": "Calcula uma agregação matemática (como soma, média ou contagem) sobre uma coluna filtrada de uma aba.",
+      "when": "Quando você quer obter totais ou percentuais de uma coluna filtrando por categoria ou status sem baixar a planilha inteira.",
+      "returns": "Resultado com o valor agregado calculado pela ferramenta em ToolResult.Data, a resposta HTTP do Composio e eventual erro.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "hasHeader := true\nres, _, err := client.AggregateColumnData(ctx, sheets.AggregateColumnDataParams{\n\tSpreadsheetID: \"planilha_exemplo_01\",\n\tSheetName:     \"Pedidos\",\n\tTargetColumn:  \"Valor\",\n\tOperation:     \"SUM\",\n\tSearchColumn:  \"Status\",\n\tSearchValue:   \"Pago\",\n\tHasHeaderRow:  &hasHeader,\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(string(res.Data))",
+      "mcp_excluded_reason": "Agregação analítica fica fora do escopo principal do MCP; assistentes leem linhas limitadas diretamente."
+    },
+    "Client.AppendDimension": {
+      "summary": "Acrescenta linhas ou colunas vazias ao final de uma aba existente.",
+      "when": "Quando a grade da aba chegou ao limite atual e você precisa ampliar a capacidade antes de gravar novos blocos de dados.",
+      "returns": "Confirmação da expansão da aba (e dados da planilha se solicitados) em ToolResult, acompanhada da resposta HTTP do Composio e erro.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "res, _, err := client.AppendDimension(ctx, sheets.AppendDimensionParams{\n\tSpreadsheetID: \"planilha_exemplo_01\",\n\tSheetID:       0,\n\tDimension:     \"ROWS\",\n\tLength:        100,\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(res.LogID)",
+      "mcp_excluded_reason": "Alteração de geometria de grade em baixo nível fica fora do servidor MCP."
+    },
+    "Client.AppendRows": {
+      "summary": "Anexa uma ou mais linhas ao final de uma tabela usando o atalho de alto nível com valores literais por padrão; sobrescreve células abaixo da tabela se InsertDataOverwrite for escolhido.",
+      "when": "Quando você quer enviar novas entradas em Go ([][]any) para o fim de uma lista de leads ou pedidos sem montar JSON manual nem correr risco de injeção de fórmulas.",
+      "returns": "AppendRowsResult contendo intervalo atualizado, contagem de linhas, colunas e células gravadas, além de LogID, Raw e eventual erro.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "res, err := client.AppendRows(ctx, sheets.AppendRowsRequest{\n\tSpreadsheetID: \"planilha_exemplo_01\",\n\tRange:         \"'Leads'!A:C\",\n\tRows: [][]any{\n\t\t{\"Ana Souza\", \"ana@example.com\", \"Qualificado\"},\n\t},\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(res.UpdatedRange, res.UpdatedRows)"
+    },
+    "Client.AppendValues": {
+      "summary": "Anexa uma matriz JSON de valores ao final de uma tabela A1; pode sobrescrever células existentes abaixo da tabela se InsertDataOption for OVERWRITE.",
+      "when": "Quando você precisa controlar opções avançadas da resposta do Google Planilhas (como renderização dos valores devolvidos) ao anexar dados.",
+      "returns": "ToolResult com os metadados de atualização da anexação (e valores anexados se solicitado), a resposta HTTP do Composio e erro.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "res, _, err := client.AppendValues(ctx, sheets.AppendValuesParams{\n\tSpreadsheetID:    \"planilha_exemplo_01\",\n\tRange:            \"'Leads'!A:C\",\n\tValueInputOption: sheets.ValueInputRaw,\n\tInsertDataOption: sheets.InsertDataInsertRows,\n\tValues: []json.RawMessage{\n\t\tjson.RawMessage(`[\"Ana Souza\",\"ana@example.com\",\"Ativo\"]`),\n\t},\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(res.LogID, string(res.Data))",
+      "mcp_excluded_reason": "Endpoint bruto de acréscimo é substituído pela ferramenta validada sheets_append_rows (Client.AppendRows)."
+    },
+    "Client.AutoResizeDimensions": {
+      "summary": "Ajusta automaticamente a largura das colunas ou a altura das linhas para caber o conteúdo exibido.",
+      "when": "Depois de preencher um relatório automatizado e evitar que textos longos fiquem cortados na visualização da aba.",
+      "returns": "ToolResult confirmando o redimensionamento das dimensões selecionadas, junto à resposta HTTP do Composio e eventual erro.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "res, _, err := client.AutoResizeDimensions(ctx, sheets.AutoResizeDimensionsParams{\n\tSpreadsheetID: \"planilha_exemplo_01\",\n\tSheetName:     \"Resumo\",\n\tDimension:     \"COLUMNS\",\n\tStartIndex:    0,\n\tEndIndex:      6,\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(res.LogID)",
+      "mcp_excluded_reason": "Formatação visual de layout fica fora do escopo operacional do servidor MCP."
+    },
+    "Client.BatchClearValues": {
+      "summary": "Limpa os valores de vários intervalos A1 ou R1C1 em uma única chamada, mantendo a formatação das células.",
+      "when": "Ao zerar múltiplas áreas de um modelo de fechamento mensal antes de iniciar um novo ciclo, sabendo que a limpeza não pode ser desfeita via API.",
+      "returns": "ToolResult listando os intervalos efetivamente limpos, acompanhado da resposta HTTP do Composio e erro.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "res, _, err := client.BatchClearValues(ctx, sheets.BatchClearValuesParams{\n\tSpreadsheetID: \"planilha_exemplo_01\",\n\tRanges: []json.RawMessage{\n\t\tjson.RawMessage(`\"'Vendas'!A2:D50\"`),\n\t\tjson.RawMessage(`\"'Custos'!A2:C30\"`),\n\t},\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(string(res.Data))",
+      "mcp_excluded_reason": "Limpeza em lote de múltiplos intervalos fica fora do servidor MCP; use sheets_clear_values em intervalo único."
+    },
+    "Client.BatchClearValuesByDataFilter": {
+      "summary": "Limpa os valores de todos os intervalos que corresponderem aos filtros de dados informados, mantendo a formatação.",
+      "when": "Quando você identifica as áreas a limpar por filtros de grade ou metadados de desenvolvedor em vez de escrever endereços A1 fixos.",
+      "returns": "ToolResult com os intervalos limpos a partir dos filtros enviados, a resposta HTTP do Composio e eventual erro.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "res, _, err := client.BatchClearValuesByDataFilter(ctx, sheets.BatchClearValuesByDataFilterParams{\n\tSpreadsheetID: \"planilha_exemplo_01\",\n\tDataFilters: []json.RawMessage{\n\t\tjson.RawMessage(`{\"a1Range\":\"'Rascunho'!A2:D20\"}`),\n\t},\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(string(res.Data))",
+      "mcp_excluded_reason": "Limpeza em lote por filtro pode apagar intervalos inesperados sem revisão explícita do intervalo."
+    },
+    "Client.BatchGet": {
+      "summary": "Lê os valores de vários intervalos A1 diferentes em uma única requisição.",
+      "when": "Para buscar dados espalhados por abas distintas (como resumo, metas e despesas) economizando chamadas de rede.",
+      "returns": "ToolResult com o conjunto de blocos de valores correspondentes a cada intervalo pedido, a resposta HTTP do Composio e erro.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "res, _, err := client.BatchGet(ctx, sheets.BatchGetParams{\n\tSpreadsheetID:     \"planilha_exemplo_01\",\n\tValueRenderOption: sheets.ValueRenderFormatted,\n\tRanges: []json.RawMessage{\n\t\tjson.RawMessage(`\"'Resumo'!A1:C10\"`),\n\t\tjson.RawMessage(`\"'Metas'!A1:B10\"`),\n\t},\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(string(res.Data))"
+    },
+    "Client.BatchGetValuesByDataFilter": {
+      "summary": "Lê valores de múltiplos intervalos selecionados por filtros de dados (como a1Range, gridRange ou developerMetadataLookup).",
+      "when": "Quando a origem dos dados depende de coordenadas numéricas de grade ou metadados de desenvolvedor associados às células.",
+      "returns": "ToolResult trazendo os intervalos casados e seus respectivos valores, a resposta HTTP do Composio e eventual erro.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "res, _, err := client.BatchGetValuesByDataFilter(ctx, sheets.BatchGetValuesByDataFilterParams{\n\tSpreadsheetID:     \"planilha_exemplo_01\",\n\tValueRenderOption: sheets.ValueRenderUnformatted,\n\tDataFilters: []json.RawMessage{\n\t\tjson.RawMessage(`{\"a1Range\":\"'Vendas'!A1:D10\"}`),\n\t},\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(string(res.Data))",
+      "mcp_excluded_reason": "Leituras por filtro de metadados de desenvolvedor ficam fora do fluxo padrão A1 do MCP."
+    },
+    "Client.BatchUpdate": {
+      "summary": "Sobrescreve células a partir de uma célula inicial usando a ferramenta legada de atualização em lote (marcada como obsoleta no Composio).",
+      "when": "Apenas para manter integrações antigas que dependem da ferramenta legada; para código novo, prefira UpdateValues, UpdateValuesBatch ou UpdateRange.",
+      "returns": "ToolResult com os detalhes da atualização gravada a partir da célula inicial, a resposta HTTP do Composio e erro.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "res, _, err := client.BatchUpdate(ctx, sheets.BatchUpdateParams{\n\tSpreadsheetID:     \"planilha_exemplo_01\",\n\tSheetName:         \"Vendas\",\n\tFirstCellLocation: \"A2\",\n\tValueInputOption:  sheets.ValueInputRaw,\n\tValues: []json.RawMessage{\n\t\tjson.RawMessage(`[\"Pedido 101\",\"150.00\"]`),\n\t},\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(res.LogID)",
+      "mcp_excluded_reason": "batchUpdate bruto aceita alterações estruturais e destrutivas arbitrárias fora da confirmação por ação."
+    },
+    "Client.BatchUpdateValuesByDataFilter": {
+      "summary": "Sobrescreve valores em múltiplos intervalos localizados por filtros de dados em uma única chamada.",
+      "when": "Quando você precisa atualizar vários blocos identificados por filtros de grade ou metadados de desenvolvedor sem montar intervalos A1 manualmente.",
+      "returns": "ToolResult informando o total de células e linhas modificadas por filtro, a resposta HTTP do Composio e eventual erro.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "res, _, err := client.BatchUpdateValuesByDataFilter(ctx, sheets.BatchUpdateValuesByDataFilterParams{\n\tSpreadsheetID:    \"planilha_exemplo_01\",\n\tValueInputOption: sheets.ValueInputRaw,\n\tData: []json.RawMessage{\n\t\tjson.RawMessage(`{\"dataFilter\":{\"a1Range\":\"'Resumo'!B2\"},\"values\":[[\"Concluído\"]]}`),\n\t},\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(string(res.Data))",
+      "mcp_excluded_reason": "Atualizações em lote por filtro podem alterar intervalos inesperados sem confirmação explícita em notação A1."
+    },
+    "Client.ClearBasicFilter": {
+      "summary": "Remove o filtro básico ativo de uma aba sem apagar os dados das células.",
+      "when": "Antes de reordenar ou reprocessar uma aba que estava filtrada por outro usuário e precisa voltar a exibir todas as linhas.",
+      "returns": "ToolResult confirmando a remoção do filtro básico da aba, a resposta HTTP do Composio e eventual erro.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "res, _, err := client.ClearBasicFilter(ctx, sheets.ClearBasicFilterParams{\n\tSpreadsheetID: \"planilha_exemplo_01\",\n\tSheetID:       0,\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(res.LogID)",
+      "mcp_excluded_reason": "Administração de filtros visuais fica fora do escopo operacional do servidor MCP."
+    },
+    "Client.ClearValues": {
+      "summary": "Limpa os valores de um intervalo A1, preservando cores, bordas e demais formatações das células.",
+      "when": "Quando você quer esvaziar uma faixa de dados temporários antes de gravar uma nova carga, sabendo que a remoção não pode ser desfeita.",
+      "returns": "ToolResult com o intervalo efetivamente limpo na planilha, a resposta HTTP do Composio e erro.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "res, _, err := client.ClearValues(ctx, sheets.ClearValuesParams{\n\tSpreadsheetID: \"planilha_exemplo_01\",\n\tRange:         \"'Importacao'!A2:F500\",\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(string(res.Data))"
+    },
+    "Client.CopySheetTo": {
+      "summary": "Copia uma aba inteira (valores e formatação) para outra planilha do Google Planilhas.",
+      "when": "Para duplicar um modelo de aba de uma planilha base para o arquivo de um cliente ou projeto novo.",
+      "returns": "ToolResult com as propriedades da nova aba gerada na planilha de destino, a resposta HTTP do Composio e eventual erro.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "res, _, err := client.CopySheetTo(ctx, sheets.CopySheetToParams{\n\tSpreadsheetID:            \"planilha_modelo_01\",\n\tSheetID:                  0,\n\tDestinationSpreadsheetID: \"planilha_cliente_02\",\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(string(res.Data))",
+      "mcp_excluded_reason": "Cópia entre planilhas pode duplicar dados para destinos externos fora da revisão de destino único."
+    },
+    "Client.Create": {
+      "summary": "Cria uma nova planilha e, se cabeçalhos ou linhas iniciais forem informados, grava os dados a partir de A1 na primeira aba retornada pela API.",
+      "when": "Quando você quer gerar um relatório ou exportação nova já pronta com cabeçalhos e linhas sem depender do nome fixo da primeira aba.",
+      "returns": "CreateResult com SpreadsheetID, SpreadsheetURL, Title, SheetName, UpdatedRange, LogID e Raw (parcialmente preenchido se a escrita inicial falhar), mais erro.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "errors": [
+        {
+          "name": "ErrCreateResultUncertain",
+          "description": "A chamada de criação terminou sem retornar o spreadsheet_id. Consulte o Google Drive antes de repetir para não gerar planilhas duplicadas."
+        },
+        {
+          "name": "ErrInitialDataNotWritten",
+          "description": "A planilha foi criada (CreateResult.SpreadsheetID está preenchido), mas a gravação de Headers ou Rows falhou ou faltou o nome da primeira aba. Grave os dados com UpdateRange usando o SpreadsheetID retornado."
+        }
+      ],
+      "example": "res, err := client.Create(ctx, sheets.CreateRequest{\n\tTitle:   \"Fechamento Janeiro\",\n\tHeaders: []string{\"Cliente\", \"Email\", \"Valor\"},\n\tRows: [][]any{\n\t\t{\"Ana Souza\", \"ana@example.com\", 490.0},\n\t},\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(res.SpreadsheetID, res.UpdatedRange)"
+    },
+    "Client.CreateChart": {
+      "summary": "Cria um novo gráfico em uma aba a partir de um intervalo A1 de dados ou de uma especificação ChartSpec.",
+      "when": "Para adicionar visualizações automáticas de barras, linhas ou pizza logo após gerar uma tabela de indicadores.",
+      "returns": "ToolResult com os metadados e o identificador numérico do gráfico criado, a resposta HTTP do Composio e erro.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "res, _, err := client.CreateChart(ctx, sheets.CreateChartParams{\n\tSpreadsheetID: \"planilha_exemplo_01\",\n\tSheetID:       0,\n\tChartType:     \"COLUMN\",\n\tDataRange:     \"'Resumo'!A1:B12\",\n\tTitle:         \"Receita por mês\",\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(string(res.Data))",
+      "mcp_excluded_reason": "Criação de gráficos fica fora do escopo tabular do servidor MCP."
+    },
+    "Client.CreateColumn": {
+      "summary": "Insere uma nova coluna em uma aba específica da planilha.",
+      "when": "Quando uma tabela existente precisa ganhar uma nova coluna de status ou observação em uma posição definida.",
+      "returns": "ToolResult confirmando a inserção da coluna (com dados da planilha se solicitados), a resposta HTTP do Composio e eventual erro.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "idx := int64(3)\nres, _, err := client.CreateColumn(ctx, sheets.CreateColumnParams{\n\tSpreadsheetID: \"planilha_exemplo_01\",\n\tSheetName:     \"Clientes\",\n\tInsertIndex:   &idx,\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(res.LogID)",
+      "mcp_excluded_reason": "Criação de coluna em baixo nível é substituída por escrita estruturada em intervalos no servidor MCP."
+    },
+    "Client.CreateRow": {
+      "summary": "Insere uma nova linha vazia em uma posição específica de uma aba.",
+      "when": "Para abrir espaço no topo ou no meio de uma tabela deslocando as linhas seguintes para baixo.",
+      "returns": "ToolResult confirmando a inserção da linha na aba, acompanhado da resposta HTTP do Composio e erro.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "idx := int64(1)\nres, _, err := client.CreateRow(ctx, sheets.CreateRowParams{\n\tSpreadsheetID: \"planilha_exemplo_01\",\n\tSheetName:     \"Clientes\",\n\tInsertIndex:   &idx,\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(res.LogID)",
+      "mcp_excluded_reason": "Inserção de linha em baixo nível é substituída por sheets_append_rows."
+    },
+    "Client.CreateSpreadsheet": {
+      "summary": "Cria uma nova planilha vazia no Google Planilhas, opcionalmente dentro de uma pasta do Google Drive.",
+      "when": "Quando você precisa apenas gerar o arquivo vazio e configurar abas ou dados em etapas separadas.",
+      "returns": "ToolResult com o JSON da nova planilha (incluindo spreadsheetId, URL e abas iniciais), a resposta HTTP do Composio e erro.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "res, _, err := client.CreateSpreadsheet(ctx, sheets.CreateSpreadsheetParams{\n\tTitle:      \"Relatório Operacional\",\n\tFolderName: \"Relatorios\",\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(string(res.Data))",
+      "mcp_excluded_reason": "Endpoint bruto de criação é substituído pela ferramenta validada sheets_create_spreadsheet (Client.Create)."
+    },
+    "Client.DeleteChart": {
+      "summary": "Remove um gráfico existente da planilha pelo seu identificador numérico.",
+      "when": "Ao remover um gráfico obsoleto de um painel automatizado antes de recriá-lo com outro intervalo ou formato.",
+      "returns": "ToolResult confirmando a remoção permanente do gráfico, a resposta HTTP do Composio e eventual erro.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "res, _, err := client.DeleteChart(ctx, sheets.DeleteChartParams{\n\tSpreadsheetID: \"planilha_exemplo_01\",\n\tChartID:       123456789,\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(res.LogID)",
+      "mcp_excluded_reason": "Gestão de gráficos fica fora do escopo tabular do servidor MCP."
+    },
+    "Client.DeleteDimension": {
+      "summary": "Remove um intervalo de linhas ou colunas de uma aba, deslocando as células restantes.",
+      "when": "Para remover linhas expiradas ou colunas desnecessárias de uma aba quando limpar apenas os valores não basta.",
+      "returns": "ToolResult confirmando a exclusão das linhas ou colunas especificadas, a resposta HTTP do Composio e erro.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "startIdx := int64(1)\nendIdx := int64(5)\nres, _, err := client.DeleteDimension(ctx, sheets.DeleteDimensionParams{\n\tSpreadsheetID: \"planilha_exemplo_01\",\n\tSheetName:     \"Arquivo\",\n\tDimension:     \"ROWS\",\n\tStartIndex:    &startIdx,\n\tEndIndex:      &endIdx,\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(res.LogID)"
+    },
+    "Client.DeleteSheet": {
+      "summary": "Remove uma aba inteira da planilha, incluindo seus dados, fórmulas e gráficos na versão atual.",
+      "when": "Ao descartar uma aba temporária de importação ou um rascunho encerrado que não deve permanecer no arquivo.",
+      "returns": "ToolResult confirmando a remoção permanente da aba, a resposta HTTP do Composio e eventual erro.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "res, _, err := client.DeleteSheet(ctx, sheets.DeleteSheetParams{\n\tSpreadsheetID: \"planilha_exemplo_01\",\n\tSheetID:       987654,\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(res.LogID)"
+    },
+    "Client.ExecuteSQL": {
+      "summary": "Executa uma instrução SQL completa (leitura ou escrita, podendo alterar ou apagar linhas) na planilha usando a ferramenta legada (marcada como obsoleta no Composio).",
+      "when": "Apenas em fluxos legados que já usam comandos SQL de escrita; para consultas novas somente leitura, prefira QueryTable.",
+      "returns": "ToolResult com as linhas retornadas ou o resumo das alterações aplicadas pela instrução SQL, a resposta HTTP do Composio e erro.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "dryRun := true\nres, _, err := client.ExecuteSQL(ctx, sheets.ExecuteSQLParams{\n\tSpreadsheetID: \"planilha_exemplo_01\",\n\tSQL:           \"SELECT * FROM Vendas WHERE Status = 'Pago'\",\n\tDryRun:        &dryRun,\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(string(res.Data))",
+      "mcp_excluded_reason": "Execução arbitrária de SQL sobre planilhas fica permanentemente fora do servidor MCP."
+    },
+    "Client.ExportDriveFile": {
+      "summary": "Exporta uma planilha nativa do Google Drive para formatos como XLSX, PDF, ODS, CSV, TSV ou HTML compactado.",
+      "when": "Quando você precisa entregar a planilha inteira em Excel ou CSV para envio por e-mail, backup ou integração externa.",
+      "returns": "ToolResult trazendo a referência ou conteúdo do arquivo exportado no MIME solicitado, a resposta HTTP do Composio e eventual erro.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "res, _, err := client.ExportDriveFile(ctx, sheets.ExportDriveFileParams{\n\tFileID:   \"planilha_exemplo_01\",\n\tMIMEType: \"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet\",\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(string(res.Data))",
+      "mcp_excluded_reason": "Exportação binária do Google Drive fica fora do servidor MCP para evitar downloads sem limite."
+    },
+    "Client.ExportSheetAsPDF": {
+      "summary": "Exporta uma aba específica em PDF com controle de orientação, margens, linhas de grade e ajuste à largura.",
+      "when": "Para gerar um relatório pronto para impressão ou envio a clientes a partir de uma única aba da planilha.",
+      "returns": "ToolResult com o PDF gerado (ou metadados de download retornados pela ferramenta), a resposta HTTP do Composio e erro.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "portrait := false\nfitWidth := true\nres, _, err := client.ExportSheetAsPDF(ctx, sheets.ExportSheetAsPDFParams{\n\tSpreadsheetID: \"planilha_exemplo_01\",\n\tSheetID:       0,\n\tPortrait:      &portrait,\n\tFitToWidth:    &fitWidth,\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(string(res.Data))",
+      "mcp_excluded_reason": "Exportação binária em PDF fica fora do servidor MCP para evitar downloads sem limite."
+    },
+    "Client.FindReplace": {
+      "summary": "Localiza e substitui ocorrências de texto ou expressão regular em uma aba, intervalo ou planilha inteira, sobrescrevendo o conteúdo das células encontradas.",
+      "when": "Para padronizar nomes, corrigir códigos em massa ou atualizar referências repetidas sem ler e regravar linha por linha.",
+      "returns": "ToolResult com a contagem de ocorrências, células e abas alteradas, a resposta HTTP do Composio e eventual erro.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "allSheets := true\nres, _, err := client.FindReplace(ctx, sheets.FindReplaceParams{\n\tSpreadsheetID: \"planilha_exemplo_01\",\n\tFind:          \"Pendente\",\n\tReplace:       \"Em análise\",\n\tAllSheets:     &allSheets,\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(string(res.Data))",
+      "mcp_excluded_reason": "Localizar e substituir global pode alterar várias abas sem confirmação célula a célula."
+    },
+    "Client.FindWorksheetByTitle": {
+      "summary": "Procura uma aba pelo título exato usando a ferramenta legada (marcada como obsoleta no Composio).",
+      "when": "Em integrações antigas que ainda dependem dessa ação; para novos fluxos, prefira GetSheetNames ou GetSpreadsheetInfo.",
+      "returns": "ToolResult com os metadados da aba localizada pelo título, a resposta HTTP do Composio e erro.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "res, _, err := client.FindWorksheetByTitle(ctx, sheets.FindWorksheetByTitleParams{\n\tSpreadsheetID:  \"planilha_exemplo_01\",\n\tWorksheetTitle: \"Vendas\",\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(string(res.Data))",
+      "mcp_excluded_reason": "Busca de aba é coberta por sheets_list_sheets e sheets_get_spreadsheet_info."
+    },
+    "Client.FormatCell": {
+      "summary": "Aplica formatação de texto, cores, bordas, alinhamento, quebra de linha e formato numérico a um intervalo de células.",
+      "when": "Para destacar cabeçalhos em negrito, colorir status ou aplicar máscara de moeda em colunas financeiras após gravar valores.",
+      "returns": "ToolResult confirmando a formatação aplicada às células selecionadas, a resposta HTTP do Composio e eventual erro.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "bold := true\nres, _, err := client.FormatCell(ctx, sheets.FormatCellParams{\n\tSpreadsheetID:   \"planilha_exemplo_01\",\n\tSheetName:       \"Vendas\",\n\tRange:           \"A1:D1\",\n\tBold:            &bold,\n\tBackgroundColor: \"1F2937\",\n\tTextColor:       \"FFFFFF\",\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(res.LogID)",
+      "mcp_excluded_reason": "Estilização visual de células fica fora do escopo tabular do servidor MCP."
+    },
+    "Client.GetBatchValues": {
+      "summary": "Lê valores de múltiplos intervalos A1 ou R1C1 usando a ferramenta legada (marcada como obsoleta no Composio).",
+      "when": "Para compatibilidade com código antigo; em implementações novas, prefira BatchGet.",
+      "returns": "ToolResult contendo as matrizes de valores de cada intervalo pedido, a resposta HTTP do Composio e erro.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "res, _, err := client.GetBatchValues(ctx, sheets.GetBatchValuesParams{\n\tSpreadsheetID: \"planilha_exemplo_01\",\n\tRanges: []json.RawMessage{\n\t\tjson.RawMessage(`\"'Vendas'!A1:C20\"`),\n\t},\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(string(res.Data))",
+      "mcp_excluded_reason": "Endpoint alternativo de leitura em lote é coberto por sheets_read_batch_values (Client.BatchGet)."
+    },
+    "Client.GetConditionalFormatRules": {
+      "summary": "Consulta as regras de formatação condicional configuradas na planilha ou em uma aba específica.",
+      "when": "Antes de alterar ou remover uma regra existente, para descobrir o índice exato e a definição atual de cada regra.",
+      "returns": "ToolResult com a lista de regras de formatação condicional encontradas, a resposta HTTP do Composio e eventual erro.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "res, _, err := client.GetConditionalFormatRules(ctx, sheets.GetConditionalFormatRulesParams{\n\tSpreadsheetID: \"planilha_exemplo_01\",\n\tSheetTitle:    \"Vendas\",\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(string(res.Data))",
+      "mcp_excluded_reason": "Metadados de formatação condicional ficam fora do escopo operacional do servidor MCP."
+    },
+    "Client.GetDataValidationRules": {
+      "summary": "Lê as regras de validação de dados (como listas suspensas e restrições numéricas) configuradas na planilha.",
+      "when": "Para auditar quais valores permitidos estão ativos em uma coluna antes de importar dados ou alterar a validação.",
+      "returns": "ToolResult com as regras de validação encontradas nos intervalos ou abas filtradas, a resposta HTTP do Composio e erro.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "res, _, err := client.GetDataValidationRules(ctx, sheets.GetDataValidationRulesParams{\n\tSpreadsheetID: \"planilha_exemplo_01\",\n\tSheetTitle:    \"Pedidos\",\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(string(res.Data))",
+      "mcp_excluded_reason": "Administração de regras de validação fica fora do escopo operacional do servidor MCP."
+    },
+    "Client.GetDriveFileMetadata": {
+      "summary": "Consulta metadados de um arquivo no Google Drive, como nome, tipo MIME, data de modificação e permissões.",
+      "when": "Para verificar quando uma planilha foi modificada pela última vez ou conferir seu proprietário antes de iniciar uma sincronização.",
+      "returns": "ToolResult com o objeto JSON de metadados do arquivo no Google Drive, a resposta HTTP do Composio e eventual erro.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "res, _, err := client.GetDriveFileMetadata(ctx, sheets.GetDriveFileMetadataParams{\n\tFileID: \"planilha_exemplo_01\",\n\tFields: \"id,name,mimeType,modifiedTime\",\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(string(res.Data))",
+      "mcp_excluded_reason": "Metadados administrativos do Google Drive ficam fora do escopo do servidor MCP do Google Planilhas."
+    },
+    "Client.GetSheetNames": {
+      "summary": "Lista os nomes das abas presentes em uma planilha, com opção de ignorar abas ocultas.",
+      "when": "Para descobrir o nome real da primeira aba ou listar todas as guias visíveis antes de montar intervalos A1.",
+      "returns": "ToolResult contendo a lista de nomes das abas da planilha, a resposta HTTP do Composio e erro.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "excludeHidden := true\nres, _, err := client.GetSheetNames(ctx, sheets.GetSheetNamesParams{\n\tSpreadsheetID: \"planilha_exemplo_01\",\n\tExcludeHidden: &excludeHidden,\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(string(res.Data))"
+    },
+    "Client.GetSpreadsheetByDataFilter": {
+      "summary": "Recupera metadados e dados opcionais de uma planilha filtrados por critérios DataFilter.",
+      "when": "Quando você quer obter propriedades e células apenas dos trechos que casam com filtros de grade ou metadados de desenvolvedor.",
+      "returns": "ToolResult com o recorte do recurso da planilha selecionado pelos filtros, a resposta HTTP do Composio e eventual erro.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "includeGrid := true\nres, _, err := client.GetSpreadsheetByDataFilter(ctx, sheets.GetSpreadsheetByDataFilterParams{\n\tSpreadsheetID:   \"planilha_exemplo_01\",\n\tIncludeGridData: &includeGrid,\n\tDataFilters: []json.RawMessage{\n\t\tjson.RawMessage(`{\"a1Range\":\"'Resumo'!A1:D10\"}`),\n\t},\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(string(res.Data))",
+      "mcp_excluded_reason": "Leituras por filtro de metadados de desenvolvedor ficam fora do fluxo padrão do MCP."
+    },
+    "Client.GetSpreadsheetInfo": {
+      "summary": "Obtém metadados gerais da planilha, lista de abas com seus sheetIds e, opcionalmente, os dados de grade.",
+      "when": "Para descobrir o sheetId numérico de uma aba, conferir fuso horário e localidade ou inspecionar a estrutura completa do arquivo.",
+      "returns": "ToolResult com os metadados da planilha e de suas abas (conforme máscara Fields ou IncludeGridData), a resposta HTTP do Composio e erro.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "res, _, err := client.GetSpreadsheetInfo(ctx, sheets.GetSpreadsheetInfoParams{\n\tSpreadsheetID: \"planilha_exemplo_01\",\n\tFields:        \"properties.title,sheets.properties(sheetId,title)\",\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(string(res.Data))"
+    },
+    "Client.GetTableSchema": {
+      "summary": "Infere nomes e tipos de colunas de uma tabela na planilha usando a ferramenta legada (marcada como obsoleta no Composio).",
+      "when": "Em fluxos legados que combinam detecção automática de tabelas com inspeção de esquema antes de rodar consultas.",
+      "returns": "ToolResult com as colunas detectadas e seus tipos inferidos a partir da amostra, a resposta HTTP do Composio e eventual erro.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "sample := int64(25)\nres, _, err := client.GetTableSchema(ctx, sheets.GetTableSchemaParams{\n\tSpreadsheetID: \"planilha_exemplo_01\",\n\tTableName:     \"Vendas\",\n\tSampleSize:    &sample,\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(string(res.Data))",
+      "mcp_excluded_reason": "Inferência de esquema de tabela é coberta por sheets_read_rows com cabeçalhos."
+    },
+    "Client.GetValues": {
+      "summary": "Lê os valores de um intervalo A1 ou R1C1 diretamente, com suporte a renderização configurável e paginação por faixa de linhas.",
+      "when": "Quando você precisa do payload bruto da API, quer ler fórmulas ou deseja paginar intervalos muito grandes com StartRow, EndRow e NextPageToken.",
+      "returns": "ToolResult com o objeto ValueRange (intervalo resolvido, dimensão e matriz de valores), a resposta HTTP do Composio e erro.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "res, _, err := client.GetValues(ctx, sheets.GetValuesParams{\n\tSpreadsheetID:     \"planilha_exemplo_01\",\n\tRange:             \"'Vendas'!A1:E50\",\n\tValueRenderOption: sheets.ValueRenderFormatted,\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(string(res.Data))"
+    },
+    "Client.InsertDimension": {
+      "summary": "Insere um bloco de linhas ou colunas em uma posição escolhida da aba, usando a especificação nativa em JSON.",
+      "when": "Quando você precisa inserir múltiplas linhas ou colunas de uma só vez controlando herança de estilo em uma única chamada.",
+      "returns": "ToolResult confirmando a inserção do bloco de dimensões, a resposta HTTP do Composio e eventual erro.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "res, _, err := client.InsertDimension(ctx, sheets.InsertDimensionParams{\n\tSpreadsheetID:   \"planilha_exemplo_01\",\n\tInsertDimension: json.RawMessage(`{\"range\":{\"sheetId\":0,\"dimension\":\"ROWS\",\"startIndex\":1,\"endIndex\":4},\"inheritFromBefore\":true}`),\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(res.LogID)",
+      "mcp_excluded_reason": "Alteração de geometria de grade em baixo nível fica fora do escopo operacional do servidor MCP."
+    },
+    "Client.ListCharts": {
+      "summary": "Lista os gráficos existentes em uma planilha, com filtros opcionais por aba ou identificador do gráfico.",
+      "when": "Para descobrir o ChartID e a especificação atual de um gráfico antes de movê-lo, atualizá-lo ou excluí-lo.",
+      "returns": "ToolResult com a lista de gráficos encontrados (e seus ChartSpec quando IncludeSpec for verdadeiro), a resposta HTTP do Composio e erro.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "includeSpec := true\nres, _, err := client.ListCharts(ctx, sheets.ListChartsParams{\n\tSpreadsheetID: \"planilha_exemplo_01\",\n\tIncludeSpec:   &includeSpec,\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(string(res.Data))",
+      "mcp_excluded_reason": "Inspeção de gráficos fica fora do escopo tabular do servidor MCP."
+    },
+    "Client.ListDriveChanges": {
+      "summary": "Lista alterações incrementais de arquivos no Google Drive a partir de um token de página.",
+      "when": "Para sincronizar planilhas modificadas recentemente sem precisar varrer todo o Google Drive a cada ciclo.",
+      "returns": "ToolResult com as mudanças da página atual e o próximo token de continuação, a resposta HTTP do Composio e eventual erro.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "pageSize := int64(50)\nres, _, err := client.ListDriveChanges(ctx, sheets.ListDriveChangesParams{\n\tPageToken: \"1\",\n\tPageSize:  &pageSize,\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(string(res.Data))",
+      "mcp_excluded_reason": "Feed global de alterações do Drive expõe atividade de arquivos não relacionados fora do escopo do MCP."
+    },
+    "Client.ListTables": {
+      "summary": "Detecta blocos tabulares estruturados dentro da planilha usando a ferramenta legada (marcada como obsoleta no Composio).",
+      "when": "Em automações antigas que precisam localizar tabelas soltas em abas antes de chamar GetTableSchema.",
+      "returns": "ToolResult com as tabelas identificadas e seus respectivos intervalos e pontuações, a resposta HTTP do Composio e erro.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "minRows := int64(2)\nres, _, err := client.ListTables(ctx, sheets.ListTablesParams{\n\tSpreadsheetID: \"planilha_exemplo_01\",\n\tMinRows:       &minRows,\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(string(res.Data))",
+      "mcp_excluded_reason": "Listagem de tabelas é coberta por sheets_list_sheets e sheets_get_spreadsheet_info."
+    },
+    "Client.LookupRow": {
+      "summary": "Procura a linha em que alguma célula corresponde exatamente ao texto informado.",
+      "when": "Para encontrar rapidamente o cadastro de um cliente pelo e-mail ou código de pedido sem carregar toda a aba em memória.",
+      "returns": "ToolResult com a linha localizada e seus valores renderizados, a resposta HTTP do Composio e eventual erro.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "res, _, err := client.LookupRow(ctx, sheets.LookupRowParams{\n\tSpreadsheetID: \"planilha_exemplo_01\",\n\tRange:         \"'Clientes'!A:E\",\n\tQuery:         \"ana@example.com\",\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(string(res.Data))"
+    },
+    "Client.MoveChart": {
+      "summary": "Reposiciona ou redimensiona um gráfico existente, podendo movê-lo para outra célula âncora, outra aba ou uma nova aba.",
+      "when": "Para organizar um painel sem sobrepor tabelas após adicionar novas colunas ou mover o gráfico para uma aba dedicada.",
+      "returns": "ToolResult confirmando a nova posição ou dimensão do gráfico, a resposta HTTP do Composio e erro.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "sheetID := int64(0)\nrow := int64(1)\ncol := int64(6)\nres, _, err := client.MoveChart(ctx, sheets.MoveChartParams{\n\tSpreadsheetID:     \"planilha_exemplo_01\",\n\tChartID:           123456789,\n\tAnchorSheetID:     &sheetID,\n\tAnchorRowIndex:    &row,\n\tAnchorColumnIndex: &col,\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(res.LogID)",
+      "mcp_excluded_reason": "Gestão de layout de gráficos fica fora do escopo tabular do servidor MCP."
+    },
+    "Client.MoveSpreadsheetToFolder": {
+      "summary": "Move uma planilha existente para outra pasta do Google Drive.",
+      "when": "Para arquivar uma planilha concluída ou transferi-la da raiz do Drive para a pasta de um cliente.",
+      "returns": "ToolResult confirmando a pasta de destino atualizada no Drive, a resposta HTTP do Composio e eventual erro.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "res, _, err := client.MoveSpreadsheetToFolder(ctx, sheets.MoveSpreadsheetToFolderParams{\n\tSpreadsheetID:       \"planilha_exemplo_01\",\n\tDestinationFolderID: \"pasta_exemplo_02\",\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(string(res.Data))",
+      "mcp_excluded_reason": "Movimentação de pastas no Drive e mudanças de escopo de compartilhamento ficam fora do servidor MCP."
+    },
+    "Client.MutateConditionalFormatRules": {
+      "summary": "Adiciona, substitui, reordena ou exclui regras de formatação condicional em uma aba.",
+      "when": "Para destacar automaticamente valores negativos, prazos vencidos ou metas atingidas em uma planilha gerada pelo sistema.",
+      "returns": "ToolResult confirmando a alteração na lista de regras condicionais da aba, a resposta HTTP do Composio e erro.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "idx := int64(0)\nres, _, err := client.MutateConditionalFormatRules(ctx, sheets.MutateConditionalFormatRulesParams{\n\tSpreadsheetID: \"planilha_exemplo_01\",\n\tSheetID:       0,\n\tOperation:     \"DELETE\",\n\tIndex:         &idx,\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(res.LogID)",
+      "mcp_excluded_reason": "Alteração de formatação condicional fica fora do escopo operacional do servidor MCP."
+    },
+    "Client.QueryTable": {
+      "summary": "Executa uma consulta SQL SELECT somente leitura sobre os dados de uma planilha.",
+      "when": "Para filtrar, agrupar ou ordenar linhas com sintaxe SQL diretamente na planilha sem baixar todas as células para filtrar em Go.",
+      "returns": "ToolResult com as linhas resultantes da consulta SQL SELECT, a resposta HTTP do Composio e eventual erro.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "res, _, err := client.QueryTable(ctx, sheets.QueryTableParams{\n\tSpreadsheetID: \"planilha_exemplo_01\",\n\tSQL:           \"SELECT Cliente, Valor FROM Vendas WHERE Valor > 100\",\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(string(res.Data))",
+      "mcp_excluded_reason": "Motor de consulta ad-hoc fica fora do servidor MCP; use sheets_read_rows ou sheets_lookup_row."
+    },
+    "Client.ReadRows": {
+      "summary": "Lê um intervalo A1 pelo atalho de alto nível e devolve cada linha a partir da segunda mapeada pelo nome da coluna na primeira linha.",
+      "when": "Para consumir planilhas tabulares em Go acessando colunas pelo nome do cabeçalho sem lidar manualmente com índices ou conversão de números grandes.",
+      "returns": "ReadRowsResult com Headers normalizados, Rows em mapa por cabeçalho, matriz Values, Range, LogID e Raw, mais eventual erro.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "errors": [
+        {
+          "name": "ErrUnrecognizedResponse",
+          "description": "A ferramenta devolveu um payload que não corresponde a um objeto de valores do Google Planilhas. Inspecione ReadRowsResult.LogID e ReadRowsResult.Raw antes de reprocessar."
+        }
+      ],
+      "example": "res, err := client.ReadRows(ctx, sheets.ReadRowsRequest{\n\tSpreadsheetID: \"planilha_exemplo_01\",\n\tRange:         \"'Vendas'!A1:E50\",\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(res.Headers, len(res.Rows))"
+    },
+    "Client.SearchDeveloperMetadata": {
+      "summary": "Busca metadados de desenvolvedor gravados em células, linhas, colunas, abas ou na própria planilha.",
+      "when": "Quando sua integração marca linhas ou abas com chaves internas e precisa reencontrá-las mesmo após renomeações ou movimentações.",
+      "returns": "ToolResult com as entradas de DeveloperMetadata compatíveis com os filtros enviados, a resposta HTTP do Composio e erro.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "res, _, err := client.SearchDeveloperMetadata(ctx, sheets.SearchDeveloperMetadataParams{\n\tSpreadsheetID: \"planilha_exemplo_01\",\n\tDataFilters: []json.RawMessage{\n\t\tjson.RawMessage(`{\"developerMetadataLookup\":{\"metadataKey\":\"origem_erp\"}}`),\n\t},\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(string(res.Data))",
+      "mcp_excluded_reason": "Busca em metadados internos de desenvolvedor fica fora do escopo do servidor MCP."
+    },
+    "Client.SearchSpreadsheets": {
+      "summary": "Pesquisa planilhas no Google Drive por nome, conteúdo, datas, estrela ou compartilhamento.",
+      "when": "Quando o usuário informa apenas parte do nome da planilha e seu sistema precisa descobrir o SpreadsheetID correspondente.",
+      "returns": "ToolResult com a página de planilhas encontradas (IDs, nomes e metadados) e token para próxima página, a resposta HTTP do Composio e eventual erro.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "maxResults := int64(20)\nres, _, err := client.SearchSpreadsheets(ctx, sheets.SearchSpreadsheetsParams{\n\tQuery:      \"Vendas 2027\",\n\tSearchType: \"name\",\n\tMaxResults: &maxResults,\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(string(res.Data))"
+    },
+    "Client.SetBasicFilter": {
+      "summary": "Ativa ou substitui o filtro básico de uma aba com os critérios e ordenação informados.",
+      "when": "Para deixar uma planilha entregue ao time já filtrada por período, responsável ou status ativo.",
+      "returns": "ToolResult confirmando a aplicação do filtro básico na aba, a resposta HTTP do Composio e erro.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "res, _, err := client.SetBasicFilter(ctx, sheets.SetBasicFilterParams{\n\tSpreadsheetID: \"planilha_exemplo_01\",\n\tFilter:        json.RawMessage(`{\"range\":{\"sheetId\":0,\"startRowIndex\":0,\"endRowIndex\":100,\"startColumnIndex\":0,\"endColumnIndex\":5}}`),\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(res.LogID)",
+      "mcp_excluded_reason": "Administração de filtros visuais fica fora do escopo operacional do servidor MCP."
+    },
+    "Client.SetDataValidationRule": {
+      "summary": "Aplica ou remove uma regra de validação de dados (como lista suspensa, faixa numérica ou fórmula) em um intervalo de células.",
+      "when": "Para restringir o preenchimento humano em colunas de status ou categoria e evitar erros de digitação na planilha.",
+      "returns": "ToolResult confirmando a aplicação ou limpeza da validação no intervalo, a resposta HTTP do Composio e eventual erro.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "strict := true\nres, _, err := client.SetDataValidationRule(ctx, sheets.SetDataValidationRuleParams{\n\tSpreadsheetID:    \"planilha_exemplo_01\",\n\tSheetID:          0,\n\tMode:             \"SET\",\n\tValidationType:   \"ONE_OF_LIST\",\n\tStartRowIndex:    1,\n\tEndRowIndex:      100,\n\tStartColumnIndex: 2,\n\tEndColumnIndex:   3,\n\tStrict:           &strict,\n\tValues: []json.RawMessage{\n\t\tjson.RawMessage(`\"Aberto\"`),\n\t\tjson.RawMessage(`\"Fechado\"`),\n\t},\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(res.LogID)",
+      "mcp_excluded_reason": "Administração de regras de validação fica fora do escopo operacional do servidor MCP."
+    },
+    "Client.SheetFromJSON": {
+      "summary": "Cria uma nova planilha populada a partir de uma lista de objetos JSON usando a ferramenta legada (marcada como obsoleta no Composio).",
+      "when": "Apenas para manter integrações antigas; para novos fluxos, prefira Create informando Headers e Rows.",
+      "returns": "ToolResult com os metadados da planilha criada a partir dos objetos JSON, a resposta HTTP do Composio e erro.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "res, _, err := client.SheetFromJSON(ctx, sheets.SheetFromJSONParams{\n\tTitle:     \"Clientes Exportados\",\n\tSheetName: \"Clientes\",\n\tSheetJSON: []json.RawMessage{\n\t\tjson.RawMessage(`{\"Nome\":\"Ana Souza\",\"Email\":\"ana@example.com\"}`),\n\t},\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(string(res.Data))",
+      "mcp_excluded_reason": "Importação em massa de JSON contorna a confirmação limitada de linhas e fica fora do servidor MCP."
+    },
+    "Client.SortRange": {
+      "summary": "Ordena as linhas de um intervalo de acordo com uma ou mais especificações de coluna e direção.",
+      "when": "Depois de anexar ou atualizar lançamentos que precisam aparecer ordenados por data, valor ou nome na aba.",
+      "returns": "ToolResult confirmando a ordenação do intervalo especificado, a resposta HTTP do Composio e eventual erro.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "res, _, err := client.SortRange(ctx, sheets.SortRangeParams{\n\tSpreadsheetID: \"planilha_exemplo_01\",\n\tRange:         json.RawMessage(`{\"sheetId\":0,\"startRowIndex\":1,\"endRowIndex\":50,\"startColumnIndex\":0,\"endColumnIndex\":4}`),\n\tSortSpecs: []json.RawMessage{\n\t\tjson.RawMessage(`{\"dimensionIndex\":2,\"sortOrder\":\"DESCENDING\"}`),\n\t},\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(res.LogID)",
+      "mcp_excluded_reason": "Ordenação direta de intervalo pode reordenar grandes volumes sem revisão antes/depois por célula."
+    },
+    "Client.UpdateChart": {
+      "summary": "Substitui a especificação completa de um gráfico existente pelo novo ChartSpec informado.",
+      "when": "Para mudar o título, a série de dados ou o tipo de um gráfico já publicado sem precisar removê-lo e criar outro.",
+      "returns": "ToolResult confirmando a atualização da especificação do gráfico, a resposta HTTP do Composio e erro.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "res, _, err := client.UpdateChart(ctx, sheets.UpdateChartParams{\n\tSpreadsheetID: \"planilha_exemplo_01\",\n\tChartID:       123456789,\n\tChartSpec:     json.RawMessage(`{\"title\":\"Receita atualizada\"}`),\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(res.LogID)",
+      "mcp_excluded_reason": "Gestão de gráficos fica fora do escopo tabular do servidor MCP."
+    },
+    "Client.UpdateDimensionProperties": {
+      "summary": "Altera a largura de colunas, a altura de linhas ou oculta e exibe um intervalo de dimensões em uma aba.",
+      "when": "Para ocultar colunas auxiliares de cálculo ou fixar uma largura padrão em colunas de relatórios.",
+      "returns": "ToolResult confirmando as novas propriedades das linhas ou colunas alteradas, a resposta HTTP do Composio e eventual erro.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "hidden := true\nres, _, err := client.UpdateDimensionProperties(ctx, sheets.UpdateDimensionPropertiesParams{\n\tSpreadsheetID: \"planilha_exemplo_01\",\n\tSheetName:     \"Vendas\",\n\tDimension:     \"COLUMNS\",\n\tStartIndex:    5,\n\tEndIndex:      6,\n\tHiddenByUser:  &hidden,\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(res.LogID)",
+      "mcp_excluded_reason": "Dimensionamento e ocultação visual de linhas ou colunas ficam fora do escopo operacional do servidor MCP."
+    },
+    "Client.UpdateRange": {
+      "summary": "Sobrescreve os valores de uma célula ou intervalo A1 específico pelo atalho de alto nível com ValueInputRaw por padrão.",
+      "when": "Para atualizar células pontuais ou uma faixa conhecida enviando [][]any diretamente em Go, mantendo células nil intactas e limpando apenas strings vazias.",
+      "returns": "UpdateRangeResult com o intervalo sobrescrito, contagem de linhas, colunas e células alteradas, LogID, Raw e eventual erro.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "res, err := client.UpdateRange(ctx, sheets.UpdateRangeRequest{\n\tSpreadsheetID: \"planilha_exemplo_01\",\n\tRange:         \"'Vendas'!B2:C2\",\n\tValues: [][]any{\n\t\t{\"Aprovado\", 1250.0},\n\t},\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(res.UpdatedRange, res.UpdatedCells)"
+    },
+    "Client.UpdateSheetProperties": {
+      "summary": "Atualiza propriedades de uma aba, como título, cor da guia, linhas congeladas, posição ou estado oculto.",
+      "when": "Para renomear uma aba recém-criada, congelar a linha de cabeçalho ou arquivar uma aba ocultando-a da visão principal.",
+      "returns": "ToolResult confirmando as propriedades atualizadas da aba, a resposta HTTP do Composio e erro.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "res, _, err := client.UpdateSheetProperties(ctx, sheets.UpdateSheetPropertiesParams{\n\tSpreadsheetID:         \"planilha_exemplo_01\",\n\tUpdateSheetProperties: json.RawMessage(`{\"properties\":{\"sheetId\":0,\"title\":\"Resumo Geral\"},\"fields\":\"title\"}`),\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(res.LogID)",
+      "mcp_excluded_reason": "Administração de propriedades e proteção de abas fica fora do escopo operacional do servidor MCP."
+    },
+    "Client.UpdateSpreadsheetProperties": {
+      "summary": "Atualiza propriedades globais da planilha, como título do arquivo, localidade, fuso horário e regra de recálculo.",
+      "when": "Ao renomear a planilha ou padronizar o fuso horário e a localidade para pt_BR logo após a criação.",
+      "returns": "ToolResult confirmando as novas propriedades globais da planilha, a resposta HTTP do Composio e eventual erro.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "res, _, err := client.UpdateSpreadsheetProperties(ctx, sheets.UpdateSpreadsheetPropertiesParams{\n\tSpreadsheetID: \"planilha_exemplo_01\",\n\tFields:        \"title,locale\",\n\tProperties:    json.RawMessage(`{\"title\":\"Financeiro 2027\",\"locale\":\"pt_BR\"}`),\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(res.LogID)",
+      "mcp_excluded_reason": "Administração de idioma e fuso horário da planilha fica fora do escopo operacional do servidor MCP."
+    },
+    "Client.UpdateValues": {
+      "summary": "Sobrescreve os valores de um intervalo A1 específico com matriz JSON, podendo expandir a grade automaticamente.",
+      "when": "Quando você precisa gravar em um intervalo A1 controlando expansão automática da aba ou recebendo os valores gravados de volta na resposta.",
+      "returns": "ToolResult com a confirmação de células e intervalo atualizados (e os valores gravados se solicitado), a resposta HTTP do Composio e erro.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "res, _, err := client.UpdateValues(ctx, sheets.UpdateValuesParams{\n\tSpreadsheetID:    \"planilha_exemplo_01\",\n\tRange:            \"'Vendas'!A2:B2\",\n\tValueInputOption: sheets.ValueInputRaw,\n\tValues: []json.RawMessage{\n\t\tjson.RawMessage(`[\"Ana Souza\",\"Confirmado\"]`),\n\t},\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(string(res.Data))",
+      "mcp_excluded_reason": "Endpoint bruto de atualização é substituído pela ferramenta validada sheets_update_range (Client.UpdateRange)."
+    },
+    "Client.UpdateValuesBatch": {
+      "summary": "Sobrescreve valores em vários intervalos A1 diferentes em uma única requisição.",
+      "when": "Para atualizar células espalhadas em abas ou colunas distintas de uma só vez, reduzindo a quantidade de chamadas à API.",
+      "returns": "ToolResult com o resumo de atualizações por intervalo e totais gravados, a resposta HTTP do Composio e eventual erro.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "res, _, err := client.UpdateValuesBatch(ctx, sheets.UpdateValuesBatchParams{\n\tSpreadsheetID:    \"planilha_exemplo_01\",\n\tValueInputOption: sheets.ValueInputRaw,\n\tData: []json.RawMessage{\n\t\tjson.RawMessage(`{\"range\":\"'Resumo'!B2\",\"values\":[[\"120\"]]}`),\n\t\tjson.RawMessage(`{\"range\":\"'Resumo'!B3\",\"values\":[[\"95\"]]}`),\n\t},\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(string(res.Data))",
+      "mcp_excluded_reason": "Atualização em lote de múltiplos intervalos fica fora do servidor MCP; use sheets_update_range em intervalo único."
+    },
+    "Client.UpsertRows": {
+      "summary": "Atualiza linhas existentes (sobrescrevendo seus valores) quando a coluna chave coincide e insere novas linhas para chaves inéditas.",
+      "when": "Em sincronizações periódicas de clientes, pedidos ou produtos que precisam ser idempotentes por e-mail ou código único.",
+      "returns": "ToolResult informando quantas linhas foram atualizadas e quantas foram inseridas, a resposta HTTP do Composio e erro.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "res, _, err := client.UpsertRows(ctx, sheets.UpsertRowsParams{\n\tSpreadsheetID: \"planilha_exemplo_01\",\n\tSheetName:     \"Clientes\",\n\tKeyColumn:     \"Email\",\n\tHeaders: []json.RawMessage{\n\t\tjson.RawMessage(`\"Email\"`),\n\t\tjson.RawMessage(`\"Nome\"`),\n\t},\n\tRows: []json.RawMessage{\n\t\tjson.RawMessage(`[\"ana@example.com\",\"Ana Souza\"]`),\n\t},\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(string(res.Data))",
+      "mcp_excluded_reason": "Upsert condicional em lote pode sobrescrever linhas sem prévia de antes e depois."
+    },
+    "Client.Version": {
+      "summary": "Retorna a versão do toolkit do Google Planilhas atualmente fixada no cliente.",
+      "when": "Para registrar em logs, métricas ou diagnósticos qual versão do toolkit está sendo enviada ao Composio.",
+      "returns": "String com o identificador da versão do toolkit em uso pelo cliente.",
+      "route_reason": "Lê apenas o campo interno version armazenado em memória no cliente, sem realizar chamadas de rede ou executar ferramentas no Composio.",
+      "example": "fmt.Println(client.Version())",
+      "mcp_excluded_reason": "Metadado local de versão do toolkit, sem chamada remota."
+    },
+    "NewClient": {
+      "summary": "Cria um cliente do Google Planilhas reutilizando uma instância *composio.Client já existente e aplicando opções opcionais.",
+      "when": "Quando sua aplicação compartilha o mesmo *composio.Client entre vários toolkits (como Gmail, Agenda e Planilhas).",
+      "params": {
+        "base": "Cliente base *composio.Client já configurado com a chave de API do Composio.",
+        "opts": "Lista opcional de funções Option (como WithConnectedAccountID, WithUserID e WithVersion) para personalizar o cliente."
+      },
+      "returns": "Ponteiro para *Client pronto para uso concorrente e eventual erro de validação.",
+      "example": "cc, err := composio.NewClientFromEnv()\nif err != nil {\n\treturn err\n}\nc, err := sheets.NewClient(cc,\n\tsheets.WithConnectedAccountID(\"ca_exemplo_01\"),\n\tsheets.WithVersion(sheets.DefaultVersion),\n)\nif err != nil {\n\treturn err\n}\nfmt.Println(c.Version())"
+    },
+    "NewClientFromEnv": {
+      "summary": "Cria o cliente base do Composio e o cliente do Google Planilhas lendo automaticamente as variáveis de ambiente configuradas.",
+      "when": "Para inicializar a integração rapidamente em serviços, CLIs ou tarefas agendadas configuradas via variáveis de ambiente.",
+      "params": {
+        "opts": "Opções explícitas opcionais que têm precedência sobre as variáveis de ambiente do Google Planilhas."
+      },
+      "returns": "Ponteiro para *Client configurado a partir do ambiente e eventual erro caso falte credencial ou opção válida.",
+      "example": "c, err := sheets.NewClientFromEnv(\n\tsheets.WithConnectedAccountID(\"ca_exemplo_01\"),\n)\nif err != nil {\n\treturn err\n}\nfmt.Println(c.Version())"
+    },
+    "WithConnectedAccountID": {
+      "summary": "Define o identificador padrão da conta conectada do Google Planilhas no Composio enviado em todas as chamadas do cliente.",
+      "when": "Quando você quer fixar uma conta conectada específica (ca_...) na construção do cliente em vez de depender de variável de ambiente.",
+      "params": {
+        "id": "Identificador não vazio da conta conectada no Composio (por exemplo, ca_exemplo_01)."
+      },
+      "returns": "Função Option pronta para ser passada a NewClient ou NewClientFromEnv.",
+      "example": "cc, err := composio.NewClientFromEnv()\nif err != nil {\n\treturn err\n}\nc, err := sheets.NewClient(cc,\n\tsheets.WithConnectedAccountID(\"ca_exemplo_01\"),\n)\nif err != nil {\n\treturn err\n}\nfmt.Println(c.Version())"
+    },
+    "WithUserID": {
+      "summary": "Define o identificador padrão do usuário final no Composio enviado em todas as execuções de ferramentas do cliente.",
+      "when": "Em aplicações multiusuário em que cada cliente do sistema possui sua própria conexão do Google Planilhas associada a um user_id.",
+      "params": {
+        "id": "Identificador não vazio do usuário final registrado no Composio."
+      },
+      "returns": "Função Option pronta para ser passada a NewClient ou NewClientFromEnv.",
+      "example": "cc, err := composio.NewClientFromEnv()\nif err != nil {\n\treturn err\n}\nc, err := sheets.NewClient(cc,\n\tsheets.WithUserID(\"usuario_exemplo_01\"),\n)\nif err != nil {\n\treturn err\n}\nfmt.Println(c.Version())"
+    },
+    "WithVersion": {
+      "summary": "Substitui a versão padrão fixada (DefaultVersion) do toolkit do Google Planilhas no Composio.",
+      "when": "Quando você precisa testar ou fixar explicitamente outra versão do toolkit publicada no Composio.",
+      "params": {
+        "version": "String não vazia com a versão do toolkit do Google Planilhas desejada."
+      },
+      "returns": "Função Option pronta para ser passada a NewClient ou NewClientFromEnv.",
+      "example": "cc, err := composio.NewClientFromEnv()\nif err != nil {\n\treturn err\n}\nc, err := sheets.NewClient(cc,\n\tsheets.WithVersion(\"20261224_00\"),\n)\nif err != nil {\n\treturn err\n}\nfmt.Println(c.Version())"
+    }
+  }
+}

@@ -1,0 +1,1359 @@
+{
+  "common_params": {
+    "account": {
+      "description": "Apelido da conta do Google Drive cadastrada para o usuário autenticado; obrigatório quando há mais de uma conta.",
+      "example": "trabalho"
+    },
+    "action": {
+      "description": "Ação opcional ao responder comentário (resolve para resolver ou reopen para reabrir).",
+      "enum_descriptions": {
+        "reopen": "Reabre o comentário no arquivo.",
+        "resolve": "Marca o comentário como resolvido."
+      },
+      "example": "resolve"
+    },
+    "comment_id": {
+      "description": "Identificador do comentário no Google Drive.",
+      "example": "cmt_1"
+    },
+    "content": {
+      "description": "Texto completo do comentário ou da resposta.",
+      "example": "Aprovado para publicação."
+    },
+    "description": {
+      "description": "Nova descrição do arquivo no Google Drive.",
+      "example": "Versão aprovada"
+    },
+    "destination_folder_id": {
+      "description": "Identificador da pasta de destino para onde o arquivo será movido.",
+      "example": "folder_2"
+    },
+    "document_id": {
+      "description": "Identificador do documento no Google Docs.",
+      "example": "doc_1"
+    },
+    "domain": {
+      "description": "Domínio corporativo que receberá a permissão quando type for domain.",
+      "example": "exemplo.com"
+    },
+    "drive_id": {
+      "description": "Identificador do Drive compartilhado (Shared Drive).",
+      "example": "drv_1"
+    },
+    "email_address": {
+      "description": "Endereço de e-mail único da pessoa ou grupo que receberá a permissão (quando type for user ou group).",
+      "example": "bob@example.com"
+    },
+    "email_message": {
+      "description": "Mensagem opcional incluída no e-mail de notificação de compartilhamento.",
+      "example": "Segue acesso de leitura."
+    },
+    "file_id": {
+      "description": "Identificador do arquivo ou pasta no Google Drive.",
+      "example": "file_1"
+    },
+    "file_name": {
+      "description": "Nome do novo arquivo de texto a criar.",
+      "example": "resumo.txt"
+    },
+    "folder_id": {
+      "description": "Identificador da pasta para restringir a busca aos filhos diretos.",
+      "example": "folder_1"
+    },
+    "include_deleted": {
+      "description": "Indica se comentários excluídos devem ser incluídos na listagem.",
+      "example": "false"
+    },
+    "limit": {
+      "description": "Quantidade máxima de itens retornados por página (1 a 50).",
+      "example": "20"
+    },
+    "mime_type": {
+      "description": "Tipo MIME do arquivo criado a partir de texto (padrão: text/plain).",
+      "example": "text/plain"
+    },
+    "name": {
+      "description": "Nome da nova pasta a criar no Google Drive.",
+      "example": "Pasta Q1"
+    },
+    "name_contains": {
+      "description": "Trecho que o nome da pasta deve conter.",
+      "example": "Projetos"
+    },
+    "name_exact": {
+      "description": "Nome exato da pasta procurada.",
+      "example": "Projetos"
+    },
+    "order_by": {
+      "description": "Critério de ordenação dos resultados no formato da API do Google Drive.",
+      "example": "modifiedTime desc"
+    },
+    "page_token": {
+      "description": "Token de paginação devolvido na consulta anterior.",
+      "example": "next_page_1"
+    },
+    "parent_folder_id": {
+      "description": "Identificador da pasta pai onde o item será procurado ou criado.",
+      "example": "folder_1"
+    },
+    "permission_id": {
+      "description": "Identificador da permissão a revogar.",
+      "example": "perm_1"
+    },
+    "q": {
+      "description": "Filtro de busca no formato da API do Google Drive.",
+      "example": "name contains 'Contrato'"
+    },
+    "range": {
+      "description": "Intervalo em notação A1 da planilha a atualizar.",
+      "example": "Resumo!A1:B1"
+    },
+    "ranges": {
+      "description": "Lista de intervalos em notação A1 a ler da planilha.",
+      "example": "[\"Resumo!A1:D20\"]"
+    },
+    "role": {
+      "description": "Papel de acesso concedido na permissão (reader, commenter, writer ou organizer; transferência de propriedade é proibida).",
+      "enum_descriptions": {
+        "commenter": "Permite ler e comentar no arquivo.",
+        "organizer": "Permite organizar arquivos em um Drive compartilhado.",
+        "reader": "Permite apenas leitura do arquivo.",
+        "writer": "Permite ler e editar o arquivo."
+      },
+      "example": "reader"
+    },
+    "send_notification_email": {
+      "description": "Indica se o Google Drive deve enviar e-mail de notificação ao destinatário.",
+      "example": "true"
+    },
+    "spreadsheet_id": {
+      "description": "Identificador da planilha no Google Sheets.",
+      "example": "sheet_1"
+    },
+    "text_content": {
+      "description": "Conteúdo textual completo do arquivo a criar.",
+      "example": "Conteúdo completo do arquivo."
+    },
+    "title": {
+      "description": "Novo título do arquivo no Google Drive.",
+      "example": "Contrato Final"
+    },
+    "type": {
+      "description": "Tipo de destinatário da permissão (user, group, domain ou anyone).",
+      "enum_descriptions": {
+        "anyone": "Qualquer pessoa com o link (acesso público na internet).",
+        "domain": "Todas as pessoas de um domínio corporativo.",
+        "group": "Um grupo identificado por e-mail.",
+        "user": "Um usuário individual identificado por e-mail."
+      },
+      "example": "user"
+    },
+    "value_input_option": {
+      "description": "Modo de interpretação dos valores gravados na planilha (RAW ou USER_ENTERED).",
+      "enum_descriptions": {
+        "RAW": "Grava os valores exatamente como enviados, sem interpretar fórmulas.",
+        "USER_ENTERED": "Interpreta valores e fórmulas como se fossem digitados pelo usuário no Google Sheets."
+      },
+      "example": "RAW"
+    },
+    "values": {
+      "description": "Matriz bidimensional de linhas e células a gravar no intervalo informado.",
+      "example": "[[\"Item\", \"100\"]]"
+    }
+  },
+  "groups": {
+    "accounts": {
+      "description": "Consulta contas do Google Drive cadastradas para o usuário autenticado e informações de cota de armazenamento.",
+      "enable": "Ativo por padrão no perfil somente leitura.",
+      "title": "Contas e armazenamento"
+    },
+    "comments": {
+      "description": "Leitura de comentários de arquivos com conteúdo mascarado e marcado como externo.",
+      "enable": "Ativo por padrão no perfil somente leitura.",
+      "title": "Comentários (leitura)"
+    },
+    "comments_write": {
+      "description": "Criação de comentários e respostas sob confirmação humana explícita.",
+      "enable": "Exige sdkmcp.AllowWrite() e seleção explícita do grupo comments_write (ou sdkmcp.WithAllGroups()).",
+      "title": "Comentários (escrita)"
+    },
+    "drives": {
+      "description": "Consulta Drives compartilhados acessíveis pela conta conectada.",
+      "enable": "Ativo por padrão no perfil somente leitura.",
+      "title": "Drives compartilhados"
+    },
+    "files": {
+      "description": "Busca de arquivos e pastas, leitura de metadados e histórico de revisões.",
+      "enable": "Ativo por padrão no perfil somente leitura.",
+      "title": "Arquivos e pastas (leitura)"
+    },
+    "files_write": {
+      "description": "Criação, atualização de metadados, movimentação e envio/restauração da lixeira sob confirmação humana.",
+      "enable": "Exige sdkmcp.AllowWrite() e seleção explícita do grupo files_write (ou sdkmcp.WithAllGroups()).",
+      "title": "Arquivos e pastas (escrita)"
+    },
+    "permanent_delete": {
+      "description": "Grupo isolado e desligado por padrão (exige WithPermanentDelete()) para exclusão definitiva de arquivos/pastas e esvaziamento da lixeira.",
+      "enable": "Grupo isolado desligado por padrão. Exige drivemcp.WithPermanentDelete(), sdkmcp.AllowDelete() (e sdkmcp.AllowBulkDestructive() para empty_trash) e sdkmcp.WithGroups(\"permanent_delete\").",
+      "title": "Exclusão permanente (isolado)"
+    },
+    "sharing": {
+      "description": "Inspeção de permissões e compartilhamentos existentes em arquivos e pastas.",
+      "enable": "Ativo por padrão no perfil somente leitura.",
+      "title": "Compartilhamento (leitura)"
+    },
+    "sharing_write": {
+      "description": "Grupo isolado e desligado por padrão (exige WithSharing()) para conceder e revogar permissões, sem transferência de propriedade.",
+      "enable": "Grupo isolado desligado por padrão. Exige drivemcp.WithSharing(), sdkmcp.AllowWrite() e sdkmcp.WithGroups(\"sharing_write\").",
+      "title": "Compartilhamento (escrita isolada)"
+    },
+    "workspace": {
+      "description": "Leitura de documentos Google Docs e planilhas Google Sheets com conteúdo externo protegido.",
+      "enable": "Ativo por padrão no perfil somente leitura.",
+      "title": "Google Docs e Sheets (leitura)"
+    },
+    "workspace_write": {
+      "description": "Gravação de células em planilhas Google Sheets sob confirmação humana completa.",
+      "enable": "Exige sdkmcp.AllowWrite() e seleção explícita do grupo workspace_write (ou sdkmcp.WithAllGroups()).",
+      "title": "Google Sheets (escrita)"
+    }
+  },
+  "tools": {
+    "google_drive_create_comment": {
+      "confirmation_example": "Create comment on Google Drive file\nAccount: trabalho\nFile: Contrato Principal (id=file_1)\nShared with others: yes: Bruno Costa \u003ccolab@example.com\u003e (writer)\nCollaborators with notification settings on this file may be notified by Google Drive.\n--- BEGIN COMMENT (1 lines, 25 chars) ---\n\u003e Aprovado para publicação.\n--- END COMMENT ---",
+      "description": "Cria um comentário em um arquivo do Google Drive após ler o arquivo e exibir nome e conteúdo completo na prévia.",
+      "errors": [
+        {
+          "code": "invalid_arguments",
+          "description": "file_id ou content ausente ou inválido."
+        },
+        {
+          "code": "not_found",
+          "description": "arquivo não encontrado ou ID devolvido divergente."
+        },
+        {
+          "code": "uncertain_outcome",
+          "description": "falha de rede, 5xx ou resposta sem ID do comentário."
+        }
+      ],
+      "example_prompt": "adicione um comentário no arquivo file_1 dizendo Aprovado para publicação",
+      "methods": [
+        "Client.CreateComment"
+      ],
+      "returns": {
+        "description": "Objeto JSON com account, file_id e comment_id do comentário criado.",
+        "fields": [
+          {
+            "description": "Apelido da conta.",
+            "name": "account",
+            "type": "string"
+          },
+          {
+            "description": "ID do arquivo.",
+            "name": "file_id",
+            "type": "string"
+          },
+          {
+            "description": "ID do comentário criado.",
+            "name": "comment_id",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    "google_drive_create_file_from_text": {
+      "confirmation_example": "Create Google Drive file from text\nAccount: trabalho\nFile name: resumo.txt\nParent folder: Pasta folder_1 (id=folder_1)\nMIME type: text/plain\n--- BEGIN TEXT CONTENT (1 lines, 29 chars) ---\n\u003e Conteúdo completo do arquivo.\n--- END TEXT CONTENT ---",
+      "description": "Cria um novo arquivo a partir de texto puro no Google Drive, mostrando pasta de destino pelo nome e conteúdo completo na prévia.",
+      "errors": [
+        {
+          "code": "invalid_arguments",
+          "description": "file_name, text_content ou parent_folder_id inválido."
+        },
+        {
+          "code": "not_found",
+          "description": "pasta pai não encontrada ou ID devolvido divergente."
+        },
+        {
+          "code": "uncertain_outcome",
+          "description": "falha de rede, 5xx ou resposta sem ID do arquivo criado."
+        }
+      ],
+      "example_prompt": "crie o arquivo resumo.txt dentro da pasta folder_1",
+      "methods": [
+        "Client.CreateFileFromText"
+      ],
+      "returns": {
+        "description": "Objeto JSON com account, file_id e name do arquivo criado.",
+        "fields": [
+          {
+            "description": "Apelido da conta.",
+            "name": "account",
+            "type": "string"
+          },
+          {
+            "description": "ID do arquivo criado.",
+            "name": "file_id",
+            "type": "string"
+          },
+          {
+            "description": "Nome do arquivo criado.",
+            "name": "name",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    "google_drive_create_folder": {
+      "confirmation_example": "Create Google Drive folder\nAccount: trabalho\nFolder name: Pasta Q1\nParent folder: Pasta folder_1 (id=folder_1)",
+      "description": "Cria uma nova pasta no Google Drive, mostrando a pasta pai pelo nome na prévia de confirmação.",
+      "errors": [
+        {
+          "code": "invalid_arguments",
+          "description": "name ausente ou parent_folder_id inválido."
+        },
+        {
+          "code": "not_found",
+          "description": "pasta pai não encontrada ou ID devolvido divergente."
+        },
+        {
+          "code": "uncertain_outcome",
+          "description": "falha de rede, 5xx ou resposta sem ID da pasta criada."
+        }
+      ],
+      "example_prompt": "crie a pasta Pasta Q1 dentro da pasta folder_1",
+      "methods": [
+        "Client.CreateFolder"
+      ],
+      "returns": {
+        "description": "Objeto JSON com account, folder_id e name da pasta criada.",
+        "fields": [
+          {
+            "description": "Apelido da conta.",
+            "name": "account",
+            "type": "string"
+          },
+          {
+            "description": "ID da pasta criada.",
+            "name": "folder_id",
+            "type": "string"
+          },
+          {
+            "description": "Nome da pasta criada.",
+            "name": "name",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    "google_drive_create_permission": {
+      "confirmation_example": "Share Google Drive file\nAccount: trabalho\nFile: Contrato Principal (id=file_1)\nGrantee: user (bob@example.com)\nRole: reader\nSend notification email: true\nWARNING: Grants reader access to bob@example.com (may be outside your organization).\n--- BEGIN NOTIFICATION MESSAGE (1 lines, 24 chars) ---\n\u003e Segue acesso de leitura.\n--- END NOTIFICATION MESSAGE ---",
+      "description": "Concede permissão de acesso em um arquivo ou pasta (grupo isolado sharing_write), exibindo nome do arquivo, destinatário, papel e aviso em destaque quando público.",
+      "errors": [
+        {
+          "code": "invalid_arguments",
+          "description": "tipo, papel, e-mail ou domínio inválido (transferência de propriedade é sempre recusada)."
+        },
+        {
+          "code": "not_found",
+          "description": "arquivo não encontrado ou ID devolvido divergente."
+        },
+        {
+          "code": "uncertain_outcome",
+          "description": "falha de rede, 5xx ou resposta sem ID da permissão."
+        }
+      ],
+      "example_prompt": "compartilhe o arquivo file_1 com bob@example.com como leitor",
+      "methods": [
+        "Client.CreatePermission"
+      ],
+      "returns": {
+        "description": "Objeto JSON com account, file_id, permission_id, type e role.",
+        "fields": [
+          {
+            "description": "Apelido da conta.",
+            "name": "account",
+            "type": "string"
+          },
+          {
+            "description": "ID do arquivo.",
+            "name": "file_id",
+            "type": "string"
+          },
+          {
+            "description": "ID da permissão criada.",
+            "name": "permission_id",
+            "type": "string"
+          },
+          {
+            "description": "Tipo de destinatário.",
+            "name": "type",
+            "type": "string"
+          },
+          {
+            "description": "Papel concedido.",
+            "name": "role",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    "google_drive_create_reply": {
+      "confirmation_example": "Reply to Google Drive comment\nAccount: trabalho\nFile: Contrato Principal (id=file_1)\nShared with others: yes: Bruno Costa \u003ccolab@example.com\u003e (writer)\nParent comment: id=cmt_1 by Bruno Costa\n--- BEGIN PARENT COMMENT (1 lines, 19 chars) ---\n\u003e Comentário original\n--- END PARENT COMMENT ---\n--- BEGIN REPLY (1 lines, 22 chars) ---\n\u003e Obrigado pelo retorno.\n--- END REPLY ---",
+      "description": "Responde a um comentário existente em um arquivo, exibindo nome do arquivo, autor e texto do comentário original na prévia.",
+      "errors": [
+        {
+          "code": "invalid_arguments",
+          "description": "file_id, comment_id, content ou action inválido."
+        },
+        {
+          "code": "not_found",
+          "description": "arquivo ou comentário não encontrado ou ID devolvido divergente."
+        },
+        {
+          "code": "uncertain_outcome",
+          "description": "falha de rede, 5xx ou resposta sem ID da resposta."
+        }
+      ],
+      "example_prompt": "responda o comentário cmt_1 do arquivo file_1 e marque como resolvido",
+      "methods": [
+        "Client.GetComment",
+        "Client.CreateReply"
+      ],
+      "returns": {
+        "description": "Objeto JSON com account, file_id, comment_id e reply_id.",
+        "fields": [
+          {
+            "description": "Apelido da conta.",
+            "name": "account",
+            "type": "string"
+          },
+          {
+            "description": "ID do arquivo.",
+            "name": "file_id",
+            "type": "string"
+          },
+          {
+            "description": "ID do comentário respondido.",
+            "name": "comment_id",
+            "type": "string"
+          },
+          {
+            "description": "ID da resposta criada.",
+            "name": "reply_id",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    "google_drive_delete_file_permanently": {
+      "confirmation_example": "PERMANENTLY delete Google Drive file (IRREVERSIBLE)\nAccount: trabalho\nFile: Contrato Principal (id=file_1)\nMIME type: application/vnd.google-apps.document\nOwner: unknown\nShared with others: yes: Bruno Costa \u003ccolab@example.com\u003e (writer)\nSize: unknown\nCurrently in trash: false\nWARNING: Permanent deletion bypasses trash and cannot be undone.",
+      "description": "Exclui permanentemente um arquivo ou pasta sem passar pela lixeira (grupo isolado permanent_delete), mostrando nome, tamanho e itens filhos afetados na prévia.",
+      "errors": [
+        {
+          "code": "invalid_arguments",
+          "description": "file_id ausente ou inválido."
+        },
+        {
+          "code": "not_found",
+          "description": "arquivo ou pasta não encontrado antes da exclusão."
+        },
+        {
+          "code": "uncertain_outcome",
+          "description": "falha de rede ou 5xx durante a exclusão permanente."
+        }
+      ],
+      "example_prompt": "exclua permanentemente o arquivo file_1 sem passar pela lixeira",
+      "methods": [
+        "Client.DeleteFileOrFolder"
+      ],
+      "returns": {
+        "description": "Objeto JSON com account, file_id e deleted=true.",
+        "fields": [
+          {
+            "description": "Apelido da conta.",
+            "name": "account",
+            "type": "string"
+          },
+          {
+            "description": "ID do arquivo excluído.",
+            "name": "file_id",
+            "type": "string"
+          },
+          {
+            "description": "Sempre true após a exclusão.",
+            "name": "deleted",
+            "type": "boolean"
+          }
+        ]
+      }
+    },
+    "google_drive_delete_permission": {
+      "confirmation_example": "Revoke Google Drive permission\nAccount: trabalho\nFile: Contrato Principal (id=file_1)\nPermission ID: perm_1\nGrantee: Bruno Costa \u003ccolab@example.com\u003e\nRole: writer",
+      "description": "Revoga uma permissão existente de um arquivo ou pasta (grupo isolado sharing_write), exibindo arquivo, destinatário e papel que serão removidos.",
+      "errors": [
+        {
+          "code": "invalid_arguments",
+          "description": "file_id ou permission_id inválido."
+        },
+        {
+          "code": "not_found",
+          "description": "arquivo ou permissão não encontrado ou ID divergente."
+        },
+        {
+          "code": "uncertain_outcome",
+          "description": "falha de rede ou 5xx ao revogar a permissão."
+        }
+      ],
+      "example_prompt": "revogue a permissão perm_1 do arquivo file_1",
+      "methods": [
+        "Client.GetPermission",
+        "Client.DeletePermission"
+      ],
+      "returns": {
+        "description": "Objeto JSON com account, file_id, permission_id e deleted=true.",
+        "fields": [
+          {
+            "description": "Apelido da conta.",
+            "name": "account",
+            "type": "string"
+          },
+          {
+            "description": "ID do arquivo.",
+            "name": "file_id",
+            "type": "string"
+          },
+          {
+            "description": "ID da permissão revogada.",
+            "name": "permission_id",
+            "type": "string"
+          },
+          {
+            "description": "Sempre true após a revogação.",
+            "name": "deleted",
+            "type": "boolean"
+          }
+        ]
+      }
+    },
+    "google_drive_empty_trash": {
+      "confirmation_example": "EMPTY Google Drive trash (IRREVERSIBLE BULK DELETION)\nAccount: trabalho\nTrashed items to delete: 1\nShared drive: Equipe Produto (id=drv_1)\nItem: Arquivo na Lixeira (id=file_trashed)\nWARNING: Emptying trash permanently destroys all trashed items and cannot be undone.",
+      "description": "Esvazia permanentemente a lixeira do Google Drive ou de um Drive compartilhado (grupo isolado permanent_delete, BulkDestructive), mostrando a contagem de itens na lixeira na prévia.",
+      "errors": [
+        {
+          "code": "invalid_arguments",
+          "description": "drive_id inválido."
+        },
+        {
+          "code": "not_found",
+          "description": "Drive compartilhado não encontrado ou ID divergente."
+        },
+        {
+          "code": "uncertain_outcome",
+          "description": "falha de rede ou 5xx ao esvaziar a lixeira."
+        }
+      ],
+      "example_prompt": "esvazie permanentemente a lixeira do Drive compartilhado drv_1",
+      "methods": [
+        "Client.EmptyTrash"
+      ],
+      "returns": {
+        "description": "Objeto JSON com account, drive_id (quando informado) e emptied=true.",
+        "fields": [
+          {
+            "description": "Apelido da conta.",
+            "name": "account",
+            "type": "string"
+          },
+          {
+            "description": "ID do Drive compartilhado quando informado.",
+            "name": "drive_id",
+            "type": "string"
+          },
+          {
+            "description": "Sempre true após o esvaziamento.",
+            "name": "emptied",
+            "type": "boolean"
+          }
+        ]
+      }
+    },
+    "google_drive_find_file": {
+      "description": "Busca arquivos no Google Drive por filtro, pasta ou Drive compartilhado, com nomes mascarados como Untrusted e sinalização fiel de paginação.",
+      "errors": [
+        {
+          "code": "invalid_arguments",
+          "description": "folder_id, drive_id ou limit inválido."
+        },
+        {
+          "code": "permission_denied",
+          "description": "conta conectada inativa ou sem permissão."
+        },
+        {
+          "code": "upstream_error",
+          "description": "falha devolvida pela API do Google Drive."
+        }
+      ],
+      "example_prompt": "procure arquivos com Contrato no nome no meu Drive",
+      "methods": [
+        "Client.FindFile"
+      ],
+      "returns": {
+        "description": "Objeto JSON com account, items (sempre lista), complete, next_page_token e notices opcionais.",
+        "fields": [
+          {
+            "description": "Apelido da conta.",
+            "name": "account",
+            "type": "string"
+          },
+          {
+            "description": "Lista de arquivos encontrados (nunca nula).",
+            "name": "items",
+            "type": "array"
+          },
+          {
+            "description": "Indica se a listagem é comprovadamente completa.",
+            "name": "complete",
+            "type": "boolean"
+          },
+          {
+            "description": "Token para buscar a próxima página.",
+            "name": "next_page_token",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    "google_drive_find_folder": {
+      "description": "Busca pastas no Google Drive por nome exato, trecho do nome ou pasta pai, com paginação fiel.",
+      "errors": [
+        {
+          "code": "invalid_arguments",
+          "description": "parent_folder_id ou limit inválido."
+        },
+        {
+          "code": "permission_denied",
+          "description": "conta conectada inativa ou sem permissão."
+        },
+        {
+          "code": "upstream_error",
+          "description": "falha devolvida pela API do Google Drive."
+        }
+      ],
+      "example_prompt": "encontre a pasta Projetos no Google Drive",
+      "methods": [
+        "Client.FindFolder"
+      ],
+      "returns": {
+        "description": "Objeto JSON com account, items (sempre lista), complete, next_page_token e notices opcionais.",
+        "fields": [
+          {
+            "description": "Apelido da conta.",
+            "name": "account",
+            "type": "string"
+          },
+          {
+            "description": "Lista de pastas encontradas (nunca nula).",
+            "name": "items",
+            "type": "array"
+          },
+          {
+            "description": "Indica se a listagem é comprovadamente completa.",
+            "name": "complete",
+            "type": "boolean"
+          },
+          {
+            "description": "Token para buscar a próxima página.",
+            "name": "next_page_token",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    "google_drive_get_about": {
+      "description": "Consulta o usuário autenticado e a cota de armazenamento da conta Google Drive conectada.",
+      "errors": [
+        {
+          "code": "not_found",
+          "description": "conta conectada não encontrada para o usuário."
+        },
+        {
+          "code": "permission_denied",
+          "description": "conta conectada inativa ou de outro toolkit."
+        },
+        {
+          "code": "upstream_error",
+          "description": "falha devolvida pela API do Google Drive."
+        }
+      ],
+      "example_prompt": "mostre o usuário e o espaço disponível no meu Google Drive",
+      "methods": [
+        "Client.GetAbout"
+      ],
+      "returns": {
+        "description": "Objeto JSON com account, user (nome Untrusted e e-mail mascarado) e storage_quota.",
+        "fields": [
+          {
+            "description": "Apelido da conta.",
+            "name": "account",
+            "type": "string"
+          },
+          {
+            "description": "Nome Untrusted e e-mail mascarado do usuário.",
+            "name": "user",
+            "type": "object"
+          },
+          {
+            "description": "Cota e uso de armazenamento em bytes.",
+            "name": "storage_quota",
+            "type": "object"
+          }
+        ]
+      }
+    },
+    "google_drive_get_document": {
+      "description": "Lê título e texto extraído de um Google Docs pelo document_id, conferindo o ID devolvido e mascarando o conteúdo como Untrusted.",
+      "errors": [
+        {
+          "code": "invalid_arguments",
+          "description": "document_id ausente ou inválido."
+        },
+        {
+          "code": "not_found",
+          "description": "documento não encontrado ou document_id devolvido divergente."
+        },
+        {
+          "code": "upstream_error",
+          "description": "falha devolvida pela API do Google Drive."
+        }
+      ],
+      "example_prompt": "leia o conteúdo do Google Docs doc_1",
+      "methods": [
+        "Client.GetDocument"
+      ],
+      "returns": {
+        "description": "Objeto JSON com account, document_id, revision_id, title e text (ambos Untrusted).",
+        "fields": [
+          {
+            "description": "Apelido da conta.",
+            "name": "account",
+            "type": "string"
+          },
+          {
+            "description": "ID verificado do documento.",
+            "name": "document_id",
+            "type": "string"
+          },
+          {
+            "description": "Título do documento marcado como Untrusted.",
+            "name": "title",
+            "type": "object"
+          },
+          {
+            "description": "Texto extraído mascarado e marcado como Untrusted.",
+            "name": "text",
+            "type": "object"
+          }
+        ]
+      }
+    },
+    "google_drive_get_drive": {
+      "description": "Consulta os metadados de um Drive compartilhado pelo drive_id, conferindo o ID devolvido.",
+      "errors": [
+        {
+          "code": "invalid_arguments",
+          "description": "drive_id ausente ou inválido."
+        },
+        {
+          "code": "not_found",
+          "description": "Drive compartilhado não encontrado ou ID devolvido divergente."
+        },
+        {
+          "code": "upstream_error",
+          "description": "falha devolvida pela API do Google Drive."
+        }
+      ],
+      "example_prompt": "consulte os detalhes do Drive compartilhado drv_1",
+      "methods": [
+        "Client.GetDrive"
+      ],
+      "returns": {
+        "description": "Objeto JSON com account, drive_id, name (Untrusted), created_time e hidden.",
+        "fields": [
+          {
+            "description": "Apelido da conta.",
+            "name": "account",
+            "type": "string"
+          },
+          {
+            "description": "Identificador verificado do Drive compartilhado.",
+            "name": "drive_id",
+            "type": "string"
+          },
+          {
+            "description": "Nome do Drive marcado como Untrusted.",
+            "name": "name",
+            "type": "object"
+          }
+        ]
+      }
+    },
+    "google_drive_get_file_metadata": {
+      "description": "Consulta metadados detalhados de um arquivo ou pasta pelo file_id, conferindo o ID devolvido.",
+      "errors": [
+        {
+          "code": "invalid_arguments",
+          "description": "file_id ausente ou inválido."
+        },
+        {
+          "code": "not_found",
+          "description": "arquivo não encontrado ou ID devolvido divergente."
+        },
+        {
+          "code": "upstream_error",
+          "description": "falha devolvida pela API do Google Drive."
+        }
+      ],
+      "example_prompt": "mostre os metadados do arquivo file_1",
+      "methods": [
+        "Client.GetFileMetadata"
+      ],
+      "returns": {
+        "description": "Objeto JSON com account, file_id, name, description (Untrusted), mime_type, size_bytes, trashed e parents.",
+        "fields": [
+          {
+            "description": "Apelido da conta.",
+            "name": "account",
+            "type": "string"
+          },
+          {
+            "description": "Identificador verificado do arquivo.",
+            "name": "file_id",
+            "type": "string"
+          },
+          {
+            "description": "Nome do arquivo marcado como Untrusted.",
+            "name": "name",
+            "type": "object"
+          },
+          {
+            "description": "Tipo MIME do arquivo.",
+            "name": "mime_type",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    "google_drive_get_spreadsheet": {
+      "description": "Consulta título e abas de uma planilha Google Sheets pelo spreadsheet_id, conferindo o ID devolvido.",
+      "errors": [
+        {
+          "code": "invalid_arguments",
+          "description": "spreadsheet_id ausente ou inválido."
+        },
+        {
+          "code": "not_found",
+          "description": "planilha não encontrada ou spreadsheet_id devolvido divergente."
+        },
+        {
+          "code": "upstream_error",
+          "description": "falha devolvida pela API do Google Drive."
+        }
+      ],
+      "example_prompt": "quais abas existem na planilha sheet_1?",
+      "methods": [
+        "Client.GetSpreadsheet"
+      ],
+      "returns": {
+        "description": "Objeto JSON com account, spreadsheet_id, title (Untrusted) e sheets.",
+        "fields": [
+          {
+            "description": "Apelido da conta.",
+            "name": "account",
+            "type": "string"
+          },
+          {
+            "description": "ID verificado da planilha.",
+            "name": "spreadsheet_id",
+            "type": "string"
+          },
+          {
+            "description": "Título da planilha marcado como Untrusted.",
+            "name": "title",
+            "type": "object"
+          },
+          {
+            "description": "Lista de abas com sheet_id e title.",
+            "name": "sheets",
+            "type": "array"
+          }
+        ]
+      }
+    },
+    "google_drive_list_accounts": {
+      "description": "Lista as contas do Google Drive cadastradas para o usuário autenticado sem expor chaves ou identificadores internos.",
+      "errors": [
+        {
+          "code": "permission_denied",
+          "description": "identidade não autorizada."
+        }
+      ],
+      "example_prompt": "quais contas do Google Drive estão configuradas?",
+      "methods": [],
+      "returns": {
+        "description": "Objeto JSON com accounts (lista de alias e label).",
+        "fields": [
+          {
+            "description": "Lista de contas com alias e label.",
+            "name": "accounts",
+            "type": "array"
+          }
+        ]
+      }
+    },
+    "google_drive_list_comments": {
+      "description": "Lista comentários de um arquivo com conteúdo mascarado como Untrusted e paginação fiel.",
+      "errors": [
+        {
+          "code": "invalid_arguments",
+          "description": "file_id ou limit inválido."
+        },
+        {
+          "code": "not_found",
+          "description": "arquivo não encontrado."
+        },
+        {
+          "code": "upstream_error",
+          "description": "falha devolvida pela API do Google Drive."
+        }
+      ],
+      "example_prompt": "liste os comentários do arquivo file_1",
+      "methods": [
+        "Client.ListComments"
+      ],
+      "returns": {
+        "description": "Objeto JSON com account, file_id, items (sempre lista), complete, next_page_token e notices opcionais.",
+        "fields": [
+          {
+            "description": "Apelido da conta.",
+            "name": "account",
+            "type": "string"
+          },
+          {
+            "description": "ID do arquivo consultado.",
+            "name": "file_id",
+            "type": "string"
+          },
+          {
+            "description": "Comentários mascarados e marcados como Untrusted.",
+            "name": "items",
+            "type": "array"
+          },
+          {
+            "description": "Indica se a listagem é comprovadamente completa.",
+            "name": "complete",
+            "type": "boolean"
+          }
+        ]
+      }
+    },
+    "google_drive_list_permissions": {
+      "description": "Lista permissões e compartilhamentos ativos de um arquivo ou pasta com e-mails mascarados e paginação fiel.",
+      "errors": [
+        {
+          "code": "invalid_arguments",
+          "description": "file_id ou limit inválido."
+        },
+        {
+          "code": "not_found",
+          "description": "arquivo não encontrado."
+        },
+        {
+          "code": "upstream_error",
+          "description": "falha devolvida pela API do Google Drive."
+        }
+      ],
+      "example_prompt": "quem tem acesso ao arquivo file_1?",
+      "methods": [
+        "Client.ListPermissions"
+      ],
+      "returns": {
+        "description": "Objeto JSON com account, file_id, items (sempre lista), complete, next_page_token e notices opcionais.",
+        "fields": [
+          {
+            "description": "Apelido da conta.",
+            "name": "account",
+            "type": "string"
+          },
+          {
+            "description": "ID do arquivo consultado.",
+            "name": "file_id",
+            "type": "string"
+          },
+          {
+            "description": "Permissões ativas com e-mails mascarados.",
+            "name": "items",
+            "type": "array"
+          },
+          {
+            "description": "Indica se a listagem é comprovadamente completa.",
+            "name": "complete",
+            "type": "boolean"
+          }
+        ]
+      }
+    },
+    "google_drive_list_revisions": {
+      "description": "Lista o histórico de revisões de um arquivo com paginação fiel.",
+      "errors": [
+        {
+          "code": "invalid_arguments",
+          "description": "file_id ou limit inválido."
+        },
+        {
+          "code": "not_found",
+          "description": "arquivo não encontrado."
+        },
+        {
+          "code": "upstream_error",
+          "description": "falha devolvida pela API do Google Drive."
+        }
+      ],
+      "example_prompt": "mostre o histórico de revisões do arquivo file_1",
+      "methods": [
+        "Client.ListRevisions"
+      ],
+      "returns": {
+        "description": "Objeto JSON com account, file_id, items (sempre lista), complete, next_page_token e notices opcionais.",
+        "fields": [
+          {
+            "description": "Apelido da conta.",
+            "name": "account",
+            "type": "string"
+          },
+          {
+            "description": "ID do arquivo consultado.",
+            "name": "file_id",
+            "type": "string"
+          },
+          {
+            "description": "Revisões do arquivo.",
+            "name": "items",
+            "type": "array"
+          },
+          {
+            "description": "Indica se a listagem é comprovadamente completa.",
+            "name": "complete",
+            "type": "boolean"
+          }
+        ]
+      }
+    },
+    "google_drive_list_shared_drives": {
+      "description": "Lista os Drives compartilhados acessíveis pela conta conectada com nomes marcados como Untrusted.",
+      "errors": [
+        {
+          "code": "invalid_arguments",
+          "description": "limit inválido."
+        },
+        {
+          "code": "permission_denied",
+          "description": "conta conectada inativa ou sem permissão."
+        },
+        {
+          "code": "upstream_error",
+          "description": "falha devolvida pela API do Google Drive."
+        }
+      ],
+      "example_prompt": "liste os Drives compartilhados da minha conta",
+      "methods": [
+        "Client.ListSharedDrives"
+      ],
+      "returns": {
+        "description": "Objeto JSON com account, items (sempre lista), complete, next_page_token e notices opcionais.",
+        "fields": [
+          {
+            "description": "Apelido da conta.",
+            "name": "account",
+            "type": "string"
+          },
+          {
+            "description": "Lista de Drives compartilhados (nunca nula).",
+            "name": "items",
+            "type": "array"
+          },
+          {
+            "description": "Indica se a listagem é comprovadamente completa.",
+            "name": "complete",
+            "type": "boolean"
+          },
+          {
+            "description": "Token para buscar a próxima página.",
+            "name": "next_page_token",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    "google_drive_move_file": {
+      "confirmation_example": "Move Google Drive file\nAccount: trabalho\nFile: Contrato Principal (id=file_1)\nFrom folder: none\nTo folder: Pasta folder_2 (id=folder_2)\nDestination shared: yes: Bruno Costa \u003ccolab@example.com\u003e (writer)\nWARNING: Moving into a shared folder may grant or change who has access to this file.",
+      "description": "Move um arquivo para outra pasta no Google Drive, exibindo nome do arquivo, pasta atual e pasta de destino na prévia.",
+      "errors": [
+        {
+          "code": "invalid_arguments",
+          "description": "file_id ou destination_folder_id ausente ou inválido."
+        },
+        {
+          "code": "not_found",
+          "description": "arquivo ou pasta de destino não encontrada."
+        },
+        {
+          "code": "uncertain_outcome",
+          "description": "falha de rede, 5xx ou resposta sem ID confirmado."
+        }
+      ],
+      "example_prompt": "mova o arquivo file_1 para a pasta folder_2",
+      "methods": [
+        "Client.MoveFile"
+      ],
+      "returns": {
+        "description": "Objeto JSON com account, file_id, name e destination_folder_id.",
+        "fields": [
+          {
+            "description": "Apelido da conta.",
+            "name": "account",
+            "type": "string"
+          },
+          {
+            "description": "ID do arquivo movido.",
+            "name": "file_id",
+            "type": "string"
+          },
+          {
+            "description": "ID da pasta de destino.",
+            "name": "destination_folder_id",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    "google_drive_read_spreadsheet_values": {
+      "description": "Lê valores de um ou mais intervalos A1 de uma planilha Google Sheets, preservando números grandes exatos e mascarando textos como Untrusted.",
+      "errors": [
+        {
+          "code": "invalid_arguments",
+          "description": "spreadsheet_id ou ranges ausente ou vazio."
+        },
+        {
+          "code": "not_found",
+          "description": "planilha não encontrada ou ID devolvido divergente."
+        },
+        {
+          "code": "upstream_error",
+          "description": "falha devolvida pela API do Google Drive."
+        }
+      ],
+      "example_prompt": "leia o intervalo Resumo!A1:D20 da planilha sheet_1",
+      "methods": [
+        "Client.ReadSpreadsheetValues"
+      ],
+      "returns": {
+        "description": "Objeto JSON com account, spreadsheet_id e value_ranges.",
+        "fields": [
+          {
+            "description": "Apelido da conta.",
+            "name": "account",
+            "type": "string"
+          },
+          {
+            "description": "ID verificado da planilha.",
+            "name": "spreadsheet_id",
+            "type": "string"
+          },
+          {
+            "description": "Intervalos lidos com células Untrusted e números exatos.",
+            "name": "value_ranges",
+            "type": "array"
+          }
+        ]
+      }
+    },
+    "google_drive_trash_file": {
+      "confirmation_example": "Move Google Drive file to trash\nAccount: trabalho\nFile: Contrato Principal (id=file_1)\nMIME type: application/vnd.google-apps.document\nOwner: unknown\nShared with others: yes: Bruno Costa \u003ccolab@example.com\u003e (writer)\nReversible: yes (can be restored with google_drive_untrash_file). WARNING: Google Drive automatically and permanently deletes items in trash after 30 days.",
+      "description": "Envia um arquivo ou pasta para a lixeira (reversível), exibindo o nome do item e, para pastas, o resumo dos itens filhos afetados.",
+      "errors": [
+        {
+          "code": "invalid_arguments",
+          "description": "file_id ausente ou inválido."
+        },
+        {
+          "code": "not_found",
+          "description": "arquivo ou pasta não encontrada."
+        },
+        {
+          "code": "uncertain_outcome",
+          "description": "falha de rede, 5xx ou resposta sem ID confirmado."
+        }
+      ],
+      "example_prompt": "envie o arquivo file_1 para a lixeira",
+      "methods": [
+        "Client.TrashFile"
+      ],
+      "returns": {
+        "description": "Objeto JSON com account, file_id e trashed=true.",
+        "fields": [
+          {
+            "description": "Apelido da conta.",
+            "name": "account",
+            "type": "string"
+          },
+          {
+            "description": "ID do arquivo enviado para a lixeira.",
+            "name": "file_id",
+            "type": "string"
+          },
+          {
+            "description": "Sempre true após o envio para a lixeira.",
+            "name": "trashed",
+            "type": "boolean"
+          }
+        ]
+      }
+    },
+    "google_drive_untrash_file": {
+      "confirmation_example": "Restore Google Drive file from trash\nAccount: trabalho\nFile: Arquivo na Lixeira (id=file_trashed)\nMIME type: application/vnd.google-apps.document",
+      "description": "Restaura um arquivo ou pasta da lixeira do Google Drive após confirmar o item pelo nome.",
+      "errors": [
+        {
+          "code": "invalid_arguments",
+          "description": "file_id ausente ou inválido."
+        },
+        {
+          "code": "not_found",
+          "description": "arquivo ou pasta não encontrada."
+        },
+        {
+          "code": "uncertain_outcome",
+          "description": "falha de rede, 5xx ou resposta sem ID confirmado."
+        }
+      ],
+      "example_prompt": "restaure o arquivo file_1 da lixeira",
+      "methods": [
+        "Client.UntrashFile"
+      ],
+      "returns": {
+        "description": "Objeto JSON com account, file_id e trashed=false.",
+        "fields": [
+          {
+            "description": "Apelido da conta.",
+            "name": "account",
+            "type": "string"
+          },
+          {
+            "description": "ID do arquivo restaurado.",
+            "name": "file_id",
+            "type": "string"
+          },
+          {
+            "description": "Sempre false após a restauração.",
+            "name": "trashed",
+            "type": "boolean"
+          }
+        ]
+      }
+    },
+    "google_drive_update_file_metadata": {
+      "confirmation_example": "Update Google Drive file metadata\nAccount: trabalho\nFile: Contrato Principal (id=file_1)\nChange: Title: Contrato Principal -\u003e Contrato Final\nChange: Description: Descrição original -\u003e Versão aprovada\nWARNING: The existing description will be replaced.\n--- BEGIN NEW DESCRIPTION (1 lines, 15 chars) ---\n\u003e Versão aprovada\n--- END NEW DESCRIPTION ---",
+      "description": "Atualiza título e/ou descrição de um arquivo existente, mostrando antes e depois na prévia de confirmação.",
+      "errors": [
+        {
+          "code": "invalid_arguments",
+          "description": "file_id inválido ou nenhum campo de alteração informado."
+        },
+        {
+          "code": "not_found",
+          "description": "arquivo não encontrado ou ID devolvido divergente."
+        },
+        {
+          "code": "uncertain_outcome",
+          "description": "falha de rede, 5xx ou resposta sem ID confirmado."
+        }
+      ],
+      "example_prompt": "renomeie o arquivo file_1 para Contrato Final",
+      "methods": [
+        "Client.UpdateFileMetadataPatch"
+      ],
+      "returns": {
+        "description": "Objeto JSON com account, file_id e name.",
+        "fields": [
+          {
+            "description": "Apelido da conta.",
+            "name": "account",
+            "type": "string"
+          },
+          {
+            "description": "ID do arquivo atualizado.",
+            "name": "file_id",
+            "type": "string"
+          },
+          {
+            "description": "Nome atualizado do arquivo.",
+            "name": "name",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    "google_drive_update_spreadsheet_values": {
+      "confirmation_example": "Update Google Sheets values\nAccount: trabalho\nSpreadsheet: Financeiro 2027 (id=sheet_1)\nRange: Resumo!A1:B1\nInput option: RAW\nRows to write: 1\n--- BEGIN CURRENT VALUES (formulas) (1 lines, 31 chars) ---\n\u003e Row 1: [\"Total\",\"=SUM(B2:B10)\"]\n--- END CURRENT VALUES (formulas) ---\n--- BEGIN NEW VALUES (1 lines, 21 chars) ---\n\u003e Row 1: [\"Item\",\"100\"]\n--- END NEW VALUES ---",
+      "description": "Grava linhas em um intervalo A1 de uma planilha Google Sheets, mostrando título da planilha, intervalo, opção de entrada e todas as linhas na prévia.",
+      "errors": [
+        {
+          "code": "invalid_arguments",
+          "description": "spreadsheet_id, range, values ou value_input_option inválido."
+        },
+        {
+          "code": "not_found",
+          "description": "planilha não encontrada ou ID devolvido divergente."
+        },
+        {
+          "code": "uncertain_outcome",
+          "description": "falha de rede ou 5xx durante a gravação."
+        }
+      ],
+      "example_prompt": "grave Item e 100 em Resumo!A1:B1 da planilha sheet_1",
+      "methods": [
+        "Client.UpdateSpreadsheetValues"
+      ],
+      "returns": {
+        "description": "Objeto JSON com account, spreadsheet_id, updated_range, updated_rows e updated_cells.",
+        "fields": [
+          {
+            "description": "Apelido da conta.",
+            "name": "account",
+            "type": "string"
+          },
+          {
+            "description": "ID da planilha.",
+            "name": "spreadsheet_id",
+            "type": "string"
+          },
+          {
+            "description": "Intervalo efetivamente atualizado.",
+            "name": "updated_range",
+            "type": "string"
+          },
+          {
+            "description": "Quantidade de linhas atualizadas quando informada.",
+            "name": "updated_rows",
+            "type": "integer"
+          },
+          {
+            "description": "Quantidade de células atualizadas quando informada.",
+            "name": "updated_cells",
+            "type": "integer"
+          }
+        ]
+      }
+    }
+  }
+}

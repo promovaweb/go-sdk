@@ -1,0 +1,811 @@
+{
+  "common_params": {
+    "account": {
+      "description": "Apelido da conta Facebook cadastrada para o usuário autenticado; obrigatório quando há mais de uma conta.",
+      "example": "pagina"
+    },
+    "after": {
+      "description": "Cursor de paginação devolvido em next_cursor na chamada anterior.",
+      "example": "cursor_page_2"
+    },
+    "caption": {
+      "description": "Legenda opcional para acompanhar a foto publicada na Página.",
+      "example": "Foto da equipe no lançamento."
+    },
+    "comment_id": {
+      "description": "Identificador do comentário no Facebook.",
+      "example": "c_1"
+    },
+    "conversation_id": {
+      "description": "Identificador da conversa do Messenger na Página.",
+      "example": "t_9001"
+    },
+    "fields": {
+      "description": "Lista opcional de campos da Graph API separados por vírgula.",
+      "example": "id,name,category"
+    },
+    "filter": {
+      "description": "Filtro opcional de comentários (por exemplo, stream ou toplevel).",
+      "example": "toplevel"
+    },
+    "is_hidden": {
+      "description": "Quando informado, oculta (true) ou exibe novamente (false) o comentário na Página.",
+      "example": "false"
+    },
+    "limit": {
+      "description": "Quantidade máxima de itens devolvidos por página.",
+      "example": "20"
+    },
+    "link": {
+      "description": "Link público https:// opcional para anexar à publicação.",
+      "example": "https://promovaweb.com/lancamento"
+    },
+    "message": {
+      "description": "Texto completo da publicação ou do comentário.",
+      "example": "Novidade publicada hoje na nossa Página."
+    },
+    "message_text": {
+      "description": "Texto completo da mensagem privada a enviar pelo Messenger.",
+      "example": "Olá Carol, seu atendimento foi concluído."
+    },
+    "messaging_type": {
+      "description": "Tipo de envio do Messenger aceito pela Meta (RESPONSE, UPDATE ou MESSAGE_TAG).",
+      "example": "RESPONSE"
+    },
+    "metrics": {
+      "description": "Lista de métricas da Graph API separadas por vírgula.",
+      "example": "page_impressions,page_engaged_users"
+    },
+    "object_id": {
+      "description": "Identificador da publicação ou do comentário pai no Facebook.",
+      "example": "12345_1"
+    },
+    "order": {
+      "description": "Ordenação opcional dos comentários (por exemplo, chronological ou reverse_chronological).",
+      "example": "reverse_chronological"
+    },
+    "page_id": {
+      "description": "Identificador numérico da Página do Facebook gerenciada.",
+      "example": "12345"
+    },
+    "period": {
+      "description": "Período de agregação das métricas (por exemplo, day, week, days_28 ou lifetime).",
+      "example": "day"
+    },
+    "post_id": {
+      "description": "Identificador da publicação na Página do Facebook.",
+      "example": "12345_1"
+    },
+    "recipient_id": {
+      "description": "PSID numérico do destinatário no Messenger da Página.",
+      "example": "u_77"
+    },
+    "scheduled_publish_time": {
+      "description": "Horário futuro de publicação em RFC3339 UTC ou segundos Unix, dentro da janela da Meta (10 minutos a 6 meses).",
+      "example": "2027-01-10T18:00:00Z"
+    },
+    "since": {
+      "description": "Data ou timestamp inicial do filtro de período.",
+      "example": "2027-01-01"
+    },
+    "tag": {
+      "description": "Tag oficial da Meta para envios fora da janela de 24 horas (obrigatória quando messaging_type é MESSAGE_TAG).",
+      "example": "POST_PURCHASE_UPDATE"
+    },
+    "until": {
+      "description": "Data ou timestamp final do filtro de período.",
+      "example": "2027-01-31"
+    },
+    "url": {
+      "description": "URL pública https:// da imagem para publicação de foto na Página.",
+      "example": "https://cdn.example.com/banner.jpg"
+    }
+  },
+  "groups": {
+    "accounts": {
+      "description": "Lista contas Facebook cadastradas para o usuário autenticado e consulta o perfil conectado.",
+      "enable": "habilitado por padrão"
+    },
+    "comments": {
+      "description": "Lista comentários públicos de uma publicação ou comentário com marcação Untrusted.",
+      "enable": "habilitado por padrão"
+    },
+    "delete": {
+      "description": "Grupo isolado para exclusão permanente de publicações e comentários da Página, exibindo na prévia o conteúdo e a quantidade de comentários ou respostas que serão perdidos.",
+      "enable": "facebookmcp.WithDelete() + sdkmcp.AllowDelete() + sdkmcp.WithGroups(\"delete\")"
+    },
+    "insights": {
+      "description": "Consulta métricas agregadas de desempenho da Página e de publicações individuais.",
+      "enable": "habilitado por padrão"
+    },
+    "messenger": {
+      "description": "Grupo isolado para enviar mensagens privadas pelo Messenger da Página a pessoas externas, exigindo confirmação com nome da Página, nome do destinatário e texto integral.",
+      "enable": "facebookmcp.WithMessenger() + sdkmcp.AllowWrite() + sdkmcp.WithGroups(\"messenger\")"
+    },
+    "messenger_read": {
+      "description": "Lista conversas recentes do Messenger da Página e lê mensagens de uma conversa com marcação Untrusted.",
+      "enable": "habilitado por padrão"
+    },
+    "pages": {
+      "description": "Lista Páginas do Facebook gerenciadas sem nunca expor Page access tokens e consulta detalhes de uma Página.",
+      "enable": "habilitado por padrão"
+    },
+    "posts": {
+      "description": "Lista publicações publicadas e agendadas da Página e lê uma publicação específica conferindo o ID retornado.",
+      "enable": "habilitado por padrão"
+    },
+    "publish": {
+      "description": "Grupo isolado para publicar posts de texto/link, posts com foto por URL https:// e posts agendados na Página, com aviso em destaque de visibilidade pública na internet.",
+      "enable": "facebookmcp.WithPublish() + sdkmcp.AllowWrite() + sdkmcp.WithGroups(\"publish\")"
+    },
+    "write": {
+      "description": "Escrita comum sob confirmação: editar publicação, reagendar publicação agendada, comentar e editar comentário com nome da Página, antes/depois e aviso de visibilidade pública.",
+      "enable": "sdkmcp.AllowWrite() + sdkmcp.WithGroups(\"write\")"
+    }
+  },
+  "tools": {
+    "facebook_create_comment": {
+      "confirmation_example": "Post public comment on post \"12345_1\" as Page \"Acme Page\" (\"12345\") on account \"pagina\" (\"Pagina Principal\")\nTarget author: \"Acme Page\"\nWARNING: This comment will be publicly visible on the internet.\n--- BEGIN Target content (1 lines, 20 chars) ---\n\u003e Post body [REDACTED]\n--- END Target content ---\n--- BEGIN Comment text (1 lines, 25 chars) ---\n\u003e Obrigado pelo comentário!\n--- END Comment text ---",
+      "description": "Publica um comentário público em uma publicação ou responde a um comentário existente após confirmação com o nome da Página e o texto completo.",
+      "example_prompt": "comente no post 12345_1 pela Página 12345",
+      "methods": [
+        "Client.CreateComment",
+        "Client.ReplyComment"
+      ],
+      "returns": {
+        "description": "Identificador do comentário criado.",
+        "fields": [
+          {
+            "description": "Apelido da conta Facebook.",
+            "name": "account",
+            "type": "string"
+          },
+          {
+            "description": "ID do comentário criado.",
+            "name": "comment_id",
+            "type": "string"
+          },
+          {
+            "description": "Estado final da operação (created).",
+            "name": "status",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    "facebook_delete_comment": {
+      "confirmation_example": "PERMANENTLY DELETE comment \"c_1\" from Facebook Page \"Acme Page\" (\"12345\") on account \"pagina\" (\"Pagina Principal\")\nAuthor: \"Bob Reader\"\nWARNING: This comment was written by another user (\"Bob Reader\"), not by Page \"Acme Page\".\nWARNING: 3 reply/replies to this comment will also be permanently deleted. This action cannot be undone.\n--- BEGIN Comment content to be lost (1 lines, 21 chars) ---\n\u003e Original comment text\n--- END Comment content to be lost ---",
+      "description": "Apaga permanentemente um comentário da Página e todas as suas respostas após confirmação mostrando o autor e o conteúdo que serão perdidos.",
+      "example_prompt": "apague definitivamente o comentário c_1 na Página 12345",
+      "methods": [
+        "Client.DeleteComment"
+      ],
+      "returns": {
+        "description": "Confirmação da exclusão permanente do comentário.",
+        "fields": [
+          {
+            "description": "Apelido da conta Facebook.",
+            "name": "account",
+            "type": "string"
+          },
+          {
+            "description": "ID do comentário excluído.",
+            "name": "comment_id",
+            "type": "string"
+          },
+          {
+            "description": "Estado final da operação (permanently_deleted).",
+            "name": "status",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    "facebook_delete_post": {
+      "confirmation_example": "PERMANENTLY DELETE post \"12345_1\" from Facebook Page \"Acme Page\" (\"12345\") on account \"pagina\" (\"Pagina Principal\")\nAuthor: \"Acme Page\"\nWARNING: 7 comment(s) and all reactions on this post will also be permanently deleted. This action cannot be undone.\n--- BEGIN Post content to be lost (1 lines, 20 chars) ---\n\u003e Post body [REDACTED]\n--- END Post content to be lost ---",
+      "description": "Apaga permanentemente uma publicação da Página e todos os seus comentários e reações após confirmação mostrando o conteúdo que será perdido.",
+      "example_prompt": "apague definitivamente o post 12345_1 da Página 12345",
+      "methods": [
+        "Client.DeletePost"
+      ],
+      "returns": {
+        "description": "Confirmação da exclusão permanente da publicação.",
+        "fields": [
+          {
+            "description": "Apelido da conta Facebook.",
+            "name": "account",
+            "type": "string"
+          },
+          {
+            "description": "ID da publicação excluída.",
+            "name": "post_id",
+            "type": "string"
+          },
+          {
+            "description": "Estado final da operação (permanently_deleted).",
+            "name": "status",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    "facebook_get_conversation_messages": {
+      "description": "Lê as mensagens de uma conversa específica do Messenger da Página, conferindo o conversation_id quando retornado e mascarando tokens.",
+      "example_prompt": "leia as mensagens da conversa t_9001 na Página 12345",
+      "methods": [
+        "Client.GetConversationMessages"
+      ],
+      "returns": {
+        "description": "Mensagens da conversa marcadas como Untrusted.",
+        "fields": [
+          {
+            "description": "Apelido da conta Facebook.",
+            "name": "account",
+            "type": "string"
+          },
+          {
+            "description": "ID da conversa.",
+            "name": "conversation_id",
+            "type": "string"
+          },
+          {
+            "description": "Mensagens da conversa.",
+            "name": "messages",
+            "type": "array"
+          },
+          {
+            "description": "Indica se todas as mensagens foram retornadas.",
+            "name": "complete",
+            "type": "boolean"
+          }
+        ]
+      }
+    },
+    "facebook_get_current_user": {
+      "description": "Consulta o perfil básico do usuário Facebook conectado na conta cadastrada.",
+      "example_prompt": "quem está conectado na minha conta do Facebook?",
+      "methods": [
+        "Client.GetCurrentUser"
+      ],
+      "returns": {
+        "description": "Dados básicos do usuário conectado com campos externos marcados como Untrusted.",
+        "fields": [
+          {
+            "description": "Apelido da conta Facebook.",
+            "name": "account",
+            "type": "string"
+          },
+          {
+            "description": "ID do usuário retornado pelo Facebook.",
+            "name": "user_id",
+            "type": "string"
+          },
+          {
+            "description": "Nome do usuário marcado como Untrusted.",
+            "name": "name",
+            "type": "object"
+          },
+          {
+            "description": "E-mail do usuário marcado como Untrusted, quando retornado.",
+            "name": "email",
+            "type": "object"
+          }
+        ]
+      }
+    },
+    "facebook_get_page_details": {
+      "description": "Lê os detalhes de uma Página do Facebook específica conferindo que o ID retornado corresponde ao page_id solicitado e sem expor Page access tokens.",
+      "example_prompt": "mostre os detalhes da Página 12345",
+      "methods": [
+        "Client.GetPageDetails"
+      ],
+      "returns": {
+        "description": "Metadados públicos da Página marcados como Untrusted.",
+        "fields": [
+          {
+            "description": "Apelido da conta Facebook.",
+            "name": "account",
+            "type": "string"
+          },
+          {
+            "description": "ID verificado da Página.",
+            "name": "page_id",
+            "type": "string"
+          },
+          {
+            "description": "Nome da Página marcado como Untrusted.",
+            "name": "name",
+            "type": "object"
+          },
+          {
+            "description": "Categoria da Página marcada como Untrusted.",
+            "name": "category",
+            "type": "object"
+          }
+        ]
+      }
+    },
+    "facebook_get_page_insights": {
+      "description": "Consulta métricas agregadas de desempenho de uma Página do Facebook.",
+      "example_prompt": "mostre as métricas recentes da Página 12345",
+      "methods": [
+        "Client.GetPageInsights",
+        "Client.PageMetricsSummary"
+      ],
+      "returns": {
+        "description": "Séries de métricas da Página.",
+        "fields": [
+          {
+            "description": "Apelido da conta Facebook.",
+            "name": "account",
+            "type": "string"
+          },
+          {
+            "description": "ID da Página.",
+            "name": "page_id",
+            "type": "string"
+          },
+          {
+            "description": "Métricas devolvidas pelo Facebook.",
+            "name": "metrics",
+            "type": "array"
+          }
+        ]
+      }
+    },
+    "facebook_get_post": {
+      "description": "Lê uma publicação específica do Facebook conferindo que o ID devolvido corresponde ao post_id solicitado.",
+      "example_prompt": "leia a publicação 12345_1",
+      "methods": [
+        "Client.GetPost"
+      ],
+      "returns": {
+        "description": "Conteúdo e metadados da publicação.",
+        "fields": [
+          {
+            "description": "Apelido da conta Facebook.",
+            "name": "account",
+            "type": "string"
+          },
+          {
+            "description": "ID verificado da publicação.",
+            "name": "post_id",
+            "type": "string"
+          },
+          {
+            "description": "Texto da publicação marcado como Untrusted.",
+            "name": "message",
+            "type": "object"
+          }
+        ]
+      }
+    },
+    "facebook_get_post_insights": {
+      "description": "Consulta métricas agregadas de desempenho de uma publicação específica.",
+      "example_prompt": "mostre as métricas do post 12345_1",
+      "methods": [
+        "Client.GetPostInsights"
+      ],
+      "returns": {
+        "description": "Séries de métricas da publicação.",
+        "fields": [
+          {
+            "description": "Apelido da conta Facebook.",
+            "name": "account",
+            "type": "string"
+          },
+          {
+            "description": "ID da publicação.",
+            "name": "post_id",
+            "type": "string"
+          },
+          {
+            "description": "Métricas devolvidas pelo Facebook.",
+            "name": "metrics",
+            "type": "array"
+          }
+        ]
+      }
+    },
+    "facebook_list_accounts": {
+      "description": "Lista os apelidos e rótulos das contas Facebook cadastradas para o usuário autenticado, sem expor chaves ou identificadores internos.",
+      "example_prompt": "quais contas do Facebook estão conectadas para mim?",
+      "returns": {
+        "description": "Lista de contas disponíveis para o usuário autenticado.",
+        "fields": [
+          {
+            "description": "Contas registradas para o usuário.",
+            "name": "accounts",
+            "type": "array"
+          },
+          {
+            "description": "Quantidade de contas disponíveis.",
+            "name": "count",
+            "type": "integer"
+          }
+        ]
+      }
+    },
+    "facebook_list_comments": {
+      "description": "Lista comentários públicos de uma publicação ou de um comentário pai.",
+      "example_prompt": "liste os comentários do post 12345_1",
+      "methods": [
+        "Client.GetComments"
+      ],
+      "returns": {
+        "description": "Lista paginada de comentários marcados como Untrusted.",
+        "fields": [
+          {
+            "description": "Apelido da conta Facebook.",
+            "name": "account",
+            "type": "string"
+          },
+          {
+            "description": "ID do post ou comentário pai consultado.",
+            "name": "object_id",
+            "type": "string"
+          },
+          {
+            "description": "Comentários encontrados.",
+            "name": "comments",
+            "type": "array"
+          },
+          {
+            "description": "Indica se todos os comentários foram devolvidos.",
+            "name": "complete",
+            "type": "boolean"
+          }
+        ]
+      }
+    },
+    "facebook_list_conversations": {
+      "description": "Lista conversas recentes do Messenger de uma Página do Facebook.",
+      "example_prompt": "liste as conversas recentes do Messenger da Página 12345",
+      "methods": [
+        "Client.GetPageConversations"
+      ],
+      "returns": {
+        "description": "Conversas do Messenger com participantes e trechos marcados como Untrusted.",
+        "fields": [
+          {
+            "description": "Apelido da conta Facebook.",
+            "name": "account",
+            "type": "string"
+          },
+          {
+            "description": "ID da Página.",
+            "name": "page_id",
+            "type": "string"
+          },
+          {
+            "description": "Lista de conversas.",
+            "name": "conversations",
+            "type": "array"
+          },
+          {
+            "description": "Indica se todos os resultados foram retornados.",
+            "name": "complete",
+            "type": "boolean"
+          }
+        ]
+      }
+    },
+    "facebook_list_page_posts": {
+      "description": "Lista publicações recentes de uma Página do Facebook com textos marcados como Untrusted e paginação fiel.",
+      "example_prompt": "liste os últimos posts da Página 12345",
+      "methods": [
+        "Client.GetPagePosts"
+      ],
+      "returns": {
+        "description": "Publicações da Página com sinalização de completude.",
+        "fields": [
+          {
+            "description": "Apelido da conta Facebook.",
+            "name": "account",
+            "type": "string"
+          },
+          {
+            "description": "ID da Página consultada.",
+            "name": "page_id",
+            "type": "string"
+          },
+          {
+            "description": "Lista de publicações (vazia como [] quando não há itens).",
+            "name": "posts",
+            "type": "array"
+          },
+          {
+            "description": "Indica se todos os itens foram retornados.",
+            "name": "complete",
+            "type": "boolean"
+          }
+        ]
+      }
+    },
+    "facebook_list_pages": {
+      "description": "Lista Páginas do Facebook gerenciadas pela conta conectada sem nunca expor Page access tokens.",
+      "example_prompt": "liste as Páginas do Facebook que eu gerencio",
+      "methods": [
+        "Client.ListPages",
+        "Client.ListManagedPages"
+      ],
+      "returns": {
+        "description": "Lista paginada de Páginas gerenciadas.",
+        "fields": [
+          {
+            "description": "Apelido da conta Facebook.",
+            "name": "account",
+            "type": "string"
+          },
+          {
+            "description": "Páginas retornadas nesta chamada.",
+            "name": "pages",
+            "type": "array"
+          },
+          {
+            "description": "Indica se a listagem contém todos os resultados conhecidos.",
+            "name": "complete",
+            "type": "boolean"
+          },
+          {
+            "description": "Cursor para a próxima página, quando houver.",
+            "name": "next_cursor",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    "facebook_list_scheduled_posts": {
+      "description": "Lista publicações agendadas de uma Página do Facebook.",
+      "example_prompt": "quais posts estão agendados na Página 12345?",
+      "methods": [
+        "Client.GetScheduledPosts"
+      ],
+      "returns": {
+        "description": "Fila de publicações agendadas da Página.",
+        "fields": [
+          {
+            "description": "Apelido da conta Facebook.",
+            "name": "account",
+            "type": "string"
+          },
+          {
+            "description": "ID da Página.",
+            "name": "page_id",
+            "type": "string"
+          },
+          {
+            "description": "Lista de publicações agendadas.",
+            "name": "posts",
+            "type": "array"
+          },
+          {
+            "description": "Indica se a listagem está completa.",
+            "name": "complete",
+            "type": "boolean"
+          }
+        ]
+      }
+    },
+    "facebook_publish_photo_post": {
+      "confirmation_example": "PUBLISH photo post on Facebook Page \"Acme Page\" (\"12345\") on account \"pagina\" (\"Pagina Principal\")\nWARNING: This photo post will be PUBLICLY visible on the internet immediately.\nImage URL: \"https://cdn.example.com/banner.jpg\"\n--- BEGIN Caption (1 lines, 29 chars) ---\n\u003e Foto da equipe no lançamento.\n--- END Caption ---",
+      "description": "Publica imediatamente um post público com foto a partir de uma URL https:// em uma Página do Facebook após confirmação explícita.",
+      "example_prompt": "publique uma foto na Página 12345 usando a URL da imagem",
+      "methods": [
+        "Client.CreatePhotoPost"
+      ],
+      "returns": {
+        "description": "Identificador da publicação com foto.",
+        "fields": [
+          {
+            "description": "Apelido da conta Facebook.",
+            "name": "account",
+            "type": "string"
+          },
+          {
+            "description": "ID da publicação criada.",
+            "name": "post_id",
+            "type": "string"
+          },
+          {
+            "description": "Estado final da operação (published).",
+            "name": "status",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    "facebook_publish_post": {
+      "confirmation_example": "PUBLISH post on Facebook Page \"Acme Page\" (\"12345\") on account \"pagina\" (\"Pagina Principal\")\nWARNING: This post will be PUBLICLY visible on the internet immediately.\nLink: \"https://promovaweb.com/lancamento\"\n--- BEGIN Post body (1 lines, 40 chars) ---\n\u003e Novidade publicada hoje na nossa Página.\n--- END Post body ---",
+      "description": "Publica imediatamente um post público de texto (e link https:// opcional) em uma Página do Facebook após confirmação explícita com nome da Página, corpo integral e aviso de visibilidade pública.",
+      "example_prompt": "publique um post de lançamento na Página 12345",
+      "methods": [
+        "Client.CreatePost",
+        "Client.PublishPost"
+      ],
+      "returns": {
+        "description": "Identificador da publicação criada.",
+        "fields": [
+          {
+            "description": "Apelido da conta Facebook.",
+            "name": "account",
+            "type": "string"
+          },
+          {
+            "description": "ID da publicação criada.",
+            "name": "post_id",
+            "type": "string"
+          },
+          {
+            "description": "Estado final da operação (published).",
+            "name": "status",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    "facebook_publish_scheduled_post": {
+      "confirmation_example": "SCHEDULE post on Facebook Page \"Acme Page\" (\"12345\") on account \"pagina\" (\"Pagina Principal\")\nWARNING: This post will be PUBLICLY visible on the internet at 2027-01-10T18:00:00Z (Sun, UTC) (unix=1799604000).\nLink: \"https://promovaweb.com/evento\"\n--- BEGIN Post body (1 lines, 28 chars) ---\n\u003e Lembrete agendado do evento.\n--- END Post body ---",
+      "description": "Agenda uma publicação pública em uma Página do Facebook para um horário futuro dentro da janela aceita pela Meta (10 minutos a 6 meses).",
+      "example_prompt": "agende um post na Página 12345 para 2027-01-10T18:00:00Z",
+      "methods": [
+        "Client.PublishScheduledPost"
+      ],
+      "returns": {
+        "description": "Identificador e horário da publicação agendada.",
+        "fields": [
+          {
+            "description": "Apelido da conta Facebook.",
+            "name": "account",
+            "type": "string"
+          },
+          {
+            "description": "ID da publicação agendada.",
+            "name": "post_id",
+            "type": "string"
+          },
+          {
+            "description": "Horário UTC agendado em RFC3339.",
+            "name": "scheduled_publish_time",
+            "type": "string"
+          },
+          {
+            "description": "Estado final da operação (scheduled).",
+            "name": "status",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    "facebook_reschedule_post": {
+      "confirmation_example": "Reschedule Facebook post \"12345_sched_1\" on Page \"Acme Page\" (\"12345\") on account \"pagina\" (\"Pagina Principal\")\nWARNING: This post will be publicly visible on the internet when published.\nBefore scheduled time: 2027-01-15T08:00:00Z (Fri, UTC)\nAfter scheduled time: 2027-01-10T18:00:00Z (Sun, UTC) (unix=1799604000)\n--- BEGIN Post content (1 lines, 20 chars) ---\n\u003e Post body [REDACTED]\n--- END Post content ---",
+      "description": "Reagenda uma publicação agendada da Página para um novo horário dentro da janela aceita pela Meta (10 minutos a 6 meses), exibindo horário anterior e novo na prévia.",
+      "example_prompt": "reagende o post 12345_sched_1 da Página 12345 para 2027-01-10T18:00:00Z",
+      "methods": [
+        "Client.ReschedulePost",
+        "Client.RescheduleScheduledPost"
+      ],
+      "returns": {
+        "description": "Confirmação do reagendamento.",
+        "fields": [
+          {
+            "description": "Apelido da conta Facebook.",
+            "name": "account",
+            "type": "string"
+          },
+          {
+            "description": "ID da publicação reagendada.",
+            "name": "post_id",
+            "type": "string"
+          },
+          {
+            "description": "Novo horário UTC de publicação em RFC3339.",
+            "name": "scheduled_publish_time",
+            "type": "string"
+          },
+          {
+            "description": "Estado final da operação (rescheduled).",
+            "name": "status",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    "facebook_send_message": {
+      "confirmation_example": "SEND private Messenger message from Page \"Acme Page\" (\"12345\") on account \"pagina\" (\"Pagina Principal\")\nWARNING: This sends a direct message to an external person.\nRecipient: \"Carol Customer\" (\"u_77\")\nMessaging type: RESPONSE | Tag: (none)\n24-hour window: Meta only allows standard Messenger messages within 24 hours of the recipient's last interaction with the Page.\n--- BEGIN Message (1 lines, 41 chars) ---\n\u003e Olá Carol, seu atendimento foi concluído.\n--- END Message ---",
+      "description": "Envia uma mensagem privada pelo Messenger da Página para uma pessoa externa após confirmação mostrando nome da Página, nome do destinatário, aviso de contato externo e texto integral.",
+      "example_prompt": "envie uma mensagem no Messenger da Página 12345 para Carol",
+      "methods": [
+        "Client.SendMessage",
+        "Client.SendMessenger"
+      ],
+      "returns": {
+        "description": "Identificador da mensagem enviada.",
+        "fields": [
+          {
+            "description": "Apelido da conta Facebook.",
+            "name": "account",
+            "type": "string"
+          },
+          {
+            "description": "ID do destinatário (PSID).",
+            "name": "recipient_id",
+            "type": "string"
+          },
+          {
+            "description": "ID da mensagem retornado pelo Messenger.",
+            "name": "message_id",
+            "type": "string"
+          },
+          {
+            "description": "Estado final da operação (sent).",
+            "name": "status",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    "facebook_update_comment": {
+      "confirmation_example": "Update Facebook comment \"c_page_1\" on Page \"Acme Page\" (\"12345\") on account \"pagina\" (\"Pagina Principal\")\nAuthor: \"Acme Page\"\nHidden: false -\u003e false\nVisibility: publicly visible on the internet.\n--- BEGIN Before (1 lines, 21 chars) ---\n\u003e Original comment text\n--- END Before ---\n--- BEGIN After (1 lines, 20 chars) ---\n\u003e Comentário revisado.\n--- END After ---",
+      "description": "Edita o texto ou a visibilidade de um comentário existente na Página, exibindo autor, texto anterior e novo texto na prévia.",
+      "example_prompt": "edite o comentário c_1 na Página 12345",
+      "methods": [
+        "Client.UpdateComment",
+        "Client.GetComment"
+      ],
+      "returns": {
+        "description": "Confirmação da edição do comentário.",
+        "fields": [
+          {
+            "description": "Apelido da conta Facebook.",
+            "name": "account",
+            "type": "string"
+          },
+          {
+            "description": "ID do comentário editado.",
+            "name": "comment_id",
+            "type": "string"
+          },
+          {
+            "description": "Estado final da operação (updated).",
+            "name": "status",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    "facebook_update_post": {
+      "confirmation_example": "Update Facebook post \"12345_1\" on Page \"Acme Page\" (\"12345\") on account \"pagina\" (\"Pagina Principal\")\nVisibility: published (WARNING: publicly visible on the internet).\n--- BEGIN Before (1 lines, 20 chars) ---\n\u003e Post body [REDACTED]\n--- END Before ---\n--- BEGIN After (1 lines, 31 chars) ---\n\u003e Texto atualizado da publicação.\n--- END After ---",
+      "description": "Edita o texto de uma publicação existente na Página após confirmação humana exibindo o nome da Página, o texto anterior, o novo texto e o aviso de visibilidade pública.",
+      "example_prompt": "edite o post 12345_1 da Página 12345 com o novo texto",
+      "methods": [
+        "Client.UpdatePost"
+      ],
+      "returns": {
+        "description": "Confirmação da edição da publicação.",
+        "fields": [
+          {
+            "description": "Apelido da conta Facebook.",
+            "name": "account",
+            "type": "string"
+          },
+          {
+            "description": "ID da Página.",
+            "name": "page_id",
+            "type": "string"
+          },
+          {
+            "description": "ID da publicação editada.",
+            "name": "post_id",
+            "type": "string"
+          },
+          {
+            "description": "Estado final da operação (updated).",
+            "name": "status",
+            "type": "string"
+          }
+        ]
+      }
+    }
+  }
+}

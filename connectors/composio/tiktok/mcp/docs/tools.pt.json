@@ -1,0 +1,861 @@
+{
+  "common_params": {
+    "account": {
+      "description": "Apelido da conta TikTok cadastrada para o usuário autenticado; obrigatório quando há mais de uma conta.",
+      "example": "main"
+    },
+    "auto_add_music": {
+      "description": "Quando verdadeiro, adiciona música recomendada automaticamente em publicação direta de fotos.",
+      "example": "true"
+    },
+    "brand_content_toggle": {
+      "description": "Quando verdadeiro, marca o post como parceria comercial paga de terceiros.",
+      "example": "false"
+    },
+    "brand_organic_toggle": {
+      "description": "Quando verdadeiro, marca o post como promoção do próprio negócio do criador.",
+      "example": "false"
+    },
+    "caption": {
+      "description": "Legenda do vídeo (limite de 2200 unidades UTF-16).",
+      "example": "Bastidores do lançamento"
+    },
+    "cover_index": {
+      "description": "Índice baseado em zero na lista photo_urls usado como capa do carrossel (padrão 0).",
+      "example": "0"
+    },
+    "creator_username": {
+      "description": "Nome de usuário no TikTok (sem o prefixo @).",
+      "example": "parceiro_criador"
+    },
+    "cursor": {
+      "description": "Cursor de paginação retornado pela chamada anterior.",
+      "example": "1700000000"
+    },
+    "decision": {
+      "description": "Escolha explícita para responder ao convite de colaboração.",
+      "enum_descriptions": {
+        "accept": "Aceita o convite e vincula o perfil publicamente à publicação colaborativa.",
+        "decline": "Recusa o convite sem vincular o perfil."
+      },
+      "example": "accept"
+    },
+    "description": {
+      "description": "Descrição do carrossel de fotos (limite de 4000 unidades UTF-16).",
+      "example": "Resumo em imagens do evento"
+    },
+    "disable_comment": {
+      "description": "Quando verdadeiro, desativa comentários na publicação.",
+      "example": "false"
+    },
+    "disable_duet": {
+      "description": "Quando verdadeiro, desativa duetos no vídeo publicado.",
+      "example": "false"
+    },
+    "disable_stitch": {
+      "description": "Quando verdadeiro, desativa costura (stitch) no vídeo publicado.",
+      "example": "false"
+    },
+    "fields": {
+      "description": "Lista opcional de campos do perfil a consultar.",
+      "example": "[\"open_id\", \"display_name\"]"
+    },
+    "is_aigc": {
+      "description": "Quando verdadeiro, rotula o vídeo como conteúdo gerado por inteligência artificial.",
+      "example": "false"
+    },
+    "item_id": {
+      "description": "Identificador numérico exato da publicação colaborativa, sempre como string.",
+      "example": "7312345678901234567"
+    },
+    "max_count": {
+      "description": "Quantidade máxima de vídeos por página (1 a 20, padrão 20).",
+      "example": "20"
+    },
+    "max_pages": {
+      "description": "Quantidade máxima de páginas consultadas no resumo (1 a 5, padrão 1).",
+      "example": "1"
+    },
+    "max_videos": {
+      "description": "Quantidade máxima de vídeos retornados no resumo (1 a 100, padrão 20).",
+      "example": "20"
+    },
+    "page_size": {
+      "description": "Tamanho de cada página consultada no resumo (1 a 20, padrão 20).",
+      "example": "20"
+    },
+    "photo_urls": {
+      "description": "Lista de 1 a 35 URLs HTTPS de imagens (JPG, JPEG ou WEBP) em domínio verificado no TikTok.",
+      "example": "[\"https://cdn.example.com/foto1.jpg\"]"
+    },
+    "privacy_level": {
+      "description": "Nível de privacidade aceito pela conta conforme tiktok_query_creator_info.",
+      "enum_descriptions": {
+        "FOLLOWER_OF_CREATOR": "Visível apenas para seguidores do criador.",
+        "MUTUAL_FOLLOW_FRIENDS": "Visível apenas para amigos mútuos.",
+        "PUBLIC_TO_EVERYONE": "Visível publicamente para qualquer pessoa no TikTok.",
+        "SELF_ONLY": "Visível apenas para o próprio criador (obrigatório em apps não auditados)."
+      },
+      "example": "SELF_ONLY"
+    },
+    "publish_id": {
+      "description": "Identificador retornado pelo TikTok ao iniciar um envio ou publicação.",
+      "example": "pub_pull_1"
+    },
+    "title": {
+      "description": "Título do carrossel de fotos (limite de 90 unidades UTF-16).",
+      "example": "Novidades da semana"
+    },
+    "url": {
+      "description": "URL pública HTTPS no domínio tiktok.com.",
+      "example": "https://www.tiktok.com/@creator/video/7312345678901234567"
+    },
+    "video_cover_timestamp_ms": {
+      "description": "Instante em milissegundos usado como capa do vídeo.",
+      "example": "1500"
+    },
+    "video_ids": {
+      "description": "Lista de 1 a 20 identificadores numéricos exatos de vídeo como string.",
+      "example": "[\"7312345678901234567\"]"
+    },
+    "video_url": {
+      "description": "URL pública HTTPS do vídeo em domínio verificado no TikTok (nunca caminho local).",
+      "example": "https://cdn.example.com/video.mp4"
+    }
+  },
+  "groups": {
+    "default": {
+      "description": "Perfil padrão somente leitura para listar contas, consultar perfil, regras do criador, vídeos públicos, métricas, status de publicação, oEmbed e colaborações.",
+      "enable": "habilitado por padrão"
+    },
+    "destructive": {
+      "description": "Grupo isolado para saída irreversível de colaborações aceitas; não existe operação de exclusão de vídeos no toolkit do TikTok.",
+      "enable": "tiktokmcp.WithDestructive() + sdkmcp.AllowDelete() + sdkmcp.WithGroups(\"destructive\")"
+    },
+    "publish": {
+      "description": "Grupo isolado para publicação direta de vídeo ou fotos no TikTok com conferência prévia em QueryCreatorInfo, divulgação comercial e aviso de ausência de exclusão via API.",
+      "enable": "tiktokmcp.WithPublish() + sdkmcp.AllowWrite() + sdkmcp.WithGroups(\"publish\")"
+    },
+    "write": {
+      "description": "Escritas sob confirmação que não publicam diretamente no perfil: rascunhos na caixa de entrada, cancelamento de download por URL e resposta a convites de colaboração.",
+      "enable": "tiktokmcp.WithWrite() + sdkmcp.AllowWrite() + sdkmcp.WithGroups(\"write\")"
+    }
+  },
+  "tools": {
+    "tiktok_cancel_url_pull": {
+      "confirmation_example": "Cancel active URL pull for publish_id pub_pull_1 on account Main TikTok Account (main).\nBefore: status=PROCESSING_DOWNLOAD -\u003e After: URL pull canceled.",
+      "description": "Cancela um download assíncrono em andamento de um publish_id após consultar o status atual na prévia.",
+      "example_prompt": "cancele o download da publicação pub_pull_1",
+      "methods": [
+        "Client.CancelURLPull"
+      ],
+      "returns": {
+        "description": "Confirmação do cancelamento do download por URL.",
+        "fields": [
+          {
+            "description": "Apelido da conta TikTok.",
+            "name": "account",
+            "type": "string"
+          },
+          {
+            "description": "Identificador da publicação cancelada.",
+            "name": "publish_id",
+            "type": "string"
+          },
+          {
+            "description": "Indica que o cancelamento foi confirmado.",
+            "name": "canceled",
+            "type": "boolean"
+          },
+          {
+            "description": "Estado final (canceled).",
+            "name": "status",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    "tiktok_check_collab_eligibility": {
+      "description": "Verifica se a conta TikTok conectada está elegível para participar de colaborações.",
+      "example_prompt": "minha conta do TikTok pode fazer colaborações?",
+      "methods": [
+        "Client.CheckCollabEligibility"
+      ],
+      "returns": {
+        "description": "Resultado da verificação de elegibilidade.",
+        "fields": [
+          {
+            "description": "Apelido da conta TikTok.",
+            "name": "account",
+            "type": "string"
+          },
+          {
+            "description": "Indica se a conta está elegível.",
+            "name": "eligible",
+            "type": "boolean"
+          },
+          {
+            "description": "Motivo retornado pelo TikTok como Untrusted quando presente.",
+            "name": "reason",
+            "type": "object"
+          }
+        ]
+      }
+    },
+    "tiktok_check_collab_username": {
+      "description": "Verifica se um nome de usuário do TikTok pode receber convite de colaboração.",
+      "example_prompt": "posso convidar @parceiro_criador para uma colaboração no TikTok?",
+      "methods": [
+        "Client.CheckCollabUsername"
+      ],
+      "returns": {
+        "description": "Resultado da verificação do nome de usuário.",
+        "fields": [
+          {
+            "description": "Apelido da conta TikTok.",
+            "name": "account",
+            "type": "string"
+          },
+          {
+            "description": "Nome de usuário consultado sem @.",
+            "name": "username",
+            "type": "string"
+          },
+          {
+            "description": "Indica se o usuário pode ser convidado.",
+            "name": "invitable",
+            "type": "boolean"
+          },
+          {
+            "description": "Motivo retornado pelo TikTok como Untrusted quando presente.",
+            "name": "reason",
+            "type": "object"
+          }
+        ]
+      }
+    },
+    "tiktok_fetch_publish_status": {
+      "description": "Consulta uma vez o status atual de um publish_id, separando publicação concluída, rascunho na caixa de entrada, processamento e falha.",
+      "example_prompt": "qual o status do envio pub_pull_1 no TikTok?",
+      "methods": [
+        "Client.FetchPublishStatus"
+      ],
+      "returns": {
+        "description": "Status normalizado do processamento no TikTok.",
+        "fields": [
+          {
+            "description": "Apelido da conta TikTok.",
+            "name": "account",
+            "type": "string"
+          },
+          {
+            "description": "Identificador consultado.",
+            "name": "publish_id",
+            "type": "string"
+          },
+          {
+            "description": "Status bruto retornado pelo TikTok.",
+            "name": "status",
+            "type": "string"
+          },
+          {
+            "description": "Verdadeiro quando o status é PUBLISH_COMPLETE.",
+            "name": "ready",
+            "type": "boolean"
+          },
+          {
+            "description": "Verdadeiro quando o conteúdo foi enviado como rascunho para a caixa de entrada (SEND_TO_USER_INBOX).",
+            "name": "in_inbox",
+            "type": "boolean"
+          },
+          {
+            "description": "Verdadeiro quando o status é FAILED.",
+            "name": "failed",
+            "type": "boolean"
+          },
+          {
+            "description": "IDs públicos da publicação quando disponíveis.",
+            "name": "post_ids",
+            "type": "array"
+          }
+        ]
+      }
+    },
+    "tiktok_get_collab_invitation_status": {
+      "description": "Consulta o status atual de um convite de colaboração pelo item_id exato em string.",
+      "example_prompt": "verifique o status do convite de colaboração 7312345678901234567",
+      "methods": [
+        "Client.GetCollabInvitationStatus"
+      ],
+      "returns": {
+        "description": "Estado atual do convite de colaboração.",
+        "fields": [
+          {
+            "description": "Apelido da conta TikTok.",
+            "name": "account",
+            "type": "string"
+          },
+          {
+            "description": "Identificador exato do item.",
+            "name": "item_id",
+            "type": "string"
+          },
+          {
+            "description": "Status atual do convite.",
+            "name": "status",
+            "type": "string"
+          },
+          {
+            "description": "Nome do criador como Untrusted quando presente.",
+            "name": "creator_username",
+            "type": "object"
+          }
+        ]
+      }
+    },
+    "tiktok_get_oembed": {
+      "description": "Busca metadados públicos oEmbed de uma URL no domínio tiktok.com sem abrir links externos diretamente.",
+      "example_prompt": "busque o oEmbed do vídeo https://www.tiktok.com/@creator/video/7312345678901234567",
+      "methods": [
+        "Client.GetOEmbed"
+      ],
+      "returns": {
+        "description": "Metadados oEmbed com título, autor e HTML marcados como Untrusted.",
+        "fields": [
+          {
+            "description": "Apelido da conta TikTok.",
+            "name": "account",
+            "type": "string"
+          },
+          {
+            "description": "URL consultada.",
+            "name": "url",
+            "type": "string"
+          },
+          {
+            "description": "Tipo de recurso retornado pelo oEmbed.",
+            "name": "type",
+            "type": "string"
+          },
+          {
+            "description": "Nome do provedor.",
+            "name": "provider_name",
+            "type": "string"
+          },
+          {
+            "description": "Identificador do vídeo no embed.",
+            "name": "embed_video_id",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    "tiktok_get_user_stats": {
+      "description": "Lê resumo e estatísticas da conta TikTok conectada com nome de exibição e bio marcados como Untrusted.",
+      "example_prompt": "mostre as estatísticas da minha conta do TikTok",
+      "methods": [
+        "Client.GetUserStats"
+      ],
+      "returns": {
+        "description": "Resumo do perfil e contadores de engajamento.",
+        "fields": [
+          {
+            "description": "Apelido da conta TikTok.",
+            "name": "account",
+            "type": "string"
+          },
+          {
+            "description": "Identificador open_id do perfil.",
+            "name": "open_id",
+            "type": "string"
+          },
+          {
+            "description": "Indica se o perfil é verificado.",
+            "name": "is_verified",
+            "type": "boolean"
+          },
+          {
+            "description": "Total de seguidores quando informado.",
+            "name": "follower_count",
+            "type": "integer"
+          },
+          {
+            "description": "Total de contas seguidas quando informado.",
+            "name": "following_count",
+            "type": "integer"
+          },
+          {
+            "description": "Total de curtidas quando informado.",
+            "name": "likes_count",
+            "type": "integer"
+          },
+          {
+            "description": "Total de vídeos quando informado.",
+            "name": "video_count",
+            "type": "integer"
+          }
+        ]
+      }
+    },
+    "tiktok_leave_collaboration": {
+      "confirmation_example": "IRREVERSIBLE: Leave TikTok collaboration 7312345678901234567 with @partner_creator on account Main TikTok Account (main).\nBefore: status=PENDING -\u003e After: removed from collaboration (cannot be undone; the video itself remains posted).",
+      "description": "Encerra definitivamente a participação da conta em uma colaboração aceita; o vídeo permanece publicado e a saída não pode ser desfeita.",
+      "example_prompt": "sair da colaboração 7312345678901234567 no TikTok",
+      "methods": [
+        "Client.LeaveCollab"
+      ],
+      "returns": {
+        "description": "Confirmação da saída definitiva da colaboração.",
+        "fields": [
+          {
+            "description": "Apelido da conta TikTok.",
+            "name": "account",
+            "type": "string"
+          },
+          {
+            "description": "Identificador da publicação colaborativa.",
+            "name": "item_id",
+            "type": "string"
+          },
+          {
+            "description": "Indica que a saída foi confirmada.",
+            "name": "left",
+            "type": "boolean"
+          },
+          {
+            "description": "Estado final (left_collaboration).",
+            "name": "status",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    "tiktok_list_accounts": {
+      "description": "Lista apelidos e rótulos das contas TikTok cadastradas para o usuário autenticado, sem expor credenciais.",
+      "example_prompt": "quais contas do TikTok estão configuradas?",
+      "methods": [],
+      "returns": {
+        "description": "Lista de contas cadastradas para o usuário autenticado.",
+        "fields": [
+          {
+            "description": "Lista de apelidos e rótulos.",
+            "name": "accounts",
+            "type": "array"
+          },
+          {
+            "description": "Quantidade de contas retornadas.",
+            "name": "count",
+            "type": "integer"
+          },
+          {
+            "description": "Indica que a lista está completa.",
+            "name": "complete",
+            "type": "boolean"
+          }
+        ]
+      }
+    },
+    "tiktok_list_collab_invitations": {
+      "description": "Lista convites de colaboração recebidos (limite de 100 itens) com nomes e títulos marcados como Untrusted.",
+      "example_prompt": "liste meus convites de colaboração no TikTok",
+      "methods": [
+        "Client.ListCollabInvitations"
+      ],
+      "returns": {
+        "description": "Lista de convites de colaboração.",
+        "fields": [
+          {
+            "description": "Apelido da conta TikTok.",
+            "name": "account",
+            "type": "string"
+          },
+          {
+            "description": "Lista de convites ([] quando vazia).",
+            "name": "items",
+            "type": "array"
+          },
+          {
+            "description": "Quantidade de convites retornados.",
+            "name": "count",
+            "type": "integer"
+          },
+          {
+            "description": "Indica se a listagem está completa.",
+            "name": "complete",
+            "type": "boolean"
+          }
+        ]
+      }
+    },
+    "tiktok_list_collab_posts": {
+      "description": "Lista publicações em colaboração da conta (limite de 100 itens) com nomes e títulos marcados como Untrusted.",
+      "example_prompt": "liste meus posts em colaboração no TikTok",
+      "methods": [
+        "Client.ListCollabPosts"
+      ],
+      "returns": {
+        "description": "Lista de publicações colaborativas.",
+        "fields": [
+          {
+            "description": "Apelido da conta TikTok.",
+            "name": "account",
+            "type": "string"
+          },
+          {
+            "description": "Lista de posts ([] quando vazia).",
+            "name": "items",
+            "type": "array"
+          },
+          {
+            "description": "Quantidade de posts retornados.",
+            "name": "count",
+            "type": "integer"
+          },
+          {
+            "description": "Indica se a listagem está completa.",
+            "name": "complete",
+            "type": "boolean"
+          }
+        ]
+      }
+    },
+    "tiktok_list_videos": {
+      "description": "Lista vídeos públicos do criador autenticado (1 a 20 por página); rascunhos e vídeos SELF_ONLY não aparecem nesta consulta.",
+      "example_prompt": "liste os vídeos públicos mais recentes da minha conta do TikTok",
+      "methods": [
+        "Client.ListVideos"
+      ],
+      "returns": {
+        "description": "Página de vídeos públicos com cursor e sinalização de completude.",
+        "fields": [
+          {
+            "description": "Apelido da conta TikTok.",
+            "name": "account",
+            "type": "string"
+          },
+          {
+            "description": "Vídeos públicos retornados ([] quando vazia).",
+            "name": "items",
+            "type": "array"
+          },
+          {
+            "description": "Quantidade de itens nesta página.",
+            "name": "count",
+            "type": "integer"
+          },
+          {
+            "description": "Cursor para a próxima página quando presente.",
+            "name": "cursor",
+            "type": "integer"
+          },
+          {
+            "description": "Indica se existem mais páginas no TikTok.",
+            "name": "has_more",
+            "type": "boolean"
+          },
+          {
+            "description": "Verdadeiro somente quando has_more é explicitamente falso.",
+            "name": "complete",
+            "type": "boolean"
+          }
+        ]
+      }
+    },
+    "tiktok_publish_photo": {
+      "confirmation_example": "Directly publish photo carousel (1 image(s)) to TikTok for account Main TikTok Account (main) (@creator_main).\nBefore: photo post not created -\u003e After: DIRECT_POST submitted (PUBLIC_TO_EVERYONE).\nCover index: 0\nPhoto 1 URL: https://cdn.example.com/foto1.jpg\n--- BEGIN Title (1 lines, 15 chars) ---\n\u003e Galeria oficial\n--- END Title ---\n--- BEGIN Description (1 lines, 19 chars) ---\n\u003e Fotos do lançamento\n--- END Description ---\nPrivacy level: PUBLIC_TO_EVERYONE (allowed: PUBLIC_TO_EVERYONE, FOLLOWER_OF_CREATOR, SELF_ONLY)\nOptions: auto_add_music=OFF, disable_comment=OFF\nCommercial disclosure: paid_partnership(brand_content_toggle)=OFF, own_brand(brand_organic_toggle)=OFF\nPUBLIC VISIBILITY WARNING: Content will be visible to third parties under privacy_level=PUBLIC_TO_EVERYONE.\nWARNING: The TikTok toolkit has no API tool to delete posts; removal must be done manually in the TikTok app or website.",
+      "description": "Publica diretamente um carrossel de 1 a 35 fotos por URL HTTPS (DIRECT_POST) após validar QueryCreatorInfo e obter confirmação humana completa.",
+      "example_prompt": "publique o carrossel de fotos no TikTok com privacidade SELF_ONLY",
+      "methods": [
+        "Client.PublishPhotos"
+      ],
+      "returns": {
+        "description": "Identificador da publicação direta enviada ao TikTok.",
+        "fields": [
+          {
+            "description": "Apelido da conta TikTok.",
+            "name": "account",
+            "type": "string"
+          },
+          {
+            "description": "Identificador para acompanhar com tiktok_fetch_publish_status.",
+            "name": "publish_id",
+            "type": "string"
+          },
+          {
+            "description": "Modo de envio (DIRECT_POST).",
+            "name": "mode",
+            "type": "string"
+          },
+          {
+            "description": "Nível de privacidade aplicado.",
+            "name": "privacy_level",
+            "type": "string"
+          },
+          {
+            "description": "Estado do envio (submitted_for_direct_publish).",
+            "name": "status",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    "tiktok_publish_video": {
+      "confirmation_example": "Directly publish video to TikTok for account Main TikTok Account (main) (@creator_main).\nBefore: video not posted -\u003e After: direct publish submitted (PUBLIC_TO_EVERYONE).\nVideo URL: https://cdn.example.com/video.mp4\n--- BEGIN Caption (1 lines, 18 chars) ---\n\u003e Lançamento oficial\n--- END Caption ---\nPrivacy level: PUBLIC_TO_EVERYONE (allowed: PUBLIC_TO_EVERYONE, FOLLOWER_OF_CREATOR, SELF_ONLY)\nInteractions: disable_comment=OFF, disable_duet=OFF, disable_stitch=OFF, is_aigc=OFF\nCommercial disclosure: paid_partnership(brand_content_toggle)=OFF, own_brand(brand_organic_toggle)=ON\nPUBLIC VISIBILITY WARNING: Content will be visible to third parties under privacy_level=PUBLIC_TO_EVERYONE.\nWARNING: The TikTok toolkit has no API tool to delete posts; removal must be done manually in the TikTok app or website.",
+      "description": "Publica diretamente um vídeo por URL HTTPS após validar QueryCreatorInfo, divulgação comercial e obter confirmação humana completa.",
+      "example_prompt": "publique este vídeo no TikTok como SELF_ONLY",
+      "methods": [
+        "Client.PublishVideo"
+      ],
+      "returns": {
+        "description": "Identificador da publicação direta enviada ao TikTok.",
+        "fields": [
+          {
+            "description": "Apelido da conta TikTok.",
+            "name": "account",
+            "type": "string"
+          },
+          {
+            "description": "Identificador para acompanhar com tiktok_fetch_publish_status.",
+            "name": "publish_id",
+            "type": "string"
+          },
+          {
+            "description": "Nível de privacidade aplicado.",
+            "name": "privacy_level",
+            "type": "string"
+          },
+          {
+            "description": "Estado do envio (submitted_for_direct_publish).",
+            "name": "status",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    "tiktok_query_creator_info": {
+      "description": "Consulta as regras de publicação da conta: níveis de privacidade permitidos (incluindo restrição a SELF_ONLY), duração máxima e interações.",
+      "example_prompt": "quais níveis de privacidade minha conta do TikTok aceita?",
+      "methods": [
+        "Client.QueryCreatorInfo"
+      ],
+      "returns": {
+        "description": "Regras atuais de publicação do criador.",
+        "fields": [
+          {
+            "description": "Apelido da conta TikTok.",
+            "name": "account",
+            "type": "string"
+          },
+          {
+            "description": "Lista de níveis de privacidade permitidos.",
+            "name": "privacy_level_options",
+            "type": "array"
+          },
+          {
+            "description": "Verdadeiro quando a conta aceita apenas SELF_ONLY.",
+            "name": "self_only_restricted",
+            "type": "boolean"
+          },
+          {
+            "description": "Duração máxima de vídeo em segundos.",
+            "name": "max_video_post_duration_s",
+            "type": "integer"
+          }
+        ]
+      }
+    },
+    "tiktok_query_videos": {
+      "description": "Consulta detalhes e métricas de 1 a 20 vídeos pelo identificador numérico exato em string, validando que os IDs retornados correspondem aos pedidos.",
+      "example_prompt": "mostre as métricas do vídeo 7312345678901234567",
+      "methods": [
+        "Client.QueryVideos"
+      ],
+      "returns": {
+        "description": "Detalhes dos vídeos encontrados e lista de IDs ausentes.",
+        "fields": [
+          {
+            "description": "Apelido da conta TikTok.",
+            "name": "account",
+            "type": "string"
+          },
+          {
+            "description": "Vídeos encontrados ([] quando vazia).",
+            "name": "items",
+            "type": "array"
+          },
+          {
+            "description": "Quantidade de vídeos retornados.",
+            "name": "count",
+            "type": "integer"
+          },
+          {
+            "description": "IDs pedidos que não foram retornados.",
+            "name": "missing_ids",
+            "type": "array"
+          },
+          {
+            "description": "Verdadeiro quando todos os IDs pedidos foram retornados.",
+            "name": "complete",
+            "type": "boolean"
+          }
+        ]
+      }
+    },
+    "tiktok_recent_videos_summary": {
+      "description": "Monta um painel paginado dos vídeos públicos recentes com métricas detalhadas em lotes de até 20 IDs.",
+      "example_prompt": "faça um resumo dos meus vídeos recentes do TikTok com visualizações e curtidas",
+      "methods": [
+        "Client.RecentVideosSummary"
+      ],
+      "returns": {
+        "description": "Resumo paginado de vídeos recentes e métricas.",
+        "fields": [
+          {
+            "description": "Apelido da conta TikTok.",
+            "name": "account",
+            "type": "string"
+          },
+          {
+            "description": "Vídeos com métricas ([] quando vazia).",
+            "name": "items",
+            "type": "array"
+          },
+          {
+            "description": "Quantidade de vídeos retornados.",
+            "name": "count",
+            "type": "integer"
+          },
+          {
+            "description": "IDs listados que não retornaram na consulta de detalhes.",
+            "name": "missing_ids",
+            "type": "array"
+          },
+          {
+            "description": "Quantidade de páginas lidas.",
+            "name": "pages_fetched",
+            "type": "integer"
+          },
+          {
+            "description": "Indica se o resumo alcançou o fim sem truncar.",
+            "name": "complete",
+            "type": "boolean"
+          }
+        ]
+      }
+    },
+    "tiktok_respond_to_collab_invitation": {
+      "confirmation_example": "Respond to TikTok collaboration invitation 7312345678901234567 from @partner_creator on account Main TikTok Account (main).\nDecision: accept (Before: PENDING -\u003e After: ACCEPTED).\nWARNING: Accepting links this TikTok profile publicly to the collaborative post.",
+      "description": "Aceita ou recusa um convite de colaboração após consultar o status atual e exibir aviso de vínculo público ao aceitar.",
+      "example_prompt": "aceite o convite de colaboração 7312345678901234567",
+      "methods": [
+        "Client.RespondToCollabInvitation"
+      ],
+      "returns": {
+        "description": "Resultado da resposta ao convite.",
+        "fields": [
+          {
+            "description": "Apelido da conta TikTok.",
+            "name": "account",
+            "type": "string"
+          },
+          {
+            "description": "Identificador da publicação colaborativa.",
+            "name": "item_id",
+            "type": "string"
+          },
+          {
+            "description": "Escolha aplicada (accept ou decline).",
+            "name": "decision",
+            "type": "string"
+          },
+          {
+            "description": "Estado final (accepted ou declined).",
+            "name": "status",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    "tiktok_upload_photo_draft": {
+      "confirmation_example": "Upload photo draft (2 image(s)) to TikTok inbox (NOT live on profile) for account Main TikTok Account (main).\nDestination: creator inbox draft (MEDIA_UPLOAD).\nCover index: 0\nPhoto 1 URL: https://cdn.example.com/foto1.jpg\nPhoto 2 URL: https://cdn.example.com/foto2.webp\n--- BEGIN Title (1 lines, 19 chars) ---\n\u003e Novidades da semana\n--- END Title ---\n--- BEGIN Description (1 lines, 27 chars) ---\n\u003e Resumo em imagens do evento\n--- END Description ---",
+      "description": "Envia de 1 a 35 fotos por URL HTTPS para a caixa de entrada como rascunho (MEDIA_UPLOAD fixo, sem publicar no perfil).",
+      "example_prompt": "envie estas duas fotos como rascunho para a minha caixa de entrada do TikTok",
+      "methods": [
+        "Client.PublishPhotos"
+      ],
+      "returns": {
+        "description": "Identificador do envio para a caixa de entrada como rascunho.",
+        "fields": [
+          {
+            "description": "Apelido da conta TikTok.",
+            "name": "account",
+            "type": "string"
+          },
+          {
+            "description": "Identificador para acompanhar com tiktok_fetch_publish_status.",
+            "name": "publish_id",
+            "type": "string"
+          },
+          {
+            "description": "Modo de envio (MEDIA_UPLOAD).",
+            "name": "mode",
+            "type": "string"
+          },
+          {
+            "description": "Destino do envio (user_inbox).",
+            "name": "destination",
+            "type": "string"
+          },
+          {
+            "description": "Estado do envio (sent_to_inbox_draft).",
+            "name": "status",
+            "type": "string"
+          },
+          {
+            "description": "Sempre verdadeiro para rascunhos na caixa de entrada.",
+            "name": "is_draft",
+            "type": "boolean"
+          }
+        ]
+      }
+    },
+    "tiktok_upload_video_draft": {
+      "confirmation_example": "Upload video draft to TikTok inbox (NOT live on profile) for account Main TikTok Account (main).\nDestination: creator inbox draft (SEND_TO_USER_INBOX, publish=false).\nVideo URL: https://cdn.example.com/video.mp4\n--- BEGIN Caption (1 lines, 24 chars) ---\n\u003e Bastidores do lançamento\n--- END Caption ---\nCover timestamp (ms): 1500",
+      "description": "Envia um vídeo por URL HTTPS para a caixa de entrada como rascunho (publish=false fixo, sem publicar no perfil e sem ler arquivos locais).",
+      "example_prompt": "envie este vídeo como rascunho para a caixa de entrada do TikTok",
+      "methods": [
+        "Client.UploadVideo"
+      ],
+      "returns": {
+        "description": "Identificador do envio para a caixa de entrada como rascunho.",
+        "fields": [
+          {
+            "description": "Apelido da conta TikTok.",
+            "name": "account",
+            "type": "string"
+          },
+          {
+            "description": "Identificador para acompanhar com tiktok_fetch_publish_status.",
+            "name": "publish_id",
+            "type": "string"
+          },
+          {
+            "description": "Destino do envio (user_inbox).",
+            "name": "destination",
+            "type": "string"
+          },
+          {
+            "description": "Estado do envio (sent_to_inbox_draft).",
+            "name": "status",
+            "type": "string"
+          },
+          {
+            "description": "Sempre verdadeiro para rascunhos na caixa de entrada.",
+            "name": "is_draft",
+            "type": "boolean"
+          }
+        ]
+      }
+    }
+  }
+}

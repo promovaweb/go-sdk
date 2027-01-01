@@ -1,0 +1,721 @@
+{
+  "schema_version": 1,
+  "sdk": {
+    "name": "tiktok-composio-sdk-go",
+    "title": "TikTok (Composio) SDK para Go",
+    "description": "SDK da Promovaweb para você integrar o TikTok pelo Composio no seu sistema desenvolvido em Go.",
+    "install": "go get github.com/promovaweb/go-sdk/connectors/composio/tiktok@latest"
+  },
+  "common_params": {
+    "ctx": "Contexto Go que controla cancelamento e prazo limite da chamada.",
+    "ConnectedAccountID": "Identificador da conta conectada do TikTok no Composio (como \"ca_exemplo_01\"), configurado via WithConnectedAccountID ou variável de ambiente."
+  },
+  "common_errors": [
+    {
+      "name": "ErrProviderAPI",
+      "description": "A API do TikTok recusou a operação (por exemplo, escopo ausente, nível de privacidade bloqueado em aplicativo não auditado, cota excedida ou identificador inexistente). Extraia *ProviderError com errors.As para ler Code, Status, Message e LogID."
+    },
+    {
+      "name": "composio.ErrToolExecution",
+      "description": "O Composio bloqueou a execução antes de chamar o TikTok por conta conectada ausente, autenticação incompleta ou parâmetro obrigatório vazio. Inspecione ToolExecutionError.Message e LogID."
+    },
+    {
+      "name": "composio.ErrUnauthorized",
+      "description": "A chave de API do Composio está ausente, expirada ou inválida (HTTP 401). Revise COMPOSIO_API_KEY ou a credencial passada ao cliente base."
+    },
+    {
+      "name": "composio.ErrRateLimited",
+      "description": "O limite de requisições do Composio ou do TikTok foi atingido (HTTP 429). Aguarde antes de repetir consultas."
+    },
+    {
+      "name": "composio.ErrServer",
+      "description": "O Composio retornou falha interna temporária (HTTP 5xx). Consultas podem ser repetidas com espera gradual; em uploads, publicações ou respostas de colaboração, confira a conta antes de tentar de novo."
+    },
+    {
+      "name": "composio.ErrWriteResponseUnreadable",
+      "description": "A operação de escrita foi aceita com HTTP 2xx, mas o corpo da resposta não pôde ser lido. Verifique no TikTok se o envio ou a publicação já foi registrado antes de reenviar."
+    }
+  ],
+  "services": {
+    "Client": "Cliente tipado que executa as 22 ferramentas do TikTok no Composio e oferece 5 atalhos de alto nível (UploadVideoStream, PublishPhotos, WaitPublishStatus, RecentVideosSummary e LeaveCollab). É seguro para uso concorrente."
+  },
+  "constants": {
+    "DefaultPublishInitialInterval": "Espera inicial padrão de 5 segundos antes da segunda consulta em WaitPublishStatus.",
+    "DefaultPublishTimeout": "Tempo máximo padrão de 2 minutos aguardando processamento em WaitPublishStatus.",
+    "DefaultVersion": "Versão fixada do toolkit do TikTok no Composio (\"20261228_00\") usada por NewClient quando WithVersion não é informada.",
+    "MaxCaptionUTF16": "Limite máximo de 2.200 unidades UTF-16 aceito na legenda de vídeos enviados ao TikTok.",
+    "MaxChunkSizeBytes": "Tamanho máximo de 64.000.000 bytes (64 MB) permitido por parte em uploads fracionados de vídeo.",
+    "MaxListVideosPageSize": "Quantidade máxima de 20 vídeos por página aceita em ListVideos.",
+    "MaxPhotoDescriptionUTF16": "Limite máximo de 4.000 unidades UTF-16 na descrição de publicações de fotos.",
+    "MaxPhotoImages": "Limite máximo de 35 URLs de fotos aceitas em uma única publicação de fotos no TikTok.",
+    "MaxPhotoTitleUTF16": "Limite máximo de 90 unidades UTF-16 no título de uma publicação de fotos.",
+    "MaxPublishPollInterval": "Teto de 20 segundos para o intervalo exponencial entre verificações em WaitPublishStatus.",
+    "MaxQueryVideoIDs": "Limite máximo de 20 identificadores de vídeo por consulta em QueryVideos.",
+    "MinChunkSizeBytes": "Tamanho mínimo de 5.000.000 bytes (5 MB) permitido por parte em uploads fracionados de vídeo.",
+    "MinPhotoImages": "Quantidade mínima de 1 URL de imagem exigida em publicações de fotos.",
+    "PhotoModeDirectPost": "Modo \"DIRECT_POST\" que publica as fotos diretamente no perfil do criador.",
+    "PhotoModeMediaUpload": "Modo \"MEDIA_UPLOAD\" que envia as fotos como rascunho na caixa de entrada do aplicativo TikTok.",
+    "PrivacyFollowerOfCreator": "Nível \"FOLLOWER_OF_CREATOR\" que restringe a visualização da publicação apenas aos seguidores da conta.",
+    "PrivacyMutualFollowFriends": "Nível \"MUTUAL_FOLLOW_FRIENDS\" que limita a visualização a amigos que se seguem mutuamente.",
+    "PrivacyPublicToEveryone": "Nível \"PUBLIC_TO_EVERYONE\" que torna a publicação visível para qualquer pessoa no TikTok.",
+    "PrivacySelfOnly": "Nível \"SELF_ONLY\" que mantém a publicação visível somente para o dono da conta.",
+    "PublishStateFailed": "Estado normalizado \"failed\" devolvido por WaitPublishStatus quando o TikTok relata falha definitiva.",
+    "PublishStateInInbox": "Estado normalizado \"in_inbox\" indicando que o vídeo ou foto chegou como rascunho na caixa de entrada do app TikTok.",
+    "PublishStateProcessing": "Estado normalizado \"processing\" indicando que o TikTok ainda está baixando, processando ou moderando o conteúdo.",
+    "PublishStateReady": "Estado normalizado \"ready\" indicando que a publicação terminou e está concluída (PUBLISH_COMPLETE).",
+    "SlugAddDataRequest": "Identificador TIKTOK_ADD_DATA_REQUEST da ferramenta que solicita uma exportação de dados da conta.",
+    "SlugCancelDataRequest": "Identificador TIKTOK_CANCEL_DATA_REQUEST da ferramenta que cancela um pedido de exportação de dados em andamento.",
+    "SlugCancelURLPull": "Identificador TIKTOK_CANCEL_URL_PULL da ferramenta que interrompe a importação de vídeo ou foto via URL.",
+    "SlugCheckCollabEligibility": "Identificador TIKTOK_CHECK_COLLAB_ELIGIBILITY da ferramenta que verifica se a conta pode participar de colaborações.",
+    "SlugCheckCollabUsername": "Identificador TIKTOK_CHECK_COLLAB_USERNAME da ferramenta que verifica se outro @usuário pode ser convidado para colaboração.",
+    "SlugCheckDataRequest": "Identificador TIKTOK_CHECK_DATA_REQUEST da ferramenta que acompanha o andamento de um pedido de exportação de dados.",
+    "SlugDownloadUserData": "Identificador TIKTOK_DOWNLOAD_USER_DATA da ferramenta que baixa o arquivo pronto de uma exportação de dados.",
+    "SlugFetchPublishStatus": "Identificador TIKTOK_FETCH_PUBLISH_STATUS da ferramenta que consulta o estado de processamento de um publish_id.",
+    "SlugGetCollabInvitationStatus": "Identificador TIKTOK_GET_COLLAB_INVITATION_STATUS da ferramenta que consulta o status do convite de colaboração de um vídeo.",
+    "SlugGetOEmbed": "Identificador TIKTOK_GET_OEMBED da ferramenta que gera o código HTML incorporável (oEmbed) de um vídeo ou perfil público.",
+    "SlugGetUserStats": "Identificador TIKTOK_GET_USER_STATS da ferramenta que retorna dados e contadores do perfil autenticado (seguidores, curtidas, vídeos).",
+    "SlugLeaveCollaboration": "Identificador TIKTOK_LEAVE_COLLABORATION da ferramenta que retira definitivamente a conta de uma colaboração aceita.",
+    "SlugListCollabInvitations": "Identificador TIKTOK_LIST_COLLAB_INVITATIONS da ferramenta que lista convites de colaboração recebidos pela conta.",
+    "SlugListCollabPosts": "Identificador TIKTOK_LIST_COLLAB_POSTS da ferramenta que lista publicações em colaboração vinculadas à conta.",
+    "SlugListVideos": "Identificador TIKTOK_LIST_VIDEOS da ferramenta que pagina os vídeos públicos do perfil autenticado.",
+    "SlugPublishPhoto": "Identificador TIKTOK_POST_PHOTO da ferramenta que envia de 1 a 35 fotos por URL como rascunho ou publicação direta.",
+    "SlugPublishVideo": "Identificador TIKTOK_PUBLISH_VIDEO da ferramenta que inicia a publicação de um vídeo a partir de uma URL pública.",
+    "SlugQueryCreatorInfo": "Identificador TIKTOK_QUERY_CREATOR_INFO da ferramenta que consulta as regras e níveis de privacidade permitidos para a conta.",
+    "SlugQueryVideos": "Identificador TIKTOK_QUERY_VIDEOS da ferramenta que busca metadados e métricas detalhadas de até 20 vídeos por ID.",
+    "SlugRespondToCollabInvitation": "Identificador TIKTOK_RESPOND_TO_COLLAB_INVITATION da ferramenta que aceita ou recusa um convite de colaboração.",
+    "SlugUploadVideo": "Identificador TIKTOK_UPLOAD_VIDEO da ferramenta que envia um arquivo de vídeo ao TikTok como rascunho ou post direto.",
+    "SlugUploadVideos": "Identificador TIKTOK_UPLOAD_VIDEOS da ferramenta que envia vários arquivos de vídeo em paralelo ao TikTok."
+  },
+  "errors": {
+    "ErrConfirmationRequired": "LeaveCollab foi chamado sem ConfirmLeave igual a true. Como sair de uma colaboração é definitivo, confirme explicitamente antes de executar.",
+    "ErrInvalidPhotoMode": "O modo informado em PublishPhotos não é vazio, MEDIA_UPLOAD nem DIRECT_POST. Escolha um dos dois modos aceitos pelo TikTok.",
+    "ErrInvalidPhotoURL": "Uma das URLs enviadas em PublishPhotos está vazia, malformada, fora de HTTPS ou contém caracteres de controle. Corrija os links antes de enviar.",
+    "ErrInvalidPrivacyLevel": "O nível de privacidade informado não corresponde a nenhum dos quatro valores aceitos pela API do TikTok.",
+    "ErrMissingResultField": "A ferramenta concluiu sem devolver um identificador essencial (como publish_id ou id do vídeo). Confira a conta no TikTok antes de repetir a escrita.",
+    "ErrPrivacyLevelNotAllowed": "O nível de privacidade pedido não está habilitado para esta conta segundo QueryCreatorInfo (apps não auditados permitem apenas SELF_ONLY).",
+    "ErrProviderAPI": "A API do TikTok recusou a operação por permissão, privacidade, cota ou recurso inválido. Extraia *ProviderError com errors.As para ler Code, Status e Message.",
+    "ErrPublishFailed": "O TikTok relatou status FAILED ao processar a publicação. Leia FailReason no resultado retornado para corrigir o arquivo ou os metadados.",
+    "ErrPublishPending": "O tempo limite, o máximo de tentativas ou o contexto encerrou antes de o TikTok concluir o processamento. Guarde o publish_id para consultar depois.",
+    "ErrRepeatedCursor": "ListVideos repetiu o mesmo cursor de paginação em páginas seguidas. RecentVideosSummary interrompeu o laço preservando os vídeos já lidos.",
+    "ErrUnrecognizedResponse": "A ferramenta respondeu sem erro, mas em um formato JSON inesperado para o atalho. Inspecione Raw e LogID no resultado retornado."
+  },
+  "types": {
+    "AddDataRequestParams": {
+      "description": "Dados para abrir uma solicitação de exportação de dados da conta TikTok.",
+      "fields": {
+        "CategorySelectionList": "Lista obrigatória com as categorias de dados que entrarão no arquivo exportado.",
+        "DataFormat": "Formato obrigatório dos arquivos dentro do pacote exportado, como \"json\" ou \"text\".",
+        "Fields": "Campos de resposta solicitados; atualmente apenas \"request_id\" é aceito."
+      }
+    },
+    "CancelDataRequestParams": {
+      "description": "Parâmetros para cancelar um pedido de exportação de dados ainda em andamento.",
+      "fields": {
+        "RequestID": "Identificador decimal exato obrigatório retornado por AddDataRequest."
+      }
+    },
+    "CancelURLPullParams": {
+      "description": "Parâmetros para interromper uma importação de vídeo ou foto iniciada por URL.",
+      "fields": {
+        "PublishID": "Identificador obrigatório publish_id devolvido ao iniciar a importação via PULL_FROM_URL."
+      }
+    },
+    "CheckCollabEligibilityParams": {
+      "description": "Estrutura sem campos usada para verificar se a conta conectada está apta a fazer colaborações."
+    },
+    "CheckCollabUsernameParams": {
+      "description": "Parâmetros para conferir se outro criador pode ser convidado para uma publicação em colaboração.",
+      "fields": {
+        "CreatorUsername": "Nome de usuário obrigatório no TikTok sem o símbolo @ (não use o nome de exibição)."
+      }
+    },
+    "CheckDataRequestParams": {
+      "description": "Parâmetros para consultar o andamento de uma solicitação de exportação de dados.",
+      "fields": {
+        "Fields": "Lista obrigatória separada por vírgulas dos campos desejados, como \"request_id,status,data_format\".",
+        "RequestID": "Identificador inteiro obrigatório (como string decimal) obtido em AddDataRequest."
+      }
+    },
+    "DownloadUserDataParams": {
+      "description": "Parâmetros para baixar o pacote de dados gerado depois que o pedido ficar pronto.",
+      "fields": {
+        "RequestID": "Identificador obrigatório do pedido retornado por AddDataRequest."
+      }
+    },
+    "FetchPublishStatusParams": {
+      "description": "Parâmetros para checar o status de processamento de um vídeo ou publicação de fotos.",
+      "fields": {
+        "PublishID": "Identificador obrigatório publish_id (até 64 caracteres) retornado no envio ou na publicação."
+      }
+    },
+    "GetCollabInvitationStatusParams": {
+      "description": "Parâmetros para consultar a situação do convite de colaboração de um vídeo específico.",
+      "fields": {
+        "ItemID": "Identificador decimal positivo obrigatório do vídeo no TikTok."
+      }
+    },
+    "GetOEmbedParams": {
+      "description": "Parâmetros para obter o código incorporável (oEmbed) e prévia de um vídeo ou perfil público.",
+      "fields": {
+        "URL": "Endereço público obrigatório de um vídeo ou perfil do TikTok."
+      }
+    },
+    "GetUserStatsParams": {
+      "description": "Parâmetros para ler os dados e estatísticas do perfil autenticado no TikTok.",
+      "fields": {
+        "Fields": "Lista opcional de campos desejados, como follower_count, following_count, likes_count e video_count."
+      }
+    },
+    "LeaveCollabInput": {
+      "description": "Entrada segura para sair de uma colaboração já aceita usando LeaveCollab.",
+      "fields": {
+        "ConfirmLeave": "Deve ser explicitamente verdadeiro para confirmar a saída definitiva da colaboração.",
+        "ItemID": "Identificador decimal positivo obrigatório da publicação em colaboração."
+      }
+    },
+    "LeaveCollabResult": {
+      "description": "Resultado devolvido por LeaveCollab após confirmar a saída da colaboração.",
+      "fields": {
+        "ItemID": "Identificador do post em colaboração do qual a conta saiu.",
+        "LogID": "Identificador do log de execução no Composio.",
+        "Raw": "Payload JSON bruto devolvido pela ferramenta."
+      }
+    },
+    "LeaveCollaborationParams": {
+      "description": "Parâmetros diretos da ferramenta para retirar a conta de uma colaboração já aceita.",
+      "fields": {
+        "ItemID": "Identificador decimal positivo obrigatório da publicação em colaboração."
+      }
+    },
+    "ListCollabInvitationsParams": {
+      "description": "Estrutura sem campos usada para listar convites de colaboração recebidos pela conta."
+    },
+    "ListCollabPostsParams": {
+      "description": "Estrutura sem campos usada para listar publicações em colaboração vinculadas à conta."
+    },
+    "ListVideosParams": {
+      "description": "Parâmetros para paginar os vídeos públicos do perfil autenticado.",
+      "fields": {
+        "Cursor": "Cursor de paginação (timestamp Unix UTC em milissegundos) retornado na página anterior.",
+        "MaxCount": "Quantidade máxima de vídeos trazidos nesta página (até 20)."
+      }
+    },
+    "PublishPhotoParams": {
+      "description": "Parâmetros diretos da ferramenta para enviar de 1 a 35 fotos ao TikTok como rascunho ou publicação direta.",
+      "fields": {
+        "AutoAddMusic": "Adiciona música recomendada automaticamente; válido apenas em DIRECT_POST.",
+        "BrandContentToggle": "Sinaliza parceria paga promovendo outra marca; válido apenas em DIRECT_POST.",
+        "BrandOrganicToggle": "Sinaliza divulgação do próprio negócio do criador; válido apenas em DIRECT_POST.",
+        "Description": "Legenda ou descrição da galeria de fotos (até 4.000 unidades UTF-16).",
+        "DisableComment": "Desativa comentários na publicação de fotos; válido apenas em DIRECT_POST.",
+        "PhotoCoverIndex": "Índice baseado em zero (de 0 até o último item) indicando qual foto vira a capa.",
+        "PhotoImages": "Lista obrigatória de 1 a 35 URLs HTTPS públicas (JPG, JPEG ou WEBP).",
+        "PostMode": "Escolha \"MEDIA_UPLOAD\" para enviar à caixa de entrada como rascunho ou \"DIRECT_POST\" para publicar direto no perfil.",
+        "PrivacyLevel": "Quem pode ver a publicação em DIRECT_POST (como PUBLIC_TO_EVERYONE ou SELF_ONLY).",
+        "Title": "Título curto da publicação de fotos (até 90 unidades UTF-16)."
+      }
+    },
+    "PublishPhotosInput": {
+      "description": "Entrada validada para publicar ou enviar à caixa de entrada uma galeria de 1 a 35 fotos com PublishPhotos.",
+      "fields": {
+        "AutoAddMusic": "Adiciona trilha sugerida automaticamente (somente em DIRECT_POST).",
+        "BrandContentToggle": "Marca a publicação como conteúdo pago de terceiros (somente em DIRECT_POST).",
+        "BrandOrganicToggle": "Marca a publicação como promoção do negócio próprio (somente em DIRECT_POST).",
+        "CoverIndex": "Índice baseado em zero em PhotoURLs escolhendo a imagem de capa.",
+        "Description": "Descrição opcional da publicação (até 4.000 unidades UTF-16), enviada sem alterar espaços.",
+        "DisableComment": "Bloqueia comentários quando verdadeiro (somente em DIRECT_POST).",
+        "Mode": "Modo de envio: \"MEDIA_UPLOAD\" (padrão, rascunho na caixa de entrada) ou \"DIRECT_POST\" (publicação imediata).",
+        "PhotoURLs": "Lista obrigatória de 1 a 35 links HTTPS públicos de um domínio verificado no TikTok.",
+        "PrivacyLevel": "Obrigatório em DIRECT_POST e proibido em MEDIA_UPLOAD; validado contra QueryCreatorInfo.",
+        "Title": "Título opcional da publicação (até 90 unidades UTF-16)."
+      }
+    },
+    "PublishPhotosResult": {
+      "description": "Resultado de PublishPhotos contendo o publish_id para acompanhar em WaitPublishStatus.",
+      "fields": {
+        "LogID": "Identificador do log da chamada de publicação no Composio.",
+        "LogIDs": "Todos os logs gerados pelo atalho, incluindo a checagem de QueryCreatorInfo quando em DIRECT_POST.",
+        "Mode": "Modo efetivamente enviado ao TikTok (MEDIA_UPLOAD ou DIRECT_POST).",
+        "PublishID": "Identificador do trabalho de publicação usado em WaitPublishStatus ou FetchPublishStatus.",
+        "Raw": "Payload JSON bruto retornado por PublishPhoto.",
+        "Raws": "Lista com os payloads brutos de todas as chamadas executadas."
+      }
+    },
+    "PublishStatusResult": {
+      "description": "Estado normalizado de uma publicação acompanhada por WaitPublishStatus.",
+      "fields": {
+        "Attempts": "Total de consultas feitas a FetchPublishStatus até o encerramento.",
+        "FailReason": "Motivo informado pelo TikTok quando State for \"failed\".",
+        "LogID": "Identificador do log da última consulta de status no Composio.",
+        "LogIDs": "Logs de todas as consultas de status executadas durante a espera.",
+        "PublicPostIDs": "Identificadores decimais exatos dos posts publicados quando a publicação fica pública.",
+        "PublishID": "Identificador publish_id acompanhado.",
+        "Raw": "Payload JSON da última consulta de status.",
+        "RawStatus": "Status exato devolvido pelo TikTok (como PUBLISH_COMPLETE ou SEND_TO_USER_INBOX).",
+        "Raws": "Payloads JSON de todas as tentativas de consulta.",
+        "State": "Estado normalizado: \"ready\", \"in_inbox\", \"processing\" ou \"failed\".",
+        "UploadedBytes": "Quantidade de bytes recebidos pelo TikTok, quando informada."
+      }
+    },
+    "PublishVideoParams": {
+      "description": "Parâmetros para publicar um vídeo diretamente a partir de uma URL pública.",
+      "fields": {
+        "BrandContentToggle": "Sinaliza parceria paga promovendo produto ou serviço de terceiros.",
+        "BrandOrganicToggle": "Sinaliza divulgação orgânica do próprio negócio da conta.",
+        "Caption": "Legenda exibida no vídeo publicado.",
+        "DisableComment": "Impede comentários no vídeo quando verdadeiro.",
+        "DisableDuet": "Impede que outros usuários façam Dueto com o vídeo.",
+        "DisableStitch": "Impede que outros usuários façam Costurar (Stitch) com o vídeo.",
+        "IsAigc": "Adiciona o rótulo de conteúdo gerado por inteligência artificial.",
+        "PrivacyLevel": "Nível de privacidade obrigatório que define quem pode assistir ao vídeo.",
+        "VideoCoverTimestampMs": "Instante em milissegundos escolhido para gerar a miniatura de capa.",
+        "VideoURL": "URL pública obrigatória do vídeo que o TikTok vai baixar e publicar."
+      }
+    },
+    "QueryCreatorInfoParams": {
+      "description": "Estrutura sem campos usada para consultar os níveis de privacidade e limites liberados para a conta conectada."
+    },
+    "QueryVideosParams": {
+      "description": "Parâmetros para consultar metadados e contadores de até 20 vídeos pelos seus identificadores.",
+      "fields": {
+        "VideoIDs": "Lista obrigatória de 1 a 20 IDs de vídeos do TikTok."
+      }
+    },
+    "RecentVideosInput": {
+      "description": "Opções para listar vídeos recentes da conta ou consultar IDs específicos com métricas completas.",
+      "fields": {
+        "Cursor": "Cursor inicial opcional para continuar uma listagem paginada.",
+        "MaxPages": "Limite máximo de páginas lidas em ListVideos (padrão 1).",
+        "MaxVideos": "Teto máximo de vídeos inspecionados antes de interromper a paginação.",
+        "PageSize": "Quantidade de vídeos pedidos por página em ListVideos (de 1 a 20).",
+        "VideoIDs": "Lista opcional de IDs específicos para consultar direto, sem chamar ListVideos."
+      }
+    },
+    "RecentVideosResult": {
+      "description": "Coleção consolidada de vídeos com estatísticas e metadados de paginação devolvida por RecentVideosSummary.",
+      "fields": {
+        "HasMore": "Último indicador has_more devolvido por ListVideos.",
+        "LogIDs": "Logs do Composio de todas as chamadas de listagem e consulta de métricas.",
+        "MissingIDs": "IDs pedidos que não foram retornados por QueryVideos.",
+        "NextCursor": "Cursor para continuar a listagem; fica nulo quando MaxVideos cortou uma página ao meio.",
+        "PagesFetched": "Número de páginas lidas de ListVideos.",
+        "Raws": "Payloads JSON brutos de todas as chamadas feitas pelo atalho.",
+        "Truncated": "Verdadeiro quando MaxPages ou MaxVideos interrompeu a coleta antes do fim.",
+        "Videos": "Lista normalizada de vídeos com título, link, duração e contadores."
+      }
+    },
+    "RespondToCollabInvitationParams": {
+      "description": "Parâmetros para aceitar ou recusar um convite de colaboração recebido no TikTok.",
+      "fields": {
+        "InvitationDecision": "Escolha explícita do criador: 0 para aceitar ou 1 para recusar o convite.",
+        "ItemID": "Identificador decimal positivo obrigatório da publicação presente no convite."
+      }
+    },
+    "ToolResult": {
+      "description": "Envelope genérico retornado pelos métodos de baixo nível do toolkit do TikTok no Composio.",
+      "fields": {
+        "Data": "JSON bruto devolvido pela ferramenta; use Decode para preencher uma struct Go.",
+        "LogID": "Identificador único da execução nos logs do Composio para depuração.",
+        "SessionInfo": "Metadados de sessão devolvidos junto à execução, quando presentes."
+      }
+    },
+    "UploadVideoParams": {
+      "description": "Parâmetros diretos para enviar um arquivo de vídeo ao TikTok como rascunho na caixa de entrada ou publicação direta.",
+      "fields": {
+        "BrandContentToggle": "Marca parceria paga de terceiros (usado com Publish verdadeiro).",
+        "BrandOrganicToggle": "Marca promoção do negócio próprio (usado com Publish verdadeiro).",
+        "Caption": "Legenda exibida no vídeo quando Publish for verdadeiro.",
+        "ChunkSizeBytes": "Tamanho opcional de cada parte em uploads fracionados.",
+        "DisableComment": "Desativa comentários no vídeo publicado.",
+        "DisableDuet": "Bloqueia Duetos no vídeo publicado.",
+        "DisableStitch": "Bloqueia Costurar (Stitch) no vídeo publicado.",
+        "FileToUpload": "Referência JSON obrigatória do arquivo de vídeo enviado ao Composio.",
+        "IsAigc": "Sinaliza o vídeo como conteúdo gerado por inteligência artificial.",
+        "PrivacyLevel": "Nível de privacidade aplicado quando Publish for verdadeiro.",
+        "Publish": "Quando verdadeiro, publica direto no perfil; quando falso ou omitido, envia para a caixa de entrada como rascunho.",
+        "VideoCoverTimestampMs": "Tempo em milissegundos no vídeo usado como capa."
+      }
+    },
+    "UploadVideoStreamInput": {
+      "description": "Entrada de alto nível para transmitir um vídeo em stream ao Composio e enviá-lo ao TikTok como rascunho ou post direto.",
+      "fields": {
+        "Body": "Leitor obrigatório com os bytes do vídeo transmitidos sem carregar o arquivo inteiro na memória.",
+        "BrandContentToggle": "Marca parceria paga de terceiros (aceito apenas com Publish verdadeiro).",
+        "BrandOrganicToggle": "Marca divulgação do próprio negócio (aceito apenas com Publish verdadeiro).",
+        "Caption": "Legenda opcional (até 2.200 unidades UTF-16), aceita somente com Publish verdadeiro.",
+        "ChunkSizeBytes": "Tamanho opcional de cada bloco de upload entre 5 MB e 64 MB.",
+        "ContentLength": "Tamanho exato opcional em bytes; se divergir do stream real, falha antes do upload.",
+        "DisableComment": "Desativa comentários (somente com Publish verdadeiro).",
+        "DisableDuet": "Bloqueia Duetos (somente com Publish verdadeiro).",
+        "DisableStitch": "Bloqueia Costurar (somente com Publish verdadeiro).",
+        "FileName": "Nome obrigatório do arquivo de vídeo enviado ao armazenamento do Composio.",
+        "IsAIGC": "Sinaliza conteúdo gerado por inteligência artificial (somente com Publish verdadeiro).",
+        "MD5": "Hash MD5 hexadecimal opcional do arquivo; calculado automaticamente se omitido.",
+        "MIMEType": "Tipo MIME obrigatório do vídeo, como \"video/mp4\".",
+        "PrivacyLevel": "Obrigatório com Publish verdadeiro e rejeitado com Publish falso; conferido em QueryCreatorInfo.",
+        "Publish": "Quando falso (padrão), envia o vídeo para a caixa de entrada como rascunho; quando verdadeiro, publica direto no perfil.",
+        "VideoCoverTimestampMS": "Instante em milissegundos do quadro de capa (somente com Publish verdadeiro)."
+      }
+    },
+    "UploadVideoStreamResult": {
+      "description": "Resultado de UploadVideoStream contendo o publish_id para acompanhar o processamento.",
+      "fields": {
+        "LogID": "Identificador do log da chamada de upload no Composio.",
+        "LogIDs": "Todos os logs do Composio gerados pelo atalho (incluindo QueryCreatorInfo).",
+        "PublishID": "Identificador retornado pelo TikTok para acompanhar em WaitPublishStatus.",
+        "Published": "Verdadeiro se foi pedida publicação direta; falso se o vídeo foi enviado como rascunho para a caixa de entrada.",
+        "Raw": "Payload JSON bruto devolvido por UploadVideo.",
+        "Raws": "Payloads JSON de todas as chamadas executadas.",
+        "S3Key": "Chave de armazenamento atribuída ao arquivo no Composio."
+      }
+    },
+    "UploadVideosParams": {
+      "description": "Parâmetros para enviar vários arquivos de vídeo em paralelo ao TikTok em uma única chamada em lote.",
+      "fields": {
+        "BrandContentToggle": "Sinaliza parceria paga nos vídeos publicados.",
+        "BrandOrganicToggle": "Sinaliza divulgação do negócio próprio nos vídeos publicados.",
+        "Caption": "Legenda aplicada quando Publish for verdadeiro.",
+        "ChunkSizeBytes": "Tamanho opcional de cada parte nos uploads fracionados.",
+        "DisableComment": "Desativa comentários nos vídeos publicados.",
+        "DisableDuet": "Bloqueia Duetos nos vídeos publicados.",
+        "DisableStitch": "Bloqueia Costurar nos vídeos publicados.",
+        "FilesToUpload": "Lista obrigatória com pelo menos um arquivo de vídeo para envio paralelo.",
+        "IsAigc": "Adiciona rótulo de conteúdo gerado por IA.",
+        "MaxWorkers": "Número máximo de uploads executados simultaneamente.",
+        "PrivacyLevel": "Nível de privacidade aplicado quando Publish for verdadeiro.",
+        "Publish": "Quando verdadeiro, publica cada vídeo após o envio; caso contrário, envia como rascunho à caixa de entrada.",
+        "VideoCoverTimestampMs": "Tempo em milissegundos usado para gerar a capa dos vídeos."
+      }
+    },
+    "VideoSummary": {
+      "description": "Resumo normalizado de um vídeo do TikTok com metadados e métricas numéricas opcionais.",
+      "fields": {
+        "CommentCount": "Total de comentários no vídeo, quando informado.",
+        "CoverImageURL": "URL da imagem de capa do vídeo.",
+        "CreateTime": "Timestamp Unix em segundos da publicação do vídeo.",
+        "Description": "Descrição completa do vídeo.",
+        "DurationSec": "Duração do vídeo em segundos.",
+        "ID": "Identificador decimal exato do vídeo no TikTok.",
+        "LikeCount": "Total de curtidas recebidas, quando informado.",
+        "Raw": "Objeto JSON bruto original do vídeo.",
+        "ShareCount": "Total de compartilhamentos do vídeo, quando informado.",
+        "ShareURL": "Link público do vídeo no TikTok.",
+        "Title": "Título do vídeo.",
+        "ViewCount": "Total de visualizações contabilizadas, quando informado."
+      }
+    },
+    "WaitPublishStatusInput": {
+      "description": "Configuração de espera e intervalo de polling para acompanhar um publish_id em WaitPublishStatus.",
+      "fields": {
+        "InitialInterval": "Primeira pausa entre verificações (padrão 5 segundos, dobrando até 20 segundos).",
+        "MaxAttempts": "Limite máximo de consultas a FetchPublishStatus (0 aguarda até Timeout ou cancelamento).",
+        "PublishID": "Identificador obrigatório retornado por UploadVideoStream, PublishPhotos ou PublishVideo.",
+        "Timeout": "Tempo total máximo de espera antes de retornar ErrPublishPending (padrão 2 minutos)."
+      }
+    }
+  },
+  "entries": {
+    "Client.AddDataRequest": {
+      "summary": "Abre uma solicitação oficial de exportação de dados da conta TikTok nas categorias e no formato escolhidos. O arquivo não fica pronto na hora: acompanhe com CheckDataRequest e baixe com DownloadUserData.",
+      "when": "Para cumprir pedidos de portabilidade de dados ou arquivar o histórico da conta de forma estruturada.",
+      "returns": "Identificador request_id do pedido criado em ToolResult.Data, resposta HTTP do Composio e erro.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "res, _, err := client.AddDataRequest(ctx, tiktok.AddDataRequestParams{\n\tDataFormat:            \"json\",\n\tCategorySelectionList: []string{\"all_data\"},\n\tFields:                \"request_id\",\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(string(res.Data))",
+      "mcp_excluded_reason": "Solicitação administrativa de portabilidade de dados pessoais; fica fora do MCP por privacidade e proteção de dados."
+    },
+    "Client.CancelDataRequest": {
+      "summary": "Cancela definitivamente uma solicitação de exportação de dados que ainda está sendo preparada pelo TikTok.",
+      "when": "Quando um pedido de exportação foi aberto com categorias erradas ou deixou de ser necessário antes da conclusão.",
+      "returns": "Confirmação do cancelamento do pedido no payload bruto, resposta HTTP e erro.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "res, _, err := client.CancelDataRequest(ctx, tiktok.CancelDataRequestParams{\n\tRequestID: \"7300000000000000001\",\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(res.LogID)",
+      "mcp_excluded_reason": "Cancelamento administrativo de solicitação de portabilidade de dados pessoais; fica fora do MCP junto com AddDataRequest."
+    },
+    "Client.CancelURLPull": {
+      "summary": "Interrompe uma importação de vídeo ou foto iniciada a partir de um link que ainda está em andamento no TikTok.",
+      "when": "Para abortar uma publicação iniciada com link incorreto antes que o TikTok finalize o download do arquivo.",
+      "returns": "Confirmação da interrupção do envio em ToolResult.Data, resposta HTTP e erro.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "res, _, err := client.CancelURLPull(ctx, tiktok.CancelURLPullParams{\n\tPublishID: \"v_pub_url~v2-1.7300000000000000001\",\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(res.LogID)"
+    },
+    "Client.CheckCollabEligibility": {
+      "summary": "Verifica se a conta conectada do TikTok cumpre os requisitos para criar ou participar de publicações em colaboração.",
+      "when": "Antes de exibir opções de colab na interface ou tentar convidar outro criador para um post conjunto.",
+      "returns": "Indicador de elegibilidade da conta em JSON bruto, resposta HTTP do Composio e erro.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "params": {
+        "in": "Estrutura sem campos exigida pela assinatura do método."
+      },
+      "example": "var params tiktok.CheckCollabEligibilityParams\nres, _, err := client.CheckCollabEligibility(ctx, params)\nif err != nil {\n\treturn err\n}\nfmt.Println(string(res.Data))"
+    },
+    "Client.CheckCollabUsername": {
+      "summary": "Consulta se um determinado @usuário do TikTok está elegível para receber um convite de colaboração.",
+      "when": "Ao validar o parceiro ou influenciador escolhido antes de montar uma publicação em conjunto.",
+      "returns": "Status de elegibilidade do criador consultado em ToolResult.Data, resposta HTTP e erro.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "res, _, err := client.CheckCollabUsername(ctx, tiktok.CheckCollabUsernameParams{\n\tCreatorUsername: \"parceiro_exemplo\",\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(string(res.Data))"
+    },
+    "Client.CheckDataRequest": {
+      "summary": "Consulta a situação atual de um pedido de exportação de dados (como pendente, pronto para download ou expirado).",
+      "when": "Entre AddDataRequest e DownloadUserData para saber quando o arquivo exportado já pode ser baixado.",
+      "returns": "Metadados e status do pedido de exportação em JSON, resposta HTTP e erro.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "res, _, err := client.CheckDataRequest(ctx, tiktok.CheckDataRequestParams{\n\tRequestID: \"7300000000000000001\",\n\tFields:    \"request_id,status,data_format,collect_time\",\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(string(res.Data))",
+      "mcp_excluded_reason": "Consulta administrativa de portabilidade de dados pessoais; fica fora do MCP junto com AddDataRequest."
+    },
+    "Client.DownloadUserData": {
+      "summary": "Baixa o arquivo consolidado de uma solicitação de exportação de dados que já foi concluída pelo TikTok.",
+      "when": "Assim que CheckDataRequest confirmar que o pacote de dados está pronto para coleta.",
+      "returns": "Conteúdo ou referência de download dos dados exportados no payload bruto, resposta HTTP e erro.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "res, _, err := client.DownloadUserData(ctx, tiktok.DownloadUserDataParams{\n\tRequestID: \"7300000000000000001\",\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(res.LogID)",
+      "mcp_excluded_reason": "Baixa arquivos .zip com dados pessoais sensíveis da conta; fica fora do MCP por privacidade e segurança."
+    },
+    "Client.FetchPublishStatus": {
+      "summary": "Consulta uma vez o estado atual de processamento de uma publicação enviada ao TikTok (em andamento, na caixa de entrada, publicada ou com falha).",
+      "when": "Para fazer uma checagem pontual de status sem esperar em laço; para aguardar até o fim com espera exponencial, prefira WaitPublishStatus.",
+      "returns": "Status bruto do trabalho de publicação e eventual motivo de falha em JSON, resposta HTTP e erro.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "res, _, err := client.FetchPublishStatus(ctx, tiktok.FetchPublishStatusParams{\n\tPublishID: \"v_pub_file~v2-1.7300000000000000001\",\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(string(res.Data))"
+    },
+    "Client.GetCollabInvitationStatus": {
+      "summary": "Verifica o status do convite de colaboração vinculado a um vídeo específico do TikTok.",
+      "when": "Para acompanhar se o parceiro convidado já aceitou, recusou ou ainda não respondeu à colab.",
+      "returns": "Situação atual do convite de colaboração em ToolResult.Data, resposta HTTP e erro.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "res, _, err := client.GetCollabInvitationStatus(ctx, tiktok.GetCollabInvitationStatusParams{\n\tItemID: \"7300000000000000010\",\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(string(res.Data))"
+    },
+    "Client.GetOEmbed": {
+      "summary": "Obtém o código HTML incorporável (oEmbed), título, autor e miniatura de um vídeo ou perfil público do TikTok.",
+      "when": "Para embutir um vídeo do TikTok no site, blog ou loja virtual sem montar o iframe na mão.",
+      "returns": "Objeto oEmbed com HTML, dimensões e miniatura em JSON bruto, resposta HTTP e erro.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "res, _, err := client.GetOEmbed(ctx, tiktok.GetOEmbedParams{\n\tURL: \"https://www.tiktok.com/@exemplo/video/7300000000000000010\",\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(string(res.Data))"
+    },
+    "Client.GetUserStats": {
+      "summary": "Consulta os dados e contadores públicos do perfil conectado no TikTok, como seguidores, seguindo, curtidas acumuladas e total de vídeos.",
+      "when": "Para exibir o resumo da conta no painel ou acompanhar o crescimento de seguidores e curtidas.",
+      "returns": "Perfil e métricas da conta em ToolResult.Data, resposta HTTP do Composio e erro.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "res, _, err := client.GetUserStats(ctx, tiktok.GetUserStatsParams{\n\tFields: []string{\"display_name\", \"follower_count\", \"likes_count\", \"video_count\"},\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(string(res.Data))"
+    },
+    "Client.LeaveCollab": {
+      "summary": "Retira definitivamente a conta de uma colaboração já aceita, exigindo ConfirmLeave igual a true para evitar saída acidental.",
+      "when": "Prefira este atalho a LeaveCollaboration sempre que precisar encerrar a participação em um post conjunto com trava de confirmação.",
+      "returns": "LeaveCollabResult com ItemID, LogID e Raw, além de erro se faltar confirmação ou a chamada falhar.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "errors": [
+        {
+          "name": "ErrConfirmationRequired",
+          "description": "ConfirmLeave não foi definido como true; a saída da colaboração foi bloqueada antes de chamar o TikTok."
+        }
+      ],
+      "example": "res, err := client.LeaveCollab(ctx, tiktok.LeaveCollabInput{\n\tItemID:       \"7300000000000000010\",\n\tConfirmLeave: true,\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(res.ItemID, res.LogID)"
+    },
+    "Client.LeaveCollaboration": {
+      "summary": "Remove a conta autenticada de uma publicação em colaboração já aceita. A saída é definitiva para aquele convite e o vídeo deixa de aparecer associado ao seu perfil.",
+      "when": "Quando você quer chamar diretamente TIKTOK_LEAVE_COLLABORATION sem a trava extra de confirmação de LeaveCollab.",
+      "returns": "Confirmação da saída da colaboração no payload bruto, resposta HTTP e erro.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "res, _, err := client.LeaveCollaboration(ctx, tiktok.LeaveCollaborationParams{\n\tItemID: \"7300000000000000010\",\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(res.LogID)",
+      "mcp_excluded_reason": "Wrapper bruto de baixo nível coberto por Client.LeaveCollab com confirmação explícita (ConfirmLeave: true)."
+    },
+    "Client.ListCollabInvitations": {
+      "summary": "Lista todos os convites de colaboração recebidos pela conta conectada que aguardam ou já receberam resposta.",
+      "when": "Para mostrar na caixa de pendências quais parceiros convidaram a marca para assinar um vídeo juntos.",
+      "returns": "Lista de convites de colaboração com seus ItemIDs em JSON bruto, resposta HTTP e erro.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "params": {
+        "in": "Estrutura sem campos exigida pela assinatura do método."
+      },
+      "example": "var params tiktok.ListCollabInvitationsParams\nres, _, err := client.ListCollabInvitations(ctx, params)\nif err != nil {\n\treturn err\n}\nfmt.Println(string(res.Data))"
+    },
+    "Client.ListCollabPosts": {
+      "summary": "Lista as publicações em colaboração às quais a conta conectada está vinculada.",
+      "when": "Para auditar ou exibir os vídeos publicados em parceria com outros criadores.",
+      "returns": "Coleção JSON com as publicações em colaboração da conta, resposta HTTP e erro.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "params": {
+        "in": "Estrutura sem campos exigida pela assinatura do método."
+      },
+      "example": "var params tiktok.ListCollabPostsParams\nres, _, err := client.ListCollabPosts(ctx, params)\nif err != nil {\n\treturn err\n}\nfmt.Println(string(res.Data))"
+    },
+    "Client.ListVideos": {
+      "summary": "Pagina os vídeos públicos publicados na conta autenticada do TikTok, devolvendo até 20 itens por página.",
+      "when": "Para percorrer o catálogo de vídeos da conta manualmente; se também precisar das métricas completas em lote, prefira RecentVideosSummary.",
+      "returns": "Página JSON com vídeos, indicador has_more e cursor para a página seguinte, resposta HTTP e erro.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "limite := int64(10)\nres, _, err := client.ListVideos(ctx, tiktok.ListVideosParams{\n\tMaxCount: &limite,\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(string(res.Data))"
+    },
+    "Client.PublishPhoto": {
+      "summary": "Envia de 1 a 35 URLs públicas de fotos ao TikTok. Com PostMode igual a MEDIA_UPLOAD, as fotos vão como rascunho para a caixa de entrada do app; com DIRECT_POST, vão direto para o perfil conforme PrivacyLevel.",
+      "when": "Para chamar diretamente TIKTOK_POST_PHOTO; para validação automática de URLs, limites de texto e privacidade permitida, prefira PublishPhotos.",
+      "returns": "Identificador publish_id em ToolResult.Data para acompanhar em FetchPublishStatus ou WaitPublishStatus, resposta HTTP e erro.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "res, _, err := client.PublishPhoto(ctx, tiktok.PublishPhotoParams{\n\tPostMode:        tiktok.PhotoModeMediaUpload,\n\tTitle:           \"Novidades da semana\",\n\tDescription:     \"Confira os três modelos que chegaram hoje na loja.\",\n\tPhotoImages:     []string{\"https://cdn.example.com/foto-1.jpg\", \"https://cdn.example.com/foto-2.jpg\"},\n\tPhotoCoverIndex: 0,\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(string(res.Data))",
+      "mcp_excluded_reason": "Wrapper bruto de baixo nível coberto pelo atalho validado Client.PublishPhotos (1 a 35 URLs HTTPS, cover_index e validação via QueryCreatorInfo)."
+    },
+    "Client.PublishPhotos": {
+      "summary": "Valida de 1 a 35 URLs HTTPS de fotos, confere a privacidade permitida em QueryCreatorInfo quando em DIRECT_POST e envia a publicação de fotos ao TikTok (por padrão como rascunho na caixa de entrada via MEDIA_UPLOAD).",
+      "when": "Como caminho principal para enviar carrosséis de fotos ao TikTok com validação prévia antes da chamada remota.",
+      "returns": "PublishPhotosResult com PublishID (para usar em WaitPublishStatus), Mode, logs e payloads brutos, mais erro.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "errors": [
+        {
+          "name": "ErrInvalidPhotoURL",
+          "description": "Alguma imagem não usa HTTPS público válido ou contém caracteres inválidos."
+        },
+        {
+          "name": "ErrPrivacyLevelNotAllowed",
+          "description": "A conta não tem permissão para publicar no nível de privacidade pedido em DIRECT_POST."
+        }
+      ],
+      "example": "res, err := client.PublishPhotos(ctx, tiktok.PublishPhotosInput{\n\tMode:        tiktok.PhotoModeMediaUpload,\n\tTitle:       \"Vitrine de outono\",\n\tDescription: \"Peças novas separadas para a loja esta semana.\",\n\tPhotoURLs:   []string{\"https://cdn.example.com/foto-1.jpg\", \"https://cdn.example.com/foto-2.jpg\"},\n\tCoverIndex:  0,\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(res.PublishID)"
+    },
+    "Client.PublishVideo": {
+      "summary": "Inicia a publicação direta de um vídeo no TikTok a partir de uma URL pública, respeitando quem pode assistir conforme PrivacyLevel. Acompanhe o processamento pelo identificador devolvido em WaitPublishStatus.",
+      "when": "Quando o vídeo já está hospedado em uma URL pública acessível pelo TikTok e você quer publicá-lo diretamente no perfil.",
+      "returns": "Identificador publish_id retornado pelo TikTok em JSON bruto, resposta HTTP e erro.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "res, _, err := client.PublishVideo(ctx, tiktok.PublishVideoParams{\n\tVideoURL:     \"https://cdn.example.com/lancamento.mp4\",\n\tCaption:      \"Mostrando os bastidores do novo pedido saindo da loja.\",\n\tPrivacyLevel: tiktok.PrivacySelfOnly,\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(string(res.Data))"
+    },
+    "Client.QueryCreatorInfo": {
+      "summary": "Consulta as configurações da conta do criador no TikTok, incluindo quais níveis de privacidade estão liberados e se comentários, Dueto ou Costurar podem ser usados.",
+      "when": "Antes de montar a tela de publicação para oferecer apenas os níveis de privacidade aceitos pela conta (apps não auditados só liberam SELF_ONLY).",
+      "returns": "Opções de privacidade e limites do criador em ToolResult.Data, resposta HTTP e erro.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "params": {
+        "in": "Estrutura sem campos exigida pela assinatura do método."
+      },
+      "example": "var params tiktok.QueryCreatorInfoParams\nres, _, err := client.QueryCreatorInfo(ctx, params)\nif err != nil {\n\treturn err\n}\nfmt.Println(string(res.Data))"
+    },
+    "Client.QueryVideos": {
+      "summary": "Busca título, descrição, link, duração e contadores (visualizações, curtidas, comentários e compartilhamentos) de 1 a 20 vídeos pelos seus IDs.",
+      "when": "Para atualizar as métricas de vídeos específicos que você já conhece; para listar e enriquecer em lote automaticamente, prefira RecentVideosSummary.",
+      "returns": "Lista JSON com os detalhes e métricas de cada vídeo encontrado, resposta HTTP e erro.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "res, _, err := client.QueryVideos(ctx, tiktok.QueryVideosParams{\n\tVideoIDs: []string{\"7300000000000000010\", \"7300000000000000011\"},\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(string(res.Data))"
+    },
+    "Client.RecentVideosSummary": {
+      "summary": "Lista os vídeos públicos recentes da conta (ou usa uma lista fixa de VideoIDs) e busca automaticamente suas métricas detalhadas em lotes de até 20 vídeos.",
+      "when": "Para montar relatórios de desempenho do perfil sem lidar manualmente com paginação de ListVideos nem fatiamento de 20 em 20 em QueryVideos.",
+      "returns": "RecentVideosResult com vídeos normalizados, IDs ausentes, cursor de continuação e logs, mais erro.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "errors": [
+        {
+          "name": "ErrRepeatedCursor",
+          "description": "O TikTok devolveu o mesmo cursor de página duas vezes seguidas; o atalho para e devolve o que já coletou."
+        }
+      ],
+      "example": "res, err := client.RecentVideosSummary(ctx, tiktok.RecentVideosInput{\n\tPageSize: 10,\n\tMaxPages: 2,\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(len(res.Videos), res.Truncated)"
+    },
+    "Client.RespondToCollabInvitation": {
+      "summary": "Aceita (0) ou recusa (1) um convite de colaboração recebido pela conta. Se aceito, a publicação passa a aparecer associada ao seu perfil no TikTok.",
+      "when": "Depois de revisar um convite listado em ListCollabInvitations para aprovar ou recusar a parceria.",
+      "returns": "Confirmação da resposta ao convite em JSON bruto, resposta HTTP do Composio e erro.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "res, _, err := client.RespondToCollabInvitation(ctx, tiktok.RespondToCollabInvitationParams{\n\tItemID:             \"7300000000000000010\",\n\tInvitationDecision: 0,\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(res.LogID)"
+    },
+    "Client.UploadVideo": {
+      "summary": "Envia um arquivo de vídeo já hospedado no Composio para o TikTok. Com Publish falso ou omitido, o vídeo cai na caixa de entrada do app como rascunho; com Publish verdadeiro, publica direto conforme PrivacyLevel.",
+      "when": "Quando você já subiu o arquivo para o armazenamento do Composio; para enviar direto de um io.Reader sem carregar tudo na memória, prefira UploadVideoStream.",
+      "returns": "Identificador publish_id em ToolResult.Data para acompanhamento, resposta HTTP e erro.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "publicar := false\nres, _, err := client.UploadVideo(ctx, tiktok.UploadVideoParams{\n\tFileToUpload: json.RawMessage(`{\"name\":\"video.mp4\",\"mimetype\":\"video/mp4\",\"s3key\":\"uploads/video.mp4\"}`),\n\tPublish:      &publicar,\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(string(res.Data))"
+    },
+    "Client.UploadVideoStream": {
+      "summary": "Transmite um vídeo de um io.Reader para o armazenamento do Composio sem carregar o arquivo inteiro na memória e envia ao TikTok. Por padrão (Publish=false) cai na caixa de entrada como rascunho; com Publish=true valida a privacidade em QueryCreatorInfo e publica direto.",
+      "when": "Como caminho principal para subir arquivos de vídeo locais ou gerados em disco para o TikTok com validação prévia.",
+      "returns": "UploadVideoStreamResult com PublishID (para WaitPublishStatus), S3Key, Published e logs, além de erro.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "errors": [
+        {
+          "name": "ErrPrivacyLevelNotAllowed",
+          "description": "O nível de privacidade pedido com Publish=true não é permitido para a conta conectada."
+        }
+      ],
+      "example": "res, err := client.UploadVideoStream(ctx, tiktok.UploadVideoStreamInput{\n\tFileName: \"bastidores.mp4\",\n\tMIMEType: \"video/mp4\",\n\tBody:     strings.NewReader(\"bytes-ficticios-de-video\"),\n\tPublish:  false,\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(res.PublishID, res.Published)",
+      "mcp_excluded_reason": "Exige io.Reader de arquivo local; o servidor MCP não lê arquivos do disco nem trafega binários de vídeo pelo protocolo."
+    },
+    "Client.UploadVideos": {
+      "summary": "Envia vários arquivos de vídeo em paralelo ao TikTok em uma única execução em lote, como rascunhos na caixa de entrada ou em publicação direta quando Publish for verdadeiro.",
+      "when": "Ao subir uma bateria de vídeos prontos de uma só vez aproveitando envio concorrente controlado por MaxWorkers.",
+      "returns": "Resultado por arquivo enviado com os publish_ids gerados em JSON bruto, resposta HTTP e erro.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "publicar := false\nworkers := int64(2)\nres, _, err := client.UploadVideos(ctx, tiktok.UploadVideosParams{\n\tFilesToUpload: []json.RawMessage{\n\t\tjson.RawMessage(`{\"name\":\"clipe-1.mp4\",\"mimetype\":\"video/mp4\",\"s3key\":\"uploads/clipe-1.mp4\"}`),\n\t\tjson.RawMessage(`{\"name\":\"clipe-2.mp4\",\"mimetype\":\"video/mp4\",\"s3key\":\"uploads/clipe-2.mp4\"}`),\n\t},\n\tPublish:    &publicar,\n\tMaxWorkers: &workers,\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(string(res.Data))",
+      "mcp_excluded_reason": "Envio em lote de múltiplos arquivos locais; fica fora do MCP para evitar leituras em disco e múltiplos envios em uma chamada."
+    },
+    "Client.Version": {
+      "summary": "Devolve a versão do toolkit do TikTok atualmente fixada nesta instância do cliente.",
+      "when": "Para registrar em logs ou diagnósticos qual revisão do toolkit está ativa nas chamadas.",
+      "returns": "Texto com a versão configurada do toolkit (padrão DefaultVersion).",
+      "route_reason": "Leitura local do campo guardado no cliente Go, sem requisição de rede.",
+      "example": "fmt.Println(client.Version())",
+      "mcp_excluded_reason": "Metadado local de versão do toolkit, sem chamada remota à API."
+    },
+    "Client.WaitPublishStatus": {
+      "summary": "Acompanha uma publicação em FetchPublishStatus com espera exponencial até ficar pronta, chegar à caixa de entrada do app, falhar ou atingir o limite de tempo.",
+      "when": "Logo após UploadVideoStream, PublishPhotos ou PublishVideo para saber com segurança o desfecho do processamento no TikTok.",
+      "returns": "PublishStatusResult com State normalizado, RawStatus, PublicPostIDs, FailReason e logs, mais erro em falha ou timeout.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "errors": [
+        {
+          "name": "ErrPublishFailed",
+          "description": "O TikTok encerrou o trabalho com FAILED; confira FailReason no resultado."
+        },
+        {
+          "name": "ErrPublishPending",
+          "description": "O processamento ainda estava em andamento quando Timeout, MaxAttempts ou o contexto encerrou."
+        }
+      ],
+      "example": "st, err := client.WaitPublishStatus(ctx, tiktok.WaitPublishStatusInput{\n\tPublishID:   \"v_pub_file~v2-1.7300000000000000001\",\n\tTimeout:     2 * time.Minute,\n\tMaxAttempts: 10,\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(st.State, st.PublicPostIDs)",
+      "mcp_excluded_reason": "Laço de polling prolongado com backoff; no MCP o assistente consulta o status sob demanda com tiktok_fetch_publish_status."
+    },
+    "NewClient": {
+      "summary": "Constrói um cliente tipado do TikTok apoiado em um cliente base *composio.Client já inicializado.",
+      "when": "Quando sua aplicação reaproveita o mesmo *composio.Client entre vários SDKs ou aplica transporte HTTP próprio.",
+      "params": {
+        "base": "Cliente base *composio.Client já autenticado; não pode ser nulo.",
+        "opts": "Opções opcionais como WithConnectedAccountID, WithUserID e WithVersion."
+      },
+      "returns": "Ponteiro para Client pronto para uso concorrente, ou erro se base ou alguma opção for inválida.",
+      "example": "base, err := composio.NewClientFromEnv()\nif err != nil {\n\treturn err\n}\nc, err := tiktok.NewClient(\n\tbase,\n\ttiktok.WithConnectedAccountID(\"ca_exemplo_01\"),\n\ttiktok.WithUserID(\"criador_exemplo_01\"),\n)\nif err != nil {\n\treturn err\n}\nfmt.Println(c.Version())"
+    },
+    "NewClientFromEnv": {
+      "summary": "Inicializa o cliente base do Composio e o cliente do TikTok lendo COMPOSIO_API_KEY e as variáveis COMPOSIO_TIKTOK_* do ambiente.",
+      "when": "Na subida rápida de servidores, workers e CLIs que recebem credenciais e conta conectada pelo ambiente.",
+      "params": {
+        "opts": "Opções funcionais opcionais que sobrescrevem os valores lidos do ambiente."
+      },
+      "returns": "Ponteiro para Client configurado, ou erro caso faltem credenciais obrigatórias ou alguma opção falhe.",
+      "example": "c, err := tiktok.NewClientFromEnv(tiktok.WithVersion(tiktok.DefaultVersion))\nif err != nil {\n\treturn err\n}\nfmt.Println(c.Version())"
+    },
+    "WithConnectedAccountID": {
+      "summary": "Define o identificador padrão da conta conectada do TikTok no Composio enviado em todas as chamadas do cliente.",
+      "when": "Passe em NewClient ou NewClientFromEnv quando o cliente atuar sempre sobre uma conta conectada fixa.",
+      "params": {
+        "id": "Identificador não vazio da conta conectada no Composio (como \"ca_exemplo_01\")."
+      },
+      "returns": "Option que grava a conta conectada padrão no cliente.",
+      "example": "c, err := tiktok.NewClientFromEnv(tiktok.WithConnectedAccountID(\"ca_exemplo_01\"))\nif err != nil {\n\treturn err\n}\nfmt.Println(c.Version())"
+    },
+    "WithUserID": {
+      "summary": "Configura o identificador padrão do usuário final no Composio enviado em cada execução do toolkit do TikTok.",
+      "when": "Em aplicações multiusuário onde o Composio resolve a conta conectada a partir do identificador do usuário.",
+      "params": {
+        "id": "Identificador não vazio do usuário final registrado no Composio."
+      },
+      "returns": "Option que grava o usuário final padrão no cliente.",
+      "example": "c, err := tiktok.NewClientFromEnv(tiktok.WithUserID(\"criador_exemplo_01\"))\nif err != nil {\n\treturn err\n}\nfmt.Println(c.Version())"
+    },
+    "WithVersion": {
+      "summary": "Substitui a versão padrão fixada (DefaultVersion) do toolkit do TikTok usada nas execuções do Composio.",
+      "when": "Para fixar ou validar uma revisão diferente do toolkit do TikTok sem alterar o padrão do pacote.",
+      "params": {
+        "version": "Texto não vazio com a versão do toolkit do TikTok."
+      },
+      "returns": "Option que substitui a versão do toolkit no cliente.",
+      "example": "c, err := tiktok.NewClientFromEnv(tiktok.WithVersion(\"20261228_00\"))\nif err != nil {\n\treturn err\n}\nfmt.Println(c.Version())"
+    }
+  }
+}

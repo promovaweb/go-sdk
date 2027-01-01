@@ -1,0 +1,45 @@
+# Exemplos executáveis
+
+Cinco programas curtos em Go para testar os fluxos principais do pacote `docs`.
+
+## Configuração comum
+
+```bash
+export COMPOSIO_API_KEY="sua-chave-composio"
+export COMPOSIO_GOOGLEDOCS_CONNECTED_ACCOUNT_ID="ca_sua_conta"
+```
+
+Exemplos que criam ou alteram documentos exigem confirmação explícita:
+
+```bash
+export COMPOSIO_CONFIRM_WRITE=yes
+```
+
+## Como executar cada exemplo
+
+| Pasta | O que faz | Escreve? | Variáveis extras |
+| --- | --- | --- | --- |
+| `markdown-to-doc` | Cria um Google Doc formatado a partir de Markdown (`CreateFromMarkdown`) | Sim | `GOOGLEDOCS_TITLE` (opcional) |
+| `proposal-template` | Copia um modelo e preenche `{{cliente}}`, `{{valor}}` e `{{prazo}}` (`FillTemplate`) | Sim | `GOOGLEDOCS_TEMPLATE_ID`, `GOOGLEDOCS_TITLE` (opcional) |
+| `export-pdf` | Exporta um documento em PDF (`ExportPDF`) | Não | `GOOGLEDOCS_DOCUMENT_ID`, `GOOGLEDOCS_PDF_OUT` (opcional) |
+| `table-report` | Cria e preenche uma tabela e acrescenta uma nota ao final (`CreateAndPopulateTable`, `AppendText`) | Sim | `GOOGLEDOCS_DOCUMENT_ID` |
+| `check-placeholders` | Lê o texto simples e confere se restam marcadores `{{...}}` (`ReadText`) | Não | `GOOGLEDOCS_DOCUMENT_ID` |
+
+Exemplos de execução:
+
+```bash
+# 1. Markdown para Google Doc
+COMPOSIO_CONFIRM_WRITE=yes go run ./examples/markdown-to-doc
+
+# 2. Preencher modelo de proposta
+COMPOSIO_CONFIRM_WRITE=yes GOOGLEDOCS_TEMPLATE_ID="id-do-modelo" go run ./examples/proposal-template
+
+# 3. Exportar em PDF
+GOOGLEDOCS_DOCUMENT_ID="id-do-documento" go run ./examples/export-pdf
+
+# 4. Relatório com tabela automática
+COMPOSIO_CONFIRM_WRITE=yes GOOGLEDOCS_DOCUMENT_ID="id-do-documento" go run ./examples/table-report
+
+# 5. Conferir marcadores pendentes
+GOOGLEDOCS_DOCUMENT_ID="id-do-documento" go run ./examples/check-placeholders
+```

@@ -7,6 +7,14 @@ e este projeto adere ao [Versionamento Semântico](https://semver.org/lang/pt-BR
 
 ## [Unreleased]
 
+## [0.5.0] - 2027-01-01
+
+### Added
+- Suíte completa Composio (36 módulos Go — base + 17 serviços + 18 módulos `/mcp` sobre `go-sdk/mcp`):
+  - `connectors/composio/v0.5.0` e `connectors/composio/mcp/v0.5.0` (API v3.1, 110 operações, stdlib pura)
+  - 17 serviços com seus respectivos `/mcp`: `discord`, `facebook`, `gmail`, `google-calendar`, `google-docs`, `google-drive`, `google-meet`, `google-sheets`, `google-tasks`, `instagram`, `linkedin`, `meta-ads`, `notion`, `slack`, `tiktok`, `youtube`, `zoom`.
+- Referência `skills/go-sdk/references/connectors/composio.md` na skill `go-sdk`.
+
 ## [0.4.0] - 2027-01-01
 
 ### Added

@@ -1,0 +1,629 @@
+{
+  "common_params": {
+    "account": {
+      "description": "Apelido da conta LinkedIn cadastrada para o usuário autenticado; obrigatório quando há mais de uma conta.",
+      "example": "pessoal"
+    },
+    "actor": {
+      "description": "URN do perfil ou da empresa que executa a ação (urn:li:person:... ou urn:li:organization:...).",
+      "example": "urn:li:person:abc123"
+    },
+    "author": {
+      "description": "URN do perfil pessoal ou da Company Page publicadora (urn:li:person:... ou urn:li:organization:...).",
+      "example": "urn:li:organization:99001"
+    },
+    "comment_id": {
+      "description": "Identificador do comentário no LinkedIn.",
+      "example": "cmt_1"
+    },
+    "commentary": {
+      "description": "Texto completo da publicação no LinkedIn (até 3000 caracteres Unicode).",
+      "example": "Lançamos hoje a nova versão da integração em Go."
+    },
+    "count": {
+      "description": "Quantidade máxima de itens devolvidos por página (de 1 a 50; padrão 20).",
+      "example": "20"
+    },
+    "edge_type": {
+      "description": "Tipo opcional de relacionamento de rede na organização (por exemplo, CompanyFollowedByMember).",
+      "example": "CompanyFollowedByMember"
+    },
+    "entity": {
+      "description": "URN da publicação, compartilhamento ou comentário alvo no LinkedIn.",
+      "example": "urn:li:ugcPost:555"
+    },
+    "entity_urn": {
+      "description": "URN da publicação ou entidade que contém o comentário no LinkedIn.",
+      "example": "urn:li:ugcPost:555"
+    },
+    "message": {
+      "description": "Texto completo do comentário (até 1250 caracteres Unicode).",
+      "example": "Excelente ponto sobre observabilidade!"
+    },
+    "organization": {
+      "description": "URN da organização no LinkedIn (urn:li:organization:...).",
+      "example": "urn:li:organization:99001"
+    },
+    "organization_id": {
+      "description": "Identificador numérico ou URN da organização no LinkedIn.",
+      "example": "99001"
+    },
+    "organizational_entity": {
+      "description": "URN da organização para consulta de estatísticas de publicações.",
+      "example": "urn:li:organization:99001"
+    },
+    "parent_comment": {
+      "description": "URN opcional do comentário pai ao responder a um comentário existente.",
+      "example": "urn:li:comment:444"
+    },
+    "person_id": {
+      "description": "Identificador ou URN da pessoa no LinkedIn (urn:li:person:...).",
+      "example": "abc123"
+    },
+    "post_id": {
+      "description": "URN da publicação no LinkedIn (urn:li:ugcPost:... ou urn:li:share:...).",
+      "example": "urn:li:ugcPost:555"
+    },
+    "post_urn": {
+      "description": "URN da publicação alvo no LinkedIn (urn:li:ugcPost:... ou urn:li:share:...).",
+      "example": "urn:li:ugcPost:555"
+    },
+    "role": {
+      "description": "Filtro opcional de papel administrativo na organização (por exemplo, ADMINISTRATOR ou CONTENT_ADMIN).",
+      "example": "ADMINISTRATOR"
+    },
+    "sort": {
+      "description": "Ordenação opcional das reações (RELEVANCE ou CHRONOLOGICAL).",
+      "example": "CHRONOLOGICAL"
+    },
+    "start": {
+      "description": "Deslocamento inicial da paginação por offset (maior ou igual a 0).",
+      "example": "0"
+    },
+    "state": {
+      "description": "Filtro opcional do estado do papel administrativo (por exemplo, APPROVED).",
+      "example": "APPROVED"
+    },
+    "time_granularity_type": {
+      "description": "Granularidade temporal opcional das estatísticas (DAY ou MONTH).",
+      "example": "MONTH"
+    },
+    "time_intervals": {
+      "description": "Filtro opcional timeIntervals no formato RestLi 2.0.",
+      "example": "(timeGranularityType:MONTH)"
+    },
+    "time_range_end": {
+      "description": "Timestamp final inclusivo opcional em milissegundos desde a época Unix.",
+      "example": "1735689600000"
+    },
+    "time_range_start": {
+      "description": "Timestamp inicial exclusivo opcional em milissegundos desde a época Unix.",
+      "example": "1704067200000"
+    },
+    "title": {
+      "description": "Título de exibição opcional para o artigo ou link compartilhado.",
+      "example": "Guia prático de integrações em Go"
+    },
+    "url": {
+      "description": "Endereço público https:// do artigo ou página a compartilhar.",
+      "example": "https://promovaweb.com/artigo"
+    },
+    "visibility": {
+      "description": "Nível de visibilidade da publicação no LinkedIn (PUBLIC ou CONNECTIONS).",
+      "enum_descriptions": {
+        "CONNECTIONS": "Visível apenas para conexões de primeiro grau do autor.",
+        "PUBLIC": "Pública na internet, visível para qualquer pessoa dentro ou fora do LinkedIn."
+      },
+      "example": "PUBLIC"
+    }
+  },
+  "groups": {
+    "accounts": {
+      "description": "Lista as contas LinkedIn cadastradas para o usuário autenticado e consulta o perfil conectado.",
+      "enable": "habilitado por padrão"
+    },
+    "analytics": {
+      "description": "Consulta estatísticas agregadas de visualizações de Company Page e engajamento de publicações.",
+      "enable": "habilitado por padrão"
+    },
+    "organizations": {
+      "description": "Lista organizações administradas pela conta conectada e consulta o tamanho da rede de seguidores.",
+      "enable": "habilitado por padrão"
+    },
+    "people": {
+      "description": "Consulta o perfil de uma pessoa no LinkedIn por identificador ou URN com verificação do URN devolvido.",
+      "enable": "habilitado por padrão"
+    },
+    "permanent_delete": {
+      "description": "Grupo isolado para exclusão permanente de publicações e comentários, lendo o conteúdo real na API antes de confirmar.",
+      "enable": "linkedinmcp.WithPermanentDelete() + sdkmcp.AllowDelete() + sdkmcp.WithGroups(\"permanent_delete\")"
+    },
+    "posts": {
+      "description": "Lê o conteúdo de publicações por URN com verificação de identidade e lista reações com paginação fiel.",
+      "enable": "habilitado por padrão"
+    },
+    "publish": {
+      "description": "Grupo isolado para publicar posts, artigos/URLs e comentários no LinkedIn com prévia completa, verificação de papel em empresa, menções e aviso de visibilidade pública.",
+      "enable": "linkedinmcp.WithPublish() + sdkmcp.AllowWrite() + sdkmcp.WithGroups(\"publish\")"
+    }
+  },
+  "tools": {
+    "linkedin_create_article_share": {
+      "confirmation_example": "PUBLISH LinkedIn article share on account \"pessoal\" (\"LinkedIn Pessoal\")\nWARNING: This article share will be publicly visible to external people on LinkedIn (visibility: PUBLIC).\nPublisher: Member \"Alice Silva\" (\"urn:li:person:abc123\")\nURL: \"https://promovaweb.com/artigo\" | Title: \"Guia prático de integrações em Go\"\nVisibility: PUBLIC | Length: 45/3000 characters\n--- BEGIN COMMENTARY (1 lines, 45 chars) ---\n\u003e Compartilhando nosso guia técnico atualizado.\n--- END COMMENTARY ---",
+      "description": "Compartilha um artigo ou link público https:// no LinkedIn como perfil pessoal ou Company Page, após confirmação com nome do publicador, URL, título, visibilidade, menções e texto integral.",
+      "example_prompt": "compartilhe o artigo https://promovaweb.com/artigo no meu LinkedIn pessoal",
+      "methods": [
+        "Client.CreateArticleShare"
+      ],
+      "returns": {
+        "description": "URN do compartilhamento criado e estado da publicação.",
+        "fields": [
+          {
+            "description": "Apelido da conta LinkedIn.",
+            "name": "account",
+            "type": "string"
+          },
+          {
+            "description": "URN do autor publicador.",
+            "name": "author",
+            "type": "string"
+          },
+          {
+            "description": "URN do compartilhamento criado no LinkedIn.",
+            "name": "share_urn",
+            "type": "string"
+          },
+          {
+            "description": "Estado da operação (published).",
+            "name": "status",
+            "type": "string"
+          },
+          {
+            "description": "Endereço público compartilhado.",
+            "name": "url",
+            "type": "string"
+          },
+          {
+            "description": "Visibilidade aplicada à publicação.",
+            "name": "visibility",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    "linkedin_create_comment": {
+      "confirmation_example": "PUBLISH LinkedIn comment on post \"urn:li:ugcPost:555\" on account \"pessoal\" (\"LinkedIn Pessoal\")\nWARNING: This comment will be publicly visible to external people on LinkedIn.\nCommenter: Member \"Alice Silva\" (\"urn:li:person:abc123\")\nLength: 38/1250 characters\n--- BEGIN TARGET POST (1 lines, 24 chars) ---\n\u003e Launch update [REDACTED]\n--- END TARGET POST ---\n--- BEGIN COMMENT TEXT (1 lines, 38 chars) ---\n\u003e Excelente ponto sobre observabilidade!\n--- END COMMENT TEXT ---",
+      "description": "Publica um comentário em uma publicação existente do LinkedIn após ler o post alvo e confirmar quem comenta, menções e texto integral.",
+      "example_prompt": "comente no post urn:li:ugcPost:555 elogiando a observabilidade",
+      "methods": [
+        "Client.CreateComment"
+      ],
+      "returns": {
+        "description": "Identificador do comentário criado e estado da publicação.",
+        "fields": [
+          {
+            "description": "Apelido da conta LinkedIn.",
+            "name": "account",
+            "type": "string"
+          },
+          {
+            "description": "URN de quem comentou.",
+            "name": "actor",
+            "type": "string"
+          },
+          {
+            "description": "Identificador do comentário criado.",
+            "name": "comment_id",
+            "type": "string"
+          },
+          {
+            "description": "URN da publicação comentada.",
+            "name": "post_urn",
+            "type": "string"
+          },
+          {
+            "description": "Estado da operação (published).",
+            "name": "status",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    "linkedin_create_post": {
+      "confirmation_example": "PUBLISH LinkedIn post on account \"pessoal\" (\"LinkedIn Pessoal\")\nWARNING: This post will be publicly visible to external people on LinkedIn (visibility: PUBLIC).\nPublisher: Organization \"Acme Tech\" (\"urn:li:organization:99001\", role=ADMINISTRATOR)\nVisibility: PUBLIC | Length: 86/3000 characters\nWARNING: Commentary contains unescaped LinkedIn little text reserved characters (@ [ ] ( )). LinkedIn may treat them as formatting; the text will be sent as written.\nMentions (will be notified): \"Bob Costa\" (\"urn:li:person:bob99\")\n--- BEGIN POST TEXT (1 lines, 86 chars) ---\n\u003e Lançamos hoje a nova versão da integração em Go com @[Bob Costa](urn:li:person:bob99).\n--- END POST TEXT ---",
+      "description": "Publica um post de texto no LinkedIn em nome de um perfil pessoal ou Company Page após confirmar publicador pelo nome, visibilidade, menções e texto completo.",
+      "example_prompt": "publique um post na página da empresa urn:li:organization:99001 anunciando a nova versão",
+      "methods": [
+        "Client.CreatePost"
+      ],
+      "params": {
+        "visibility": {
+          "description": "Nível de visibilidade da publicação no LinkedIn (PUBLIC, CONNECTIONS ou LOGGED_IN).",
+          "enum_descriptions": {
+            "CONNECTIONS": "Visível apenas para conexões de primeiro grau do autor.",
+            "LOGGED_IN": "Visível para qualquer pessoa conectada no LinkedIn.",
+            "PUBLIC": "Pública na internet, visível para qualquer pessoa dentro ou fora do LinkedIn."
+          },
+          "example": "PUBLIC"
+        }
+      },
+      "returns": {
+        "description": "URN da publicação criada e estado da operação.",
+        "fields": [
+          {
+            "description": "Apelido da conta LinkedIn.",
+            "name": "account",
+            "type": "string"
+          },
+          {
+            "description": "URN do autor publicador.",
+            "name": "author",
+            "type": "string"
+          },
+          {
+            "description": "URN da publicação criada no LinkedIn.",
+            "name": "post_urn",
+            "type": "string"
+          },
+          {
+            "description": "Estado da operação (published).",
+            "name": "status",
+            "type": "string"
+          },
+          {
+            "description": "Visibilidade aplicada à publicação.",
+            "name": "visibility",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    "linkedin_delete_comment": {
+      "confirmation_example": "PERMANENTLY DELETE LinkedIn comment \"cmt_1\" on post \"urn:li:ugcPost:555\" on account \"pessoal\" (\"LinkedIn Pessoal\")\nWARNING: Permanent deletion cannot be undone.\nComment author: \"Bob Costa\"\n--- BEGIN COMMENT CONTENT TO BE LOST (1 lines, 30 chars) ---\n\u003e Real comment from LinkedIn API\n--- END COMMENT CONTENT TO BE LOST ---",
+      "description": "Exclui permanentemente um comentário do LinkedIn somente após ler o texto real do comentário na API e confirmar com a pessoa.",
+      "example_prompt": "exclua permanentemente o comentário cmt_1 do post urn:li:ugcPost:555",
+      "methods": [
+        "Client.DeleteComment"
+      ],
+      "returns": {
+        "description": "Confirmação da exclusão permanente do comentário.",
+        "fields": [
+          {
+            "description": "Apelido da conta LinkedIn.",
+            "name": "account",
+            "type": "string"
+          },
+          {
+            "description": "Identificador do comentário removido.",
+            "name": "comment_id",
+            "type": "string"
+          },
+          {
+            "description": "URN da publicação onde o comentário estava.",
+            "name": "entity_urn",
+            "type": "string"
+          },
+          {
+            "description": "Estado da operação (permanently_deleted).",
+            "name": "status",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    "linkedin_delete_post": {
+      "confirmation_example": "PERMANENTLY DELETE LinkedIn post \"urn:li:ugcPost:555\" on account \"pessoal\" (\"LinkedIn Pessoal\")\nWARNING: Permanent deletion cannot be undone; the post and its comments/reactions will be lost.\nAuthor: \"urn:li:person:abc123\"\n--- BEGIN POST CONTENT TO BE LOST (1 lines, 24 chars) ---\n\u003e Launch update [REDACTED]\n--- END POST CONTENT TO BE LOST ---",
+      "description": "Exclui permanentemente uma publicação do LinkedIn após ler o conteúdo real na API e exibir na prévia tudo o que será perdido.",
+      "example_prompt": "exclua permanentemente o post urn:li:ugcPost:555",
+      "methods": [
+        "Client.DeletePost"
+      ],
+      "returns": {
+        "description": "Confirmação da exclusão permanente da publicação.",
+        "fields": [
+          {
+            "description": "Apelido da conta LinkedIn.",
+            "name": "account",
+            "type": "string"
+          },
+          {
+            "description": "URN da publicação removida.",
+            "name": "post_urn",
+            "type": "string"
+          },
+          {
+            "description": "Estado da operação (permanently_deleted).",
+            "name": "status",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    "linkedin_get_company_info": {
+      "description": "Lista as organizações do LinkedIn administradas pela conta conectada com papéis, estados e paginação fiel.",
+      "example_prompt": "quais páginas de empresa do LinkedIn eu administro?",
+      "methods": [
+        "Client.GetCompanyInfo"
+      ],
+      "returns": {
+        "description": "Organizações administradas e metadados de paginação.",
+        "fields": [
+          {
+            "description": "Apelido da conta LinkedIn.",
+            "name": "account",
+            "type": "string"
+          },
+          {
+            "description": "Indica se a listagem retornou todos os registros disponíveis.",
+            "name": "complete",
+            "type": "boolean"
+          },
+          {
+            "description": "Quantidade de organizações devolvidas nesta página.",
+            "name": "count",
+            "type": "integer"
+          },
+          {
+            "description": "Quantidade de caracteres Unicode invisíveis removidos.",
+            "name": "hidden_removed",
+            "type": "integer"
+          },
+          {
+            "description": "Lista de organizações administradas (sempre [] quando vazia).",
+            "name": "items",
+            "type": "array"
+          },
+          {
+            "description": "Avisos de sanitização gerados durante a leitura.",
+            "name": "security_warnings",
+            "type": "array"
+          }
+        ]
+      }
+    },
+    "linkedin_get_network_size": {
+      "description": "Consulta o tamanho da rede de seguidores de primeiro grau de uma organização no LinkedIn.",
+      "example_prompt": "quantos seguidores a organização 99001 tem no LinkedIn?",
+      "methods": [
+        "Client.GetNetworkSize"
+      ],
+      "returns": {
+        "description": "Identificador da organização e contagem de seguidores.",
+        "fields": [
+          {
+            "description": "Apelido da conta LinkedIn.",
+            "name": "account",
+            "type": "string"
+          },
+          {
+            "description": "Quantidade de seguidores de primeiro grau, quando devolvida pela API.",
+            "name": "first_degree_size",
+            "type": "integer"
+          },
+          {
+            "description": "Identificador verificado da organização.",
+            "name": "organization_id",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    "linkedin_get_org_page_stats": {
+      "description": "Consulta estatísticas de visualizações de uma Company Page no LinkedIn.",
+      "example_prompt": "mostre as estatísticas da página da organização urn:li:organization:99001",
+      "methods": [
+        "Client.GetOrgPageStats"
+      ],
+      "returns": {
+        "description": "Métricas agregadas de visualizações da página organizacional.",
+        "fields": [
+          {
+            "description": "Apelido da conta LinkedIn.",
+            "name": "account",
+            "type": "string"
+          },
+          {
+            "description": "Quantidade de registros de estatísticas devolvidos.",
+            "name": "count",
+            "type": "integer"
+          },
+          {
+            "description": "Lista de métricas da página (sempre [] quando vazia).",
+            "name": "items",
+            "type": "array"
+          },
+          {
+            "description": "URN verificado da organização.",
+            "name": "organization",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    "linkedin_get_person": {
+      "description": "Consulta o perfil de uma pessoa no LinkedIn pelo identificador ou URN com verificação de URN e conteúdo marcado como Untrusted.",
+      "example_prompt": "busque o perfil da pessoa abc123 no LinkedIn",
+      "methods": [
+        "Client.GetPerson"
+      ],
+      "returns": {
+        "description": "Dados do perfil da pessoa marcada como Untrusted.",
+        "fields": [
+          {
+            "description": "Apelido da conta LinkedIn.",
+            "name": "account",
+            "type": "string"
+          },
+          {
+            "description": "Quantidade de caracteres Unicode invisíveis removidos.",
+            "name": "hidden_removed",
+            "type": "integer"
+          },
+          {
+            "description": "Identificador ou URN verificado da pessoa.",
+            "name": "person_id",
+            "type": "string"
+          },
+          {
+            "description": "Avisos de sanitização gerados durante a leitura.",
+            "name": "security_warnings",
+            "type": "array"
+          }
+        ]
+      }
+    },
+    "linkedin_get_post": {
+      "description": "Lê o conteúdo de uma publicação do LinkedIn pelo URN conferindo o identificador devolvido e marcando textos externos como Untrusted.",
+      "example_prompt": "leia o conteúdo do post urn:li:ugcPost:555",
+      "methods": [
+        "Client.GetPostContent"
+      ],
+      "returns": {
+        "description": "Metadados e conteúdo sanitizado da publicação.",
+        "fields": [
+          {
+            "description": "Apelido da conta LinkedIn.",
+            "name": "account",
+            "type": "string"
+          },
+          {
+            "description": "URN do autor da publicação.",
+            "name": "author",
+            "type": "string"
+          },
+          {
+            "description": "Quantidade de caracteres Unicode invisíveis removidos.",
+            "name": "hidden_removed",
+            "type": "integer"
+          },
+          {
+            "description": "URN verificado da publicação.",
+            "name": "post_id",
+            "type": "string"
+          },
+          {
+            "description": "Avisos de sanitização gerados durante a leitura.",
+            "name": "security_warnings",
+            "type": "array"
+          }
+        ]
+      }
+    },
+    "linkedin_get_profile": {
+      "description": "Consulta o perfil do membro autenticado no LinkedIn pela conta escolhida.",
+      "example_prompt": "qual perfil do LinkedIn está conectado na minha conta?",
+      "methods": [
+        "Client.GetMyInfo"
+      ],
+      "returns": {
+        "description": "Dados do perfil autenticado com campos externos marcados como Untrusted.",
+        "fields": [
+          {
+            "description": "Apelido da conta LinkedIn.",
+            "name": "account",
+            "type": "string"
+          },
+          {
+            "description": "Quantidade de caracteres Unicode invisíveis removidos.",
+            "name": "hidden_removed",
+            "type": "integer"
+          },
+          {
+            "description": "Avisos de sanitização gerados durante a leitura.",
+            "name": "security_warnings",
+            "type": "array"
+          }
+        ]
+      }
+    },
+    "linkedin_get_share_stats": {
+      "description": "Consulta estatísticas de engajamento e compartilhamentos de uma organização no LinkedIn.",
+      "example_prompt": "mostre o engajamento das publicações da organização urn:li:organization:99001",
+      "methods": [
+        "Client.GetShareStats"
+      ],
+      "returns": {
+        "description": "Métricas agregadas de compartilhamentos e engajamento.",
+        "fields": [
+          {
+            "description": "Apelido da conta LinkedIn.",
+            "name": "account",
+            "type": "string"
+          },
+          {
+            "description": "Quantidade de registros de métricas devolvidos.",
+            "name": "count",
+            "type": "integer"
+          },
+          {
+            "description": "Lista de métricas de engajamento (sempre [] quando vazia).",
+            "name": "items",
+            "type": "array"
+          },
+          {
+            "description": "URN verificado da organização.",
+            "name": "organizational_entity",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    "linkedin_list_accounts": {
+      "description": "Lista os apelidos e rótulos das contas LinkedIn cadastradas para o usuário autenticado, sem expor credenciais.",
+      "example_prompt": "quais contas do LinkedIn estão configuradas?",
+      "methods": [],
+      "returns": {
+        "description": "Lista de contas cadastradas para o usuário.",
+        "fields": [
+          {
+            "description": "Quantidade de contas cadastradas.",
+            "name": "count",
+            "type": "integer"
+          },
+          {
+            "description": "Lista de contas com apelido e rótulo opcional (sempre [] quando vazia).",
+            "name": "items",
+            "type": "array"
+          }
+        ]
+      }
+    },
+    "linkedin_list_reactions": {
+      "description": "Lista as reações de uma publicação, compartilhamento ou comentário no LinkedIn com paginação fiel por offset.",
+      "example_prompt": "liste as reações do post urn:li:ugcPost:555",
+      "methods": [
+        "Client.ListReactions"
+      ],
+      "returns": {
+        "description": "Reações encontradas e estado fiel da paginação.",
+        "fields": [
+          {
+            "description": "Apelido da conta LinkedIn.",
+            "name": "account",
+            "type": "string"
+          },
+          {
+            "description": "Indica se a listagem retornou todas as reações disponíveis.",
+            "name": "complete",
+            "type": "boolean"
+          },
+          {
+            "description": "Quantidade de reações devolvidas nesta página.",
+            "name": "count",
+            "type": "integer"
+          },
+          {
+            "description": "URN da entidade consultada.",
+            "name": "entity",
+            "type": "string"
+          },
+          {
+            "description": "Lista de reações (sempre [] quando vazia).",
+            "name": "items",
+            "type": "array"
+          }
+        ]
+      }
+    }
+  }
+}
