@@ -54,6 +54,7 @@ use (
 	./connectors/orkesio/mcp
 	./connectors/supabase
 	./connectors/todoist
+	./examples
 	./identity
 	./mcp
 	./mcp/store/sqlite
