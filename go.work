@@ -28,6 +28,8 @@ use (
 	./connectors/composio/google-tasks/mcp
 	./connectors/composio/instagram
 	./connectors/composio/instagram/mcp
+	./connectors/composio/linkedin
+	./connectors/composio/linkedin/mcp
 	./connectors/composio/mcp
 	./connectors/eduzz
 	./connectors/herdr
@@ -82,3 +84,5 @@ replace github.com/promovaweb/go-sdk/connectors/composio/google-sheets v0.5.0 =>
 replace github.com/promovaweb/go-sdk/connectors/composio/google-tasks v0.5.0 => ./connectors/composio/google-tasks
 
 replace github.com/promovaweb/go-sdk/connectors/composio/instagram v0.5.0 => ./connectors/composio/instagram
+
+replace github.com/promovaweb/go-sdk/connectors/composio/linkedin v0.5.0 => ./connectors/composio/linkedin

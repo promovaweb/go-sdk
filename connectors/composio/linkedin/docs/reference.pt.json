@@ -1,0 +1,772 @@
+{
+  "schema_version": 1,
+  "sdk": {
+    "name": "linkedin-composio-sdk-go",
+    "title": "LinkedIn (Composio) SDK para Go",
+    "description": "SDK da Promovaweb para você integrar o LinkedIn pelo Composio no seu sistema desenvolvido em Go.",
+    "install": "go get github.com/promovaweb/go-sdk/connectors/composio/linkedin@latest"
+  },
+  "common_params": {
+    "ctx": "Contexto Go que controla cancelamento e prazo limite da chamada.",
+    "ConnectedAccountID": "Identificador da conta conectada do LinkedIn no Composio (como \"ca_exemplo_01\"), configurado via WithConnectedAccountID ou variável de ambiente."
+  },
+  "common_errors": [
+    {
+      "name": "ErrProviderAPI",
+      "description": "A API do LinkedIn recusou a operação (por exemplo, falta de permissão w_organization_social para publicar em Página de Empresa, token expirado 401 ou URN inexistente 404). Use errors.As com *ProviderError para inspecionar Code, Status, Message e LogID."
+    },
+    {
+      "name": "composio.ErrToolExecution",
+      "description": "O Composio barrou a execução antes da chamada ao LinkedIn por conta conectada ausente, configuração de autenticação inválida ou campo obrigatório vazio. Verifique ToolExecutionError.Message e LogID."
+    },
+    {
+      "name": "composio.ErrUnauthorized",
+      "description": "A chave de API do Composio está ausente, vencida ou incorreta (HTTP 401). Revise COMPOSIO_API_KEY ou a credencial usada no cliente base."
+    },
+    {
+      "name": "composio.ErrRateLimited",
+      "description": "O limite de requisições do Composio ou do LinkedIn foi atingido (HTTP 429). Aguarde o intervalo informado antes de repetir consultas."
+    },
+    {
+      "name": "composio.ErrServer",
+      "description": "O Composio retornou erro interno temporário (HTTP 5xx). Leituras podem ser repetidas com espera gradual; em publicações, comentários, uploads ou exclusões, confira o perfil ou a Página antes de tentar de novo."
+    },
+    {
+      "name": "composio.ErrWriteResponseUnreadable",
+      "description": "A escrita foi aceita com HTTP 2xx, mas a resposta não pôde ser lida. Consulte o feed do LinkedIn antes de reenviar para evitar post ou comentário duplicado."
+    }
+  ],
+  "services": {
+    "Client": "Cliente tipado que executa as 31 ferramentas do LinkedIn no Composio e oferece 3 atalhos multi-etapa (PublishImagePost, PublishVideoPost e UploadDocumentAndWait) com espera de processamento. É seguro para uso concorrente."
+  },
+  "constants": {
+    "DefaultMaxPollAttempts": "Limite padrão de 20 consultas de status antes de um atalho de upload ou publicação desistir com ErrAssetNotReady.",
+    "DefaultPollInterval": "Espera padrão de 3 segundos entre consultas consecutivas de processamento de imagem, documento ou vídeo.",
+    "DefaultVersion": "Versão fixada do toolkit do LinkedIn no Composio (\"20261225_00\") usada por NewClient quando WithVersion não é informada.",
+    "SlugCreateArticleShare": "Identificador LINKEDIN_CREATE_ARTICLE_OR_URL_SHARE da ferramenta que publica um link ou artigo com comentário no feed.",
+    "SlugCreateComment": "Identificador LINKEDIN_CREATE_COMMENT_ON_POST da ferramenta que publica um comentário ou resposta em um post do LinkedIn.",
+    "SlugCreatePost": "Identificador LINKEDIN_CREATE_LINKED_IN_POST da ferramenta que publica um post de texto ou com imagens no perfil ou na Página da empresa.",
+    "SlugCreateVideoPost": "Identificador LINKEDIN_CREATE_VIDEO_POST da ferramenta que publica no feed um vídeo já enviado e processado.",
+    "SlugDeleteComment": "Identificador LINKEDIN_DELETE_COMMENT da ferramenta que apaga definitivamente um comentário de um post.",
+    "SlugDeletePost": "Identificador LINKEDIN_DELETE_POST da ferramenta atual que exclui uma publicação usando o URN completo do post.",
+    "SlugDeleteSharePost": "Identificador LINKEDIN_DELETE_LINKED_IN_POST da ferramenta que exclui uma publicação a partir de um share_id sem prefixo URN.",
+    "SlugDeleteUGCPost": "Identificador LINKEDIN_DELETE_UGC_POST da ferramenta descontinuada da antiga API de posts UGC para excluir publicações.",
+    "SlugGetAdTargetingFacets": "Identificador LINKEDIN_GET_AD_TARGETING_FACETS da ferramenta que lista os critérios disponíveis para segmentação de público de anúncios.",
+    "SlugGetAudienceCounts": "Identificador LINKEDIN_GET_AUDIENCE_COUNTS da ferramenta que estima o tamanho de um público segmentado para anúncios, sem gastar verba.",
+    "SlugGetCompanyInfo": "Identificador LINKEDIN_GET_COMPANY_INFO da ferramenta que lista as Páginas de Empresa em que a conta conectada possui papel administrativo.",
+    "SlugGetDocument": "Identificador LINKEDIN_GET_DOCUMENT da ferramenta que consulta o status e os dados de um documento (PDF, PPTX ou DOCX) enviado.",
+    "SlugGetGroupDefinition": "Identificador LINKEDIN_GET_GROUP_DEFINITION da ferramenta que consulta nome e metadados de um grupo do LinkedIn pelo ID numérico.",
+    "SlugGetImage": "Identificador LINKEDIN_GET_IMAGE da ferramenta que verifica o status de processamento e os detalhes de uma imagem enviada.",
+    "SlugGetImages": "Identificador LINKEDIN_GET_IMAGES da ferramenta que consulta detalhes de várias imagens enviadas em uma única chamada.",
+    "SlugGetMyInfo": "Identificador LINKEDIN_GET_MY_INFO da ferramenta que retorna dados do perfil pessoal autenticado na conta conectada.",
+    "SlugGetNetworkSize": "Identificador LINKEDIN_GET_NETWORK_SIZE da ferramenta que consulta o tamanho da rede ou total de seguidores de uma organização.",
+    "SlugGetOrgPageStats": "Identificador LINKEDIN_GET_ORG_PAGE_STATS da ferramenta que retorna estatísticas de visitas e visualizações da Página da empresa.",
+    "SlugGetPerson": "Identificador LINKEDIN_GET_PERSON da ferramenta que consulta os dados de perfil de um membro específico do LinkedIn.",
+    "SlugGetPostContent": "Identificador LINKEDIN_GET_POST_CONTENT da ferramenta que lê o conteúdo e metadados de uma publicação específica pelo URN.",
+    "SlugGetShareStats": "Identificador LINKEDIN_GET_SHARE_STATS da ferramenta que traz métricas de alcance, cliques e engajamento das publicações da empresa.",
+    "SlugGetVideos": "Identificador LINKEDIN_GET_VIDEOS da ferramenta que consulta status de processamento e detalhes de um ou mais vídeos enviados.",
+    "SlugInitializeDocumentUpload": "Identificador LINKEDIN_INITIALIZE_DOCUMENT_UPLOAD da ferramenta que reserva um URN de documento e gera a URL assinada para envio dos bytes.",
+    "SlugInitializeImageUpload": "Identificador LINKEDIN_INITIALIZE_IMAGE_UPLOAD da ferramenta que reserva um URN de imagem e gera a URL assinada para envio dos bytes.",
+    "SlugListReactions": "Identificador LINKEDIN_LIST_REACTIONS da ferramenta que lista as reações (curtir, parabéns, apoio) recebidas por um post ou comentário.",
+    "SlugRegisterImageUpload": "Identificador LINKEDIN_REGISTER_IMAGE_UPLOAD da ferramenta descontinuada para registrar um upload de imagem.",
+    "SlugSearchAdTargetingEntities": "Identificador LINKEDIN_SEARCH_AD_TARGETING_ENTITIES da ferramenta que pesquisa cargos, setores ou locais para montar segmentação de anúncios.",
+    "SlugUploadDocument": "Identificador LINKEDIN_UPLOAD_DOCUMENT da ferramenta que sobe um arquivo PDF, DOC, DOCX, PPT ou PPTX para o LinkedIn sem publicar post.",
+    "SlugUploadImage": "Identificador LINKEDIN_UPLOAD_IMAGE da ferramenta que envia uma imagem JPEG, PNG ou GIF ao LinkedIn para uso posterior em um post.",
+    "SlugUploadVideo": "Identificador LINKEDIN_UPLOAD_VIDEO da ferramenta que sobe um vídeo MP4 ao LinkedIn e devolve o video_urn antes da publicação.",
+    "SlugWhoAmI": "Identificador LINKEDIN_WHO_AM_I da ferramenta que identifica o perfil autenticado na conexão ativa do Composio.",
+    "StatusAvailable": "Estado \"AVAILABLE\" indicando que a imagem, documento ou vídeo terminou de processar no LinkedIn e está pronto para uso.",
+    "StatusFailed": "Estado \"PROCESSING_FAILED\" indicando que o LinkedIn não conseguiu processar o arquivo enviado.",
+    "StatusProcessing": "Estado \"PROCESSING\" indicando que o LinkedIn ainda está processando o arquivo após o upload.",
+    "StatusWaitingUpload": "Estado \"WAITING_UPLOAD\" indicando que o URN foi reservado, mas os bytes do arquivo ainda não foram enviados."
+  },
+  "errors": {
+    "ErrAssetNotReady": "A imagem, documento ou vídeo enviado falhou no processamento (PROCESSING_FAILED) ou não chegou a AVAILABLE dentro do limite de tentativas. Nenhum atalho tenta publicar nesse estado.",
+    "ErrProviderAPI": "A API do LinkedIn rejeitou a chamada por permissão ausente, escopo insuficiente para Página de Empresa, token vencido ou URN inválido. Extraia *ProviderError com errors.As para ler Code, Status e Message.",
+    "ErrPublishResultUncertain": "A publicação terminou sem devolver o identificador ou URN do post. A publicação pode já estar visível no feed; confira o LinkedIn antes de tentar de novo."
+  },
+  "types": {
+    "CreateArticleShareParams": {
+      "description": "Dados para publicar um link ou artigo acompanhado de comentário no perfil ou na Página da empresa.",
+      "fields": {
+        "Author": "URN obrigatório de quem publica: perfil pessoal (\"urn:li:person:...\") ou Página de Empresa (\"urn:li:organization:...\").",
+        "LifecycleState": "Estado da publicação no LinkedIn, como \"PUBLISHED\" para ir ao ar ou \"DRAFT\" para rascunho.",
+        "SpecificContent": "Objeto JSON obrigatório com o texto de comentário, categoria de mídia e URL do artigo compartilhado.",
+        "Visibility": "Objeto JSON obrigatório que define quem pode ver o post (como público geral ou apenas conexões)."
+      }
+    },
+    "CreateCommentParams": {
+      "description": "Dados para publicar um comentário novo ou uma resposta em um post do LinkedIn.",
+      "fields": {
+        "Actor": "URN obrigatório da pessoa ou Página da empresa que assina o comentário.",
+        "Content": "Lista opcional de anexos JSON, como imagens incluídas junto ao comentário.",
+        "Message": "Objeto JSON obrigatório com o texto do comentário e eventuais @menções.",
+        "Object": "URN obrigatório do share ou ugcPost onde o comentário aparecerá.",
+        "ParentComment": "URN opcional do comentário pai quando você estiver escrevendo uma resposta aninhada.",
+        "TargetURN": "URN obrigatório do post ou do comentário alvo que receberá a interação."
+      }
+    },
+    "CreatePostParams": {
+      "description": "Dados para criar uma publicação de texto, link ou galeria de até 20 imagens no LinkedIn.",
+      "fields": {
+        "Author": "URN obrigatório do autor: membro (\"urn:li:person:...\") ou empresa (\"urn:li:organization:...\").",
+        "Commentary": "Texto principal obrigatório exibido no feed do LinkedIn.",
+        "Container": "URN opcional de contêiner para publicar dentro de um espaço específico, como um grupo (\"urn:li:group:123456\").",
+        "ContentCallToActionLabel": "Rótulo opcional de botão de chamada para ação aceito pelo LinkedIn, como LEARN_MORE, SIGN_UP ou SHOP_NOW.",
+        "ContentLandingPage": "URL de destino aberta quando alguém clica no botão de chamada para ação do post.",
+        "Distribution": "Regras JSON opcionais de distribuição no feed e segmentação orgânica.",
+        "Images": "Lista opcional de 1 a 20 imagens montadas com ImageFromURN (imagem já enviada ao LinkedIn) ou ImageFromFile.",
+        "IsReshareDisabledByAuthor": "Quando verdadeiro, bloqueia o botão de recompartilhar para outros usuários.",
+        "LifecycleState": "Estado da publicação, como \"PUBLISHED\" ou \"DRAFT\".",
+        "ReshareContext": "Objeto JSON opcional usado ao republicar um post existente com comentário.",
+        "Visibility": "Quem pode ver a publicação: \"PUBLIC\" (todos), \"CONNECTIONS\" (só conexões) ou \"LOGGED_IN\" (usuários conectados)."
+      }
+    },
+    "CreateVideoPostParams": {
+      "description": "Dados para publicar no feed um vídeo que já foi enviado ao LinkedIn e atingiu o estado AVAILABLE.",
+      "fields": {
+        "Commentary": "Texto obrigatório exibido junto com o vídeo no feed.",
+        "Title": "Título opcional mostrado para o vídeo.",
+        "VideoURN": "URN obrigatório do vídeo já enviado por UploadVideo e pronto para publicação.",
+        "Visibility": "Quem verá o post de vídeo: \"PUBLIC\", \"CONNECTIONS\" ou \"LOGGED_IN\"."
+      }
+    },
+    "DeleteCommentParams": {
+      "description": "Parâmetros para apagar definitivamente um comentário em um post do LinkedIn.",
+      "fields": {
+        "Actor": "URN opcional da organização que está removendo o comentário em seu nome.",
+        "CommentID": "Identificador único obrigatório do comentário a apagar.",
+        "EntityURN": "URN obrigatório do post (share ou ugcPost) que contém o comentário."
+      }
+    },
+    "DeletePostParams": {
+      "description": "Parâmetros do método recomendado para excluir uma publicação pelo URN completo.",
+      "fields": {
+        "PostURN": "URN completo obrigatório do post a remover (como \"urn:li:share:...\" ou \"urn:li:ugcPost:...\")."
+      }
+    },
+    "DeleteSharePostParams": {
+      "description": "Parâmetros para excluir uma publicação usando apenas o share_id sem prefixo URN.",
+      "fields": {
+        "ShareID": "Identificador obrigatório do share a excluir."
+      }
+    },
+    "DeleteUGCPostParams": {
+      "description": "Parâmetros da ferramenta descontinuada para apagar posts via API legada de UGC.",
+      "fields": {
+        "UGCPostURN": "URN obrigatório do post UGC ou share a excluir."
+      }
+    },
+    "GetAdTargetingFacetsParams": {
+      "description": "Estrutura sem campos usada para listar os critérios de segmentação disponíveis para anúncios no LinkedIn."
+    },
+    "GetAudienceCountsParams": {
+      "description": "Parâmetros para estimar quantos perfis do LinkedIn correspondem a uma segmentação de público.",
+      "fields": {
+        "Q": "Tipo de consulta aceito pelo endpoint de estimativa de audiência.",
+        "TargetingCriteria": "Critérios obrigatórios de segmentação com URNs codificados em URL."
+      }
+    },
+    "GetCompanyInfoParams": {
+      "description": "Parâmetros para listar as Páginas de Empresa administradas pela conta conectada.",
+      "fields": {
+        "Count": "Quantidade de registros de permissão retornados por página.",
+        "Role": "Filtro opcional pelo papel na Página, como \"ADMINISTRATOR\", \"CONTENT_ADMIN\" ou \"ANALYST\".",
+        "Start": "Posição inicial para paginação (quantos registros pular).",
+        "State": "Filtro opcional pelo estado da permissão, como \"APPROVED\" ou \"REQUESTED\"."
+      }
+    },
+    "GetDocumentParams": {
+      "description": "Parâmetros para checar o status e metadados de um documento enviado ao LinkedIn.",
+      "fields": {
+        "DocumentURN": "URN completo ou identificador obrigatório do documento consultado."
+      }
+    },
+    "GetGroupDefinitionParams": {
+      "description": "Parâmetros para consultar nome, descrição e regras de um grupo do LinkedIn.",
+      "fields": {
+        "GroupID": "Identificador numérico positivo obrigatório do grupo."
+      }
+    },
+    "GetImageParams": {
+      "description": "Parâmetros para conferir o estado de processamento e detalhes de uma única imagem.",
+      "fields": {
+        "ImageURN": "URN obrigatório da imagem devolvida na inicialização ou upload."
+      }
+    },
+    "GetImagesParams": {
+      "description": "Parâmetros para consultar detalhes de várias imagens em lote.",
+      "fields": {
+        "IDs": "Lista obrigatória de URNs de imagens a consultar."
+      }
+    },
+    "GetMyInfoParams": {
+      "description": "Estrutura sem campos usada para ler os dados do perfil autenticado no LinkedIn."
+    },
+    "GetNetworkSizeParams": {
+      "description": "Parâmetros para consultar a contagem de seguidores ou conexões de uma organização.",
+      "fields": {
+        "EdgeType": "Tipo de relação de rede contabilizada, como seguidores da Página.",
+        "OrganizationID": "Identificador obrigatório da organização no LinkedIn."
+      }
+    },
+    "GetOrgPageStatsParams": {
+      "description": "Parâmetros para buscar estatísticas de visualizações e visitas da Página da empresa.",
+      "fields": {
+        "Organization": "URN obrigatório da empresa no formato \"urn:li:organization:{id}\".",
+        "TimeGranularityType": "Agrupamento temporal das métricas: \"DAY\" ou \"MONTH\".",
+        "TimeRangeEnd": "Timestamp final inclusivo em milissegundos Unix.",
+        "TimeRangeStart": "Timestamp inicial exclusivo em milissegundos Unix."
+      }
+    },
+    "GetPersonParams": {
+      "description": "Parâmetros para consultar os dados básicos de um membro do LinkedIn.",
+      "fields": {
+        "PersonID": "Identificador obrigatório do membro consultado."
+      }
+    },
+    "GetPostContentParams": {
+      "description": "Parâmetros para ler texto, anexos e metadados de uma publicação específica.",
+      "fields": {
+        "PostID": "URN obrigatório da publicação (\"urn:li:ugcPost:{id}\" ou \"urn:li:share:{id}\")."
+      }
+    },
+    "GetShareStatsParams": {
+      "description": "Parâmetros para consultar métricas de engajamento das publicações de uma Página de Empresa.",
+      "fields": {
+        "OrganizationalEntity": "URN obrigatório da organização cujas estatísticas serão consultadas.",
+        "TimeIntervals": "Filtro opcional de período em formato RestLi 2.0 com intervalo e granularidade."
+      }
+    },
+    "GetVideosParams": {
+      "description": "Parâmetros para verificar o processamento ou detalhes de um vídeo ou de um lote de vídeos.",
+      "fields": {
+        "VideoIDs": "Lista de URNs de vídeos para consulta em lote; não combine com VideoURN.",
+        "VideoURN": "URN de um único vídeo para consulta individual; não combine com VideoIDs."
+      }
+    },
+    "ImageAttachment": {
+      "description": "Representa uma imagem anexada em CreatePostParams.Images, criada com ImageFromURN ou ImageFromFile."
+    },
+    "InitializeDocumentUploadParams": {
+      "description": "Parâmetros para iniciar o envio de um documento (PDF, PPTX ou DOCX) e receber a URL assinada.",
+      "fields": {
+        "Owner": "URN obrigatório da pessoa ou organização dona do documento."
+      }
+    },
+    "InitializeImageUploadParams": {
+      "description": "Parâmetros para iniciar o envio de uma imagem e obter o image URN e a URL assinada de upload.",
+      "fields": {
+        "Owner": "URN obrigatório da pessoa ou organização dona da imagem."
+      }
+    },
+    "ListReactionsParams": {
+      "description": "Parâmetros para listar as reações deixadas em uma publicação ou comentário.",
+      "fields": {
+        "Count": "Quantidade máxima de reações devolvidas por página.",
+        "Entity": "URN obrigatório do post, share ou comentário analisado.",
+        "Sort": "Ordenação das reações: \"RELEVANCE\" ou \"CHRONOLOGICAL\".",
+        "Start": "Posição inicial para paginação (quantas reações pular)."
+      }
+    },
+    "PublishImagePostRequest": {
+      "description": "Dados para subir uma imagem, aguardar o status AVAILABLE e publicar o post com PublishImagePost.",
+      "fields": {
+        "Author": "URN obrigatório do autor (\"urn:li:person:...\" ou \"urn:li:organization:...\").",
+        "Body": "Leitor obrigatório com os bytes da imagem a enviar para a URL assinada do LinkedIn.",
+        "Commentary": "Texto obrigatório do post exibido no feed.",
+        "ContentLength": "Tamanho opcional em bytes do fluxo enviado em Body.",
+        "ContentType": "Tipo MIME da imagem, como \"image/jpeg\" ou \"image/png\".",
+        "Visibility": "Quem vê a publicação: \"PUBLIC\" (padrão quando vazio), \"CONNECTIONS\" ou \"LOGGED_IN\"."
+      }
+    },
+    "PublishImagePostResult": {
+      "description": "Resumo do que PublishImagePost criou, preservando o ImageURN e o último status se uma etapa falhar.",
+      "fields": {
+        "ImageURN": "URN da imagem criada na inicialização do upload.",
+        "PostID": "Identificador ou URN da publicação já no ar no LinkedIn.",
+        "PublishLogID": "Identificador do log de execução da etapa final de publicação no Composio.",
+        "Status": "Último estado de processamento observado durante o polling da imagem."
+      }
+    },
+    "PublishVideoPostRequest": {
+      "description": "Dados para enviar um vídeo, aguardar AVAILABLE e publicar no feed usando PublishVideoPost.",
+      "fields": {
+        "Commentary": "Texto obrigatório exibido junto ao vídeo no feed.",
+        "Title": "Título opcional exibido no vídeo.",
+        "UploadParams": "Parâmetros de envio do arquivo ou URL do vídeo repassados a UploadVideo.",
+        "Visibility": "Quem vê o post: \"PUBLIC\" (padrão quando vazio), \"CONNECTIONS\" ou \"LOGGED_IN\"."
+      }
+    },
+    "PublishVideoPostResult": {
+      "description": "Resumo criado por PublishVideoPost, mantendo VideoURN e Status mesmo em caso de falha parcial.",
+      "fields": {
+        "PostID": "Identificador ou URN do post de vídeo publicado no feed.",
+        "PublishLogID": "Identificador do log no Composio referente à chamada final de publicação.",
+        "Status": "Último estado de processamento observado para o vídeo.",
+        "VideoURN": "URN do vídeo devolvido por UploadVideo."
+      }
+    },
+    "RegisterImageUploadParams": {
+      "description": "Parâmetros da ferramenta descontinuada para registrar um upload de imagem no LinkedIn.",
+      "fields": {
+        "OwnerURN": "URN obrigatório da pessoa ou organização dona da imagem.",
+        "Recipe": "URN da receita de mídia digital que define como o LinkedIn processa a imagem.",
+        "SupportedUploadMechanism": "Lista opcional de mecanismos de upload aceitos pelo chamador."
+      }
+    },
+    "SearchAdTargetingEntitiesParams": {
+      "description": "Parâmetros para buscar locais, cargos, empresas ou setores aceitos na segmentação de anúncios.",
+      "fields": {
+        "Count": "Quantidade máxima de entidades retornadas por página.",
+        "Facet": "URN obrigatório do critério pesquisado, como \"urn:li:adTargetingFacet:locations\".",
+        "Query": "Texto obrigatório de busca, como \"Sao Paulo\" ou \"marketing\".",
+        "QueryVersion": "Versão opcional do motor de consulta de segmentação.",
+        "Start": "Índice inicial para paginação."
+      }
+    },
+    "ToolResult": {
+      "description": "Envelope genérico retornado pelos métodos de baixo nível do toolkit do LinkedIn no Composio.",
+      "fields": {
+        "Data": "JSON bruto devolvido pela ferramenta; use Decode para preencher uma struct Go.",
+        "LogID": "Identificador único da execução nos logs do Composio para depuração.",
+        "SessionInfo": "Metadados de sessão devolvidos junto à resposta, quando presentes."
+      }
+    },
+    "UploadDocumentParams": {
+      "description": "Parâmetros para enviar um PDF, DOC, DOCX, PPT ou PPTX ao LinkedIn sem publicar post.",
+      "fields": {
+        "DocumentURL": "Endereço HTTP/HTTPS público do documento.",
+        "File": "Arquivo local encaminhado diretamente para a ferramenta."
+      }
+    },
+    "UploadDocumentRequest": {
+      "description": "Dados para iniciar o upload de um documento, enviar os bytes e aguardar o estado AVAILABLE.",
+      "fields": {
+        "Body": "Leitor obrigatório com os bytes do arquivo PDF, PPTX ou DOCX.",
+        "ContentLength": "Tamanho opcional em bytes do documento.",
+        "ContentType": "Tipo MIME do documento, como \"application/pdf\".",
+        "Owner": "URN obrigatório do membro ou organização dona do documento."
+      }
+    },
+    "UploadDocumentResult": {
+      "description": "Resultado de UploadDocumentAndWait contendo o URN do documento pronto para uso posterior.",
+      "fields": {
+        "DocumentURN": "URN do documento criado na inicialização do upload.",
+        "Status": "Último estado de processamento observado (AVAILABLE em caso de sucesso)."
+      }
+    },
+    "UploadImageParams": {
+      "description": "Parâmetros para enviar uma imagem JPEG, PNG ou GIF ao LinkedIn antes de referenciá-la em um post.",
+      "fields": {
+        "File": "Objeto JSON obrigatório com os bytes ou referência do arquivo de imagem."
+      }
+    },
+    "UploadVideoParams": {
+      "description": "Parâmetros para enviar um vídeo MP4 ao LinkedIn e obter o video_urn antes de publicar.",
+      "fields": {
+        "File": "Arquivo de vídeo entregue diretamente à ferramenta.",
+        "VideoURL": "Endereço HTTP/HTTPS público de um vídeo MP4."
+      }
+    },
+    "WhoAmIParams": {
+      "description": "Estrutura sem campos usada para identificar a conta do LinkedIn conectada no Composio."
+    }
+  },
+  "entries": {
+    "Client.CreateArticleShare": {
+      "summary": "Publica um link ou artigo com comentário no feed do perfil pessoal ou da Página da empresa. Com LifecycleState igual a PUBLISHED, o conteúdo fica visível conforme a regra definida em Visibility.",
+      "when": "Para divulgar um post do blog, estudo de caso ou página de lançamento com cartão de prévia no LinkedIn.",
+      "returns": "Identificador do compartilhamento criado em ToolResult.Data, resposta HTTP do Composio e erro.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "res, _, err := client.CreateArticleShare(ctx, linkedin.CreateArticleShareParams{\n\tAuthor:         \"urn:li:person:exemplo01\",\n\tLifecycleState: \"PUBLISHED\",\n\tVisibility:     json.RawMessage(`{\"com.linkedin.ugc.MemberNetworkVisibility\":\"PUBLIC\"}`),\n\tSpecificContent: json.RawMessage(`{\"com.linkedin.ugc.ShareContent\":{\"shareCommentary\":{\"text\":\"Novo guia publicado no blog.\"},\"shareMediaCategory\":\"ARTICLE\",\"media\":[{\"status\":\"READY\",\"originalUrl\":\"https://example.com/guia\"}]}}`),\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(res.LogID)"
+    },
+    "Client.CreateComment": {
+      "summary": "Publica um comentário público em um post do LinkedIn ou uma resposta embaixo de um comentário existente, usando o nome do perfil ou da Página informada em Actor.",
+      "when": "Para responder perguntas de clientes ou agradecer comentários diretamente em uma publicação da empresa.",
+      "returns": "Dados do comentário publicado (incluindo o URN criado), resposta HTTP e erro.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "res, _, err := client.CreateComment(ctx, linkedin.CreateCommentParams{\n\tActor:     \"urn:li:organization:123456\",\n\tObject:    \"urn:li:share:7000000000000000001\",\n\tTargetURN: \"urn:li:share:7000000000000000001\",\n\tMessage:   json.RawMessage(`{\"text\":\"Obrigado pelo comentário! Enviamos os detalhes por mensagem.\"}`),\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(res.LogID)"
+    },
+    "Client.CreatePost": {
+      "summary": "Publica um post de texto ou com até 20 imagens já enviadas no feed do perfil pessoal, de uma Página de Empresa ou de um grupo. Quem vê a publicação depende de Visibility (PUBLIC, CONNECTIONS ou LOGGED_IN).",
+      "when": "Para publicar atualizações de texto puro, posts com botão de ação ou posts com imagens já prontas via ImageFromURN.",
+      "returns": "URN da publicação criada no feed dentro de ToolResult.Data, resposta HTTP e erro.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "res, _, err := client.CreatePost(ctx, linkedin.CreatePostParams{\n\tAuthor:     \"urn:li:person:exemplo01\",\n\tCommentary: \"Abrimos as inscrições para a oficina prática da próxima semana.\",\n\tVisibility: \"PUBLIC\",\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(res.LogID)"
+    },
+    "Client.CreateVideoPost": {
+      "summary": "Publica no feed do LinkedIn um vídeo já enviado antes por UploadVideo e pronto no estado AVAILABLE. Quem visualiza o vídeo segue o nível escolhido em Visibility.",
+      "when": "Na etapa final do fluxo manual de vídeo, depois de confirmar em GetVideos que a transcodificação terminou.",
+      "returns": "Identificador da publicação de vídeo já no ar, resposta HTTP do Composio e erro.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "res, _, err := client.CreateVideoPost(ctx, linkedin.CreateVideoPostParams{\n\tVideoURN:   \"urn:li:video:C4E10AQExemplo01\",\n\tTitle:      \"Bastidores da operação\",\n\tCommentary: \"Mostramos em 2 minutos como organizamos os envios diários.\",\n\tVisibility: \"PUBLIC\",\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(res.LogID)",
+      "mcp_excluded_reason": "Publicação de post com vídeo depende de ativo binário pré-enviado e fica fora do servidor MCP."
+    },
+    "Client.DeleteComment": {
+      "summary": "Remove definitivamente um comentário de uma publicação no LinkedIn. Depois de excluído, o texto deixa de aparecer para todos e não pode ser recuperado.",
+      "when": "Para moderar spam, links indesejados ou remover um comentário publicado por engano na Página da empresa.",
+      "returns": "Confirmação da exclusão no payload bruto, resposta HTTP e eventual erro.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "res, _, err := client.DeleteComment(ctx, linkedin.DeleteCommentParams{\n\tActor:     \"urn:li:organization:123456\",\n\tEntityURN: \"urn:li:share:7000000000000000001\",\n\tCommentID: \"7000000000000000999\",\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(res.LogID)"
+    },
+    "Client.DeletePost": {
+      "summary": "Exclui permanentemente uma publicação do LinkedIn usando o URN completo (share ou ugcPost). O post some do feed imediatamente e não pode ser restaurado.",
+      "when": "Como opção principal sempre que precisar retirar um post do ar; prefira este método a DeleteSharePost e ao legado DeleteUGCPost.",
+      "returns": "Confirmação da remoção do post no payload do Composio, resposta HTTP e erro.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "res, _, err := client.DeletePost(ctx, linkedin.DeletePostParams{\n\tPostURN: \"urn:li:share:7000000000000000001\",\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(res.LogID)"
+    },
+    "Client.DeleteSharePost": {
+      "summary": "Apaga permanentemente uma publicação do LinkedIn informando apenas o share_id sem prefixo URN.",
+      "when": "Somente quando seu banco guardou apenas o identificador curto do share; se tiver o URN completo, prefira DeletePost.",
+      "returns": "Resultado da exclusão do share em JSON bruto, resposta HTTP e erro.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "res, _, err := client.DeleteSharePost(ctx, linkedin.DeleteSharePostParams{\n\tShareID: \"7000000000000000001\",\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(res.LogID)",
+      "mcp_excluded_reason": "Exclusão legada v2 substituída por linkedin_delete_post (DeletePost)."
+    },
+    "Client.DeleteUGCPost": {
+      "summary": "Ferramenta descontinuada da antiga API UGC que apaga definitivamente um post pelo ugc_post_urn.",
+      "when": "Apenas em código legado que ainda aponta para LINKEDIN_DELETE_UGC_POST; em código novo, use DeletePost.",
+      "returns": "Confirmação da remoção na API legada em JSON, resposta HTTP e erro.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "res, _, err := client.DeleteUGCPost(ctx, linkedin.DeleteUGCPostParams{\n\tUGCPostURN: \"urn:li:ugcPost:7000000000000000001\",\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(res.LogID)",
+      "mcp_excluded_reason": "Exclusão legada UGC substituída por linkedin_delete_post (DeletePost)."
+    },
+    "Client.GetAdTargetingFacets": {
+      "summary": "Lista todas as categorias de segmentação aceitas pelo LinkedIn Ads (como cargo, setor, porte da empresa e localização). Consulta somente leitura que não cria anúncio nem gasta verba.",
+      "when": "Antes de chamar SearchAdTargetingEntities para descobrir qual URN de faceta usar na pesquisa de público.",
+      "returns": "Lista JSON com os URNs e nomes dos critérios de segmentação, resposta HTTP e erro.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "params": {
+        "in": "Estrutura sem campos exigida pela assinatura do método."
+      },
+      "example": "var params linkedin.GetAdTargetingFacetsParams\nres, _, err := client.GetAdTargetingFacets(ctx, params)\nif err != nil {\n\treturn err\n}\nfmt.Println(string(res.Data))",
+      "mcp_excluded_reason": "Metadados de segmentação de anúncios pagos ficam fora do escopo do servidor MCP."
+    },
+    "Client.GetAudienceCounts": {
+      "summary": "Calcula o tamanho estimado de um público no LinkedIn a partir dos critérios de segmentação informados. É uma consulta de planejamento e não gasta verba de mídia.",
+      "when": "Para validar se a segmentação escolhida (por cargo, região ou setor) tem alcance suficiente antes de subir uma campanha.",
+      "returns": "Estimativa numérica de perfis alcançáveis em ToolResult.Data, resposta HTTP e erro.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "res, _, err := client.GetAudienceCounts(ctx, linkedin.GetAudienceCountsParams{\n\tQ:                 \"targetingCriteriaV2\",\n\tTargetingCriteria: \"(include:(and:List((or:(urn%3Ali%3AadTargetingFacet%3Alocations:List(urn%3Ali%3Ageo%3A106057199))))))\",\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(string(res.Data))",
+      "mcp_excluded_reason": "Estimativa de audiência para anúncios pagos fica fora do escopo do servidor MCP."
+    },
+    "Client.GetCompanyInfo": {
+      "summary": "Lista as Páginas de Empresa do LinkedIn nas quais a conta conectada possui permissão administrativa ou editorial.",
+      "when": "Para descobrir o URN urn:li:organization:... da empresa antes de publicar posts corporativos ou puxar relatórios da Página.",
+      "returns": "Lista paginada de permissões e URNs das organizações acessíveis, resposta HTTP e erro.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "limite := int64(20)\nres, _, err := client.GetCompanyInfo(ctx, linkedin.GetCompanyInfoParams{\n\tRole:  \"ADMINISTRATOR\",\n\tState: \"APPROVED\",\n\tCount: &limite,\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(string(res.Data))"
+    },
+    "Client.GetDocument": {
+      "summary": "Consulta o estado de processamento (WAITING_UPLOAD, PROCESSING, AVAILABLE ou PROCESSING_FAILED) e os dados de um documento enviado ao LinkedIn.",
+      "when": "Depois de enviar um PDF, PPTX ou DOCX para confirmar se o LinkedIn já concluiu o processamento do arquivo.",
+      "returns": "Objeto JSON com o status atual e metadados do documento, resposta HTTP e erro.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "res, _, err := client.GetDocument(ctx, linkedin.GetDocumentParams{\n\tDocumentURN: \"urn:li:document:C4E10AQExemplo01\",\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(string(res.Data))",
+      "mcp_excluded_reason": "Consulta de documento expõe URL pré-assinada de download e fica fora do servidor MCP."
+    },
+    "Client.GetGroupDefinition": {
+      "summary": "Busca o nome, descrição e configurações básicas de um grupo específico do LinkedIn pelo identificador numérico.",
+      "when": "Para confirmar os dados de um grupo antes de publicar conteúdo nele usando o campo Container de CreatePost.",
+      "returns": "Metadados do grupo em JSON bruto, resposta HTTP do Composio e erro.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "res, _, err := client.GetGroupDefinition(ctx, linkedin.GetGroupDefinitionParams{\n\tGroupID: \"123456\",\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(string(res.Data))",
+      "mcp_excluded_reason": "Definição interna de esquema de grupo fica fora do escopo conversacional do servidor MCP."
+    },
+    "Client.GetImage": {
+      "summary": "Consulta o estado de processamento e os detalhes de uma única imagem enviada ao LinkedIn.",
+      "when": "Entre o envio dos bytes da foto e CreatePost para garantir que a imagem chegou a AVAILABLE antes de publicar.",
+      "returns": "Metadados e status atual da imagem em ToolResult.Data, resposta HTTP e erro.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "res, _, err := client.GetImage(ctx, linkedin.GetImageParams{\n\tImageURN: \"urn:li:image:C4E10AQExemplo01\",\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(string(res.Data))",
+      "mcp_excluded_reason": "Consulta de imagem expõe URL pré-assinada de download e fica fora do servidor MCP."
+    },
+    "Client.GetImages": {
+      "summary": "Busca o estado e os detalhes de várias imagens enviadas ao LinkedIn em uma única chamada em lote.",
+      "when": "Ao preparar um post com várias fotos e checar de uma vez se todas as imagens já ficaram prontas.",
+      "returns": "Mapa JSON com os detalhes de cada URN consultado, resposta HTTP e erro.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "res, _, err := client.GetImages(ctx, linkedin.GetImagesParams{\n\tIDs: []string{\"urn:li:image:C4E10AQExemplo01\", \"urn:li:image:C4E10AQExemplo02\"},\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(string(res.Data))",
+      "mcp_excluded_reason": "Consulta em lote de imagens expõe URLs pré-assinadas de download e fica fora do servidor MCP."
+    },
+    "Client.GetMyInfo": {
+      "summary": "Lê nome, e-mail e identificador do perfil pessoal autenticado na conexão ativa do LinkedIn.",
+      "when": "Logo após conectar a conta para descobrir o URN urn:li:person:... usado como Author nas publicações pessoais.",
+      "returns": "Dados do perfil autenticado em ToolResult.Data, resposta HTTP e erro.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "params": {
+        "in": "Estrutura sem campos exigida pela assinatura do método."
+      },
+      "example": "var params linkedin.GetMyInfoParams\nres, _, err := client.GetMyInfo(ctx, params)\nif err != nil {\n\treturn err\n}\nfmt.Println(string(res.Data))"
+    },
+    "Client.GetNetworkSize": {
+      "summary": "Consulta quantos seguidores ou conexões de primeiro grau uma organização possui no LinkedIn.",
+      "when": "Para exibir o total atualizado de seguidores da Página da empresa em painéis de acompanhamento.",
+      "returns": "Contagem de rede da organização em JSON, resposta HTTP do Composio e erro.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "res, _, err := client.GetNetworkSize(ctx, linkedin.GetNetworkSizeParams{\n\tOrganizationID: \"123456\",\n\tEdgeType:       \"CompanyFollowedByMember\",\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(string(res.Data))"
+    },
+    "Client.GetOrgPageStats": {
+      "summary": "Retorna estatísticas de visualizações e visitas da Página da empresa agrupadas por dia ou por mês.",
+      "when": "Para acompanhar a evolução de tráfego na Página corporativa ao longo de campanhas ou períodos mensais.",
+      "returns": "Série estatística da Página da empresa em JSON bruto, resposta HTTP e erro.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "res, _, err := client.GetOrgPageStats(ctx, linkedin.GetOrgPageStatsParams{\n\tOrganization:        \"urn:li:organization:123456\",\n\tTimeGranularityType: \"DAY\",\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(string(res.Data))"
+    },
+    "Client.GetPerson": {
+      "summary": "Consulta os dados públicos e cadastrais de um membro específico do LinkedIn pelo seu identificador.",
+      "when": "Para enriquecer registros internos com o nome e os dados básicos de um autor ou contato já identificado.",
+      "returns": "Perfil do membro encontrado em ToolResult.Data, resposta HTTP e erro.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "res, _, err := client.GetPerson(ctx, linkedin.GetPersonParams{\n\tPersonID: \"exemplo01\",\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(string(res.Data))"
+    },
+    "Client.GetPostContent": {
+      "summary": "Lê o texto, autor, visibilidade e anexos de uma publicação específica do LinkedIn pelo URN.",
+      "when": "Para conferir o conteúdo publicado ou confirmar se um post ainda existe antes de responder ou excluir.",
+      "returns": "Objeto JSON completo da publicação consultada, resposta HTTP e erro.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "res, _, err := client.GetPostContent(ctx, linkedin.GetPostContentParams{\n\tPostID: \"urn:li:share:7000000000000000001\",\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(string(res.Data))"
+    },
+    "Client.GetShareStats": {
+      "summary": "Traz indicadores de impressões, cliques, curtidas, comentários e compartilhamentos das publicações de uma Página de Empresa.",
+      "when": "Para montar relatórios de desempenho do conteúdo orgânico publicado pela marca no LinkedIn.",
+      "returns": "Métricas consolidadas de compartilhamento da organização em JSON, resposta HTTP e erro.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "res, _, err := client.GetShareStats(ctx, linkedin.GetShareStatsParams{\n\tOrganizationalEntity: \"urn:li:organization:123456\",\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(string(res.Data))"
+    },
+    "Client.GetVideos": {
+      "summary": "Consulta o status de processamento e os metadados de um vídeo individual ou de um lote de vídeos enviados ao LinkedIn.",
+      "when": "Depois de UploadVideo para verificar se o vídeo já atingiu AVAILABLE antes de publicá-lo com CreateVideoPost.",
+      "returns": "Dados e status de processamento do vídeo ou dos vídeos pedidos, resposta HTTP e erro.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "res, _, err := client.GetVideos(ctx, linkedin.GetVideosParams{\n\tVideoURN: \"urn:li:video:C4E10AQExemplo01\",\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(string(res.Data))",
+      "mcp_excluded_reason": "Consulta em lote de vídeos expõe URLs pré-assinadas de download e fica fora do servidor MCP."
+    },
+    "Client.InitializeDocumentUpload": {
+      "summary": "Reserva um URN de documento no LinkedIn e gera uma URL assinada para envio dos bytes do arquivo. Não faz o upload dos bytes nem publica nenhum post.",
+      "when": "Na primeira etapa manual de envio de PDF, PPTX ou DOCX; para o fluxo completo até AVAILABLE, prefira UploadDocumentAndWait.",
+      "returns": "URN do documento reservado e uploadUrl assinada em ToolResult.Data, resposta HTTP e erro.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "res, _, err := client.InitializeDocumentUpload(ctx, linkedin.InitializeDocumentUploadParams{\n\tOwner: \"urn:li:person:exemplo01\",\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(string(res.Data))",
+      "mcp_excluded_reason": "Upload binário com URL pré-assinada fica fora do servidor MCP para evitar envio arbitrário de arquivos."
+    },
+    "Client.InitializeImageUpload": {
+      "summary": "Reserva um URN de imagem no LinkedIn e retorna a URL assinada para enviar os bytes da foto. Esta chamada apenas prepara o upload e não publica nada no feed.",
+      "when": "Na primeira etapa do fluxo manual de imagem antes de subir os bytes, aguardar AVAILABLE em GetImage e publicar com CreatePost.",
+      "returns": "URN da imagem e uploadUrl assinada no payload bruto, resposta HTTP e erro.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "res, _, err := client.InitializeImageUpload(ctx, linkedin.InitializeImageUploadParams{\n\tOwner: \"urn:li:person:exemplo01\",\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(string(res.Data))",
+      "mcp_excluded_reason": "Upload binário com URL pré-assinada fica fora do servidor MCP para evitar envio arbitrário de arquivos."
+    },
+    "Client.ListReactions": {
+      "summary": "Lista as reações (curtir, parabéns, apoio, genial) deixadas em um post, share ou comentário do LinkedIn.",
+      "when": "Para medir quem interagiu com uma publicação importante da marca ou acompanhar engajamento em campanhas.",
+      "returns": "Página JSON com as reações e autores correspondentes, resposta HTTP e erro.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "limite := int64(25)\nres, _, err := client.ListReactions(ctx, linkedin.ListReactionsParams{\n\tEntity: \"urn:li:share:7000000000000000001\",\n\tSort:   \"CHRONOLOGICAL\",\n\tCount:  &limite,\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(string(res.Data))"
+    },
+    "Client.PublishImagePost": {
+      "summary": "Executa o fluxo completo de um post com imagem: inicializa o upload, envia os bytes para a URL assinada sem expor credenciais do Composio, aguarda AVAILABLE e publica no feed.",
+      "when": "Como caminho principal para publicar uma foto com texto no LinkedIn sem gerenciar upload assinado nem polling manualmente.",
+      "returns": "PublishImagePostResult com ImageURN, Status final, PostID publicado e PublishLogID, além de erro.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "errors": [
+        {
+          "name": "ErrAssetNotReady",
+          "description": "A imagem falhou no processamento ou não ficou AVAILABLE dentro do limite de tentativas; nada é publicado."
+        },
+        {
+          "name": "ErrPublishResultUncertain",
+          "description": "A publicação concluiu sem devolver o identificador do post. Confira o feed antes de repetir."
+        }
+      ],
+      "example": "res, err := client.PublishImagePost(ctx, linkedin.PublishImagePostRequest{\n\tAuthor:      \"urn:li:person:exemplo01\",\n\tCommentary:  \"Confira o resumo visual do nosso trimestre.\",\n\tVisibility:  \"PUBLIC\",\n\tBody:        strings.NewReader(\"bytes-ficticios-de-imagem\"),\n\tContentType: \"image/png\",\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(res.PostID)",
+      "mcp_excluded_reason": "Atalho composto de upload binário de imagem e publicação fica fora do servidor MCP."
+    },
+    "Client.PublishVideoPost": {
+      "summary": "Sobe um vídeo por UploadVideo, aguarda o processamento atingir AVAILABLE em GetVideos e publica o post de vídeo no feed do LinkedIn.",
+      "when": "Sempre que quiser publicar um vídeo com título e legenda sem escrever o laço de verificação de processamento.",
+      "returns": "PublishVideoPostResult contendo VideoURN, Status, PostID no ar e PublishLogID, mais erro.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "errors": [
+        {
+          "name": "ErrAssetNotReady",
+          "description": "O vídeo falhou no processamento ou não atingiu AVAILABLE dentro do limite configurado."
+        },
+        {
+          "name": "ErrPublishResultUncertain",
+          "description": "A chamada final não retornou post_id. Verifique o feed antes de tentar novamente."
+        }
+      ],
+      "example": "res, err := client.PublishVideoPost(ctx, linkedin.PublishVideoPostRequest{\n\tCommentary: \"Demonstração rápida do recurso lançado hoje.\",\n\tTitle:      \"Lançamento da semana\",\n\tVisibility: \"PUBLIC\",\n\tUploadParams: linkedin.UploadVideoParams{\n\t\tVideoURL: \"https://cdn.example.com/demo.mp4\",\n\t},\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(res.PostID)",
+      "mcp_excluded_reason": "Atalho composto de upload binário de vídeo e publicação fica fora do servidor MCP."
+    },
+    "Client.RegisterImageUpload": {
+      "summary": "Ferramenta descontinuada que registra uma intenção de upload de imagem na API legada do LinkedIn, sem publicar nada no feed.",
+      "when": "Apenas para manter código antigo acoplado a LINKEDIN_REGISTER_IMAGE_UPLOAD; em código novo, use InitializeImageUpload ou PublishImagePost.",
+      "returns": "Instruções de upload e identificador do ativo em JSON bruto, resposta HTTP e erro.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "res, _, err := client.RegisterImageUpload(ctx, linkedin.RegisterImageUploadParams{\n\tOwnerURN: \"urn:li:person:exemplo01\",\n\tRecipe:   \"urn:li:digitalmediaRecipe:feedshare-image\",\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(string(res.Data))",
+      "mcp_excluded_reason": "Registro legado de upload binário de imagem com URL pré-assinada fica fora do servidor MCP."
+    },
+    "Client.SearchAdTargetingEntities": {
+      "summary": "Pesquisa URNs válidos de cargos, empresas, setores ou regiões para montar públicos de anúncios no LinkedIn. Apenas consulta o catálogo, sem criar campanha nem consumir verba.",
+      "when": "Para traduzir termos digitados pelo usuário (como \"São Paulo\" ou \"engenheiro de software\") nos URNs aceitos por GetAudienceCounts.",
+      "returns": "Lista paginada de entidades de segmentação compatíveis com a busca, resposta HTTP e erro.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "limite := int64(10)\nres, _, err := client.SearchAdTargetingEntities(ctx, linkedin.SearchAdTargetingEntitiesParams{\n\tFacet: \"urn:li:adTargetingFacet:locations\",\n\tQuery: \"Sao Paulo\",\n\tCount: &limite,\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(string(res.Data))",
+      "mcp_excluded_reason": "Busca de entidades de segmentação de anúncios pagos fica fora do escopo do servidor MCP."
+    },
+    "Client.UploadDocument": {
+      "summary": "Envia um documento (PDF, DOC, DOCX, PPT ou PPTX) ao LinkedIn e devolve o URN do ativo. Esta ação apenas sobe o arquivo e não cria nenhuma publicação no feed.",
+      "when": "Quando você quer subir um documento diretamente por URL pública ou arquivo pela ferramenta do Composio sem gerenciar URL assinada.",
+      "returns": "Metadados e URN do documento enviado em ToolResult.Data, resposta HTTP e erro.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "res, _, err := client.UploadDocument(ctx, linkedin.UploadDocumentParams{\n\tDocumentURL: \"https://cdn.example.com/apresentacao.pdf\",\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(string(res.Data))",
+      "mcp_excluded_reason": "Envio de bytes de documento para URL pré-assinada fica fora do servidor MCP."
+    },
+    "Client.UploadDocumentAndWait": {
+      "summary": "Inicializa o upload de um PDF, PPTX ou DOCX, envia os bytes para a URL assinada do LinkedIn e aguarda o status AVAILABLE. Não publica post no feed porque o toolkit atual não expõe publicação direta por URN de documento.",
+      "when": "Quando você precisa deixar o documento pronto e validado no LinkedIn para referenciá-lo depois pela API de Posts.",
+      "returns": "UploadDocumentResult com DocumentURN e Status final (AVAILABLE), além de erro.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "errors": [
+        {
+          "name": "ErrAssetNotReady",
+          "description": "O documento falhou no processamento ou não ficou AVAILABLE no prazo configurado."
+        }
+      ],
+      "example": "res, err := client.UploadDocumentAndWait(ctx, linkedin.UploadDocumentRequest{\n\tOwner:       \"urn:li:person:exemplo01\",\n\tBody:        strings.NewReader(\"%PDF-1.4 exemplo\"),\n\tContentType: \"application/pdf\",\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(res.DocumentURN, res.Status)",
+      "mcp_excluded_reason": "Atalho composto de upload binário de documento e espera de processamento fica fora do servidor MCP."
+    },
+    "Client.UploadImage": {
+      "summary": "Envia um arquivo de imagem (JPEG, PNG ou GIF) para o LinkedIn e retorna o URN gerado. O envio ainda não publica nada; passe o URN depois em CreatePost.",
+      "when": "Quando você quer subir a imagem diretamente pela ferramenta do Composio antes de montar um post com várias fotos.",
+      "returns": "URN da imagem registrada no LinkedIn em JSON bruto, resposta HTTP e erro.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "res, _, err := client.UploadImage(ctx, linkedin.UploadImageParams{\n\tFile: json.RawMessage(`{\"name\":\"capa.png\",\"mimetype\":\"image/png\",\"s3key\":\"uploads/capa.png\"}`),\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(string(res.Data))",
+      "mcp_excluded_reason": "Envio de bytes de imagem para URL pré-assinada fica fora do servidor MCP."
+    },
+    "Client.UploadVideo": {
+      "summary": "Envia um vídeo MP4 ao LinkedIn e devolve o video_urn para acompanhamento. O vídeo ainda não aparece no feed até você confirmar AVAILABLE em GetVideos e chamar CreateVideoPost.",
+      "when": "Na primeira etapa do fluxo manual de vídeo quando você precisa separar o upload da publicação.",
+      "returns": "Identificador video_urn e dados do envio em ToolResult.Data, resposta HTTP e erro.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "res, _, err := client.UploadVideo(ctx, linkedin.UploadVideoParams{\n\tVideoURL: \"https://cdn.example.com/apresentacao.mp4\",\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(string(res.Data))",
+      "mcp_excluded_reason": "Envio de bytes de vídeo para URL pré-assinada fica fora do servidor MCP."
+    },
+    "Client.Version": {
+      "summary": "Retorna a versão do toolkit do LinkedIn atualmente fixada nesta instância do cliente.",
+      "when": "Para registrar em logs ou diagnósticos qual revisão do toolkit está ativa nas chamadas ao Composio.",
+      "returns": "Texto com a versão configurada do toolkit (padrão DefaultVersion).",
+      "route_reason": "Leitura local do campo guardado no cliente Go, sem requisição de rede.",
+      "example": "fmt.Println(client.Version())",
+      "mcp_excluded_reason": "Método local de configuração do cliente Go; não representa operação remota do LinkedIn."
+    },
+    "Client.WhoAmI": {
+      "summary": "Identifica qual conta do LinkedIn está autenticada na conexão ativa do Composio.",
+      "when": "Para conferir rapidamente se a conexão está ativa e qual usuário responderá pelas ações antes de publicar.",
+      "returns": "Resumo de identidade da conta conectada em JSON bruto, resposta HTTP e erro.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "params": {
+        "in": "Estrutura sem campos exigida pela assinatura do método."
+      },
+      "example": "var params linkedin.WhoAmIParams\nres, _, err := client.WhoAmI(ctx, params)\nif err != nil {\n\treturn err\n}\nfmt.Println(string(res.Data))",
+      "mcp_excluded_reason": "Redundante com GetMyInfo exposto pela ferramenta linkedin_get_profile."
+    },
+    "EscapeLittleText": {
+      "summary": "Escapa com barra invertida os 15 caracteres reservados do formato little text da Posts API do LinkedIn (| { } @ [ ] ( ) < > # \\ * _ ~).",
+      "when": "Quando você quiser publicar texto literal em CreatePostParams.Commentary sem que o LinkedIn interprete caracteres reservados como menções, hashtags ou formatação. O SDK não chama esta função sozinho para preservar menções e hashtags montadas de propósito.",
+      "params": {
+        "text": "Texto comum a ser escapado antes do envio em Commentary."
+      },
+      "returns": "Texto com cada caractere reservado precedido de barra invertida (\\).",
+      "example": "texto := linkedin.EscapeLittleText(\"Preço (R$ 100) * 2 | [promo]\")\nfmt.Println(texto)"
+    },
+    "ImageFromFile": {
+      "summary": "Monta um ImageAttachment a partir de um arquivo já enviado ao armazenamento do Composio (nome, tipo MIME e s3key).",
+      "when": "Ao anexar imagens em CreatePostParams.Images usando arquivos subidos pelo serviço de arquivos do Composio.",
+      "params": {
+        "mimeType": "Tipo MIME da imagem, como \"image/png\" ou \"image/jpeg\".",
+        "name": "Nome original do arquivo de imagem.",
+        "s3Key": "Chave S3 devolvida pelo upload de arquivos do Composio."
+      },
+      "returns": "Valor ImageAttachment pronto para entrar na lista Images de CreatePostParams.",
+      "example": "anexo := linkedin.ImageFromFile(\"banner.png\", \"image/png\", \"uploads/banner.png\")\nfmt.Println(anexo)"
+    },
+    "ImageFromURN": {
+      "summary": "Monta um ImageAttachment a partir de um URN de imagem do LinkedIn (urn:li:image:...) já enviado e pronto.",
+      "when": "Ao anexar em CreatePostParams.Images uma imagem obtida por InitializeImageUpload ou UploadImage.",
+      "params": {
+        "urn": "URN da imagem no LinkedIn, como \"urn:li:image:C4E10AQExemplo01\"."
+      },
+      "returns": "Valor ImageAttachment serializado como string URN na chamada de CreatePost.",
+      "example": "anexo := linkedin.ImageFromURN(\"urn:li:image:C4E10AQExemplo01\")\nfmt.Println(anexo)"
+    },
+    "NewClient": {
+      "summary": "Constrói um cliente tipado do LinkedIn reutilizando um cliente base *composio.Client já inicializado.",
+      "when": "Quando sua aplicação compartilha o mesmo *composio.Client entre vários SDKs ou aplica transporte HTTP próprio.",
+      "params": {
+        "base": "Cliente base *composio.Client já autenticado; não pode ser nulo.",
+        "opts": "Opções opcionais como WithConnectedAccountID, WithUserID, WithVersion, WithPollInterval e WithMaxPollAttempts."
+      },
+      "returns": "Ponteiro para Client pronto para uso concorrente, ou erro se base ou alguma opção for inválida.",
+      "example": "base, err := composio.NewClientFromEnv()\nif err != nil {\n\treturn err\n}\nc, err := linkedin.NewClient(\n\tbase,\n\tlinkedin.WithConnectedAccountID(\"ca_exemplo_01\"),\n\tlinkedin.WithUserID(\"empresa_exemplo_01\"),\n)\nif err != nil {\n\treturn err\n}\nfmt.Println(c.Version())"
+    },
+    "NewClientFromEnv": {
+      "summary": "Cria o cliente base do Composio e o cliente do LinkedIn lendo COMPOSIO_API_KEY e as variáveis COMPOSIO_LINKEDIN_* do ambiente.",
+      "when": "Na inicialização rápida de servidores, workers e CLIs configurados por variáveis de ambiente.",
+      "params": {
+        "opts": "Opções funcionais opcionais que prevalecem sobre os valores do ambiente."
+      },
+      "returns": "Ponteiro para Client configurado, ou erro se faltarem credenciais obrigatórias ou alguma opção falhar.",
+      "example": "c, err := linkedin.NewClientFromEnv(linkedin.WithVersion(linkedin.DefaultVersion))\nif err != nil {\n\treturn err\n}\nfmt.Println(c.Version())"
+    },
+    "WithConnectedAccountID": {
+      "summary": "Define o identificador padrão da conta conectada do LinkedIn no Composio enviado em todas as chamadas do cliente.",
+      "when": "Passe em NewClient ou NewClientFromEnv quando o cliente operar sempre sobre a mesma conta conectada.",
+      "params": {
+        "id": "Identificador não vazio da conta conectada no Composio (como \"ca_exemplo_01\")."
+      },
+      "returns": "Option que grava a conta conectada padrão no cliente.",
+      "example": "c, err := linkedin.NewClientFromEnv(linkedin.WithConnectedAccountID(\"ca_exemplo_01\"))\nif err != nil {\n\treturn err\n}\nfmt.Println(c.Version())"
+    },
+    "WithMaxPollAttempts": {
+      "summary": "Altera o número máximo de verificações de status feitas por PublishImagePost, PublishVideoPost e UploadDocumentAndWait antes de abortar.",
+      "when": "Ao enviar vídeos ou documentos maiores que levam mais tempo para o LinkedIn finalizar o processamento.",
+      "params": {
+        "n": "Número inteiro maior ou igual a 1 indicando o teto de tentativas (padrão 20)."
+      },
+      "returns": "Option que redefine o limite de polling no cliente.",
+      "example": "c, err := linkedin.NewClientFromEnv(linkedin.WithMaxPollAttempts(40))\nif err != nil {\n\treturn err\n}\nfmt.Println(c.Version())"
+    },
+    "WithPollInterval": {
+      "summary": "Define o intervalo de espera entre consultas consecutivas de status nos atalhos multi-etapa do LinkedIn.",
+      "when": "Para espaçar as verificações em vídeos longos ou acelerar testes automatizados.",
+      "params": {
+        "d": "Duração positiva de espera entre tentativas (padrão 3 segundos)."
+      },
+      "returns": "Option que ajusta o intervalo de polling no cliente.",
+      "example": "c, err := linkedin.NewClientFromEnv(linkedin.WithPollInterval(5 * time.Second))\nif err != nil {\n\treturn err\n}\nfmt.Println(c.Version())"
+    },
+    "WithUserID": {
+      "summary": "Configura o identificador padrão do usuário final no Composio enviado em cada execução do toolkit do LinkedIn.",
+      "when": "Em sistemas multiusuário nos quais o Composio seleciona a conta conectada a partir do identificador do usuário.",
+      "params": {
+        "id": "Identificador não vazio do usuário final registrado no Composio."
+      },
+      "returns": "Option que grava o usuário final padrão no cliente.",
+      "example": "c, err := linkedin.NewClientFromEnv(linkedin.WithUserID(\"empresa_exemplo_01\"))\nif err != nil {\n\treturn err\n}\nfmt.Println(c.Version())"
+    },
+    "WithVersion": {
+      "summary": "Substitui a versão padrão fixada (DefaultVersion) do toolkit do LinkedIn usada em cada chamada ao Composio.",
+      "when": "Para testar ou fixar uma revisão diferente do toolkit sem alterar a versão padrão do pacote.",
+      "params": {
+        "version": "Texto não vazio com a versão do toolkit do LinkedIn."
+      },
+      "returns": "Option que ajusta a versão do toolkit no cliente.",
+      "example": "c, err := linkedin.NewClientFromEnv(linkedin.WithVersion(\"20261225_00\"))\nif err != nil {\n\treturn err\n}\nfmt.Println(c.Version())"
+    }
+  }
+}
