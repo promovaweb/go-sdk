@@ -1,0 +1,15 @@
+{
+  "spec_url": "https://developers.eduzz.com/api/openapi",
+  "docs_urls": [
+    "https://developers.eduzz.com/docs/api",
+    "https://developers.eduzz.com/docs/api/response",
+    "https://developers.eduzz.com/docs/api/app-token",
+    "https://developers.eduzz.com/docs/api/user-token",
+    "https://developers.eduzz.com/docs/webhook"
+  ],
+  "format": "json",
+  "last_sync": "2027-01-01",
+  "sha256": "5d05c72e5bf5e5cb44e81d30f2f4b8a3592c2fd5587dde58cfd4115b8e407eb4",
+  "api_version": "2.0.0",
+  "etag": ""
+}
