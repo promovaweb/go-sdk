@@ -1,0 +1,753 @@
+{
+  "schema_version": 1,
+  "sdk": {
+    "name": "google-tasks-composio-sdk-go",
+    "title": "Google Tarefas (Composio) SDK para Go",
+    "description": "SDK da Promovaweb para você integrar o Google Tarefas pelo Composio no seu sistema desenvolvido em Go.",
+    "install": "go get github.com/promovaweb/go-sdk/connectors/composio/google-tasks@latest"
+  },
+  "services": {
+    "Client": "Executa ações e fluxos de alto nível do Google Tarefas por meio de uma conexão autenticada no Composio."
+  },
+  "common_params": {
+    "ctx": "Contexto Go que controla o cancelamento e o tempo limite da chamada ao Composio."
+  },
+  "common_errors": [
+    {
+      "name": "ErrProviderAPI",
+      "description": "A API do Google Tarefas recusou a operação (como permissão insuficiente, cota excedida ou item inexistente). Inspecione o código, o status HTTP e o registro de log antes de tentar de novo."
+    },
+    {
+      "name": "composio.ErrToolExecution",
+      "description": "O Composio falhou ao executar a ação da ferramenta, como conta conectada ausente ou argumento inválido. Confira o identificador de conta conectada, o usuário e o log de execução."
+    },
+    {
+      "name": "composio.ErrUnauthorized",
+      "description": "A chave de API do Composio está ausente, expirada ou inválida (HTTP 401). Verifique as credenciais configuradas no cliente base."
+    },
+    {
+      "name": "composio.ErrForbidden",
+      "description": "A credencial usada não tem permissão para chamar esta ferramenta no Composio (HTTP 403). Revise o projeto e os escopos da conexão."
+    },
+    {
+      "name": "composio.ErrRateLimited",
+      "description": "O limite de requisições foi atingido (HTTP 429). Aguarde o intervalo informado pelo servidor antes de enviar nova chamada."
+    },
+    {
+      "name": "composio.ErrServer",
+      "description": "Ocorreu uma instabilidade temporária na plataforma Composio (HTTP 5xx). Para leituras, tente novamente; para escritas, verifique se a alteração já foi gravada antes de repetir."
+    },
+    {
+      "name": "composio.ErrWriteResponseUnreadable",
+      "description": "A operação de escrita foi aceita, mas o corpo da resposta não pôde ser lido. Consulte a lista ou tarefa no Google Tarefas antes de repetir a chamada para evitar duplicidade."
+    }
+  ],
+  "constants": {
+    "DefaultTaskListID": "Atalho oficial do Google Tarefas que aponta para a lista principal da conta conectada.",
+    "DefaultVersion": "Versão fixada do pacote de ferramentas do Google Tarefas no Composio aplicada quando nenhuma versão personalizada é informada.",
+    "SlugBatchExecute": "Identificador da ação do Composio para executar várias operações do Google Tarefas em um único lote.",
+    "SlugBulkInsertTasks": "Identificador da ação legada do Composio para inserir tarefas em lote em uma lista.",
+    "SlugClearTasks": "Identificador da ação do Composio que oculta as tarefas concluídas de uma lista, retirando-as da listagem padrão.",
+    "SlugCreateTaskList": "Identificador da ação do Composio usada para criar uma nova lista de tarefas.",
+    "SlugDeleteTask": "Identificador da ação do Composio que remove definitivamente uma tarefa específica.",
+    "SlugDeleteTaskList": "Identificador da ação do Composio que exclui permanentemente uma lista de tarefas e todo o seu conteúdo.",
+    "SlugEditTask": "Identificador da ação do Composio que altera parcialmente os campos de uma tarefa.",
+    "SlugEditTaskList": "Identificador da ação do Composio que ajusta parcialmente o título de uma lista de tarefas.",
+    "SlugGetTask": "Identificador da ação do Composio para consultar os dados completos de uma única tarefa.",
+    "SlugGetTaskList": "Identificador da ação do Composio para consultar os dados de uma lista de tarefas pelo identificador.",
+    "SlugInsertTask": "Identificador da ação do Composio para cadastrar uma nova tarefa em uma lista.",
+    "SlugListAllTasks": "Identificador da ação do Composio que reúne tarefas de todas as listas da conta.",
+    "SlugListTaskLists": "Identificador da ação do Composio para listar as listas de tarefas disponíveis na conta.",
+    "SlugListTasks": "Identificador da ação do Composio para consultar as tarefas de uma lista específica.",
+    "SlugMoveTask": "Identificador da ação do Composio para reordenar uma tarefa ou transferi-la para outra lista.",
+    "SlugUpdateTask": "Identificador da ação legada do Composio para atualizar uma tarefa existente.",
+    "SlugUpdateTaskFull": "Identificador da ação do Composio que substitui por inteiro os dados de uma tarefa existente.",
+    "SlugUpdateTaskList": "Identificador da ação do Composio para atualizar o título completo de uma lista de tarefas."
+  },
+  "errors": {
+    "ErrConfirmationRequired": "Uma operação destrutiva foi chamada sem a confirmação explícita habilitada, e nenhuma requisição saiu para a API. Marque o campo de confirmação como verdadeiro somente após validar que a remoção é intencional.",
+    "ErrInvalidDate": "A data informada não existe no calendário gregoriano ou não segue o formato esperado. Corrija ano, mês e dia ou envie uma data válida no padrão AAAA-MM-DD ou RFC 3339.",
+    "ErrProviderAPI": "A falha veio da API do Google Tarefas durante a execução pelo Composio, e não da plataforma intermediária. Leia o código de erro, o status HTTP e o log retornado para corrigir permissões, limites ou identificadores.",
+    "ErrRepeatedPageToken": "A paginação devolveu um cursor que já havia sido consultado na mesma chamada, interrompendo a leitura para evitar laço infinito. Aproveite os resultados parciais devolvidos e verifique a consistência da listagem antes de tentar de novo.",
+    "ErrTaskResultUncertain": "A criação da tarefa foi aceita pelo serviço, mas a resposta voltou sem o identificador do item criado. Consulte a lista de tarefas antes de repetir a operação para não duplicar o registro.",
+    "ErrUnrecognizedResponse": "A ferramenta respondeu com sucesso, porém o JSON devolvido não segue nenhum formato conhecido pelo cliente. Inspecione o conteúdo bruto e o identificador de log no resultado para diagnosticar a resposta."
+  },
+  "types": {
+    "BatchExecuteParams": {
+      "description": "Entrada para enviar múltiplas sub-requisições do Google Tarefas de uma só vez.",
+      "fields": {
+        "MaxRequests": "Limite opcional de sub-requisições aceitas no mesmo lote.",
+        "Requests": "Lista de sub-requisições em JSON bruto a executar na chamada em lote."
+      }
+    },
+    "BulkInsertTasksParams": {
+      "description": "Entrada da ação legada para cadastrar várias tarefas em sequência na mesma lista.",
+      "fields": {
+        "BatchSize": "Quantidade máxima de tarefas agrupadas por envio interno.",
+        "TasklistID": "Identificador da lista de destino onde os itens serão gravados.",
+        "Tasks": "Objetos JSON brutos que descrevem cada tarefa a criar."
+      }
+    },
+    "ClearCompletedRequest": {
+      "description": "Parâmetros para limpar de forma permanente as tarefas já concluídas de uma lista, com trava de confirmação.",
+      "fields": {
+        "ConfirmClear": "Ativa a confirmação exigida pelo SDK antes de limpar as concluídas (o SDK trata a operação como irreversível, enquanto a API oficial do Google Tasks marca os itens como ocultos).",
+        "TaskListID": "Identificador da lista cujas tarefas concluídas serão descartadas."
+      }
+    },
+    "ClearCompletedResult": {
+      "description": "Retorno da limpeza de tarefas concluídas com rastreio da execução no Composio.",
+      "fields": {
+        "LogID": "Identificador do registro de execução gerado pelo Composio para auditoria.",
+        "Raw": "Resposta JSON original devolvida pela ferramenta.",
+        "TaskListID": "Identificador da lista que passou pela limpeza."
+      }
+    },
+    "ClearTasksParams": {
+      "description": "Entrada direta da ferramenta que oculta as tarefas finalizadas de uma lista.",
+      "fields": {
+        "Tasklist": "Identificador da lista que terá os itens concluídos ocultados da listagem padrão."
+      }
+    },
+    "CompleteTaskRequest": {
+      "description": "Dados necessários para marcar uma tarefa pendente como concluída.",
+      "fields": {
+        "CompletedAt": "Instante opcional de conclusão convertido para UTC em RFC 3339.",
+        "TaskID": "Identificador único da tarefa que será finalizada.",
+        "TaskListID": "Identificador da lista onde a tarefa está; quando vazio, usa a lista principal da conta."
+      }
+    },
+    "CreateTaskListParams": {
+      "description": "Dados para abrir uma nova lista de tarefas na conta do Google Tarefas.",
+      "fields": {
+        "TasklistTitle": "Nome visível da nova lista a ser criada."
+      }
+    },
+    "CreateTaskRequest": {
+      "description": "Solicitação de alto nível para cadastrar uma tarefa e, se desejado, suas subtarefas filhas.",
+      "fields": {
+        "Due": "Data de vencimento opcional sem horário, evitando deslocamento por fuso.",
+        "Notes": "Descrição em texto simples mantida exatamente como informada.",
+        "ParentTaskID": "Identificador de uma tarefa existente para cadastrar o novo item como subtarefa dela.",
+        "PreviousTaskID": "Identificador da tarefa irmã após a qual o novo item deve ser posicionado.",
+        "Subtasks": "Conjunto opcional de subtarefas criadas em ordem logo abaixo da tarefa principal.",
+        "TaskListID": "Lista de destino da criação; se omitida, aponta para a lista principal.",
+        "Title": "Título obrigatório da tarefa, preservado integralmente sem remover espaços."
+      }
+    },
+    "CreateTaskResult": {
+      "description": "Resultado consolidado da criação de uma tarefa principal e das subtarefas solicitadas.",
+      "fields": {
+        "LogID": "Identificador de log da chamada mais recente feita ao Composio.",
+        "LogIDs": "Todos os identificadores de log coletados na ordem em que as chamadas ocorreram.",
+        "Raw": "Payload JSON bruto da última resposta recebida.",
+        "Raws": "Todos os payloads JSON recebidos ao criar a tarefa principal e as subtarefas.",
+        "Subtasks": "Subtarefas criadas e decodificadas abaixo da tarefa principal.",
+        "Task": "Tarefa principal recém-criada e decodificada."
+      }
+    },
+    "Date": {
+      "description": "Data de calendário pura no formato AAAA-MM-DD, sem hora nem fuso horário, para casar com o modelo de prazos do Google Tarefas.",
+      "fields": {
+        "Day": "Dia do mês contado a partir de 1.",
+        "Month": "Mês do calendário gregoriano, de janeiro a dezembro.",
+        "Year": "Ano com quatro dígitos entre 1 e 9999."
+      }
+    },
+    "DeleteTaskListParams": {
+      "description": "Entrada direta da ferramenta que exclui uma lista de tarefas inteira.",
+      "fields": {
+        "TasklistID": "Identificador único da lista que será apagada definitivamente."
+      }
+    },
+    "DeleteTaskParams": {
+      "description": "Entrada direta para excluir uma única tarefa de dentro de uma lista.",
+      "fields": {
+        "TaskID": "Identificador exclusivo da tarefa a apagar.",
+        "TasklistID": "Identificador da lista que guarda a tarefa a apagar."
+      }
+    },
+    "DueTasksResult": {
+      "description": "Agrupamento de tarefas pendentes separadas entre as que vencem na data de referência e as atrasadas.",
+      "fields": {
+        "LogIDs": "Identificadores de log de todas as requisições feitas durante a consulta.",
+        "Overdue": "Tarefas abertas com vencimento anterior à data de referência.",
+        "PagesRead": "Total de páginas efetivamente lidas durante a busca.",
+        "Raw": "Payload JSON bruto da última chamada realizada.",
+        "Raws": "Payloads JSON brutos de cada chamada executada na consulta.",
+        "ReferenceDate": "Data de calendário adotada como hoje na separação entre vencimento no dia e atraso.",
+        "Today": "Tarefas abertas cujo vencimento coincide com a data de referência.",
+        "Truncated": "Indica se a busca parou por atingir o teto de páginas ou o limite do serviço."
+      }
+    },
+    "EditTaskListParams": {
+      "description": "Entrada para ajustar parcialmente o nome de uma lista existente.",
+      "fields": {
+        "TasklistID": "Identificador da lista que receberá a edição.",
+        "UpdatedTitle": "Novo nome desejado para a lista."
+      }
+    },
+    "EditTaskParams": {
+      "description": "Entrada para alterar somente os campos informados de uma tarefa existente.",
+      "fields": {
+        "Completed": "Data e hora em RFC 3339 de quando a tarefa foi concluída.",
+        "Deleted": "Sinalizador opcional que indica se o item está marcado como excluído.",
+        "Due": "Novo prazo de vencimento opcional em formato RFC 3339.",
+        "ETag": "Marca de versão usada para controle de concorrência otimista.",
+        "Hidden": "Define se o item fica oculto na visualização padrão.",
+        "ID": "Identificador opcional do recurso no corpo enviado à ferramenta.",
+        "Notes": "Texto descritivo atualizado da tarefa.",
+        "Status": "Situação atual da tarefa, como pendente ou concluída.",
+        "TaskID": "Identificador obrigatório da tarefa que será editada.",
+        "TasklistID": "Identificador obrigatório da lista que contém a tarefa.",
+        "Title": "Novo título da tarefa."
+      }
+    },
+    "GetTaskListParams": {
+      "description": "Entrada para buscar os metadados de uma lista específica.",
+      "fields": {
+        "TasklistID": "Identificador atribuído pelo Google Tarefas à lista consultada."
+      }
+    },
+    "GetTaskParams": {
+      "description": "Entrada para consultar uma tarefa específica dentro da sua lista.",
+      "fields": {
+        "TaskID": "Identificador obrigatório da tarefa procurada.",
+        "TasklistID": "Identificador obrigatório da lista onde a tarefa está armazenada."
+      }
+    },
+    "InsertTaskParams": {
+      "description": "Entrada direta da ferramenta de criação de uma tarefa no Google Tarefas.",
+      "fields": {
+        "Completed": "Timestamp opcional de conclusão caso o item já nasça finalizado.",
+        "Deleted": "Marca opcional de exclusão lógica do item.",
+        "Due": "Prazo opcional de entrega em formato RFC 3339.",
+        "ETag": "Marca de versão do recurso para controle de concorrência.",
+        "Hidden": "Controla se a tarefa fica oculta na visão padrão.",
+        "ID": "Identificador opcional do item no payload enviado.",
+        "Notes": "Observações detalhadas anexadas à tarefa.",
+        "Status": "Estado inicial do item, como pendente ou concluído.",
+        "TaskParent": "Identificador de uma tarefa existente para criar o item como subtarefa.",
+        "TaskPrevious": "Identificador de uma tarefa irmã para definir a posição logo após ela.",
+        "TasklistID": "Identificador obrigatório da lista que receberá a nova tarefa.",
+        "Title": "Nome obrigatório da nova tarefa."
+      }
+    },
+    "ListAllTasksParams": {
+      "description": "Filtros para buscar tarefas em todas as listas da conta de uma só vez.",
+      "fields": {
+        "CompletedMax": "Inclui apenas tarefas concluídas até esta data e hora.",
+        "CompletedMin": "Inclui apenas tarefas concluídas a partir desta data e hora.",
+        "DueMax": "Filtra tarefas com vencimento igual ou anterior a este limite.",
+        "DueMin": "Filtra tarefas com vencimento igual ou posterior a este limite.",
+        "MaxTasksTotal": "Teto rígido de tarefas retornadas na soma de todas as listas.",
+        "ShowAssigned": "Quando verdadeiro, acrescenta tarefas atribuídas ao usuário em outros apps do Google.",
+        "ShowCompleted": "Quando verdadeiro, mantém itens já concluídos na resposta.",
+        "ShowDeleted": "Quando verdadeiro, traz também tarefas marcadas como excluídas.",
+        "ShowHidden": "Quando verdadeiro, inclui tarefas ocultas da visão padrão.",
+        "UpdatedMin": "Traz apenas tarefas modificadas a partir deste instante."
+      }
+    },
+    "ListDueRequest": {
+      "description": "Opções para consultar tarefas abertas com vencimento hoje ou atrasadas, em uma lista específica ou em toda a conta.",
+      "fields": {
+        "IncludeAssigned": "Inclui tarefas atribuídas via Google Docs ou Google Chat; aceito somente quando nenhuma lista específica é informada.",
+        "MaxPages": "Limite de páginas consultadas ao filtrar por uma lista específica; padrão de 50 páginas.",
+        "MaxTasksTotal": "Teto de itens ao buscar em todas as listas; recusado quando uma lista específica é informada.",
+        "PageSize": "Quantidade máxima de itens por página na leitura de uma lista específica.",
+        "ReferenceDate": "Data usada como hoje na comparação de prazos; se omitida, usa a data local atual.",
+        "TaskListID": "Lista única a consultar com paginação; quando vazio, consulta todas as listas da conta."
+      }
+    },
+    "ListTaskListsParams": {
+      "description": "Parâmetros de paginação para enumerar as listas de tarefas da conta.",
+      "fields": {
+        "MaxResults": "Quantidade máxima de listas devolvidas em uma página.",
+        "PageToken": "Cursor da página anterior para buscar o próximo bloco de listas."
+      }
+    },
+    "ListTasksParams": {
+      "description": "Filtros e paginação para consultar as tarefas de uma lista específica.",
+      "fields": {
+        "CompletedMax": "Descarta tarefas concluídas depois desta data e hora.",
+        "CompletedMin": "Descarta tarefas concluídas antes desta data e hora.",
+        "DueMax": "Descarta tarefas com vencimento posterior a esta data.",
+        "DueMin": "Descarta tarefas com vencimento anterior a esta data.",
+        "MaxResults": "Limite de itens retornados por página.",
+        "PageToken": "Cursor obtido em uma consulta anterior para avançar à página seguinte.",
+        "ShowCompleted": "Inclui itens concluídos quando definido como verdadeiro.",
+        "ShowDeleted": "Inclui itens excluídos quando definido como verdadeiro.",
+        "ShowHidden": "Inclui itens ocultos quando definido como verdadeiro.",
+        "TasklistID": "Identificador obrigatório da lista que será percorrida.",
+        "UpdatedMin": "Limite inferior da última modificação, útil para sincronização incremental."
+      }
+    },
+    "MoveTaskParams": {
+      "description": "Entrada direta para mudar a ordem de uma tarefa ou transferi-la de lista.",
+      "fields": {
+        "DestinationTasklist": "Identificador opcional da lista de destino quando a tarefa muda de lista.",
+        "Parent": "Identificador opcional da nova tarefa pai para aninhar o item.",
+        "Previous": "Identificador opcional da tarefa irmã imediatamente anterior na nova posição.",
+        "Task": "Identificador obrigatório da tarefa que será deslocada.",
+        "Tasklist": "Identificador obrigatório da lista atual onde a tarefa se encontra."
+      }
+    },
+    "MoveTaskToListRequest": {
+      "description": "Solicitação de alto nível para transferir uma tarefa entre duas listas e opcionalmente definir posição ou hierarquia.",
+      "fields": {
+        "DestinationTaskListID": "Identificador obrigatório da lista que vai receber a tarefa.",
+        "ParentTaskID": "Identificador opcional de uma tarefa pai dentro da lista de destino.",
+        "PreviousTaskID": "Identificador opcional de uma tarefa irmã para posicionar logo depois na lista de destino.",
+        "SourceTaskListID": "Identificador obrigatório da lista de origem onde a tarefa está hoje.",
+        "TaskID": "Identificador obrigatório da tarefa a transferir."
+      }
+    },
+    "RemoveTaskListRequest": {
+      "description": "Parâmetros para apagar permanentemente uma lista e todas as suas tarefas, exigindo confirmação explícita.",
+      "fields": {
+        "ConfirmDelete": "Trava obrigatória que deve ser verdadeira para autorizar a exclusão definitiva.",
+        "TaskListID": "Identificador obrigatório da lista que será excluída."
+      }
+    },
+    "RemoveTaskListResult": {
+      "description": "Confirmação de exclusão de lista com metadados de rastreio do Composio.",
+      "fields": {
+        "LogID": "Identificador do log de execução gravado pelo Composio.",
+        "Raw": "Resposta JSON bruta devolvida pela ferramenta após a exclusão.",
+        "TaskListID": "Identificador da lista que foi apagada."
+      }
+    },
+    "ReopenTaskRequest": {
+      "description": "Dados para retornar uma tarefa concluída ao estado pendente.",
+      "fields": {
+        "TaskID": "Identificador obrigatório da tarefa que será reaberta.",
+        "TaskListID": "Identificador da lista da tarefa; se omitido, usa a lista principal."
+      }
+    },
+    "SubtaskInput": {
+      "description": "Definição de uma subtarefa filha criada junto com a tarefa principal.",
+      "fields": {
+        "Due": "Data de vencimento opcional sem horário.",
+        "Notes": "Descrição em texto simples preservada sem alterações.",
+        "Title": "Título obrigatório da subtarefa, mantido exatamente como fornecido."
+      }
+    },
+    "Task": {
+      "description": "Representação decodificada de uma tarefa do Google Tarefas, preservando título e notas sem aparar espaços.",
+      "fields": {
+        "CompletedAt": "Data e hora em que a tarefa foi concluída, ou nulo se ainda estiver aberta.",
+        "Deleted": "Indica se a tarefa está marcada como excluída.",
+        "Due": "Data de vencimento sem horário, ou nulo quando não há prazo.",
+        "Hidden": "Indica se a tarefa não aparece na visualização padrão.",
+        "ID": "Identificador exclusivo atribuído pelo Google Tarefas.",
+        "Notes": "Texto descritivo livre associado à tarefa.",
+        "Parent": "Identificador da tarefa pai quando o item é uma subtarefa.",
+        "Position": "Chave de ordenação que determina o lugar da tarefa entre as irmãs.",
+        "Raw": "Objeto JSON original desta tarefa retornado pela API.",
+        "Status": "Estado atual da tarefa, podendo indicar pendência ou conclusão.",
+        "TaskListID": "Identificador da lista à qual a tarefa pertence, quando conhecido.",
+        "TaskListTitle": "Nome da lista proprietária quando a consulta percorre todas as listas.",
+        "Title": "Título da tarefa conforme gravado no Google Tarefas.",
+        "Updated": "Timestamp textual da última alteração registrada pelo serviço.",
+        "WebViewLink": "Endereço web para abrir a tarefa diretamente no Google Tarefas, quando fornecido."
+      }
+    },
+    "TaskResult": {
+      "description": "Envelope que combina uma tarefa decodificada com os metadados da execução no Composio.",
+      "fields": {
+        "LogID": "Identificador de log da execução no Composio.",
+        "Raw": "Payload JSON bruto retornado pela ferramenta.",
+        "Task": "Dados decodificados da tarefa resultante."
+      }
+    },
+    "ToolResult": {
+      "description": "Saída bruta padronizada devolvida pelas chamadas diretas de ferramentas do Google Tarefas no Composio.",
+      "fields": {
+        "Data": "Conteúdo JSON retornado pela ferramenta, pronto para decodificação.",
+        "LogID": "Identificador de auditoria gerado pelo Composio para esta chamada.",
+        "SessionInfo": "Metadados de sessão eventualmente devolvidos junto com a execução."
+      }
+    },
+    "UpdateTaskFullParams": {
+      "description": "Entrada para substituir integralmente todos os campos de uma tarefa existente.",
+      "fields": {
+        "Completed": "Data e hora de conclusão da tarefa em formato textual.",
+        "Deleted": "Define se a tarefa está marcada como excluída.",
+        "Due": "Prazo de vencimento completo da tarefa.",
+        "ETag": "Marca de versão para controle de concorrência.",
+        "Hidden": "Define se a tarefa fica oculta na listagem padrão.",
+        "ID": "Identificador obrigatório do recurso no corpo da substituição.",
+        "Links": "Coleção opcional de links vinculados à tarefa em JSON bruto.",
+        "Notes": "Descrição completa que substituirá a anterior.",
+        "Parent": "Identificador da tarefa pai caso seja uma subtarefa.",
+        "Position": "Posição da tarefa entre os itens do mesmo nível.",
+        "Status": "Situação atual da tarefa após a substituição.",
+        "TaskID": "Identificador obrigatório da tarefa alvo na lista.",
+        "TasklistID": "Identificador obrigatório da lista que contém a tarefa.",
+        "Title": "Título obrigatório que substituirá o atual."
+      }
+    },
+    "UpdateTaskListParams": {
+      "description": "Entrada para atualizar o título de uma lista de tarefas.",
+      "fields": {
+        "TasklistID": "Identificador obrigatório da lista a atualizar.",
+        "Title": "Novo título obrigatório da lista."
+      }
+    },
+    "UpdateTaskParams": {
+      "description": "Entrada da ação legada para alterar atributos de uma tarefa existente.",
+      "fields": {
+        "Completed": "Data e hora de conclusão no padrão RFC 3339.",
+        "Due": "Data de vencimento no padrão RFC 3339.",
+        "Notes": "Texto explicativo da tarefa.",
+        "Status": "Estado atualizado da tarefa.",
+        "TaskID": "Identificador obrigatório da tarefa a modificar.",
+        "TasklistID": "Identificador obrigatório da lista proprietária.",
+        "Title": "Título atualizado da tarefa."
+      }
+    }
+  },
+  "entries": {
+    "Client.BatchExecute": {
+      "summary": "Dispara várias operações do Google Tarefas em um único lote, sem repetição automática e sem possibilidade de desfazer alterações já gravadas.",
+      "when": "Ideal para rotinas noturnas que precisam criar, editar ou encerrar dezenas de tarefas de uma vez economizando chamadas ao Composio.",
+      "returns": "Resultado bruto da execução em lote com identificador de log, resposta HTTP do Composio e erro se houver falha.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "maxReq := int64(10)\nres, _, err := client.BatchExecute(ctx, tasks.BatchExecuteParams{\n\tRequests: []json.RawMessage{\n\t\tjson.RawMessage(`{\"method\":\"POST\",\"path\":\"/tasks/v1/lists/@default/tasks\",\"body\":{\"title\":\"Revisar contrato\"}}`),\n\t},\n\tMaxRequests: &maxReq,\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(res.LogID)",
+      "mcp_excluded_reason": "Executa múltiplas operações heterogêneas em lote sem prévia de confirmação individual."
+    },
+    "Client.BulkInsertTasks": {
+      "summary": "Cadastra várias tarefas em uma lista usando a ação legada em lote; prefira a execução em lote atual em integrações novas.",
+      "when": "Mantido para compatibilidade com sistemas antigos que já montam cargas de importação no formato antigo do pacote de ferramentas.",
+      "returns": "Resultado bruto da inserção em massa, resposta HTTP do Composio e eventual erro.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "batchSize := int64(20)\nres, _, err := client.BulkInsertTasks(ctx, tasks.BulkInsertTasksParams{\n\tTasklistID: tasks.DefaultTaskListID,\n\tTasks: []json.RawMessage{\n\t\tjson.RawMessage(`{\"title\":\"Enviar proposta comercial\"}`),\n\t},\n\tBatchSize: &batchSize,\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(res.LogID)",
+      "mcp_excluded_reason": "Insere múltiplas tarefas em lote sem prévia individual por tarefa."
+    },
+    "Client.ClearCompletedTasks": {
+      "summary": "Limpa as tarefas concluídas de uma lista quando a confirmação explícita está ativada: as tarefas concluídas ficam ocultas e saem da listagem padrão, e a trava ConfirmClear evita limpar a lista por engano.",
+      "when": "Quando quiser limpar a visualização padrão de uma lista cheia de tarefas já concluídas mantendo uma trava explícita no código antes de chamar a API.",
+      "returns": "Identificador da lista limpa, log de execução e JSON bruto da ferramenta.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "errors": [
+        {
+          "name": "ErrConfirmationRequired",
+          "description": "Retornado sem chamar a API quando a confirmação de limpeza não foi marcada como verdadeira. Ative a trava somente após confirmar a operação."
+        }
+      ],
+      "example": "res, err := client.ClearCompletedTasks(ctx, tasks.ClearCompletedRequest{\n\tTaskListID:   tasks.DefaultTaskListID,\n\tConfirmClear: true,\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(res.TaskListID, res.LogID)",
+      "mcp_excluded_reason": "Atalho Go sobre ClearTasks; operação já exposta em tasks_clear_completed_tasks com aviso de ocultação."
+    },
+    "Client.ClearTasks": {
+      "summary": "Executa a limpeza das tarefas concluídas da lista informada sem exigir trava prévia no cliente: as tarefas concluídas ficam ocultas e saem da listagem padrão.",
+      "when": "Quando já houver confirmação fora do cliente e você quiser ocultar da lista padrão todas as tarefas marcadas como concluídas.",
+      "returns": "Saída bruta da ferramenta no Composio, resposta HTTP e eventual erro.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "res, _, err := client.ClearTasks(ctx, tasks.ClearTasksParams{\n\tTasklist: tasks.DefaultTaskListID,\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(res.LogID)"
+    },
+    "Client.CompleteTask": {
+      "summary": "Marca uma tarefa pendente como concluída e grava opcionalmente a data e hora exata de finalização em UTC.",
+      "when": "Aplicado quando um atendimento, entrega ou etapa interna termina no ERP e precisa refletir imediatamente no Google Tarefas do responsável.",
+      "returns": "Tarefa atualizada já decodificada junto com o log e o payload bruto do Composio.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "errors": [
+        {
+          "name": "ErrUnrecognizedResponse",
+          "description": "A ferramenta concluiu a chamada, mas o retorno não trouxe um objeto de tarefa reconhecível. Confira o payload bruto e o log antes de repetir."
+        }
+      ],
+      "example": "completedAt := time.Date(2027, time.January, 15, 14, 30, 0, 0, time.UTC)\nres, err := client.CompleteTask(ctx, tasks.CompleteTaskRequest{\n\tTaskListID:  tasks.DefaultTaskListID,\n\tTaskID:      \"tsk_exemplo_01\",\n\tCompletedAt: &completedAt,\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(res.Task.ID, res.Task.Status)",
+      "mcp_excluded_reason": "Atalho Go sobre EditTask; operação já exposta em tasks_complete_task com prévia de subtarefas."
+    },
+    "Client.CreateTask": {
+      "summary": "Valida todos os dados antes do envio, cria a tarefa principal preservando texto integral e cadastra em sequência eventuais subtarefas filhas.",
+      "when": "Prático para checklists de onboarding ou ordens de serviço em que uma entrega principal nasce acompanhada de etapas filhas.",
+      "returns": "Tarefa principal criada, lista de subtarefas gravadas e histórico de logs e payloads; em falha parcial, devolve o que já foi criado junto com o erro.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "errors": [
+        {
+          "name": "ErrInvalidDate",
+          "description": "Uma data de vencimento da tarefa principal ou de alguma subtarefa não é válida. Corrija o calendário antes de enviar novamente."
+        },
+        {
+          "name": "ErrTaskResultUncertain",
+          "description": "A criação retornou sucesso sem identificador da tarefa. Verifique a lista no Google Tarefas antes de tentar outra vez."
+        },
+        {
+          "name": "ErrUnrecognizedResponse",
+          "description": "A resposta do Composio não pôde ser interpretada como tarefa. Inspecione o conteúdo bruto e o log no resultado retornado."
+        }
+      ],
+      "example": "due, err := tasks.NewDate(2027, time.February, 10)\nif err != nil {\n\treturn err\n}\nres, err := client.CreateTask(ctx, tasks.CreateTaskRequest{\n\tTaskListID: tasks.DefaultTaskListID,\n\tTitle:      \"Fechar folha de pagamento\",\n\tNotes:      \"Conferir recibos com ana@example.com\",\n\tDue:        &due,\n\tSubtasks: []tasks.SubtaskInput{\n\t\t{Title: \"Validar horas extras\"},\n\t},\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(res.Task.ID, len(res.Subtasks))",
+      "mcp_excluded_reason": "Atalho Go sobre InsertTask; operação já exposta em tasks_create_task com prévia de confirmação."
+    },
+    "Client.CreateTaskList": {
+      "summary": "Abre uma nova lista de tarefas na conta conectada com o nome informado.",
+      "when": "Serve para provisionar uma lista dedicada sempre que um novo projeto, cliente ou frente operacional é iniciado.",
+      "returns": "Payload bruto da lista criada, resposta HTTP do Composio e erro em caso de falha.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "res, _, err := client.CreateTaskList(ctx, tasks.CreateTaskListParams{\n\tTasklistTitle: \"Onboarding de clientes\",\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(res.LogID)"
+    },
+    "Client.DeleteTask": {
+      "summary": "Exclui permanentemente uma tarefa específica da lista informada, sem opção de recuperação pela API.",
+      "when": "Usado ao descartar pendências canceladas no fluxo comercial ou remover registros duplicados detectados pela sincronização.",
+      "returns": "Saída bruta da ferramenta de exclusão, resposta HTTP e eventual erro.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "res, _, err := client.DeleteTask(ctx, tasks.DeleteTaskParams{\n\tTasklistID: tasks.DefaultTaskListID,\n\tTaskID:     \"tsk_exemplo_02\",\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(res.LogID)"
+    },
+    "Client.DeleteTaskList": {
+      "summary": "Apaga definitivamente uma lista inteira e todas as tarefas contidas nela, sem trava de confirmação no cliente.",
+      "when": "Acionado por integrações diretas que já exigiram confirmação do operador antes de encerrar um quadro de tarefas.",
+      "returns": "Dados brutos devolvidos pela ferramenta, resposta HTTP do Composio e erro se ocorrer.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "res, _, err := client.DeleteTaskList(ctx, tasks.DeleteTaskListParams{\n\tTasklistID: \"lst_exemplo_02\",\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(res.LogID)"
+    },
+    "Client.EditTask": {
+      "summary": "Altera parcialmente apenas os campos enviados de uma tarefa existente, preservando o restante das informações.",
+      "when": "Adequado para atualizar título, prazo ou anotações de uma tarefa sem precisar reenviar o objeto completo.",
+      "returns": "Saída bruta com o estado atualizado da tarefa, resposta HTTP do Composio e eventual erro.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "res, _, err := client.EditTask(ctx, tasks.EditTaskParams{\n\tTasklistID: tasks.DefaultTaskListID,\n\tTaskID:     \"tsk_exemplo_03\",\n\tTitle:      \"Revisar contrato anual\",\n\tNotes:      \"Enviar minuta para ana@example.com\",\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(res.LogID)"
+    },
+    "Client.EditTaskList": {
+      "summary": "Renomeia parcialmente uma lista de tarefas existente informando apenas o novo título.",
+      "when": "Empregado quando um projeto muda de nome ou fase e a lista correspondente precisa refletir o título novo.",
+      "returns": "Resultado bruto da ferramenta de edição, resposta HTTP e erro se a operação falhar.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "res, _, err := client.EditTaskList(ctx, tasks.EditTaskListParams{\n\tTasklistID:   \"lst_exemplo_01\",\n\tUpdatedTitle: \"Projetos do trimestre\",\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(res.LogID)"
+    },
+    "Client.GetTask": {
+      "summary": "Busca os detalhes completos de uma única tarefa a partir do identificador dela e da lista proprietária.",
+      "when": "Necessário para conferir prazo, status ou notas atuais antes de exibir a tarefa em tela ou aplicar uma alteração condicional.",
+      "returns": "Saída bruta contendo o JSON da tarefa, resposta HTTP do Composio e erro se não encontrada.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "res, _, err := client.GetTask(ctx, tasks.GetTaskParams{\n\tTasklistID: tasks.DefaultTaskListID,\n\tTaskID:     \"tsk_exemplo_01\",\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(res.LogID)"
+    },
+    "Client.GetTaskList": {
+      "summary": "Consulta os metadados de uma lista de tarefas específica pelo identificador.",
+      "when": "Útil para validar se uma lista configurada no banco de dados ainda existe e obter o título atual dela.",
+      "returns": "Payload bruto da lista consultada, resposta HTTP do Composio e eventual erro.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "res, _, err := client.GetTaskList(ctx, tasks.GetTaskListParams{\n\tTasklistID: \"lst_exemplo_01\",\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(res.LogID)"
+    },
+    "Client.InsertTask": {
+      "summary": "Cadastra diretamente uma nova tarefa na lista informada, com suporte opcional a tarefa pai, posição entre irmãs e prazo.",
+      "when": "Bom para integrações de baixo nível que precisam enviar campos extras da API original, como marca de versão ou estado inicial personalizado.",
+      "returns": "Resultado bruto da inserção com log do Composio, resposta HTTP e erro se falhar.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "res, _, err := client.InsertTask(ctx, tasks.InsertTaskParams{\n\tTasklistID: tasks.DefaultTaskListID,\n\tTitle:      \"Preparar pauta semanal\",\n\tNotes:      \"Incluir indicadores de atendimento\",\n\tDue:        \"2027-02-12T00:00:00Z\",\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(res.LogID)"
+    },
+    "Client.ListAllTasks": {
+      "summary": "Reúne tarefas de todas as listas da conta em uma única consulta, com filtros opcionais de prazo, conclusão, atualização e atribuição.",
+      "when": "Indicado para construir visões consolidadas da agenda de trabalho sem iterar manualmente por cada lista da conta.",
+      "returns": "Saída bruta com as tarefas agrupadas de todas as listas, resposta HTTP e eventual erro.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "showCompleted := false\nmaxTasks := int64(100)\nres, _, err := client.ListAllTasks(ctx, tasks.ListAllTasksParams{\n\tShowCompleted: &showCompleted,\n\tMaxTasksTotal: &maxTasks,\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(res.LogID)",
+      "mcp_excluded_reason": "Listagem global sem recorte por lista; substituída por tasks_list_tasks, tasks_list_pending_tasks e tasks_list_overdue_tasks."
+    },
+    "Client.ListDueTasks": {
+      "summary": "Busca tarefas pendentes até a data de referência e separa automaticamente o que vence hoje do que já está atrasado, sem distorção de fuso.",
+      "when": "Feito para resumos matinais, alertas de cobrança de prazo e dashboards de pendências do dia em uma lista ou em toda a conta.",
+      "returns": "Estrutura com tarefas do dia, atrasadas, quantidade de páginas lidas, indicador de truncamento e logs de execução.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "errors": [
+        {
+          "name": "ErrInvalidDate",
+          "description": "A data de referência informada não é válida no calendário. Corrija a data antes de consultar novamente."
+        },
+        {
+          "name": "ErrRepeatedPageToken",
+          "description": "A paginação devolveu um cursor repetido; os itens lidos até aquele ponto permanecem no resultado."
+        },
+        {
+          "name": "ErrUnrecognizedResponse",
+          "description": "A resposta da listagem veio em formato inesperado. Analise os payloads brutos e logs anexados ao resultado."
+        }
+      ],
+      "example": "ref, err := tasks.NewDate(2027, time.February, 10)\nif err != nil {\n\treturn err\n}\nres, err := client.ListDueTasks(ctx, tasks.ListDueRequest{\n\tTaskListID:    tasks.DefaultTaskListID,\n\tReferenceDate: &ref,\n\tPageSize:      50,\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(len(res.Today), len(res.Overdue))",
+      "mcp_excluded_reason": "Atalho Go sobre ListTasks; operação já exposta em tasks_list_pending_tasks e tasks_list_overdue_tasks."
+    },
+    "Client.ListTaskLists": {
+      "summary": "Enumera as listas de tarefas disponíveis na conta conectada, com controle de tamanho de página e cursor.",
+      "when": "Usado ao carregar o seletor de listas na tela de configuração da integração ou mapear quadros existentes.",
+      "returns": "Payload bruto contendo a página de listas e o cursor da próxima página, além da resposta HTTP e de eventual erro.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "maxResults := int64(25)\nres, _, err := client.ListTaskLists(ctx, tasks.ListTaskListsParams{\n\tMaxResults: &maxResults,\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(res.LogID)"
+    },
+    "Client.ListTasks": {
+      "summary": "Lista as tarefas de uma lista específica com suporte a paginação e filtros por prazo, conclusão, exclusão e última atualização.",
+      "when": "Recomendado para sincronizações incrementais de uma lista específica ou exibição paginada de itens em interface web.",
+      "returns": "Saída bruta com os itens da página solicitada, resposta HTTP do Composio e erro se houver.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "maxResults := int64(50)\nshowCompleted := false\nres, _, err := client.ListTasks(ctx, tasks.ListTasksParams{\n\tTasklistID:    tasks.DefaultTaskListID,\n\tMaxResults:    &maxResults,\n\tShowCompleted: &showCompleted,\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(res.LogID)"
+    },
+    "Client.MoveTask": {
+      "summary": "Reordena uma tarefa dentro da mesma lista, transforma o item em subtarefa ou o transfere diretamente para outra lista.",
+      "when": "Atende arrastar e soltar em quadros de tarefas ou ajustes manuais de prioridade e hierarquia via chamada direta.",
+      "returns": "Saída bruta com a nova posição da tarefa, resposta HTTP do Composio e eventual erro.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "res, _, err := client.MoveTask(ctx, tasks.MoveTaskParams{\n\tTasklist:            tasks.DefaultTaskListID,\n\tTask:                \"tsk_exemplo_04\",\n\tDestinationTasklist: \"lst_exemplo_02\",\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(res.LogID)"
+    },
+    "Client.MoveTaskToList": {
+      "summary": "Transfere uma tarefa entre duas listas e devolve o item já decodificado, com opção de definir tarefa pai ou irmã anterior no destino; tarefas recorrentes não podem mudar de lista.",
+      "when": "Indicado para mover demandas entre listas de triagem, execução e revisão em fluxos de trabalho multi-etapa.",
+      "returns": "Tarefa decodificada na lista de destino, acompanhada do identificador de log e do JSON bruto.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "errors": [
+        {
+          "name": "ErrUnrecognizedResponse",
+          "description": "A movimentação foi executada, mas o retorno não pôde ser convertido em tarefa. Consulte o JSON bruto e o log no resultado."
+        }
+      ],
+      "example": "res, err := client.MoveTaskToList(ctx, tasks.MoveTaskToListRequest{\n\tSourceTaskListID:      tasks.DefaultTaskListID,\n\tTaskID:                \"tsk_exemplo_04\",\n\tDestinationTaskListID: \"lst_exemplo_02\",\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(res.Task.ID, res.Task.TaskListID)",
+      "mcp_excluded_reason": "Atalho Go sobre MoveTask; operação já exposta em tasks_move_task com antes e depois."
+    },
+    "Client.RemoveTaskList": {
+      "summary": "Exclui permanentemente uma lista de tarefas e todo o seu conteúdo somente quando a confirmação explícita está ativada.",
+      "when": "Usado ao encerrar um projeto ou limpar listas temporárias com proteção extra contra exclusão acidental.",
+      "returns": "Identificador da lista removida, log da execução e resposta JSON bruta.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "errors": [
+        {
+          "name": "ErrConfirmationRequired",
+          "description": "A chamada foi bloqueada localmente porque a confirmação de exclusão não estava marcada como verdadeira. Habilite a confirmação apenas quando a remoção for desejada."
+        }
+      ],
+      "example": "res, err := client.RemoveTaskList(ctx, tasks.RemoveTaskListRequest{\n\tTaskListID:    \"lst_exemplo_03\",\n\tConfirmDelete: true,\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(res.TaskListID, res.LogID)",
+      "mcp_excluded_reason": "Atalho Go sobre DeleteTaskList; operação já exposta em tasks_delete_task_list com contagem de impacto."
+    },
+    "Client.ReopenTask": {
+      "summary": "Retorna uma tarefa já concluída ao estado pendente para que volte a aparecer nas pendências abertas.",
+      "when": "Aplicado quando uma entrega revisada precisa de ajustes ou um cliente reabre uma solicitação dada como encerrada.",
+      "returns": "Tarefa reaberta decodificada, junto com o log e o conteúdo bruto da execução.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "errors": [
+        {
+          "name": "ErrUnrecognizedResponse",
+          "description": "A ferramenta respondeu com sucesso, porém o payload não trouxe um objeto de tarefa válido. Verifique o conteúdo bruto retornado."
+        }
+      ],
+      "example": "res, err := client.ReopenTask(ctx, tasks.ReopenTaskRequest{\n\tTaskListID: tasks.DefaultTaskListID,\n\tTaskID:     \"tsk_exemplo_01\",\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(res.Task.ID, res.Task.Status)",
+      "mcp_excluded_reason": "Atalho Go sobre EditTask; operação já exposta em tasks_reopen_task com confirmação."
+    },
+    "Client.UpdateTask": {
+      "summary": "Atualiza campos de uma tarefa pela ação legada do pacote; prefira a edição parcial atual em códigos novos.",
+      "when": "Mantido para preservar integrações existentes que já operam com a assinatura antiga de atualização.",
+      "returns": "Saída bruta da atualização, resposta HTTP do Composio e erro se ocorrer.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "res, _, err := client.UpdateTask(ctx, tasks.UpdateTaskParams{\n\tTasklistID: tasks.DefaultTaskListID,\n\tTaskID:     \"tsk_exemplo_05\",\n\tTitle:      \"Atualizar planilha de estoque\",\n\tStatus:     \"needsAction\",\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(res.LogID)",
+      "mcp_excluded_reason": "Substituição integral (PUT) de tarefa; substituída por tasks_update_task (PATCH com antes e depois)."
+    },
+    "Client.UpdateTaskFull": {
+      "summary": "Substitui por completo todos os dados de uma tarefa existente com o conjunto de campos enviado.",
+      "when": "Necessário quando o sistema local mantém o estado integral da tarefa e quer sobrescrever título, notas, links e hierarquia de uma vez.",
+      "returns": "Resultado bruto da substituição completa, resposta HTTP do Composio e eventual erro.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "res, _, err := client.UpdateTaskFull(ctx, tasks.UpdateTaskFullParams{\n\tTasklistID: tasks.DefaultTaskListID,\n\tTaskID:     \"tsk_exemplo_06\",\n\tID:         \"tsk_exemplo_06\",\n\tTitle:      \"Concluir auditoria mensal\",\n\tNotes:      \"Relatorio aprovado pela diretoria\",\n\tStatus:     \"needsAction\",\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(res.LogID)",
+      "mcp_excluded_reason": "Substituição integral (PUT) de tarefa; substituída por tasks_update_task (PATCH com antes e depois)."
+    },
+    "Client.UpdateTaskList": {
+      "summary": "Substitui o título de uma lista de tarefas existente informando o identificador e o novo nome obrigatório.",
+      "when": "Adequado para sincronizar renomeações completas de quadros ou listas originadas no sistema principal da empresa.",
+      "returns": "Saída bruta da ferramenta de atualização, resposta HTTP do Composio e erro em caso de falha.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "res, _, err := client.UpdateTaskList(ctx, tasks.UpdateTaskListParams{\n\tTasklistID: \"lst_exemplo_01\",\n\tTitle:      \"Operacoes diarias\",\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(res.LogID)",
+      "mcp_excluded_reason": "Substituição integral (PUT) de lista; substituída por tasks_rename_task_list (PATCH com antes e depois)."
+    },
+    "Client.Version": {
+      "summary": "Informa a versão do pacote de ferramentas do Google Tarefas atualmente fixada na instância do cliente.",
+      "when": "Útil para registrar em logs de inicialização ou diagnósticos qual versão do toolkit está em uso no ambiente.",
+      "returns": "Texto com a versão configurada no cliente.",
+      "route_reason": "Lê a versão configurada em memória no cliente, sem chamada de rede.",
+      "example": "fmt.Println(client.Version())",
+      "mcp_excluded_reason": "Retorna apenas a versão do toolkit configurada no cliente Go; não representa uma operação remota."
+    },
+    "DateFromTime": {
+      "summary": "Extrai ano, mês e dia de um instante preservando o fuso original, sem converter para UTC.",
+      "when": "Evita que datas próximas da meia-noite mudem de dia ao transformar o relógio local do usuário em prazo de tarefa.",
+      "params": {
+        "t": "Instante de origem do qual a data de calendário será extraída."
+      },
+      "returns": "Data de calendário pura correspondente ao instante recebido.",
+      "example": "d := tasks.DateFromTime(time.Date(2027, time.March, 5, 22, 15, 0, 0, time.UTC))\nfmt.Println(d.String())"
+    },
+    "NewClient": {
+      "summary": "Monta um cliente do Google Tarefas reaproveitando uma conexão já criada do Composio e aplicando opções opcionais.",
+      "when": "Recomendado quando a aplicação já compartilha uma única conexão do Composio entre vários serviços integrados.",
+      "params": {
+        "base": "Conexão base autenticada do Composio usada para enviar as chamadas.",
+        "opts": "Opções opcionais para fixar conta conectada, usuário final ou versão do pacote de ferramentas."
+      },
+      "returns": "Instância configurada do cliente pronta para uso concorrente, ou erro se a base ou alguma opção for inválida.",
+      "example": "cc, err := composio.NewClientFromEnv()\nif err != nil {\n\treturn err\n}\nc, err := tasks.NewClient(cc,\n\ttasks.WithConnectedAccountID(\"ca_exemplo_01\"),\n\ttasks.WithUserID(\"usr_exemplo_01\"),\n)\nif err != nil {\n\treturn err\n}\nfmt.Println(c.Version())"
+    },
+    "NewClientFromEnv": {
+      "summary": "Cria a conexão base do Composio e o cliente do Google Tarefas lendo as variáveis de ambiente configuradas no servidor.",
+      "when": "Ideal para serviços de backend, filas e contêineres em que chaves e identificadores padrão chegam pelo ambiente.",
+      "params": {
+        "opts": "Opções explícitas que sobrescrevem os valores lidos das variáveis de ambiente."
+      },
+      "returns": "Cliente pronto para operar no Google Tarefas, ou erro quando faltar credencial ou houver opção inválida.",
+      "example": "c, err := tasks.NewClientFromEnv(\n\ttasks.WithConnectedAccountID(\"ca_exemplo_01\"),\n)\nif err != nil {\n\treturn err\n}\nfmt.Println(c.Version())"
+    },
+    "NewDate": {
+      "summary": "Constrói e valida uma data de calendário gregoriana a partir de ano, mês e dia.",
+      "when": "Usado ao montar prazos vindos de formulários ou regras de negócio antes de enviá-los ao Google Tarefas.",
+      "params": {
+        "day": "Dia do mês a partir de 1.",
+        "month": "Mês do ano.",
+        "year": "Ano com quatro dígitos entre 1 e 9999."
+      },
+      "returns": "Data válida pronta para comparação ou formatação, ou erro de data inválida.",
+      "errors": [
+        {
+          "name": "ErrInvalidDate",
+          "description": "Os valores informados não formam uma data real do calendário gregoriano, como 31 de fevereiro. Ajuste dia, mês e ano."
+        }
+      ],
+      "example": "d, err := tasks.NewDate(2027, time.April, 20)\nif err != nil {\n\treturn err\n}\nfmt.Println(d.RFC3339MidnightUTC())"
+    },
+    "ParseDate": {
+      "summary": "Lê uma data no padrão AAAA-MM-DD ou um timestamp RFC 3339 e extrai apenas a data de calendário sem deslocamento de fuso.",
+      "when": "Prático para interpretar prazos recebidos em texto de APIs externas, planilhas ou respostas brutas do Google Tarefas.",
+      "params": {
+        "raw": "Texto contendo a data em AAAA-MM-DD ou timestamp RFC 3339."
+      },
+      "returns": "Data de calendário validada ou erro se o formato ou o dia for inválido.",
+      "errors": [
+        {
+          "name": "ErrInvalidDate",
+          "description": "O texto não segue o padrão esperado ou representa uma data inexistente. Verifique a entrada antes de chamar novamente."
+        }
+      ],
+      "example": "d, err := tasks.ParseDate(\"2027-04-20T00:00:00.000Z\")\nif err != nil {\n\treturn err\n}\nfmt.Println(d.String())"
+    },
+    "WithConnectedAccountID": {
+      "summary": "Define o identificador padrão da conta conectada no Composio enviado em todas as chamadas do cliente.",
+      "when": "Usado quando o sistema opera com uma conta do Google Tarefas previamente vinculada no Composio para um cliente ou equipe.",
+      "params": {
+        "id": "Identificador não vazio da conta conectada no Composio."
+      },
+      "returns": "Opção de configuração aplicada na criação do cliente.",
+      "example": "cc, err := composio.NewClientFromEnv()\nif err != nil {\n\treturn err\n}\nc, err := tasks.NewClient(cc, tasks.WithConnectedAccountID(\"ca_exemplo_01\"))\nif err != nil {\n\treturn err\n}\nfmt.Println(c.Version())"
+    },
+    "WithUserID": {
+      "summary": "Configura o identificador padrão do usuário final no Composio repassado em todas as execuções de ferramentas.",
+      "when": "Necessário em aplicações multiusuário onde cada pessoa autentica a própria conta do Google Tarefas sob um identificador único.",
+      "params": {
+        "id": "Identificador não vazio do usuário final no Composio."
+      },
+      "returns": "Opção de configuração aplicada na criação do cliente.",
+      "example": "cc, err := composio.NewClientFromEnv()\nif err != nil {\n\treturn err\n}\nc, err := tasks.NewClient(cc, tasks.WithUserID(\"usr_exemplo_01\"))\nif err != nil {\n\treturn err\n}\nfmt.Println(c.Version())"
+    },
+    "WithVersion": {
+      "summary": "Sobrescreve a versão padrão do pacote de ferramentas do Google Tarefas fixada nas chamadas ao Composio.",
+      "when": "Útil para testar ou fixar uma revisão específica do pacote de ferramentas durante atualizações controladas.",
+      "params": {
+        "version": "Texto não vazio com a versão desejada do pacote no Composio."
+      },
+      "returns": "Opção de configuração aplicada na criação do cliente.",
+      "example": "cc, err := composio.NewClientFromEnv()\nif err != nil {\n\treturn err\n}\nc, err := tasks.NewClient(cc, tasks.WithVersion(tasks.DefaultVersion))\nif err != nil {\n\treturn err\n}\nfmt.Println(c.Version())"
+    }
+  }
+}

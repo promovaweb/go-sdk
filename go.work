@@ -24,6 +24,8 @@ use (
 	./connectors/composio/google-meet/mcp
 	./connectors/composio/google-sheets
 	./connectors/composio/google-sheets/mcp
+	./connectors/composio/google-tasks
+	./connectors/composio/google-tasks/mcp
 	./connectors/composio/mcp
 	./connectors/eduzz
 	./connectors/herdr
@@ -74,3 +76,5 @@ replace github.com/promovaweb/go-sdk/connectors/composio/google-drive v0.5.0 => 
 replace github.com/promovaweb/go-sdk/connectors/composio/google-meet v0.5.0 => ./connectors/composio/google-meet
 
 replace github.com/promovaweb/go-sdk/connectors/composio/google-sheets v0.5.0 => ./connectors/composio/google-sheets
+
+replace github.com/promovaweb/go-sdk/connectors/composio/google-tasks v0.5.0 => ./connectors/composio/google-tasks
