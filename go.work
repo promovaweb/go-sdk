@@ -10,6 +10,8 @@ use (
 	./connectors/composio
 	./connectors/composio/discord
 	./connectors/composio/discord/mcp
+	./connectors/composio/facebook
+	./connectors/composio/facebook/mcp
 	./connectors/composio/mcp
 	./connectors/eduzz
 	./connectors/herdr
@@ -46,3 +48,5 @@ replace github.com/promovaweb/go-sdk/connectors/asaas v0.3.0 => ./connectors/asa
 replace github.com/promovaweb/go-sdk/connectors/composio v0.5.0 => ./connectors/composio
 
 replace github.com/promovaweb/go-sdk/connectors/composio/discord v0.5.0 => ./connectors/composio/discord
+
+replace github.com/promovaweb/go-sdk/connectors/composio/facebook v0.5.0 => ./connectors/composio/facebook
