@@ -185,8 +185,11 @@ func TestNewClientWithBaseURL(t *testing.T) {
 }
 `, pkgName)
 
+		readmeMd := fmt.Sprintf("# %s\n\nPure Go standard library connector for the %s API (`%s`).\n", name, name, modulePath)
+
 		return []scaffoldFile{
 			{name: "go.mod", content: goMod},
+			{name: "README.md", content: readmeMd},
 			{name: "doc.go", content: docGo},
 			{name: fileBase + ".go", content: mainGo},
 			{name: fileBase + "_test.go", content: testGo},
@@ -283,8 +286,11 @@ func TestNewWithName(t *testing.T) {
 }
 `, pkgName, name, name)
 
+	readmeMd := fmt.Sprintf("# %s\n\nDomain module `%s` implemented with only the Go standard library.\n", name, modulePath)
+
 	return []scaffoldFile{
 		{name: "go.mod", content: goMod},
+		{name: "README.md", content: readmeMd},
 		{name: "doc.go", content: docGo},
 		{name: fileBase + ".go", content: mainGo},
 		{name: fileBase + "_test.go", content: testGo},

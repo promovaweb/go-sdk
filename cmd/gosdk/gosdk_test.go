@@ -301,7 +301,9 @@ func TestCheckGoModIsolation(t *testing.T) {
 	t.Run("valid modules pass", func(t *testing.T) {
 		root := t.TempDir()
 		writeFixtureFile(t, filepath.Join(root, "identity", "go.mod"), "module github.com/promovaweb/go-sdk/identity\n\n// replace comment should be ignored\ngo 1.27\n")
+		writeFixtureFile(t, filepath.Join(root, "identity", "README.md"), "# identity\n\nIdentity module.\n")
 		writeFixtureFile(t, filepath.Join(root, "connectors", "foo", "go.mod"), "module github.com/promovaweb/go-sdk/connectors/foo\n\ngo 1.27\n")
+		writeFixtureFile(t, filepath.Join(root, "connectors", "foo", "README.md"), "# foo\n\nFoo connector.\n")
 
 		code, out, errOut := execCLI("check", "--root", root)
 		if code != 0 {
@@ -315,7 +317,9 @@ func TestCheckGoModIsolation(t *testing.T) {
 	t.Run("replace directive and wrong go version fail", func(t *testing.T) {
 		root := t.TempDir()
 		writeFixtureFile(t, filepath.Join(root, "a", "go.mod"), "module example.com/a\n\ngo 1.27\n\nreplace example.com/b => ../b\n")
+		writeFixtureFile(t, filepath.Join(root, "a", "README.md"), "# a\n")
 		writeFixtureFile(t, filepath.Join(root, "b", "go.mod"), "module example.com/b\n\ngo 1.26\n\nreplace (\n\texample.com/c => ../c\n)\n")
+		writeFixtureFile(t, filepath.Join(root, "b", "README.md"), "# b\n")
 
 		code, _, errOut := execCLI("check", "--root", root)
 		if code == 0 {
@@ -325,6 +329,28 @@ func TestCheckGoModIsolation(t *testing.T) {
 			if !strings.Contains(errOut, want) {
 				t.Errorf("expected stderr to contain %q, got:\n%s", want, errOut)
 			}
+		}
+	})
+
+	t.Run("missing or empty README.md fails", func(t *testing.T) {
+		root := t.TempDir()
+		writeFixtureFile(t, filepath.Join(root, "a", "go.mod"), "module example.com/a\n\ngo 1.27\n")
+		writeFixtureFile(t, filepath.Join(root, "b", "go.mod"), "module example.com/b\n\ngo 1.27\n")
+		writeFixtureFile(t, filepath.Join(root, "b", "README.md"), "   \n\t\n")
+		writeFixtureFile(t, filepath.Join(root, "c", "go.mod"), "module example.com/c\n\ngo 1.27\n")
+		writeFixtureFile(t, filepath.Join(root, "c", "README.md"), "# c\n\nDocumented.\n")
+
+		code, _, errOut := execCLI("check", "--root", root)
+		if code == 0 {
+			t.Fatalf("expected check to fail when README.md is missing or empty")
+		}
+		for _, want := range []string{"a/README.md: missing README.md", "b/README.md: README.md is empty"} {
+			if !strings.Contains(errOut, want) {
+				t.Errorf("expected stderr to contain %q, got:\n%s", want, errOut)
+			}
+		}
+		if strings.Contains(errOut, "c/README.md") {
+			t.Errorf("unexpected violation for documented module c:\n%s", errOut)
 		}
 	})
 }

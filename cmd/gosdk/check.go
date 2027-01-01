@@ -1,9 +1,12 @@
 package main
 
 import (
+	"errors"
 	"flag"
 	"fmt"
 	"io"
+	"os"
+	"path/filepath"
 	"strings"
 )
 
@@ -33,8 +36,10 @@ func runCheck(args []string, stdout io.Writer) error {
 	var violations []string
 	for _, m := range mods {
 		modFile := m.Path + "/go.mod"
+		readmeFile := m.Path + "/README.md"
 		if m.Path == "." {
 			modFile = "go.mod"
+			readmeFile = "README.md"
 		}
 		if m.Module == "" {
 			violations = append(violations, fmt.Sprintf("%s: missing module directive", modFile))
@@ -45,12 +50,31 @@ func runCheck(args []string, stdout io.Writer) error {
 		if m.HasReplace {
 			violations = append(violations, fmt.Sprintf("%s: forbidden replace directive found (%d entry/entries)", modFile, len(m.Replaces)))
 		}
+
+		readmePath := filepath.Join(filepath.Dir(m.FileAbsPath), "README.md")
+		info, statErr := os.Stat(readmePath)
+		if statErr != nil {
+			if errors.Is(statErr, os.ErrNotExist) {
+				violations = append(violations, fmt.Sprintf("%s: missing README.md", readmeFile))
+			} else {
+				violations = append(violations, fmt.Sprintf("%s: cannot stat README.md: %v", readmeFile, statErr))
+			}
+		} else if info.IsDir() {
+			violations = append(violations, fmt.Sprintf("%s: README.md must be a file, not a directory", readmeFile))
+		} else {
+			raw, readErr := os.ReadFile(readmePath)
+			if readErr != nil {
+				violations = append(violations, fmt.Sprintf("%s: cannot read README.md: %v", readmeFile, readErr))
+			} else if strings.TrimSpace(string(raw)) == "" {
+				violations = append(violations, fmt.Sprintf("%s: README.md is empty", readmeFile))
+			}
+		}
 	}
 
 	if len(violations) > 0 {
 		return fmt.Errorf("check failed with %d violation(s):\n  - %s", len(violations), strings.Join(violations, "\n  - "))
 	}
 
-	fmt.Fprintf(stdout, "OK: %d go.mod file(s) validated (go %s, zero replace directives)\n", len(mods), requiredGoVersion)
+	fmt.Fprintf(stdout, "OK: %d go.mod file(s) validated (go %s, zero replace directives, README.md present)\n", len(mods), requiredGoVersion)
 	return nil
 }
