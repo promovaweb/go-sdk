@@ -1,0 +1,3965 @@
+{
+  "common_params": {
+    "account": {
+      "description": "Nome dado à conta Asaas ao cadastrá-la no servidor MCP. Opcional quando há apenas uma conta; obrigatório quando há mais de uma.",
+      "example": "principal"
+    },
+    "limit": {
+      "description": "Quantidade máxima de registros devolvidos nesta página (1 a 100, padrão 20).",
+      "example": "20"
+    },
+    "offset": {
+      "description": "Posição inicial da página para continuar uma listagem (começa em 0).",
+      "example": "0"
+    }
+  },
+  "description": "Servidor MCP em Go para conectar assistentes de IA à sua conta Asaas, começando em modo somente leitura, exigindo confirmação humana com prévia em alterações e isolando operações de saída de dinheiro no grupo money_out.",
+  "groups": {
+    "account": {
+      "description": "Consulta segura de dados comerciais, número de conta, taxas, status e personalização de fatura, sem expor chaves nem walletId. Grupo opcional.",
+      "enable": "sdkmcp.WithGroups(\"account\")"
+    },
+    "accounts": {
+      "description": "Lista as contas Asaas cadastradas no servidor MCP (apelido, rótulo e ambiente sandbox ou produção). Vem ligado por padrão.",
+      "enable": "Ligado no perfil padrão."
+    },
+    "anticipations": {
+      "description": "Consulta, simulação, limites e configuração de antecipação de recebíveis. A solicitação real fica no grupo isolado money_out.",
+      "enable": "sdkmcp.WithGroups(\"anticipations\")"
+    },
+    "bills": {
+      "description": "Consulta e simulação de pagamentos de boletos e contas. O pagamento real fica no grupo isolado money_out.",
+      "enable": "sdkmcp.WithGroups(\"bills\")"
+    },
+    "chargebacks": {
+      "description": "Consulta de contestações de cartão (chargebacks) na conta. Grupo opcional.",
+      "enable": "sdkmcp.WithGroups(\"chargebacks\")"
+    },
+    "checkouts": {
+      "description": "Criação e cancelamento de sessões de checkout hospedado no Asaas. Grupo opcional.",
+      "enable": "sdkmcp.WithGroups(\"checkouts\") e sdkmcp.AllowWrite()"
+    },
+    "credit_bureau": {
+      "description": "Consulta e emissão de relatórios de crédito Serasa (a emissão cobra tarifa na conta). Grupo opcional.",
+      "enable": "sdkmcp.WithGroups(\"credit_bureau\")"
+    },
+    "customers": {
+      "description": "Consulta, cadastro, alteração, remoção, restauração e regras de notificação de clientes. Leitura vem ligada por padrão; escrita e exclusão exigem permissão e confirmação humana.",
+      "enable": "Leitura ligada no perfil padrão; cadastro e edição com sdkmcp.AllowWrite() e sdkmcp.WithGroups(\"customers\")."
+    },
+    "dunnings": {
+      "description": "Consulta, simulação, histórico e cancelamento de negativações de cobranças vencidas. Grupo opcional.",
+      "enable": "sdkmcp.WithGroups(\"dunnings\")"
+    },
+    "finance": {
+      "description": "Saldo disponível, extrato financeiro, estatísticas de cobranças, resumo gerencial e consulta de transferências e splits. Leitura vem ligada por padrão.",
+      "enable": "Leitura ligada no perfil padrão; demais consultas com sdkmcp.WithGroups(\"finance\")."
+    },
+    "fiscal": {
+      "description": "Consulta de configurações fiscais da conta, tabelas de serviços municipais, NBS e códigos tributários, além de preferências fiscais. Grupo opcional.",
+      "enable": "sdkmcp.WithGroups(\"fiscal\")"
+    },
+    "installments": {
+      "description": "Consulta, criação e remoção de parcelamentos. Estorno de parcelamento fica no grupo isolado money_out.",
+      "enable": "Leitura ligada no perfil padrão; criação e remoção com sdkmcp.AllowWrite() e sdkmcp.WithGroups(\"installments\")."
+    },
+    "integrations": {
+      "description": "Consulta, criação, alteração, remoção e destravamento de fila (backoff) de webhooks na conta. Grupo opcional.",
+      "enable": "sdkmcp.WithGroups(\"integrations\")"
+    },
+    "invoices": {
+      "description": "Consulta, agendamento, alteração, emissão na prefeitura e cancelamento de notas fiscais de serviço. Grupo opcional.",
+      "enable": "sdkmcp.WithGroups(\"invoices\")"
+    },
+    "mobile_recharges": {
+      "description": "Consulta de recargas de celular e valores por operadora. A recarga real fica no grupo isolado money_out.",
+      "enable": "sdkmcp.WithGroups(\"mobile_recharges\")"
+    },
+    "money_out": {
+      "description": "Grupo isolado para todas as operações que movimentam saída de dinheiro (transferências Pix/TED, pagamento de QR Code Pix, boletos, recargas, antecipações e estornos). Nunca vem ligado por padrão: exige WithMoneyOut(), permissão de escrita e confirmação humana em cada chamada.",
+      "enable": "Grupo isolado: exige asaasmcp.WithMoneyOut(), sdkmcp.WithGroups(\"money_out\") e sdkmcp.AllowWrite() (ou AllowDelete() para cancelamentos)."
+    },
+    "payment_links": {
+      "description": "Consulta, criação, alteração, remoção e restauração de links de pagamento hospedados. Grupo opcional.",
+      "enable": "sdkmcp.WithGroups(\"payment_links\")"
+    },
+    "payments": {
+      "description": "Consulta, criação, alteração, remoção, restauração, captura, baixa em dinheiro, simulação, splits e limites de cobranças. Leitura vem ligada por padrão; operações de escrita exigem permissão e confirmação humana.",
+      "enable": "Leitura ligada no perfil padrão; escrita e alterações com sdkmcp.AllowWrite() e sdkmcp.WithGroups(\"payments\")."
+    },
+    "pix": {
+      "description": "Chaves Pix, consulta DICT, QR Codes estáticos, extrato Pix, Pix Automático e Pix Recorrente. O pagamento de QR Code fica em money_out.",
+      "enable": "sdkmcp.WithGroups(\"pix\")"
+    },
+    "sandbox": {
+      "description": "Simulações exclusivas do ambiente de testes (Sandbox): confirmar pagamento, forçar vencimento, chargeback e estorno. Recusado em contas de produção.",
+      "enable": "sdkmcp.WithGroups(\"sandbox\") e conta registrada no ambiente sandbox."
+    },
+    "subscriptions": {
+      "description": "Consulta, criação, alteração, remoção e regras de nota fiscal automática de assinaturas recorrentes. Leitura vem ligada por padrão.",
+      "enable": "Leitura ligada no perfil padrão; criação e edição com sdkmcp.AllowWrite() e sdkmcp.WithGroups(\"subscriptions\")."
+    }
+  },
+  "tools": {
+    "asaas_anticipations_info": {
+      "description": "Consulta antecipações de recebíveis: listagem, detalhe, simulação de taxas, limites disponíveis ou configuração de antecipação automática.",
+      "errors": [
+        {
+          "code": "account_not_found",
+          "description": "O nome de conta informado em account não está registrado para este usuário. Chame asaas_list_accounts para ver as contas disponíveis."
+        },
+        {
+          "code": "invalid_arguments",
+          "description": "Algum parâmetro obrigatório está ausente ou fora do formato esperado (por exemplo, data fora de AAAA-MM-DD ou valor não positivo). Corrija conforme a mensagem."
+        },
+        {
+          "code": "upstream_rejected",
+          "description": "O Asaas recusou a operação por regra de negócio (HTTP 4xx). Leia o detalhe retornado para ajustar os dados antes de tentar novamente."
+        }
+      ],
+      "example_prompt": "Qual é o meu limite disponível para antecipação de cartão e boleto?",
+      "methods": [
+        "Anticipations.Get",
+        "Anticipations.GetConfiguration",
+        "Anticipations.Limits",
+        "Anticipations.List",
+        "Anticipations.Simulate"
+      ],
+      "params": {
+        "anticipation_id": {
+          "description": "Código da antecipação (para kind=get).",
+          "example": "ant_000001234567"
+        },
+        "installment_id": {
+          "description": "Código do parcelamento (para kind=simulate).",
+          "example": "inst_000001234567"
+        },
+        "kind": {
+          "description": "Tipo de consulta de antecipação (obrigatório).",
+          "enum_descriptions": {
+            "configuration": "Consulta se a antecipação automática está ligada.",
+            "get": "Consulta detalhes de uma antecipação por anticipation_id.",
+            "limits": "Consulta limites totais e disponíveis de antecipação.",
+            "list": "Lista antecipações da conta.",
+            "simulate": "Simula taxas e valor líquido para payment_id ou installment_id."
+          }
+        },
+        "payment_id": {
+          "description": "Código da cobrança (para kind=simulate).",
+          "example": "pay_080225913252"
+        }
+      },
+      "returns": {
+        "description": "Dados de antecipações, simulação, limites ou configuração conforme kind."
+      }
+    },
+    "asaas_authorize_invoice": {
+      "confirmation_example": "Authorize (issue) Asaas fiscal invoice inv_000001234567\nEnvironment: sandbox\nAccount: sandbox\nValue: R$ 500.00 (quinhentos reais)\nStatus: SCHEDULED",
+      "description": "Emite imediatamente na prefeitura uma nota fiscal que estava agendada. Atenção: envia o documento fiscal oficial à prefeitura, pode notificar o cliente final e não pode ser desfeito sem cancelamento oficial. Em falha de rede retorna uncertain_outcome sem repetir sozinho.",
+      "errors": [
+        {
+          "code": "account_not_found",
+          "description": "O nome de conta informado em account não está registrado para este usuário. Chame asaas_list_accounts para ver as contas disponíveis."
+        },
+        {
+          "code": "invalid_arguments",
+          "description": "Algum parâmetro obrigatório está ausente ou fora do formato esperado (por exemplo, data fora de AAAA-MM-DD ou valor não positivo). Corrija conforme a mensagem."
+        },
+        {
+          "code": "uncertain_outcome",
+          "description": "Houve falha de rede, timeout ou erro 5xx do Asaas após o envio. Não repita automaticamente; consulte a listagem ou o extrato no Asaas antes de agir."
+        },
+        {
+          "code": "upstream_rejected",
+          "description": "O Asaas recusou a operação por regra de negócio (HTTP 4xx). Leia o detalhe retornado para ajustar os dados antes de tentar novamente."
+        }
+      ],
+      "example_prompt": "Emita agora na prefeitura a nota fiscal agendada inv_000001234567.",
+      "methods": [
+        "Invoices.Authorize"
+      ],
+      "params": {
+        "invoice_id": {
+          "description": "Código da nota fiscal agendada a autorizar (obrigatório).",
+          "example": "inv_000001234567"
+        }
+      },
+      "returns": {
+        "description": "Nota fiscal atualizada após envio à prefeitura."
+      }
+    },
+    "asaas_bills_info": {
+      "description": "Lista pagamentos de boletos e contas, consulta um pagamento específico por bill_id ou simula a linha digitável de um boleto antes de pagar.",
+      "errors": [
+        {
+          "code": "account_not_found",
+          "description": "O nome de conta informado em account não está registrado para este usuário. Chame asaas_list_accounts para ver as contas disponíveis."
+        },
+        {
+          "code": "invalid_arguments",
+          "description": "Algum parâmetro obrigatório está ausente ou fora do formato esperado (por exemplo, data fora de AAAA-MM-DD ou valor não positivo). Corrija conforme a mensagem."
+        },
+        {
+          "code": "upstream_rejected",
+          "description": "O Asaas recusou a operação por regra de negócio (HTTP 4xx). Leia o detalhe retornado para ajustar os dados antes de tentar novamente."
+        }
+      ],
+      "example_prompt": "Simule o boleto com linha digitável 23793381286000000000300000000400184340000015000 para ver valor e vencimento.",
+      "methods": [
+        "Bills.Get",
+        "Bills.List",
+        "Bills.Simulate"
+      ],
+      "params": {
+        "bill_id": {
+          "description": "Código de um pagamento de conta específico para consultar apenas ele.",
+          "example": "bill_000001234567"
+        },
+        "identification_field": {
+          "description": "Linha digitável do boleto para simular valor, beneficiário e tarifa.",
+          "example": "23793381286000000000300000000400184340000015000"
+        }
+      },
+      "returns": {
+        "description": "Lista paginada de boletos pagos, detalhe de um pagamento ou dados decodificados da simulação."
+      }
+    },
+    "asaas_cancel_anticipation": {
+      "confirmation_example": "Cancel Asaas anticipation ant_000001234567\nEnvironment: sandbox\nAccount: sandbox\nValue: R$ 0.00 (zero reais)\nCurrent status:",
+      "description": "Cancela uma antecipação de recebíveis ainda pendente ou agendada. Pertence ao grupo isolado money_out.",
+      "errors": [
+        {
+          "code": "account_not_found",
+          "description": "O nome de conta informado em account não está registrado para este usuário. Chame asaas_list_accounts para ver as contas disponíveis."
+        },
+        {
+          "code": "invalid_arguments",
+          "description": "Algum parâmetro obrigatório está ausente ou fora do formato esperado (por exemplo, data fora de AAAA-MM-DD ou valor não positivo). Corrija conforme a mensagem."
+        },
+        {
+          "code": "uncertain_outcome",
+          "description": "Houve falha de rede, timeout ou erro 5xx do Asaas após o envio. Não repita automaticamente; consulte a listagem ou o extrato no Asaas antes de agir."
+        },
+        {
+          "code": "upstream_rejected",
+          "description": "O Asaas recusou a operação por regra de negócio (HTTP 4xx). Leia o detalhe retornado para ajustar os dados antes de tentar novamente."
+        }
+      ],
+      "example_prompt": "Cancele a antecipação pendente ant_000001234567.",
+      "methods": [
+        "Anticipations.Cancel"
+      ],
+      "params": {
+        "anticipation_id": {
+          "description": "Código da antecipação a cancelar (obrigatório).",
+          "example": "ant_000001234567"
+        }
+      },
+      "returns": {
+        "description": "Antecipação atualizada como cancelada."
+      }
+    },
+    "asaas_cancel_bill": {
+      "confirmation_example": "Cancel Asaas bill payment bill_000001234567\nEnvironment: sandbox\nAccount: sandbox\nValue: R$ 0.00 (zero reais)\nCurrent status:",
+      "description": "Cancela um pagamento de boleto ainda pendente ou agendado. Pertence ao grupo isolado money_out.",
+      "errors": [
+        {
+          "code": "account_not_found",
+          "description": "O nome de conta informado em account não está registrado para este usuário. Chame asaas_list_accounts para ver as contas disponíveis."
+        },
+        {
+          "code": "invalid_arguments",
+          "description": "Algum parâmetro obrigatório está ausente ou fora do formato esperado (por exemplo, data fora de AAAA-MM-DD ou valor não positivo). Corrija conforme a mensagem."
+        },
+        {
+          "code": "uncertain_outcome",
+          "description": "Houve falha de rede, timeout ou erro 5xx do Asaas após o envio. Não repita automaticamente; consulte a listagem ou o extrato no Asaas antes de agir."
+        },
+        {
+          "code": "upstream_rejected",
+          "description": "O Asaas recusou a operação por regra de negócio (HTTP 4xx). Leia o detalhe retornado para ajustar os dados antes de tentar novamente."
+        }
+      ],
+      "example_prompt": "Cancele o pagamento de boleto agendado bill_000001234567.",
+      "methods": [
+        "Bills.Cancel"
+      ],
+      "params": {
+        "bill_id": {
+          "description": "Código do pagamento de boleto a cancelar (obrigatório).",
+          "example": "bill_000001234567"
+        }
+      },
+      "returns": {
+        "description": "Registro do boleto atualizado como cancelado."
+      }
+    },
+    "asaas_cancel_checkout": {
+      "confirmation_example": "Cancel Asaas checkout session chk_000001234567\nEnvironment: sandbox\nAccount: sandbox",
+      "description": "Cancela uma sessão de checkout ativa para impedir novos pagamentos por ela.",
+      "errors": [
+        {
+          "code": "account_not_found",
+          "description": "O nome de conta informado em account não está registrado para este usuário. Chame asaas_list_accounts para ver as contas disponíveis."
+        },
+        {
+          "code": "invalid_arguments",
+          "description": "Algum parâmetro obrigatório está ausente ou fora do formato esperado (por exemplo, data fora de AAAA-MM-DD ou valor não positivo). Corrija conforme a mensagem."
+        },
+        {
+          "code": "upstream_rejected",
+          "description": "O Asaas recusou a operação por regra de negócio (HTTP 4xx). Leia o detalhe retornado para ajustar os dados antes de tentar novamente."
+        }
+      ],
+      "example_prompt": "Cancele a sessão de checkout chk_000001234567.",
+      "methods": [
+        "Checkouts.Cancel"
+      ],
+      "params": {
+        "checkout_id": {
+          "description": "Código da sessão de checkout a cancelar (obrigatório).",
+          "example": "chk_000001234567"
+        }
+      },
+      "returns": {
+        "description": "Sessão de checkout atualizada com status cancelado."
+      }
+    },
+    "asaas_cancel_dunning": {
+      "confirmation_example": "Cancel payment dunning dun_000001234567\nEnvironment: sandbox\nAccount: sandbox\nPayment: \nStatus:",
+      "description": "Cancela uma negativação ativa pelo código dela.",
+      "errors": [
+        {
+          "code": "account_not_found",
+          "description": "O nome de conta informado em account não está registrado para este usuário. Chame asaas_list_accounts para ver as contas disponíveis."
+        },
+        {
+          "code": "invalid_arguments",
+          "description": "Algum parâmetro obrigatório está ausente ou fora do formato esperado (por exemplo, data fora de AAAA-MM-DD ou valor não positivo). Corrija conforme a mensagem."
+        },
+        {
+          "code": "upstream_rejected",
+          "description": "O Asaas recusou a operação por regra de negócio (HTTP 4xx). Leia o detalhe retornado para ajustar os dados antes de tentar novamente."
+        }
+      ],
+      "example_prompt": "Cancele a negativação dun_000001234567 porque o cliente já quitou.",
+      "methods": [
+        "Dunnings.Cancel"
+      ],
+      "params": {
+        "dunning_id": {
+          "description": "Código da negativação a cancelar (obrigatório).",
+          "example": "dun_000001234567"
+        }
+      },
+      "returns": {
+        "description": "Negativação atualizada."
+      }
+    },
+    "asaas_cancel_invoice": {
+      "confirmation_example": "Cancel Asaas fiscal invoice inv_000001234567\nEnvironment: sandbox\nAccount: sandbox\nValue: R$ 500.00 (quinhentos reais)\nStatus: SCHEDULED\nCancel only on Asaas: false",
+      "description": "Cancela uma nota fiscal na prefeitura (ou apenas no Asaas quando cancel_only_on_asaas for true). Atenção: o cancelamento na prefeitura não pode ser desfeito.",
+      "errors": [
+        {
+          "code": "account_not_found",
+          "description": "O nome de conta informado em account não está registrado para este usuário. Chame asaas_list_accounts para ver as contas disponíveis."
+        },
+        {
+          "code": "invalid_arguments",
+          "description": "Algum parâmetro obrigatório está ausente ou fora do formato esperado (por exemplo, data fora de AAAA-MM-DD ou valor não positivo). Corrija conforme a mensagem."
+        },
+        {
+          "code": "upstream_rejected",
+          "description": "O Asaas recusou a operação por regra de negócio (HTTP 4xx). Leia o detalhe retornado para ajustar os dados antes de tentar novamente."
+        }
+      ],
+      "example_prompt": "Cancele a nota fiscal inv_000001234567 na prefeitura.",
+      "methods": [
+        "Invoices.Cancel"
+      ],
+      "params": {
+        "cancel_only_on_asaas": {
+          "description": "Quando true, cancela apenas no registro do Asaas sem enviar pedido à prefeitura."
+        },
+        "invoice_id": {
+          "description": "Código da nota fiscal a cancelar (obrigatório).",
+          "example": "inv_000001234567"
+        }
+      },
+      "returns": {
+        "description": "Nota fiscal atualizada com status de cancelamento."
+      }
+    },
+    "asaas_cancel_mobile_recharge": {
+      "confirmation_example": "Cancel Asaas mobile recharge rec_000001234567\nEnvironment: sandbox\nAccount: sandbox\nValue: R$ 0.00 (zero reais)\nCurrent status:",
+      "description": "Cancela uma recarga de celular ainda pendente. Pertence ao grupo isolado money_out.",
+      "errors": [
+        {
+          "code": "account_not_found",
+          "description": "O nome de conta informado em account não está registrado para este usuário. Chame asaas_list_accounts para ver as contas disponíveis."
+        },
+        {
+          "code": "invalid_arguments",
+          "description": "Algum parâmetro obrigatório está ausente ou fora do formato esperado (por exemplo, data fora de AAAA-MM-DD ou valor não positivo). Corrija conforme a mensagem."
+        },
+        {
+          "code": "uncertain_outcome",
+          "description": "Houve falha de rede, timeout ou erro 5xx do Asaas após o envio. Não repita automaticamente; consulte a listagem ou o extrato no Asaas antes de agir."
+        },
+        {
+          "code": "upstream_rejected",
+          "description": "O Asaas recusou a operação por regra de negócio (HTTP 4xx). Leia o detalhe retornado para ajustar os dados antes de tentar novamente."
+        }
+      ],
+      "example_prompt": "Cancele a recarga pendente rec_000001234567.",
+      "methods": [
+        "MobileRecharges.Cancel"
+      ],
+      "params": {
+        "recharge_id": {
+          "description": "Código da recarga a cancelar (obrigatório).",
+          "example": "rec_000001234567"
+        }
+      },
+      "returns": {
+        "description": "Registro da recarga atualizado como cancelado."
+      }
+    },
+    "asaas_cancel_pix_recurring": {
+      "confirmation_example": "Cancel recurring Pix recpix_000001234567\nEnvironment: sandbox\nAccount: sandbox\nValue: R$ 0.00 (zero reais)\nStatus:",
+      "description": "Cancela toda a recorrência de um Pix Recorrente (recurring_id) ou apenas uma parcela agendada (item_id). Não pode ser desfeito.",
+      "errors": [
+        {
+          "code": "account_not_found",
+          "description": "O nome de conta informado em account não está registrado para este usuário. Chame asaas_list_accounts para ver as contas disponíveis."
+        },
+        {
+          "code": "invalid_arguments",
+          "description": "Algum parâmetro obrigatório está ausente ou fora do formato esperado (por exemplo, data fora de AAAA-MM-DD ou valor não positivo). Corrija conforme a mensagem."
+        },
+        {
+          "code": "upstream_rejected",
+          "description": "O Asaas recusou a operação por regra de negócio (HTTP 4xx). Leia o detalhe retornado para ajustar os dados antes de tentar novamente."
+        }
+      ],
+      "example_prompt": "Cancele o agendamento recorrente recpix_000001234567.",
+      "methods": [
+        "PixRecurring.Cancel",
+        "PixRecurring.CancelItem"
+      ],
+      "params": {
+        "item_id": {
+          "description": "Código de uma única parcela agendada a cancelar.",
+          "example": "item_000001234567"
+        },
+        "recurring_id": {
+          "description": "Código do Pix Recorrente inteiro a cancelar.",
+          "example": "recpix_000001234567"
+        }
+      },
+      "returns": {
+        "description": "Recorrência ou parcela atualizada como cancelada."
+      }
+    },
+    "asaas_cancel_transfer": {
+      "confirmation_example": "Cancel Asaas transfer trf_000001234567\nEnvironment: sandbox\nAccount: sandbox\nValue: R$ 0.00 (zero reais)\nCurrent status:",
+      "description": "Cancela uma transferência pendente ou agendada antes de ser enviada ao banco. Pertence ao grupo isolado money_out.",
+      "errors": [
+        {
+          "code": "account_not_found",
+          "description": "O nome de conta informado em account não está registrado para este usuário. Chame asaas_list_accounts para ver as contas disponíveis."
+        },
+        {
+          "code": "invalid_arguments",
+          "description": "Algum parâmetro obrigatório está ausente ou fora do formato esperado (por exemplo, data fora de AAAA-MM-DD ou valor não positivo). Corrija conforme a mensagem."
+        },
+        {
+          "code": "uncertain_outcome",
+          "description": "Houve falha de rede, timeout ou erro 5xx do Asaas após o envio. Não repita automaticamente; consulte a listagem ou o extrato no Asaas antes de agir."
+        },
+        {
+          "code": "upstream_rejected",
+          "description": "O Asaas recusou a operação por regra de negócio (HTTP 4xx). Leia o detalhe retornado para ajustar os dados antes de tentar novamente."
+        }
+      ],
+      "example_prompt": "Cancele a transferência agendada trf_000001234567.",
+      "methods": [
+        "Transfers.Cancel"
+      ],
+      "params": {
+        "transfer_id": {
+          "description": "Código da transferência a cancelar (obrigatório).",
+          "example": "trf_000001234567"
+        }
+      },
+      "returns": {
+        "description": "Transferência atualizada com status cancelado."
+      }
+    },
+    "asaas_capture_payment": {
+      "confirmation_example": "Capture pre-authorized Asaas payment pay_080225913252\nEnvironment: sandbox\nAccount: sandbox\nCustomer: cus_000005401844 (\"Maria Silva\")\nValue: R$ 150.00 (cento e cinquenta reais)\nDue date: 2027-02-10\nCurrent status: PENDING\nLean: false",
+      "description": "Captura uma cobrança de cartão previamente pré-autorizada. Atenção: efetiva a cobrança no cartão do cliente (movimenta dinheiro) e não pode ser desfeita sem estorno. Em erro de rede ou 5xx, devolve uncertain_outcome sem repetir automaticamente.",
+      "errors": [
+        {
+          "code": "account_not_found",
+          "description": "O nome de conta informado em account não está registrado para este usuário. Chame asaas_list_accounts para ver as contas disponíveis."
+        },
+        {
+          "code": "invalid_arguments",
+          "description": "Algum parâmetro obrigatório está ausente ou fora do formato esperado (por exemplo, data fora de AAAA-MM-DD ou valor não positivo). Corrija conforme a mensagem."
+        },
+        {
+          "code": "uncertain_outcome",
+          "description": "Houve falha de rede, timeout ou erro 5xx do Asaas após o envio. Não repita automaticamente; consulte a listagem ou o extrato no Asaas antes de agir."
+        },
+        {
+          "code": "upstream_rejected",
+          "description": "O Asaas recusou a operação por regra de negócio (HTTP 4xx). Leia o detalhe retornado para ajustar os dados antes de tentar novamente."
+        }
+      ],
+      "example_prompt": "Capture a cobrança pré-autorizada pay_080225913252.",
+      "methods": [
+        "LeanPayments.CaptureAuthorized",
+        "Payments.CaptureAuthorized"
+      ],
+      "params": {
+        "lean": {
+          "description": "Quando ligado (true), devolve apenas os campos principais da cobrança capturada, diminuindo o tamanho da resposta."
+        },
+        "payment_id": {
+          "description": "Código da cobrança pré-autorizada (obrigatório).",
+          "example": "pay_080225913252"
+        }
+      },
+      "returns": {
+        "description": "Cobrança atualizada após a captura."
+      }
+    },
+    "asaas_create_anticipation": {
+      "confirmation_example": "MONEY OUT / FEE: Request anticipation\nEnvironment: sandbox\nAccount: sandbox\nCurrent balance: R$ 5000.00 (cinco mil reais)\nDestination (target): payment pay_080225913252\nAnticipated net value: R$ 142.50 (cento e quarenta e dois reais e cinquenta centavos) (fee: R$ 7.50 (sete reais e cinquenta centavos))",
+      "description": "Solicita a antecipação de recebíveis de uma cobrança ou parcelamento. Atenção: pertence ao grupo isolado money_out, movimenta dinheiro e cobra taxa de antecipação do Asaas.",
+      "errors": [
+        {
+          "code": "account_not_found",
+          "description": "O nome de conta informado em account não está registrado para este usuário. Chame asaas_list_accounts para ver as contas disponíveis."
+        },
+        {
+          "code": "invalid_arguments",
+          "description": "Algum parâmetro obrigatório está ausente ou fora do formato esperado (por exemplo, data fora de AAAA-MM-DD ou valor não positivo). Corrija conforme a mensagem."
+        },
+        {
+          "code": "uncertain_outcome",
+          "description": "Houve falha de rede, timeout ou erro 5xx do Asaas após o envio. Não repita automaticamente; consulte a listagem ou o extrato no Asaas antes de agir."
+        },
+        {
+          "code": "upstream_rejected",
+          "description": "O Asaas recusou a operação por regra de negócio (HTTP 4xx). Leia o detalhe retornado para ajustar os dados antes de tentar novamente."
+        }
+      ],
+      "example_prompt": "Solicite a antecipação da cobrança pay_080225913252.",
+      "methods": [
+        "Anticipations.Create"
+      ],
+      "params": {
+        "installment_id": {
+          "description": "Código do parcelamento a antecipar (informe este ou payment_id).",
+          "example": "inst_000001234567"
+        },
+        "payment_id": {
+          "description": "Código da cobrança avulsa a antecipar (informe este ou installment_id).",
+          "example": "pay_080225913252"
+        }
+      },
+      "returns": {
+        "description": "Antecipação criada com valor bruto, taxa, valor líquido e status."
+      }
+    },
+    "asaas_create_checkout": {
+      "confirmation_example": "Create Asaas checkout session\nEnvironment: sandbox\nAccount: sandbox\nItem: \"Curso de Go\" (qty 1)\nValue: R$ 299.00 (duzentos e noventa e nove reais)\nBilling type: PIX\nCharge type: DETACHED\nSuccess URL: https://example.com/obrigado\nCancel URL: https://example.com/cancelado\nExpired URL: https://example.com/expirado",
+      "description": "Cria uma sessão de checkout hospedado no Asaas. As URLs de retorno (success_url, cancel_url e expired_url) precisam ser endereços HTTPS públicos.",
+      "errors": [
+        {
+          "code": "account_not_found",
+          "description": "O nome de conta informado em account não está registrado para este usuário. Chame asaas_list_accounts para ver as contas disponíveis."
+        },
+        {
+          "code": "invalid_arguments",
+          "description": "Algum parâmetro obrigatório está ausente ou fora do formato esperado (por exemplo, data fora de AAAA-MM-DD ou valor não positivo). Corrija conforme a mensagem."
+        },
+        {
+          "code": "invalid_url",
+          "description": "A URL informada não usa HTTPS público ou aponta para endereço interno/privado. Informe uma URL HTTPS pública válida."
+        },
+        {
+          "code": "uncertain_outcome",
+          "description": "Houve falha de rede, timeout ou erro 5xx do Asaas após o envio. Não repita automaticamente; consulte a listagem ou o extrato no Asaas antes de agir."
+        },
+        {
+          "code": "upstream_rejected",
+          "description": "O Asaas recusou a operação por regra de negócio (HTTP 4xx). Leia o detalhe retornado para ajustar os dados antes de tentar novamente."
+        }
+      ],
+      "example_prompt": "Crie um checkout Pix de R$ 299,00 para \"Curso de Go\" voltando para https://minhaempresa.com.br/obrigado.",
+      "methods": [
+        "Checkouts.Create"
+      ],
+      "params": {
+        "billing_type": {
+          "description": "Meio de pagamento aceito no checkout (padrão PIX)."
+        },
+        "cancel_url": {
+          "description": "URL HTTPS pública para redirecionar se o comprador cancelar (obrigatório).",
+          "example": "https://example.com/cancelado"
+        },
+        "charge_type": {
+          "description": "Tipo de cobrança gerado (padrão DETACHED)."
+        },
+        "expired_url": {
+          "description": "URL HTTPS pública opcional para redirecionar se o checkout expirar.",
+          "example": "https://example.com/expirado"
+        },
+        "item_name": {
+          "description": "Nome do produto ou serviço no checkout (obrigatório)."
+        },
+        "quantity": {
+          "description": "Quantidade de unidades do item (padrão 1).",
+          "example": "1"
+        },
+        "success_url": {
+          "description": "URL HTTPS pública para redirecionar após pagamento aprovado (obrigatório).",
+          "example": "https://example.com/obrigado"
+        },
+        "value": {
+          "description": "Valor unitário em reais (por exemplo, \"299.00\", obrigatório).",
+          "example": "150.00"
+        }
+      },
+      "returns": {
+        "description": "Sessão de checkout criada com o link público para enviar ao comprador."
+      }
+    },
+    "asaas_create_credit_bureau_report": {
+      "confirmation_example": "Request Serasa credit bureau report (personal credit data query — may incur Asaas fee)\nEnvironment: sandbox\nAccount: sandbox\nCPF/CNPJ: 11222333000181",
+      "description": "Solicita uma nova consulta de crédito no Serasa para um cliente ou CPF/CNPJ. Atenção: cobra tarifa no saldo da conta e não pode ser desfeita.",
+      "errors": [
+        {
+          "code": "account_not_found",
+          "description": "O nome de conta informado em account não está registrado para este usuário. Chame asaas_list_accounts para ver as contas disponíveis."
+        },
+        {
+          "code": "invalid_arguments",
+          "description": "Algum parâmetro obrigatório está ausente ou fora do formato esperado (por exemplo, data fora de AAAA-MM-DD ou valor não positivo). Corrija conforme a mensagem."
+        },
+        {
+          "code": "upstream_rejected",
+          "description": "O Asaas recusou a operação por regra de negócio (HTTP 4xx). Leia o detalhe retornado para ajustar os dados antes de tentar novamente."
+        }
+      ],
+      "example_prompt": "Faça uma consulta Serasa para o CNPJ 11222333000181.",
+      "methods": [
+        "CreditBureau.Create"
+      ],
+      "params": {
+        "cpf_cnpj": {
+          "description": "CPF ou CNPJ para consultar diretamente, só com números (informe este ou customer_id).",
+          "example": "12345678909"
+        },
+        "customer_id": {
+          "description": "Código de um cliente já cadastrado no Asaas (informe este ou cpf_cnpj).",
+          "example": "cus_000005401844"
+        }
+      },
+      "returns": {
+        "description": "Relatório de crédito gerado com link para download do PDF."
+      }
+    },
+    "asaas_create_customer": {
+      "confirmation_example": "Create Asaas customer\nEnvironment: sandbox\nAccount: sandbox\nName: \"Maria Silva\"\nCPF/CNPJ: 12345678909\nNotify customer: false\nEmail: \"maria@example.com\"",
+      "description": "Cadastra um novo cliente no Asaas. Por segurança, as notificações automáticas começam desligadas por padrão; só envia avisos ao cliente final se notify_customer for marcado como true explicitamente.",
+      "errors": [
+        {
+          "code": "account_not_found",
+          "description": "O nome de conta informado em account não está registrado para este usuário. Chame asaas_list_accounts para ver as contas disponíveis."
+        },
+        {
+          "code": "invalid_arguments",
+          "description": "Algum parâmetro obrigatório está ausente ou fora do formato esperado (por exemplo, data fora de AAAA-MM-DD ou valor não positivo). Corrija conforme a mensagem."
+        },
+        {
+          "code": "uncertain_outcome",
+          "description": "Houve falha de rede, timeout ou erro 5xx do Asaas após o envio. Não repita automaticamente; consulte a listagem ou o extrato no Asaas antes de agir."
+        },
+        {
+          "code": "upstream_rejected",
+          "description": "O Asaas recusou a operação por regra de negócio (HTTP 4xx). Leia o detalhe retornado para ajustar os dados antes de tentar novamente."
+        }
+      ],
+      "example_prompt": "Cadastre a cliente Maria Silva, CPF 12345678909, e-mail maria@example.com, sem avisos automáticos.",
+      "methods": [
+        "Customers.Create"
+      ],
+      "params": {
+        "cpf_cnpj": {
+          "description": "CPF ou CNPJ do cliente, só com números (obrigatório).",
+          "example": "12345678909"
+        },
+        "email": {
+          "description": "E-mail principal do cliente.",
+          "example": "maria@example.com"
+        },
+        "external_reference": {
+          "description": "Código do cliente no seu sistema interno.",
+          "example": "PED-2027-001"
+        },
+        "mobile_phone": {
+          "description": "Celular com DDD, só com números.",
+          "example": "11999990000"
+        },
+        "name": {
+          "description": "Nome completo da pessoa física ou razão social da empresa (obrigatório).",
+          "example": "Maria Silva"
+        },
+        "notify_customer": {
+          "description": "Liga os avisos automáticos do Asaas para o cliente final quando true. O padrão é false para evitar mensagens indesejadas."
+        },
+        "observations": {
+          "description": "Anotações livres sobre o cliente.",
+          "example": "Cliente preferencial"
+        },
+        "phone": {
+          "description": "Telefone fixo com DDD, só com números.",
+          "example": "1130000000"
+        }
+      },
+      "returns": {
+        "description": "Dados do cliente recém-criado, incluindo o código gerado pelo Asaas."
+      }
+    },
+    "asaas_create_installment": {
+      "confirmation_example": "Create Asaas installment plan\nEnvironment: sandbox\nAccount: sandbox\nCustomer: cus_000005401844 (\"Maria Silva\")\nParcels: 6 x R$ 100.00 (cem reais)\nFirst due date: 2027-02-10\nBilling type: BOLETO\n--- BEGIN DESCRIPTION (1 lines, 15 chars) ---\n\u003e Curso parcelado\n--- END DESCRIPTION ---",
+      "description": "Cria um novo parcelamento para um cliente. Atenção: pode avisar o cliente final se as notificações dele estiverem ligadas.",
+      "errors": [
+        {
+          "code": "account_not_found",
+          "description": "O nome de conta informado em account não está registrado para este usuário. Chame asaas_list_accounts para ver as contas disponíveis."
+        },
+        {
+          "code": "invalid_arguments",
+          "description": "Algum parâmetro obrigatório está ausente ou fora do formato esperado (por exemplo, data fora de AAAA-MM-DD ou valor não positivo). Corrija conforme a mensagem."
+        },
+        {
+          "code": "uncertain_outcome",
+          "description": "Houve falha de rede, timeout ou erro 5xx do Asaas após o envio. Não repita automaticamente; consulte a listagem ou o extrato no Asaas antes de agir."
+        },
+        {
+          "code": "upstream_rejected",
+          "description": "O Asaas recusou a operação por regra de negócio (HTTP 4xx). Leia o detalhe retornado para ajustar os dados antes de tentar novamente."
+        }
+      ],
+      "example_prompt": "Crie um parcelamento de 6x de R$ 100,00 no boleto para o cliente cus_000005401844 começando em 2027-02-10.",
+      "methods": [
+        "Installments.Create"
+      ],
+      "params": {
+        "billing_type": {
+          "description": "Meio de pagamento das parcelas (obrigatório).",
+          "enum_descriptions": {
+            "BOLETO": "Parcelas pagas via boleto bancário.",
+            "CREDIT_CARD": "Parcelas pagas via fatura hospedada de cartão.",
+            "PIX": "Parcelas pagas via Pix.",
+            "UNDEFINED": "Cliente escolhe a forma de pagamento na fatura."
+          }
+        },
+        "customer_id": {
+          "description": "Código do cliente no Asaas (obrigatório).",
+          "example": "cus_000005401844"
+        },
+        "description": {
+          "description": "Descrição exibida nas faturas das parcelas.",
+          "example": "Consultoria mensal"
+        },
+        "due_date": {
+          "description": "Data de vencimento da primeira parcela no formato AAAA-MM-DD (obrigatório).",
+          "example": "2027-02-10"
+        },
+        "installment_count": {
+          "description": "Número total de parcelas (obrigatório).",
+          "example": "6"
+        },
+        "value": {
+          "description": "Valor de cada parcela em reais (por exemplo, \"100.00\", obrigatório).",
+          "example": "150.00"
+        }
+      },
+      "returns": {
+        "description": "Parcelamento criado com código e dados das parcelas."
+      }
+    },
+    "asaas_create_invoice": {
+      "confirmation_example": "Schedule Asaas fiscal invoice\nEnvironment: sandbox\nAccount: sandbox\nValue: R$ 500.00 (quinhentos reais)\nEffective date: 2027-02-15\nService: \"Analise de sistemas\"\nPayment: pay_080225913252\n--- BEGIN DESCRIPTION (1 lines, 23 chars) ---\n\u003e Consultoria de software\n--- END DESCRIPTION ---\n--- BEGIN OBSERVATIONS (1 lines, 19 chars) ---\n\u003e Referente a 02/2027\n--- END OBSERVATIONS ---",
+      "description": "Agenda uma nota fiscal de serviço (NFSe) para uma cobrança, parcelamento ou cliente. Atenção: na data programada será enviada à prefeitura e pode ser enviada ao cliente final.",
+      "errors": [
+        {
+          "code": "account_not_found",
+          "description": "O nome de conta informado em account não está registrado para este usuário. Chame asaas_list_accounts para ver as contas disponíveis."
+        },
+        {
+          "code": "invalid_arguments",
+          "description": "Algum parâmetro obrigatório está ausente ou fora do formato esperado (por exemplo, data fora de AAAA-MM-DD ou valor não positivo). Corrija conforme a mensagem."
+        },
+        {
+          "code": "uncertain_outcome",
+          "description": "Houve falha de rede, timeout ou erro 5xx do Asaas após o envio. Não repita automaticamente; consulte a listagem ou o extrato no Asaas antes de agir."
+        },
+        {
+          "code": "upstream_rejected",
+          "description": "O Asaas recusou a operação por regra de negócio (HTTP 4xx). Leia o detalhe retornado para ajustar os dados antes de tentar novamente."
+        }
+      ],
+      "example_prompt": "Agende uma nota fiscal de R$ 500,00 para a cobrança pay_080225913252 com emissão em 2027-02-15.",
+      "methods": [
+        "Invoices.Create"
+      ],
+      "params": {
+        "customer": {
+          "description": "Código do cliente tomador da nota (usado quando emitida avulsa).",
+          "example": "cus_000005401844"
+        },
+        "effective_date": {
+          "description": "Data prevista de emissão no formato AAAA-MM-DD.",
+          "example": "2027-02-15"
+        },
+        "installment": {
+          "description": "Código do parcelamento vinculado à nota fiscal.",
+          "example": "inst_000001234567"
+        },
+        "municipal_service_code": {
+          "description": "Código do serviço municipal conforme tabela da prefeitura."
+        },
+        "municipal_service_name": {
+          "description": "Nome do serviço municipal conforme cadastro da prefeitura."
+        },
+        "observations": {
+          "description": "Observações adicionais impressas na nota.",
+          "example": "Cliente preferencial"
+        },
+        "payment": {
+          "description": "Código da cobrança vinculada à nota fiscal.",
+          "example": "pay_080225913252"
+        },
+        "service_description": {
+          "description": "Descrição detalhada do serviço prestado (obrigatório).",
+          "example": "Consultoria de software"
+        },
+        "value": {
+          "description": "Valor da nota fiscal em reais (por exemplo, \"500.00\").",
+          "example": "150.00"
+        }
+      },
+      "returns": {
+        "description": "Nota fiscal agendada com código e status SCHEDULED."
+      }
+    },
+    "asaas_create_mobile_recharge": {
+      "confirmation_example": "MONEY OUT: Mobile phone recharge\nEnvironment: sandbox\nAccount: sandbox\nCurrent balance: R$ 5000.00 (cinco mil reais)\nAmount: R$ 20.00 (vinte reais)\nDestination phone: \"11999990000\"",
+      "description": "Faz uma recarga de celular usando o saldo da conta Asaas. Atenção: pertence ao grupo isolado money_out, movimenta dinheiro e, após confirmada na operadora, não pode ser desfeita.",
+      "errors": [
+        {
+          "code": "account_not_found",
+          "description": "O nome de conta informado em account não está registrado para este usuário. Chame asaas_list_accounts para ver as contas disponíveis."
+        },
+        {
+          "code": "invalid_arguments",
+          "description": "Algum parâmetro obrigatório está ausente ou fora do formato esperado (por exemplo, data fora de AAAA-MM-DD ou valor não positivo). Corrija conforme a mensagem."
+        },
+        {
+          "code": "uncertain_outcome",
+          "description": "Houve falha de rede, timeout ou erro 5xx do Asaas após o envio. Não repita automaticamente; consulte a listagem ou o extrato no Asaas antes de agir."
+        },
+        {
+          "code": "upstream_rejected",
+          "description": "O Asaas recusou a operação por regra de negócio (HTTP 4xx). Leia o detalhe retornado para ajustar os dados antes de tentar novamente."
+        }
+      ],
+      "example_prompt": "Faça uma recarga de R$ 20,00 para o celular 11999990000.",
+      "methods": [
+        "MobileRecharges.Create"
+      ],
+      "params": {
+        "phone_number": {
+          "description": "Número do celular com DDD, só com números (obrigatório).",
+          "example": "11999990000"
+        },
+        "value": {
+          "description": "Valor da recarga em reais (por exemplo, \"20.00\", obrigatório).",
+          "example": "150.00"
+        }
+      },
+      "returns": {
+        "description": "Registro da recarga solicitada com operadora e status."
+      }
+    },
+    "asaas_create_payment": {
+      "confirmation_example": "Create Asaas payment\nEnvironment: sandbox\nAccount: sandbox\nCustomer: cus_000005401844 (\"Maria Silva\")\nValue: R$ 150.00 (cento e cinquenta reais)\nDue date: 2027-02-10\nBilling type: PIX\nNotify customer: no (customer notifications disabled)\n--- BEGIN DESCRIPTION (1 lines, 18 chars) ---\n\u003e Consultoria mensal\n--- END DESCRIPTION ---",
+      "description": "Cria uma nova cobrança (Pix, boleto, cartão via link hospedado ou escolha do cliente). Atenção: nunca coleta número de cartão. Por padrão exige notify_customer explícito se o cliente tiver avisos ativos no Asaas, para evitar enviar faturas sem querer ao cliente final.",
+      "errors": [
+        {
+          "code": "account_not_found",
+          "description": "O nome de conta informado em account não está registrado para este usuário. Chame asaas_list_accounts para ver as contas disponíveis."
+        },
+        {
+          "code": "invalid_arguments",
+          "description": "Algum parâmetro obrigatório está ausente ou fora do formato esperado (por exemplo, data fora de AAAA-MM-DD ou valor não positivo). Corrija conforme a mensagem."
+        },
+        {
+          "code": "uncertain_outcome",
+          "description": "Houve falha de rede, timeout ou erro 5xx do Asaas após o envio. Não repita automaticamente; consulte a listagem ou o extrato no Asaas antes de agir."
+        },
+        {
+          "code": "upstream_rejected",
+          "description": "O Asaas recusou a operação por regra de negócio (HTTP 4xx). Leia o detalhe retornado para ajustar os dados antes de tentar novamente."
+        }
+      ],
+      "example_prompt": "Crie uma cobrança Pix de R$ 150,00 para o cliente cus_000005401844 vencendo em 2027-02-10.",
+      "methods": [
+        "LeanPayments.Create",
+        "Payments.Create"
+      ],
+      "params": {
+        "billing_type": {
+          "description": "Forma de pagamento da cobrança (obrigatório).",
+          "enum_descriptions": {
+            "BOLETO": "Pagamento via boleto bancário.",
+            "CREDIT_CARD": "Pagamento com cartão na fatura hospedada do Asaas (sem coletar dados de cartão no chat).",
+            "PIX": "Pagamento via Pix.",
+            "UNDEFINED": "Permite ao cliente escolher a forma de pagamento na fatura."
+          }
+        },
+        "customer_id": {
+          "description": "Código do cliente que será cobrado (obrigatório).",
+          "example": "cus_000005401844"
+        },
+        "description": {
+          "description": "Descrição do serviço ou produto exibida na fatura.",
+          "example": "Consultoria mensal"
+        },
+        "due_date": {
+          "description": "Data de vencimento no formato AAAA-MM-DD (obrigatório).",
+          "example": "2027-02-10"
+        },
+        "external_reference": {
+          "description": "Código do pedido no seu sistema.",
+          "example": "PED-2027-001"
+        },
+        "lean": {
+          "description": "Quando ligado (true), devolve apenas os campos principais da cobrança criada (sem links de fatura, splits nem chargeback), diminuindo o tamanho da resposta."
+        },
+        "notify_customer": {
+          "description": "Deve ser true explicitamente para confirmar o envio quando o cliente está com avisos do Asaas ligados (padrão false)."
+        },
+        "value": {
+          "description": "Valor positivo em reais no formato texto com ponto decimal (por exemplo, \"150.00\", obrigatório).",
+          "example": "150.00"
+        }
+      },
+      "returns": {
+        "description": "Dados da cobrança criada, incluindo código, status e link da fatura."
+      }
+    },
+    "asaas_create_payment_link": {
+      "confirmation_example": "Create Asaas payment link\nEnvironment: sandbox\nAccount: sandbox\nName: \"Consultoria 1h\"\nBilling type: PIX\nCharge type: DETACHED\nNotification enabled: false\nValue: R$ 350.00 (trezentos e cinquenta reais)",
+      "description": "Cria um novo link de pagamento público hospedado no Asaas para compartilhar com clientes.",
+      "errors": [
+        {
+          "code": "account_not_found",
+          "description": "O nome de conta informado em account não está registrado para este usuário. Chame asaas_list_accounts para ver as contas disponíveis."
+        },
+        {
+          "code": "invalid_arguments",
+          "description": "Algum parâmetro obrigatório está ausente ou fora do formato esperado (por exemplo, data fora de AAAA-MM-DD ou valor não positivo). Corrija conforme a mensagem."
+        },
+        {
+          "code": "uncertain_outcome",
+          "description": "Houve falha de rede, timeout ou erro 5xx do Asaas após o envio. Não repita automaticamente; consulte a listagem ou o extrato no Asaas antes de agir."
+        },
+        {
+          "code": "upstream_rejected",
+          "description": "O Asaas recusou a operação por regra de negócio (HTTP 4xx). Leia o detalhe retornado para ajustar os dados antes de tentar novamente."
+        }
+      ],
+      "example_prompt": "Crie um link de pagamento Pix avulso chamado \"Consultoria 1h\" no valor de R$ 350,00.",
+      "methods": [
+        "PaymentLinks.Create"
+      ],
+      "params": {
+        "billing_type": {
+          "description": "Meio de pagamento aceito no link (obrigatório).",
+          "enum_descriptions": {
+            "BOLETO": "Aceita boleto bancário.",
+            "CREDIT_CARD": "Aceita cartão de crédito na página do Asaas.",
+            "PIX": "Aceita Pix.",
+            "UNDEFINED": "Cliente escolhe a forma de pagamento."
+          }
+        },
+        "charge_type": {
+          "description": "Tipo de cobrança gerado pelo link (obrigatório).",
+          "enum_descriptions": {
+            "DETACHED": "Cobrança avulsa de valor único.",
+            "INSTALLMENT": "Pagamento parcelado.",
+            "RECURRENT": "Assinatura recorrente."
+          }
+        },
+        "description": {
+          "description": "Descrição detalhada exibida na página do link.",
+          "example": "Consultoria mensal"
+        },
+        "name": {
+          "description": "Nome do produto ou serviço exibido no link (obrigatório).",
+          "example": "Maria Silva"
+        },
+        "notification_enabled": {
+          "description": "Liga (true) ou desliga (false, padrão) avisos automáticos do Asaas para quem pagar pelo link."
+        },
+        "value": {
+          "description": "Valor em reais (por exemplo, \"350.00\").",
+          "example": "150.00"
+        }
+      },
+      "returns": {
+        "description": "Link de pagamento criado com a URL pública pronta para envio."
+      }
+    },
+    "asaas_create_pix_key": {
+      "confirmation_example": "Create Pix key (EVP)\nEnvironment: sandbox\nAccount: sandbox",
+      "description": "Cria uma nova chave Pix na conta Asaas (normalmente chave aleatória EVP).",
+      "errors": [
+        {
+          "code": "account_not_found",
+          "description": "O nome de conta informado em account não está registrado para este usuário. Chame asaas_list_accounts para ver as contas disponíveis."
+        },
+        {
+          "code": "invalid_arguments",
+          "description": "Algum parâmetro obrigatório está ausente ou fora do formato esperado (por exemplo, data fora de AAAA-MM-DD ou valor não positivo). Corrija conforme a mensagem."
+        },
+        {
+          "code": "upstream_rejected",
+          "description": "O Asaas recusou a operação por regra de negócio (HTTP 4xx). Leia o detalhe retornado para ajustar os dados antes de tentar novamente."
+        }
+      ],
+      "example_prompt": "Crie uma nova chave Pix aleatória na minha conta.",
+      "methods": [
+        "Pix.CreateKey"
+      ],
+      "params": {
+        "type": {
+          "description": "Tipo da chave Pix a criar (padrão EVP, chave aleatória)."
+        }
+      },
+      "returns": {
+        "description": "Chave Pix criada com código, texto da chave e QR Code."
+      }
+    },
+    "asaas_create_pix_qr_code": {
+      "confirmation_example": "Create static Pix QR code\nEnvironment: sandbox\nAccount: sandbox\nAddress key: \"pix@example.com\"\nValue: R$ 80.00 (oitenta reais)\n--- BEGIN DESCRIPTION (1 lines, 12 chars) ---\n\u003e Venda balcao\n--- END DESCRIPTION ---",
+      "description": "Cria um QR Code Pix estático para receber pagamentos vinculados a uma chave Pix da conta.",
+      "errors": [
+        {
+          "code": "account_not_found",
+          "description": "O nome de conta informado em account não está registrado para este usuário. Chame asaas_list_accounts para ver as contas disponíveis."
+        },
+        {
+          "code": "invalid_arguments",
+          "description": "Algum parâmetro obrigatório está ausente ou fora do formato esperado (por exemplo, data fora de AAAA-MM-DD ou valor não positivo). Corrija conforme a mensagem."
+        },
+        {
+          "code": "upstream_rejected",
+          "description": "O Asaas recusou a operação por regra de negócio (HTTP 4xx). Leia o detalhe retornado para ajustar os dados antes de tentar novamente."
+        }
+      ],
+      "example_prompt": "Gere um QR Code Pix estático de R$ 80,00 para a chave pix@example.com.",
+      "methods": [
+        "Pix.CreateStaticQRCode"
+      ],
+      "params": {
+        "address_key": {
+          "description": "Chave Pix da conta que receberá os pagamentos.",
+          "example": "pix@example.com"
+        },
+        "description": {
+          "description": "Descrição exibida ao pagador no banco.",
+          "example": "Consultoria mensal"
+        },
+        "external_reference": {
+          "description": "Referência interna no seu sistema.",
+          "example": "PED-2027-001"
+        },
+        "value": {
+          "description": "Valor fixo em reais (opcional; omita para deixar o pagador digitar).",
+          "example": "150.00"
+        }
+      },
+      "returns": {
+        "description": "QR Code estático com código, imagem em base64 e texto Copia e Cola."
+      }
+    },
+    "asaas_create_subscription": {
+      "confirmation_example": "Create Asaas subscription\nEnvironment: sandbox\nAccount: sandbox\nCustomer: cus_000005401844 (\"Maria Silva\")\nValue: R$ 199.00 (cento e noventa e nove reais)\nCycle: MONTHLY\nNext due date: 2027-02-05\nBilling type: PIX\n--- BEGIN DESCRIPTION (1 lines, 12 chars) ---\n\u003e Plano Mensal\n--- END DESCRIPTION ---",
+      "description": "Cria uma assinatura recorrente para um cliente. Atenção: passa a gerar cobranças periódicas e pode avisar o cliente final se as notificações dele estiverem ligadas.",
+      "errors": [
+        {
+          "code": "account_not_found",
+          "description": "O nome de conta informado em account não está registrado para este usuário. Chame asaas_list_accounts para ver as contas disponíveis."
+        },
+        {
+          "code": "invalid_arguments",
+          "description": "Algum parâmetro obrigatório está ausente ou fora do formato esperado (por exemplo, data fora de AAAA-MM-DD ou valor não positivo). Corrija conforme a mensagem."
+        },
+        {
+          "code": "uncertain_outcome",
+          "description": "Houve falha de rede, timeout ou erro 5xx do Asaas após o envio. Não repita automaticamente; consulte a listagem ou o extrato no Asaas antes de agir."
+        },
+        {
+          "code": "upstream_rejected",
+          "description": "O Asaas recusou a operação por regra de negócio (HTTP 4xx). Leia o detalhe retornado para ajustar os dados antes de tentar novamente."
+        }
+      ],
+      "example_prompt": "Crie uma assinatura mensal de R$ 199,00 via Pix para o cliente cus_000005401844 com primeiro vencimento em 2027-02-05.",
+      "methods": [
+        "Subscriptions.Create"
+      ],
+      "params": {
+        "billing_type": {
+          "description": "Meio de pagamento das faturas recorrentes (obrigatório).",
+          "enum_descriptions": {
+            "BOLETO": "Cobranças recorrentes via boleto.",
+            "CREDIT_CARD": "Cobranças recorrentes via fatura de cartão.",
+            "PIX": "Cobranças recorrentes via Pix.",
+            "UNDEFINED": "Cliente escolhe como pagar cada fatura."
+          }
+        },
+        "customer_id": {
+          "description": "Código do cliente assinante (obrigatório).",
+          "example": "cus_000005401844"
+        },
+        "cycle": {
+          "description": "Frequência de cobrança da assinatura (obrigatório).",
+          "enum_descriptions": {
+            "BIMONTHLY": "Cobrança bimestral.",
+            "BIWEEKLY": "Cobrança quinzenal.",
+            "MONTHLY": "Cobrança mensal.",
+            "QUARTERLY": "Cobrança trimestral.",
+            "SEMIANNUALLY": "Cobrança semestral.",
+            "WEEKLY": "Cobrança semanal.",
+            "YEARLY": "Cobrança anual."
+          }
+        },
+        "description": {
+          "description": "Descrição do plano exibida nas faturas.",
+          "example": "Consultoria mensal"
+        },
+        "external_reference": {
+          "description": "Código da assinatura no seu sistema.",
+          "example": "PED-2027-001"
+        },
+        "next_due_date": {
+          "description": "Data do primeiro vencimento no formato AAAA-MM-DD (obrigatório).",
+          "example": "2027-02-10"
+        },
+        "value": {
+          "description": "Valor recorrente em reais (por exemplo, \"199.00\", obrigatório).",
+          "example": "150.00"
+        }
+      },
+      "returns": {
+        "description": "Assinatura criada com código e próxima data de vencimento."
+      }
+    },
+    "asaas_create_transfer": {
+      "confirmation_example": "MONEY OUT: Create Asaas transfer\nEnvironment: sandbox\nAccount: sandbox\nCurrent balance: R$ 5000.00 (cinco mil reais)\nAmount: R$ 250.00 (duzentos e cinquenta reais)\nDestination: Pix (EMAIL): \"fornecedor@example.com\"\nRail: PIX\n--- BEGIN DESCRIPTION (1 lines, 20 chars) ---\n\u003e Pagamento fornecedor\n--- END DESCRIPTION ---",
+      "description": "Envia uma transferência Pix ou TED saindo do saldo da conta Asaas. Atenção: pertence ao grupo isolado money_out, movimenta dinheiro real e, depois de concluída, não pode ser desfeita. Nunca é repetida automaticamente; falha de rede devolve uncertain_outcome.",
+      "errors": [
+        {
+          "code": "account_not_found",
+          "description": "O nome de conta informado em account não está registrado para este usuário. Chame asaas_list_accounts para ver as contas disponíveis."
+        },
+        {
+          "code": "invalid_arguments",
+          "description": "Algum parâmetro obrigatório está ausente ou fora do formato esperado (por exemplo, data fora de AAAA-MM-DD ou valor não positivo). Corrija conforme a mensagem."
+        },
+        {
+          "code": "uncertain_outcome",
+          "description": "Houve falha de rede, timeout ou erro 5xx do Asaas após o envio. Não repita automaticamente; consulte a listagem ou o extrato no Asaas antes de agir."
+        },
+        {
+          "code": "upstream_rejected",
+          "description": "O Asaas recusou a operação por regra de negócio (HTTP 4xx). Leia o detalhe retornado para ajustar os dados antes de tentar novamente."
+        }
+      ],
+      "example_prompt": "Transfira R$ 250,00 via Pix para a chave fornecedor@example.com.",
+      "methods": [
+        "Transfers.Create"
+      ],
+      "params": {
+        "agency": {
+          "description": "Número da agência destino (para TED).",
+          "example": "1234"
+        },
+        "bank_account": {
+          "description": "Número da conta destino sem dígito (para TED).",
+          "example": "56789"
+        },
+        "bank_account_digit": {
+          "description": "Dígito verificador da conta destino (para TED).",
+          "example": "0"
+        },
+        "bank_account_type": {
+          "description": "Tipo da conta bancária destino (para TED).",
+          "enum_descriptions": {
+            "CONTA_CORRENTE": "Conta corrente bancária para movimentação diária.",
+            "CONTA_POUPANCA": "Conta poupança bancária de rendimento."
+          }
+        },
+        "bank_code": {
+          "description": "Código de compensação do banco destino (para TED, por exemplo, \"341\").",
+          "example": "341"
+        },
+        "description": {
+          "description": "Descrição ou motivo da transferência.",
+          "example": "Consultoria mensal"
+        },
+        "external_reference": {
+          "description": "Código da despesa ou lançamento no seu sistema interno.",
+          "example": "PED-2027-001"
+        },
+        "operation_type": {
+          "description": "Meio de envio da transferência (obrigatório).",
+          "enum_descriptions": {
+            "PIX": "Transferência instantânea via chave Pix.",
+            "TED": "Transferência bancária TED para agência e conta."
+          }
+        },
+        "owner_cpf_cnpj": {
+          "description": "CPF ou CNPJ do titular da conta destino, só com números (para TED).",
+          "example": "11222333000181"
+        },
+        "owner_name": {
+          "description": "Nome completo ou razão social do titular da conta destino (para TED).",
+          "example": "Fornecedor Exemplo Ltda"
+        },
+        "pix_address_key": {
+          "description": "Chave Pix do destinatário (quando operation_type for PIX).",
+          "example": "fornecedor@example.com"
+        },
+        "pix_address_key_type": {
+          "description": "Tipo da chave Pix do destinatário.",
+          "enum_descriptions": {
+            "CNPJ": "Chave Pix do tipo CNPJ.",
+            "CPF": "Chave Pix do tipo CPF.",
+            "EMAIL": "Chave Pix do tipo e-mail.",
+            "EVP": "Chave Pix aleatória (UUID).",
+            "PHONE": "Chave Pix do tipo telefone celular."
+          }
+        },
+        "schedule_date": {
+          "description": "Data futura de agendamento no formato AAAA-MM-DD (omita para enviar agora).",
+          "example": "2027-02-15"
+        },
+        "value": {
+          "description": "Valor positivo em reais no formato texto (por exemplo, \"250.00\", obrigatório).",
+          "example": "150.00"
+        }
+      },
+      "returns": {
+        "description": "Transferência criada com status, identificador E2E (quando Pix) e taxa."
+      }
+    },
+    "asaas_create_webhook": {
+      "confirmation_example": "Create Asaas webhook\nEnvironment: sandbox\nAccount: sandbox\nName: \"ERP Principal\"\nURL: https://example.com/webhooks/asaas\nEmail: \"alertas@example.com\"\nEnabled: true\nSend type: SEQUENTIALLY\nEvents (1): PAYMENT_RECEIVED\nWARNING: Webhook will be created WITHOUT an authentication token. Configure the auth token in the Asaas dashboard or via code; never send tokens in chat.",
+      "description": "Cria um novo webhook na conta para enviar eventos HTTP ao seu servidor. A URL de destino precisa ser HTTPS pública (endereços internos, localhost e redes privadas são recusados).",
+      "errors": [
+        {
+          "code": "account_not_found",
+          "description": "O nome de conta informado em account não está registrado para este usuário. Chame asaas_list_accounts para ver as contas disponíveis."
+        },
+        {
+          "code": "invalid_arguments",
+          "description": "Algum parâmetro obrigatório está ausente ou fora do formato esperado (por exemplo, data fora de AAAA-MM-DD ou valor não positivo). Corrija conforme a mensagem."
+        },
+        {
+          "code": "invalid_url",
+          "description": "A URL informada não usa HTTPS público ou aponta para endereço interno/privado. Informe uma URL HTTPS pública válida."
+        },
+        {
+          "code": "uncertain_outcome",
+          "description": "Houve falha de rede, timeout ou erro 5xx do Asaas após o envio. Não repita automaticamente; consulte a listagem ou o extrato no Asaas antes de agir."
+        },
+        {
+          "code": "upstream_rejected",
+          "description": "O Asaas recusou a operação por regra de negócio (HTTP 4xx). Leia o detalhe retornado para ajustar os dados antes de tentar novamente."
+        }
+      ],
+      "example_prompt": "Crie um webhook chamado ERP para https://api.minhaempresa.com.br/asaas recebendo PAYMENT_RECEIVED e PAYMENT_OVERDUE.",
+      "methods": [
+        "Webhooks.Create"
+      ],
+      "params": {
+        "email": {
+          "description": "E-mail que recebe avisos caso o webhook falhe repetidamente.",
+          "example": "maria@example.com"
+        },
+        "enabled": {
+          "description": "Inicia o webhook ativo (true, padrão) ou desativado (false)."
+        },
+        "events": {
+          "description": "Lista de nomes de eventos do Asaas a assinar (por exemplo, [\"PAYMENT_RECEIVED\"])."
+        },
+        "name": {
+          "description": "Nome identificador do webhook (obrigatório).",
+          "example": "Maria Silva"
+        },
+        "send_type": {
+          "description": "Modo de entrega dos eventos (padrão SEQUENTIALLY).",
+          "enum_descriptions": {
+            "NON_SEQUENTIALLY": "Entrega vários eventos em paralelo.",
+            "SEQUENTIALLY": "Entrega um evento por vez na ordem."
+          }
+        },
+        "url": {
+          "description": "URL HTTPS pública que receberá os eventos (obrigatório).",
+          "example": "https://example.com/webhooks/asaas"
+        }
+      },
+      "returns": {
+        "description": "Configuração do webhook criado."
+      }
+    },
+    "asaas_delete_customer": {
+      "confirmation_example": "Delete Asaas customer\nEnvironment: sandbox\nAccount: sandbox\nCustomer: cus_000005401844 (\"Maria Silva\")",
+      "description": "Marca um cliente como removido na conta (exclusão lógica). Você pode reativar o cadastro depois usando asaas_restore_customer.",
+      "errors": [
+        {
+          "code": "account_not_found",
+          "description": "O nome de conta informado em account não está registrado para este usuário. Chame asaas_list_accounts para ver as contas disponíveis."
+        },
+        {
+          "code": "invalid_arguments",
+          "description": "Algum parâmetro obrigatório está ausente ou fora do formato esperado (por exemplo, data fora de AAAA-MM-DD ou valor não positivo). Corrija conforme a mensagem."
+        },
+        {
+          "code": "upstream_rejected",
+          "description": "O Asaas recusou a operação por regra de negócio (HTTP 4xx). Leia o detalhe retornado para ajustar os dados antes de tentar novamente."
+        }
+      ],
+      "example_prompt": "Remova o cliente de teste cus_000005401844.",
+      "methods": [
+        "Customers.Delete"
+      ],
+      "params": {
+        "customer_id": {
+          "description": "Código do cliente a remover (obrigatório).",
+          "example": "cus_000005401844"
+        }
+      },
+      "returns": {
+        "description": "Confirmação de que o cliente foi removido."
+      }
+    },
+    "asaas_delete_installment": {
+      "confirmation_example": "Delete Asaas installment inst_000001234567\nEnvironment: sandbox\nAccount: sandbox\nCustomer: cus_000005401844 (\"Maria Silva\")\nValue: R$ 600.00 (seiscentos reais)\nPayments only: true",
+      "description": "Remove um parcelamento inteiro (payments_only: false) ou cancela apenas as parcelas ainda não pagas dele (payments_only: true).",
+      "errors": [
+        {
+          "code": "account_not_found",
+          "description": "O nome de conta informado em account não está registrado para este usuário. Chame asaas_list_accounts para ver as contas disponíveis."
+        },
+        {
+          "code": "invalid_arguments",
+          "description": "Algum parâmetro obrigatório está ausente ou fora do formato esperado (por exemplo, data fora de AAAA-MM-DD ou valor não positivo). Corrija conforme a mensagem."
+        },
+        {
+          "code": "upstream_rejected",
+          "description": "O Asaas recusou a operação por regra de negócio (HTTP 4xx). Leia o detalhe retornado para ajustar os dados antes de tentar novamente."
+        }
+      ],
+      "example_prompt": "Cancele apenas as parcelas em aberto do parcelamento inst_000001234567.",
+      "methods": [
+        "Installments.Delete",
+        "Installments.DeletePayments"
+      ],
+      "params": {
+        "installment_id": {
+          "description": "Código do parcelamento (obrigatório).",
+          "example": "inst_000001234567"
+        },
+        "payments_only": {
+          "description": "Quando true, cancela apenas parcelas pendentes/vencidas preservando as já pagas (padrão false)."
+        }
+      },
+      "returns": {
+        "description": "Confirmação da remoção do parcelamento ou lista das parcelas canceladas."
+      }
+    },
+    "asaas_delete_payment": {
+      "confirmation_example": "Delete Asaas payment pay_080225913252\nEnvironment: sandbox\nAccount: sandbox\nCustomer: cus_000005401844 (\"Maria Silva\")\nValue: R$ 150.00 (cento e cinquenta reais)\nDue date: 2027-02-10\nCurrent status: PENDING\nLean: false",
+      "description": "Remove uma cobrança (exclusão lógica). Pode ser restaurada depois com asaas_restore_payment.",
+      "errors": [
+        {
+          "code": "account_not_found",
+          "description": "O nome de conta informado em account não está registrado para este usuário. Chame asaas_list_accounts para ver as contas disponíveis."
+        },
+        {
+          "code": "invalid_arguments",
+          "description": "Algum parâmetro obrigatório está ausente ou fora do formato esperado (por exemplo, data fora de AAAA-MM-DD ou valor não positivo). Corrija conforme a mensagem."
+        },
+        {
+          "code": "upstream_rejected",
+          "description": "O Asaas recusou a operação por regra de negócio (HTTP 4xx). Leia o detalhe retornado para ajustar os dados antes de tentar novamente."
+        }
+      ],
+      "example_prompt": "Cancele e remova a cobrança duplicada pay_080225913252.",
+      "methods": [
+        "LeanPayments.Delete",
+        "Payments.Delete"
+      ],
+      "params": {
+        "lean": {
+          "description": "Quando ligado (true), executa a remoção pela rota enxuta de cobranças."
+        },
+        "payment_id": {
+          "description": "Código da cobrança a remover (obrigatório).",
+          "example": "pay_080225913252"
+        }
+      },
+      "returns": {
+        "description": "Confirmação da remoção da cobrança."
+      }
+    },
+    "asaas_delete_payment_link": {
+      "confirmation_example": "Delete Asaas payment link lnk_000001234567 (\"Consultoria 1h\")\nEnvironment: sandbox\nAccount: sandbox",
+      "description": "Remove um link de pagamento (exclusão lógica, recuperável com asaas_restore_payment_link) ou remove permanentemente uma imagem dele quando image_id é informado.",
+      "errors": [
+        {
+          "code": "account_not_found",
+          "description": "O nome de conta informado em account não está registrado para este usuário. Chame asaas_list_accounts para ver as contas disponíveis."
+        },
+        {
+          "code": "invalid_arguments",
+          "description": "Algum parâmetro obrigatório está ausente ou fora do formato esperado (por exemplo, data fora de AAAA-MM-DD ou valor não positivo). Corrija conforme a mensagem."
+        },
+        {
+          "code": "upstream_rejected",
+          "description": "O Asaas recusou a operação por regra de negócio (HTTP 4xx). Leia o detalhe retornado para ajustar os dados antes de tentar novamente."
+        }
+      ],
+      "example_prompt": "Remova o link de pagamento promocional lnk_000001234567.",
+      "methods": [
+        "PaymentLinks.Delete",
+        "PaymentLinks.DeleteImage"
+      ],
+      "params": {
+        "image_id": {
+          "description": "Código de uma imagem específica para remover apenas a imagem.",
+          "example": "img_000001234567"
+        },
+        "payment_link_id": {
+          "description": "Código do link de pagamento (obrigatório).",
+          "example": "lnk_000001234567"
+        }
+      },
+      "returns": {
+        "description": "Confirmação da remoção do link ou da imagem."
+      }
+    },
+    "asaas_delete_pix_resource": {
+      "confirmation_example": "Delete static Pix QR code qr_000001234567\nEnvironment: sandbox\nAccount: sandbox",
+      "description": "Remove uma chave Pix (kind=key), remove um QR Code estático (kind=static_qr) ou cancela uma transação Pix agendada (kind=transaction). Atenção: excluir chave Pix ou QR Code estático não pode ser desfeito.",
+      "errors": [
+        {
+          "code": "account_not_found",
+          "description": "O nome de conta informado em account não está registrado para este usuário. Chame asaas_list_accounts para ver as contas disponíveis."
+        },
+        {
+          "code": "invalid_arguments",
+          "description": "Algum parâmetro obrigatório está ausente ou fora do formato esperado (por exemplo, data fora de AAAA-MM-DD ou valor não positivo). Corrija conforme a mensagem."
+        },
+        {
+          "code": "upstream_rejected",
+          "description": "O Asaas recusou a operação por regra de negócio (HTTP 4xx). Leia o detalhe retornado para ajustar os dados antes de tentar novamente."
+        }
+      ],
+      "example_prompt": "Remova o QR Code Pix estático qr_000001234567.",
+      "methods": [
+        "Pix.CancelTransaction",
+        "Pix.DeleteKey",
+        "Pix.DeleteStaticQRCode"
+      ],
+      "params": {
+        "id": {
+          "description": "Código único da chave, QR Code ou transação agendada (obrigatório).",
+          "example": "id_000001234567"
+        },
+        "kind": {
+          "description": "Tipo de recurso Pix a remover ou cancelar (obrigatório).",
+          "enum_descriptions": {
+            "key": "Exclui uma chave Pix da conta.",
+            "static_qr": "Exclui um QR Code Pix estático.",
+            "transaction": "Cancela uma transação Pix agendada."
+          }
+        }
+      },
+      "returns": {
+        "description": "Confirmação da remoção ou cancelamento."
+      }
+    },
+    "asaas_delete_subscription": {
+      "confirmation_example": "Delete Asaas subscription sub_000001234567\nEnvironment: sandbox\nAccount: sandbox\nCustomer: cus_000005401844 (\"Maria Silva\")\nValue: R$ 199.00 (cento e noventa e nove reais)\nStatus: ACTIVE",
+      "description": "Remove definitivamente uma assinatura recorrente, parando de gerar novas cobranças futuras. Não pode ser desfeito.",
+      "errors": [
+        {
+          "code": "account_not_found",
+          "description": "O nome de conta informado em account não está registrado para este usuário. Chame asaas_list_accounts para ver as contas disponíveis."
+        },
+        {
+          "code": "invalid_arguments",
+          "description": "Algum parâmetro obrigatório está ausente ou fora do formato esperado (por exemplo, data fora de AAAA-MM-DD ou valor não positivo). Corrija conforme a mensagem."
+        },
+        {
+          "code": "upstream_rejected",
+          "description": "O Asaas recusou a operação por regra de negócio (HTTP 4xx). Leia o detalhe retornado para ajustar os dados antes de tentar novamente."
+        }
+      ],
+      "example_prompt": "Exclua a assinatura cancelada sub_000001234567.",
+      "methods": [
+        "Subscriptions.Delete"
+      ],
+      "params": {
+        "subscription_id": {
+          "description": "Código da assinatura a remover (obrigatório).",
+          "example": "sub_000001234567"
+        }
+      },
+      "returns": {
+        "description": "Confirmação da remoção da assinatura."
+      }
+    },
+    "asaas_delete_subscription_invoice_settings": {
+      "confirmation_example": "Delete invoice settings for subscription sub_000001234567\nEnvironment: sandbox\nAccount: sandbox\nCustomer: cus_000005401844 (\"Maria Silva\")",
+      "description": "Remove a emissão automática de notas fiscais de uma assinatura. Não pode ser desfeito (exige recriar depois).",
+      "errors": [
+        {
+          "code": "account_not_found",
+          "description": "O nome de conta informado em account não está registrado para este usuário. Chame asaas_list_accounts para ver as contas disponíveis."
+        },
+        {
+          "code": "invalid_arguments",
+          "description": "Algum parâmetro obrigatório está ausente ou fora do formato esperado (por exemplo, data fora de AAAA-MM-DD ou valor não positivo). Corrija conforme a mensagem."
+        },
+        {
+          "code": "upstream_rejected",
+          "description": "O Asaas recusou a operação por regra de negócio (HTTP 4xx). Leia o detalhe retornado para ajustar os dados antes de tentar novamente."
+        }
+      ],
+      "example_prompt": "Remova a emissão automática de nota fiscal da assinatura sub_000001234567.",
+      "methods": [
+        "Subscriptions.DeleteInvoiceSettings"
+      ],
+      "params": {
+        "subscription_id": {
+          "description": "Código da assinatura (obrigatório).",
+          "example": "sub_000001234567"
+        }
+      },
+      "returns": {
+        "description": "Confirmação da remoção da regra fiscal."
+      }
+    },
+    "asaas_delete_webhook": {
+      "confirmation_example": "Delete Asaas webhook whk_000001234567 (\"ERP Principal\")\nEnvironment: sandbox\nAccount: sandbox",
+      "description": "Remove definitivamente uma configuração de webhook da conta. Não pode ser desfeito.",
+      "errors": [
+        {
+          "code": "account_not_found",
+          "description": "O nome de conta informado em account não está registrado para este usuário. Chame asaas_list_accounts para ver as contas disponíveis."
+        },
+        {
+          "code": "invalid_arguments",
+          "description": "Algum parâmetro obrigatório está ausente ou fora do formato esperado (por exemplo, data fora de AAAA-MM-DD ou valor não positivo). Corrija conforme a mensagem."
+        },
+        {
+          "code": "upstream_rejected",
+          "description": "O Asaas recusou a operação por regra de negócio (HTTP 4xx). Leia o detalhe retornado para ajustar os dados antes de tentar novamente."
+        }
+      ],
+      "example_prompt": "Remova o webhook antigo whk_000001234567.",
+      "methods": [
+        "Webhooks.Delete"
+      ],
+      "params": {
+        "webhook_id": {
+          "description": "Código do webhook a remover (obrigatório).",
+          "example": "whk_000001234567"
+        }
+      },
+      "returns": {
+        "description": "Confirmação da remoção do webhook."
+      }
+    },
+    "asaas_dunnings_info": {
+      "description": "Consulta negativações de cobranças vencidas: listagem, detalhe, simulação de taxas, cobranças elegíveis, histórico ou pagamentos parciais.",
+      "errors": [
+        {
+          "code": "account_not_found",
+          "description": "O nome de conta informado em account não está registrado para este usuário. Chame asaas_list_accounts para ver as contas disponíveis."
+        },
+        {
+          "code": "invalid_arguments",
+          "description": "Algum parâmetro obrigatório está ausente ou fora do formato esperado (por exemplo, data fora de AAAA-MM-DD ou valor não positivo). Corrija conforme a mensagem."
+        },
+        {
+          "code": "upstream_rejected",
+          "description": "O Asaas recusou a operação por regra de negócio (HTTP 4xx). Leia o detalhe retornado para ajustar os dados antes de tentar novamente."
+        }
+      ],
+      "example_prompt": "Quais cobranças vencidas estão elegíveis para negativação?",
+      "methods": [
+        "Dunnings.Get",
+        "Dunnings.List",
+        "Dunnings.ListAvailablePayments",
+        "Dunnings.ListHistory",
+        "Dunnings.ListPartialPayments",
+        "Dunnings.Simulate"
+      ],
+      "params": {
+        "dunning_id": {
+          "description": "Código da negativação (para kind=get, history ou partial_payments).",
+          "example": "dun_000001234567"
+        },
+        "kind": {
+          "description": "Tipo de consulta de negativação (obrigatório).",
+          "enum_descriptions": {
+            "available_payments": "Lista cobranças vencidas elegíveis para negativação.",
+            "get": "Consulta detalhes de uma negativação por dunning_id.",
+            "history": "Lista o histórico de eventos de dunning_id.",
+            "list": "Lista negativações da conta.",
+            "partial_payments": "Lista pagamentos parciais recebidos em dunning_id.",
+            "simulate": "Simula taxas de negativação para payment_id."
+          }
+        },
+        "payment_id": {
+          "description": "Código da cobrança vencida (para kind=simulate).",
+          "example": "pay_080225913252"
+        }
+      },
+      "returns": {
+        "description": "Resultado da consulta de negativação conforme kind."
+      }
+    },
+    "asaas_financial_summary": {
+      "description": "Monta um resumo financeiro completo para gestão no fuso de São Paulo: saldo atual, recebimentos do período separados entre liquidados no Asaas (RECEIVED), baixados em dinheiro fora do Asaas (RECEIVED_IN_CASH) e confirmados aguardando crédito (CONFIRMED), mais pendentes e vencidas no período e o total geral vencido. Soma até 10 páginas por status e avisa com complete=false se houver mais registros.",
+      "errors": [
+        {
+          "code": "account_not_found",
+          "description": "O nome de conta informado em account não está registrado para este usuário. Chame asaas_list_accounts para ver as contas disponíveis."
+        },
+        {
+          "code": "invalid_arguments",
+          "description": "Algum parâmetro obrigatório está ausente ou fora do formato esperado (por exemplo, data fora de AAAA-MM-DD ou valor não positivo). Corrija conforme a mensagem."
+        },
+        {
+          "code": "upstream_rejected",
+          "description": "O Asaas recusou a operação por regra de negócio (HTTP 4xx). Leia o detalhe retornado para ajustar os dados antes de tentar novamente."
+        }
+      ],
+      "example_prompt": "Me dê um resumo financeiro deste mês com saldo, recebidos e inadimplência.",
+      "params": {
+        "end_date": {
+          "description": "Data final personalizada no formato AAAA-MM-DD.",
+          "example": "2027-02-28"
+        },
+        "period": {
+          "description": "Período pronto no fuso de São Paulo (padrão this_month).",
+          "enum_descriptions": {
+            "last_month": "Movimento do mês passado.",
+            "this_month": "Movimento do mês atual.",
+            "this_week": "Movimento desta semana.",
+            "today": "Movimento de hoje."
+          }
+        },
+        "start_date": {
+          "description": "Data inicial personalizada no formato AAAA-MM-DD.",
+          "example": "2027-02-01"
+        }
+      },
+      "returns": {
+        "description": "Resumo financeiro consolidado em reais exatos, separado por status, com indicador complete."
+      }
+    },
+    "asaas_fiscal_info": {
+      "description": "Consulta a configuração fiscal da conta e as tabelas oficiais de serviços municipais, NBS e códigos tributários.",
+      "errors": [
+        {
+          "code": "account_not_found",
+          "description": "O nome de conta informado em account não está registrado para este usuário. Chame asaas_list_accounts para ver as contas disponíveis."
+        },
+        {
+          "code": "invalid_arguments",
+          "description": "Algum parâmetro obrigatório está ausente ou fora do formato esperado (por exemplo, data fora de AAAA-MM-DD ou valor não positivo). Corrija conforme a mensagem."
+        },
+        {
+          "code": "upstream_rejected",
+          "description": "O Asaas recusou a operação por regra de negócio (HTTP 4xx). Leia o detalhe retornado para ajustar os dados antes de tentar novamente."
+        }
+      ],
+      "example_prompt": "Liste os códigos de serviço municipal para consultoria de software na minha prefeitura.",
+      "methods": [
+        "FiscalInfo.Get",
+        "FiscalInfo.GetMunicipalOptions",
+        "FiscalInfo.GetPreferences",
+        "FiscalInfo.ListFederalServiceCodes",
+        "FiscalInfo.ListNBSCodes",
+        "FiscalInfo.ListOperationIndicatorCodes",
+        "FiscalInfo.ListServices",
+        "FiscalInfo.ListTaxClassificationCodes",
+        "FiscalInfo.ListTaxSituationCodes"
+      ],
+      "params": {
+        "description": {
+          "description": "Texto de busca para filtrar serviços ou códigos.",
+          "example": "Consultoria mensal"
+        },
+        "kind": {
+          "description": "Qual informação ou tabela fiscal consultar (obrigatório).",
+          "enum_descriptions": {
+            "federal_service_codes": "Tabela de códigos federais de serviço (LC 116).",
+            "info": "Configuração fiscal geral da conta.",
+            "municipal_options": "Requisitos e regimes aceitos pela prefeitura do município.",
+            "nbs_codes": "Tabela de códigos NBS.",
+            "operation_indicator_codes": "Tabela de indicadores de operação fiscal.",
+            "preferences": "Preferências padrão de tributos e observações.",
+            "services": "Lista de serviços municipais da prefeitura.",
+            "tax_classification_codes": "Tabela de classificações tributárias (IBS/CBS).",
+            "tax_situation_codes": "Tabela de situações tributárias."
+          }
+        }
+      },
+      "returns": {
+        "description": "Configuração fiscal ou página da tabela tributária escolhida em kind."
+      }
+    },
+    "asaas_get_account_info": {
+      "description": "Consulta informações seguras da conta autenticada (dados comerciais, personalização de fatura, agência e conta, tabela de taxas, status cadastral ou BC Protege+). Nunca expõe chaves de API nem walletId.",
+      "errors": [
+        {
+          "code": "account_not_found",
+          "description": "O nome de conta informado em account não está registrado para este usuário. Chame asaas_list_accounts para ver as contas disponíveis."
+        },
+        {
+          "code": "invalid_arguments",
+          "description": "Algum parâmetro obrigatório está ausente ou fora do formato esperado (por exemplo, data fora de AAAA-MM-DD ou valor não positivo). Corrija conforme a mensagem."
+        },
+        {
+          "code": "upstream_rejected",
+          "description": "O Asaas recusou a operação por regra de negócio (HTTP 4xx). Leia o detalhe retornado para ajustar os dados antes de tentar novamente."
+        }
+      ],
+      "example_prompt": "Quais são as taxas atuais de Pix e boleto na minha conta Asaas?",
+      "methods": [
+        "MyAccount.GetAccountNumber",
+        "MyAccount.GetAccountOpeningPermission",
+        "MyAccount.GetCommercialInfo",
+        "MyAccount.GetFees",
+        "MyAccount.GetPaymentCheckoutConfig",
+        "MyAccount.GetStatus"
+      ],
+      "params": {
+        "kind": {
+          "description": "Tipo de informação da conta a consultar (obrigatório).",
+          "enum_descriptions": {
+            "account_number": "Número da agência, conta e dígito Asaas.",
+            "checkout_config": "Cores, logotipo e textos da fatura.",
+            "commercial_info": "Dados comerciais, CNPJ/CPF, endereço e validade do cadastro.",
+            "fees": "Tabela completa de taxas e tarifas vigentes da conta.",
+            "opening_permission": "Status da proteção BC Protege+.",
+            "status": "Status de aprovação de cada etapa cadastral."
+          }
+        }
+      },
+      "returns": {
+        "description": "Bloco de informações da conta conforme o tipo escolhido em kind."
+      }
+    },
+    "asaas_get_balance": {
+      "description": "Consulta o saldo atual disponível em reais na conta Asaas.",
+      "errors": [
+        {
+          "code": "account_not_found",
+          "description": "O nome de conta informado em account não está registrado para este usuário. Chame asaas_list_accounts para ver as contas disponíveis."
+        },
+        {
+          "code": "upstream_rejected",
+          "description": "O Asaas recusou a operação por regra de negócio (HTTP 4xx). Leia o detalhe retornado para ajustar os dados antes de tentar novamente."
+        }
+      ],
+      "example_prompt": "Qual é o saldo disponível na minha conta Asaas agora?",
+      "methods": [
+        "Finance.Balance"
+      ],
+      "returns": {
+        "description": "Saldo disponível atual em reais (Money exato)."
+      }
+    },
+    "asaas_get_customer": {
+      "description": "Consulta os dados completos de um único cliente (incluindo CPF/CNPJ sem máscara) e, se solicitado, traz também as cobranças recentes e as regras de notificação dele.",
+      "errors": [
+        {
+          "code": "account_not_found",
+          "description": "O nome de conta informado em account não está registrado para este usuário. Chame asaas_list_accounts para ver as contas disponíveis."
+        },
+        {
+          "code": "invalid_arguments",
+          "description": "Algum parâmetro obrigatório está ausente ou fora do formato esperado (por exemplo, data fora de AAAA-MM-DD ou valor não positivo). Corrija conforme a mensagem."
+        },
+        {
+          "code": "upstream_rejected",
+          "description": "O Asaas recusou a operação por regra de negócio (HTTP 4xx). Leia o detalhe retornado para ajustar os dados antes de tentar novamente."
+        }
+      ],
+      "example_prompt": "Mostre os dados completos e as últimas cobranças do cliente cus_000005401844.",
+      "methods": [
+        "Customers.Get",
+        "Customers.ListNotifications"
+      ],
+      "params": {
+        "customer_id": {
+          "description": "Código do cliente no Asaas (por exemplo, cus_000005401844).",
+          "example": "cus_000005401844"
+        },
+        "include_notifications": {
+          "description": "Quando true, inclui as regras de notificação configuradas para o cliente."
+        },
+        "include_payments": {
+          "description": "Quando true, busca também as cobranças recentes deste cliente."
+        },
+        "payments_limit": {
+          "description": "Quantidade máxima de cobranças recentes retornadas quando include_payments for true.",
+          "example": "5"
+        }
+      },
+      "returns": {
+        "description": "Cadastro completo do cliente e, quando pedidos, resumo das cobranças recentes e regras de notificação."
+      }
+    },
+    "asaas_get_payment": {
+      "description": "Consulta os detalhes completos de uma cobrança pelo código dela, podendo incluir status ao vivo, dados de cobrança, visualizações, código Pix Copia e Cola ou linha digitável do boleto.",
+      "errors": [
+        {
+          "code": "account_not_found",
+          "description": "O nome de conta informado em account não está registrado para este usuário. Chame asaas_list_accounts para ver as contas disponíveis."
+        },
+        {
+          "code": "invalid_arguments",
+          "description": "Algum parâmetro obrigatório está ausente ou fora do formato esperado (por exemplo, data fora de AAAA-MM-DD ou valor não positivo). Corrija conforme a mensagem."
+        },
+        {
+          "code": "upstream_rejected",
+          "description": "O Asaas recusou a operação por regra de negócio (HTTP 4xx). Leia o detalhe retornado para ajustar os dados antes de tentar novamente."
+        }
+      ],
+      "example_prompt": "Mostre os detalhes e o código Pix Copia e Cola da cobrança pay_080225913252.",
+      "methods": [
+        "LeanPayments.Get",
+        "Payments.BillingInfo",
+        "Payments.Get",
+        "Payments.IdentificationField",
+        "Payments.PixQRCode",
+        "Payments.Status",
+        "Payments.ViewingInfo"
+      ],
+      "params": {
+        "include_billing_info": {
+          "description": "Quando true, inclui o bloco consolidado de Pix, boleto e cartão."
+        },
+        "include_boleto_line": {
+          "description": "Quando true, inclui a linha digitável e o código de barras do boleto."
+        },
+        "include_pix_qr": {
+          "description": "Quando true, inclui o código Pix Copia e Cola e a validade do QR Code."
+        },
+        "include_status": {
+          "description": "Quando true, consulta o status atualizado da cobrança."
+        },
+        "include_viewing_info": {
+          "description": "Quando true, mostra se e quando o cliente visualizou a fatura ou o boleto."
+        },
+        "lean": {
+          "description": "Quando ligado (true), devolve apenas os campos principais da cobrança (sem links de fatura, splits nem chargeback), diminuindo o tamanho da resposta."
+        },
+        "payment_id": {
+          "description": "Código único da cobrança no Asaas (obrigatório).",
+          "example": "pay_080225913252"
+        }
+      },
+      "returns": {
+        "description": "Dados da cobrança e os complementos solicitados (status, Pix, linha digitável, visualizações)."
+      }
+    },
+    "asaas_get_payment_config": {
+      "confirmation_example": "Exige confirmação humana antes de consultar configurações operacionais sensíveis da conta.",
+      "description": "Consulta limites diários de criação de cobranças ou a configuração de pré-autorização de cartão de crédito da conta.",
+      "errors": [
+        {
+          "code": "account_not_found",
+          "description": "O nome de conta informado em account não está registrado para este usuário. Chame asaas_list_accounts para ver as contas disponíveis."
+        },
+        {
+          "code": "invalid_arguments",
+          "description": "Algum parâmetro obrigatório está ausente ou fora do formato esperado (por exemplo, data fora de AAAA-MM-DD ou valor não positivo). Corrija conforme a mensagem."
+        },
+        {
+          "code": "upstream_rejected",
+          "description": "O Asaas recusou a operação por regra de negócio (HTTP 4xx). Leia o detalhe retornado para ajustar os dados antes de tentar novamente."
+        }
+      ],
+      "example_prompt": "Qual é o meu limite diário de criação de cobranças hoje?",
+      "methods": [
+        "CreditCards.GetPreAuthorizationConfig",
+        "Payments.Limits"
+      ],
+      "params": {
+        "kind": {
+          "description": "Tipo de configuração a consultar (obrigatório).",
+          "enum_descriptions": {
+            "card_pre_auth": "Configuração de prazo de pré-autorização de cartão de crédito.",
+            "limits": "Limites diários de criação de cobranças."
+          }
+        }
+      },
+      "returns": {
+        "description": "Limites diários de emissão ou prazo de expiração da pré-autorização no cartão."
+      }
+    },
+    "asaas_get_payment_details": {
+      "description": "Consulta detalhes complementares de uma cobrança: histórico de estornos ou restrições.",
+      "errors": [
+        {
+          "code": "account_not_found",
+          "description": "O nome de conta informado em account não está registrado para este usuário. Chame asaas_list_accounts para ver as contas disponíveis."
+        },
+        {
+          "code": "invalid_arguments",
+          "description": "Algum parâmetro obrigatório está ausente ou fora do formato esperado (por exemplo, data fora de AAAA-MM-DD ou valor não positivo). Corrija conforme a mensagem."
+        },
+        {
+          "code": "upstream_rejected",
+          "description": "O Asaas recusou a operação por regra de negócio (HTTP 4xx). Leia o detalhe retornado para ajustar os dados antes de tentar novamente."
+        }
+      ],
+      "example_prompt": "Mostre os estornos já registrados na cobrança pay_080225913252.",
+      "methods": [
+        "Payments.ListContractualEffectRestrictions",
+        "Payments.ListRefunds"
+      ],
+      "params": {
+        "kind": {
+          "description": "Tipo de detalhe adicional a consultar (obrigatório).",
+          "enum_descriptions": {
+            "refunds": "Lista os estornos feitos na cobrança.",
+            "restrictions": "Consulta restrições aplicáveis à cobrança."
+          }
+        },
+        "payment_id": {
+          "description": "Código da cobrança no Asaas (obrigatório).",
+          "example": "pay_080225913252"
+        }
+      },
+      "returns": {
+        "description": "Lista de estornos ou detalhes complementares solicitados."
+      }
+    },
+    "asaas_get_split_statistics": {
+      "description": "Consulta os valores totais consolidados de repasses (splits) pendentes a receber e a pagar na conta.",
+      "errors": [
+        {
+          "code": "account_not_found",
+          "description": "O nome de conta informado em account não está registrado para este usuário. Chame asaas_list_accounts para ver as contas disponíveis."
+        },
+        {
+          "code": "upstream_rejected",
+          "description": "O Asaas recusou a operação por regra de negócio (HTTP 4xx). Leia o detalhe retornado para ajustar os dados antes de tentar novamente."
+        }
+      ],
+      "example_prompt": "Quanto tenho de splits pendentes a receber e a pagar?",
+      "methods": [
+        "Finance.SplitStatistics"
+      ],
+      "returns": {
+        "description": "Totais em reais de splits de entrada (a receber) e saída (a pagar)."
+      }
+    },
+    "asaas_get_subscription": {
+      "description": "Consulta os detalhes completos de uma assinatura específica, podendo incluir as cobranças já geradas ou as notas fiscais vinculadas.",
+      "errors": [
+        {
+          "code": "account_not_found",
+          "description": "O nome de conta informado em account não está registrado para este usuário. Chame asaas_list_accounts para ver as contas disponíveis."
+        },
+        {
+          "code": "invalid_arguments",
+          "description": "Algum parâmetro obrigatório está ausente ou fora do formato esperado (por exemplo, data fora de AAAA-MM-DD ou valor não positivo). Corrija conforme a mensagem."
+        },
+        {
+          "code": "upstream_rejected",
+          "description": "O Asaas recusou a operação por regra de negócio (HTTP 4xx). Leia o detalhe retornado para ajustar os dados antes de tentar novamente."
+        }
+      ],
+      "example_prompt": "Mostre os detalhes e as cobranças geradas da assinatura sub_000001234567.",
+      "methods": [
+        "Subscriptions.Get",
+        "Subscriptions.ListInvoices",
+        "Subscriptions.ListPayments"
+      ],
+      "params": {
+        "include_invoices": {
+          "description": "Quando true, inclui também as notas fiscais vinculadas a esta assinatura."
+        },
+        "include_payments": {
+          "description": "Quando true, inclui também as cobranças geradas por esta assinatura."
+        },
+        "subscription_id": {
+          "description": "Código único da assinatura no Asaas (obrigatório).",
+          "example": "sub_000001234567"
+        }
+      },
+      "returns": {
+        "description": "Dados da assinatura e, quando solicitados, lista de cobranças e notas fiscais."
+      }
+    },
+    "asaas_get_subscription_invoice_settings": {
+      "confirmation_example": "Exige confirmação humana antes de ler configurações fiscais da assinatura.",
+      "description": "Consulta a regra de emissão automática de nota fiscal configurada em uma assinatura.",
+      "errors": [
+        {
+          "code": "account_not_found",
+          "description": "O nome de conta informado em account não está registrado para este usuário. Chame asaas_list_accounts para ver as contas disponíveis."
+        },
+        {
+          "code": "invalid_arguments",
+          "description": "Algum parâmetro obrigatório está ausente ou fora do formato esperado (por exemplo, data fora de AAAA-MM-DD ou valor não positivo). Corrija conforme a mensagem."
+        },
+        {
+          "code": "upstream_rejected",
+          "description": "O Asaas recusou a operação por regra de negócio (HTTP 4xx). Leia o detalhe retornado para ajustar os dados antes de tentar novamente."
+        }
+      ],
+      "example_prompt": "A assinatura sub_000001234567 já está emitindo nota fiscal automática?",
+      "methods": [
+        "Subscriptions.GetInvoiceSettings"
+      ],
+      "params": {
+        "subscription_id": {
+          "description": "Código da assinatura (obrigatório).",
+          "example": "sub_000001234567"
+        }
+      },
+      "returns": {
+        "description": "Configuração fiscal da assinatura (serviço municipal, impostos e momento de emissão)."
+      }
+    },
+    "asaas_list_accounts": {
+      "description": "Lista as contas Asaas configuradas para o usuário atual no servidor MCP, mostrando nome (apelido), rótulo e se é sandbox ou produção. Nunca expõe chaves de API nem walletId.",
+      "errors": [
+        {
+          "code": "upstream_rejected",
+          "description": "O Asaas recusou a operação por regra de negócio (HTTP 4xx). Leia o detalhe retornado para ajustar os dados antes de tentar novamente."
+        }
+      ],
+      "example_prompt": "Quais contas do Asaas estão conectadas aqui?",
+      "returns": {
+        "description": "Lista de contas disponíveis com apelido, nome amigável e ambiente."
+      }
+    },
+    "asaas_list_chargebacks": {
+      "confirmation_example": "Exige confirmação humana antes de consultar dados de contestações de cartão.",
+      "description": "Lista contestações de cartão (chargebacks) da conta ou consulta a contestação de uma cobrança específica por payment_id.",
+      "errors": [
+        {
+          "code": "account_not_found",
+          "description": "O nome de conta informado em account não está registrado para este usuário. Chame asaas_list_accounts para ver as contas disponíveis."
+        },
+        {
+          "code": "invalid_arguments",
+          "description": "Algum parâmetro obrigatório está ausente ou fora do formato esperado (por exemplo, data fora de AAAA-MM-DD ou valor não positivo). Corrija conforme a mensagem."
+        },
+        {
+          "code": "upstream_rejected",
+          "description": "O Asaas recusou a operação por regra de negócio (HTTP 4xx). Leia o detalhe retornado para ajustar os dados antes de tentar novamente."
+        }
+      ],
+      "example_prompt": "Existe algum chargeback aberto na minha conta?",
+      "methods": [
+        "Chargebacks.GetByPayment",
+        "Chargebacks.List"
+      ],
+      "params": {
+        "payment_id": {
+          "description": "Código de uma cobrança específica para consultar o chargeback dela.",
+          "example": "pay_080225913252"
+        }
+      },
+      "returns": {
+        "description": "Lista paginada de contestações (ou detalhe do chargeback da cobrança) com prazo de defesa."
+      }
+    },
+    "asaas_list_credit_bureau_reports": {
+      "confirmation_example": "Exige confirmação humana antes de consultar relatórios de crédito.",
+      "description": "Lista relatórios de consulta de crédito Serasa já emitidos na conta ou consulta um relatório específico por report_id.",
+      "errors": [
+        {
+          "code": "account_not_found",
+          "description": "O nome de conta informado em account não está registrado para este usuário. Chame asaas_list_accounts para ver as contas disponíveis."
+        },
+        {
+          "code": "invalid_arguments",
+          "description": "Algum parâmetro obrigatório está ausente ou fora do formato esperado (por exemplo, data fora de AAAA-MM-DD ou valor não positivo). Corrija conforme a mensagem."
+        },
+        {
+          "code": "upstream_rejected",
+          "description": "O Asaas recusou a operação por regra de negócio (HTTP 4xx). Leia o detalhe retornado para ajustar os dados antes de tentar novamente."
+        }
+      ],
+      "example_prompt": "Liste as consultas Serasa que já fizemos este mês.",
+      "methods": [
+        "CreditBureau.Get",
+        "CreditBureau.List"
+      ],
+      "params": {
+        "report_id": {
+          "description": "Código de um relatório específico para consultar apenas ele.",
+          "example": "cbr_000001234567"
+        }
+      },
+      "returns": {
+        "description": "Lista paginada de relatórios (ou detalhes de um relatório com link do PDF)."
+      }
+    },
+    "asaas_list_customers": {
+      "description": "Busca e lista clientes cadastrados no Asaas. Por segurança, o CPF e o CNPJ aparecem mascarados na listagem; use asaas_get_customer para ver o documento completo de um cliente específico.",
+      "errors": [
+        {
+          "code": "account_not_found",
+          "description": "O nome de conta informado em account não está registrado para este usuário. Chame asaas_list_accounts para ver as contas disponíveis."
+        },
+        {
+          "code": "invalid_arguments",
+          "description": "Algum parâmetro obrigatório está ausente ou fora do formato esperado (por exemplo, data fora de AAAA-MM-DD ou valor não positivo). Corrija conforme a mensagem."
+        },
+        {
+          "code": "upstream_rejected",
+          "description": "O Asaas recusou a operação por regra de negócio (HTTP 4xx). Leia o detalhe retornado para ajustar os dados antes de tentar novamente."
+        }
+      ],
+      "example_prompt": "Liste os clientes cadastrados com o e-mail maria@example.com.",
+      "methods": [
+        "Customers.List"
+      ],
+      "params": {
+        "cpf_cnpj": {
+          "description": "Filtra clientes pelo CPF ou CNPJ, só com números.",
+          "example": "12345678909"
+        },
+        "email": {
+          "description": "Filtra clientes pelo e-mail exato.",
+          "example": "maria@example.com"
+        },
+        "external_reference": {
+          "description": "Filtra clientes pelo código de referência do seu sistema.",
+          "example": "PED-2027-001"
+        },
+        "group_name": {
+          "description": "Filtra clientes pelo nome do grupo."
+        },
+        "name": {
+          "description": "Filtra clientes pelo nome (busca parcial).",
+          "example": "Maria Silva"
+        }
+      },
+      "returns": {
+        "description": "Lista paginada de clientes com nome, código, e-mail, documento mascarado e indicador se há mais páginas."
+      }
+    },
+    "asaas_list_installments": {
+      "description": "Lista parcelamentos da conta ou consulta os detalhes de um parcelamento específico por installment_id, podendo incluir todas as parcelas dele.",
+      "errors": [
+        {
+          "code": "account_not_found",
+          "description": "O nome de conta informado em account não está registrado para este usuário. Chame asaas_list_accounts para ver as contas disponíveis."
+        },
+        {
+          "code": "invalid_arguments",
+          "description": "Algum parâmetro obrigatório está ausente ou fora do formato esperado (por exemplo, data fora de AAAA-MM-DD ou valor não positivo). Corrija conforme a mensagem."
+        },
+        {
+          "code": "upstream_rejected",
+          "description": "O Asaas recusou a operação por regra de negócio (HTTP 4xx). Leia o detalhe retornado para ajustar os dados antes de tentar novamente."
+        }
+      ],
+      "example_prompt": "Mostre os detalhes e as parcelas do parcelamento inst_000001234567.",
+      "methods": [
+        "Installments.Get",
+        "Installments.List",
+        "Installments.ListPayments"
+      ],
+      "params": {
+        "include_payments": {
+          "description": "Quando true (junto com installment_id), inclui as cobranças individuais das parcelas."
+        },
+        "installment_id": {
+          "description": "Código de um parcelamento específico para inspecionar apenas ele.",
+          "example": "inst_000001234567"
+        }
+      },
+      "returns": {
+        "description": "Lista paginada de parcelamentos (ou detalhes de um parcelamento e suas parcelas) com totais em reais."
+      }
+    },
+    "asaas_list_invoices": {
+      "confirmation_example": "Exige confirmação humana antes de acessar documentos fiscais da conta.",
+      "description": "Lista notas fiscais de serviço da conta ou consulta uma nota específica por invoice_id.",
+      "errors": [
+        {
+          "code": "account_not_found",
+          "description": "O nome de conta informado em account não está registrado para este usuário. Chame asaas_list_accounts para ver as contas disponíveis."
+        },
+        {
+          "code": "invalid_arguments",
+          "description": "Algum parâmetro obrigatório está ausente ou fora do formato esperado (por exemplo, data fora de AAAA-MM-DD ou valor não positivo). Corrija conforme a mensagem."
+        },
+        {
+          "code": "upstream_rejected",
+          "description": "O Asaas recusou a operação por regra de negócio (HTTP 4xx). Leia o detalhe retornado para ajustar os dados antes de tentar novamente."
+        }
+      ],
+      "example_prompt": "Liste as notas fiscais autorizadas deste mês.",
+      "methods": [
+        "Invoices.Get",
+        "Invoices.List"
+      ],
+      "params": {
+        "customer": {
+          "description": "Filtra notas fiscais de um cliente específico.",
+          "example": "cus_000005401844"
+        },
+        "invoice_id": {
+          "description": "Código de uma nota fiscal específica para consultar apenas ela.",
+          "example": "inv_000001234567"
+        },
+        "payment": {
+          "description": "Filtra notas fiscais vinculadas a uma cobrança específica.",
+          "example": "pay_080225913252"
+        },
+        "status": {
+          "description": "Filtra pela situação da nota (SCHEDULED, AUTHORIZED, CANCELED, ERROR, etc.)."
+        }
+      },
+      "returns": {
+        "description": "Lista paginada de notas fiscais (ou detalhes de uma nota com links de PDF e XML)."
+      }
+    },
+    "asaas_list_payment_links": {
+      "confirmation_example": "Exige confirmação humana antes de consultar os links de pagamento.",
+      "description": "Lista links de pagamento da conta, consulta um link específico por payment_link_id ou lista as imagens dele.",
+      "errors": [
+        {
+          "code": "account_not_found",
+          "description": "O nome de conta informado em account não está registrado para este usuário. Chame asaas_list_accounts para ver as contas disponíveis."
+        },
+        {
+          "code": "invalid_arguments",
+          "description": "Algum parâmetro obrigatório está ausente ou fora do formato esperado (por exemplo, data fora de AAAA-MM-DD ou valor não positivo). Corrija conforme a mensagem."
+        },
+        {
+          "code": "upstream_rejected",
+          "description": "O Asaas recusou a operação por regra de negócio (HTTP 4xx). Leia o detalhe retornado para ajustar os dados antes de tentar novamente."
+        }
+      ],
+      "example_prompt": "Liste todos os links de pagamento ativos da minha conta.",
+      "methods": [
+        "PaymentLinks.Get",
+        "PaymentLinks.GetImage",
+        "PaymentLinks.List",
+        "PaymentLinks.ListImages"
+      ],
+      "params": {
+        "active": {
+          "description": "Quando informado, filtra links ativos (true) ou inativos (false)."
+        },
+        "image_id": {
+          "description": "Código de uma imagem específica do link.",
+          "example": "img_000001234567"
+        },
+        "include_images": {
+          "description": "Quando true, inclui a lista de imagens cadastradas no link."
+        },
+        "name": {
+          "description": "Filtra links pelo nome.",
+          "example": "Maria Silva"
+        },
+        "payment_link_id": {
+          "description": "Código de um link específico para consultar apenas ele.",
+          "example": "lnk_000001234567"
+        }
+      },
+      "returns": {
+        "description": "Lista paginada de links de pagamento (ou detalhes e imagens de um link)."
+      }
+    },
+    "asaas_list_payments": {
+      "description": "Lista cobranças com filtros ou atalhos práticos de negócio (vencidas, vencendo hoje, vencendo esta semana ou recebidas este mês, calculados no fuso de São Paulo). Soma os valores com precisão exata em reais e avisa quando existem mais páginas.",
+      "errors": [
+        {
+          "code": "account_not_found",
+          "description": "O nome de conta informado em account não está registrado para este usuário. Chame asaas_list_accounts para ver as contas disponíveis."
+        },
+        {
+          "code": "invalid_arguments",
+          "description": "Algum parâmetro obrigatório está ausente ou fora do formato esperado (por exemplo, data fora de AAAA-MM-DD ou valor não positivo). Corrija conforme a mensagem."
+        },
+        {
+          "code": "upstream_rejected",
+          "description": "O Asaas recusou a operação por regra de negócio (HTTP 4xx). Leia o detalhe retornado para ajustar os dados antes de tentar novamente."
+        }
+      ],
+      "example_prompt": "Quem está com cobrança vencida este mês?",
+      "methods": [
+        "LeanPayments.List",
+        "Payments.List"
+      ],
+      "params": {
+        "billing_type": {
+          "description": "Filtra pelo meio de pagamento (PIX, BOLETO, CREDIT_CARD ou UNDEFINED)."
+        },
+        "customer": {
+          "description": "Filtra pelo código do cliente no Asaas.",
+          "example": "cus_000005401844"
+        },
+        "due_date_from": {
+          "description": "Data inicial de vencimento no formato AAAA-MM-DD.",
+          "example": "2027-02-01"
+        },
+        "due_date_to": {
+          "description": "Data final de vencimento no formato AAAA-MM-DD.",
+          "example": "2027-02-28"
+        },
+        "external_reference": {
+          "description": "Filtra pelo código do pedido no seu sistema.",
+          "example": "PED-2027-001"
+        },
+        "installment": {
+          "description": "Filtra parcelas de um parcelamento específico.",
+          "example": "inst_000001234567"
+        },
+        "lean": {
+          "description": "Quando ligado (true), devolve apenas os campos principais da cobrança (sem links de fatura, splits nem chargeback), diminuindo o tamanho da resposta."
+        },
+        "payment_date_from": {
+          "description": "Data inicial de pagamento no formato AAAA-MM-DD.",
+          "example": "2027-02-01"
+        },
+        "payment_date_to": {
+          "description": "Data final de pagamento no formato AAAA-MM-DD.",
+          "example": "2027-02-28"
+        },
+        "preset": {
+          "description": "Atalho de filtro por período no horário de Brasília (America/Sao_Paulo).",
+          "enum_descriptions": {
+            "due_this_week": "Cobranças com vencimento nesta semana.",
+            "due_today": "Cobranças que vencem hoje.",
+            "overdue": "Cobranças vencidas e ainda não pagas.",
+            "received_this_month": "Cobranças recebidas no mês atual."
+          }
+        },
+        "status": {
+          "description": "Filtra pelo status da cobrança (por exemplo, PENDING, OVERDUE ou RECEIVED)."
+        },
+        "subscription": {
+          "description": "Filtra cobranças geradas por uma assinatura específica.",
+          "example": "sub_000001234567"
+        }
+      },
+      "returns": {
+        "description": "Lista paginada de cobranças com cliente, valor, vencimento, status, soma total da página e aviso se há mais páginas."
+      }
+    },
+    "asaas_list_pix_transactions": {
+      "confirmation_example": "Exige confirmação humana antes de consultar o extrato detalhado de transações Pix.",
+      "description": "Lista transações Pix da conta (entradas, saídas e devoluções) ou consulta uma transação específica por transaction_id.",
+      "errors": [
+        {
+          "code": "account_not_found",
+          "description": "O nome de conta informado em account não está registrado para este usuário. Chame asaas_list_accounts para ver as contas disponíveis."
+        },
+        {
+          "code": "invalid_arguments",
+          "description": "Algum parâmetro obrigatório está ausente ou fora do formato esperado (por exemplo, data fora de AAAA-MM-DD ou valor não positivo). Corrija conforme a mensagem."
+        },
+        {
+          "code": "upstream_rejected",
+          "description": "O Asaas recusou a operação por regra de negócio (HTTP 4xx). Leia o detalhe retornado para ajustar os dados antes de tentar novamente."
+        }
+      ],
+      "example_prompt": "Liste as últimas transações Pix concluídas na minha conta.",
+      "methods": [
+        "Pix.GetTransaction",
+        "Pix.ListTransactions"
+      ],
+      "params": {
+        "status": {
+          "description": "Filtra pelo status da transação (DONE, SCHEDULED, REFUSED, etc.)."
+        },
+        "transaction_id": {
+          "description": "Código de uma transação Pix específica para consultar apenas ela.",
+          "example": "pix_000001234567"
+        },
+        "type": {
+          "description": "Filtra pelo tipo (CREDIT, DEBIT, CREDIT_REFUND, DEBIT_REFUND)."
+        }
+      },
+      "returns": {
+        "description": "Lista paginada de transações Pix (ou detalhes de uma transação com E2E e comprovante)."
+      }
+    },
+    "asaas_list_splits": {
+      "description": "Lista ou consulta detalhes de repasses (splits) pagos ou recebidos pela conta. Por segurança, nunca expõe o walletId de terceiros.",
+      "errors": [
+        {
+          "code": "account_not_found",
+          "description": "O nome de conta informado em account não está registrado para este usuário. Chame asaas_list_accounts para ver as contas disponíveis."
+        },
+        {
+          "code": "invalid_arguments",
+          "description": "Algum parâmetro obrigatório está ausente ou fora do formato esperado (por exemplo, data fora de AAAA-MM-DD ou valor não positivo). Corrija conforme a mensagem."
+        },
+        {
+          "code": "upstream_rejected",
+          "description": "O Asaas recusou a operação por regra de negócio (HTTP 4xx). Leia o detalhe retornado para ajustar os dados antes de tentar novamente."
+        }
+      ],
+      "example_prompt": "Liste os splits recebidos pela minha conta neste mês.",
+      "methods": [
+        "Payments.GetPaidSplit",
+        "Payments.GetReceivedSplit",
+        "Payments.ListPaidSplits",
+        "Payments.ListReceivedSplits"
+      ],
+      "params": {
+        "direction": {
+          "description": "Define se busca splits pagos pela conta ou recebidos por ela (obrigatório).",
+          "enum_descriptions": {
+            "paid": "Splits pagos pela sua conta para parceiros.",
+            "received": "Splits recebidos pela sua conta."
+          }
+        },
+        "payment_id": {
+          "description": "Filtra splits ligados a uma cobrança específica.",
+          "example": "pay_080225913252"
+        },
+        "split_id": {
+          "description": "Código de um split específico para consultar apenas ele.",
+          "example": "spl_000001234567"
+        }
+      },
+      "returns": {
+        "description": "Lista paginada (ou item único quando split_id é informado) de splits sem expor walletId."
+      }
+    },
+    "asaas_list_subscriptions": {
+      "description": "Lista assinaturas recorrentes com filtros opcionais por status, cliente ou meio de pagamento, somando os valores recorrentes com precisão exata e avisando quando existem mais páginas.",
+      "errors": [
+        {
+          "code": "account_not_found",
+          "description": "O nome de conta informado em account não está registrado para este usuário. Chame asaas_list_accounts para ver as contas disponíveis."
+        },
+        {
+          "code": "invalid_arguments",
+          "description": "Algum parâmetro obrigatório está ausente ou fora do formato esperado (por exemplo, data fora de AAAA-MM-DD ou valor não positivo). Corrija conforme a mensagem."
+        },
+        {
+          "code": "upstream_rejected",
+          "description": "O Asaas recusou a operação por regra de negócio (HTTP 4xx). Leia o detalhe retornado para ajustar os dados antes de tentar novamente."
+        }
+      ],
+      "example_prompt": "Liste todas as assinaturas ativas da minha conta.",
+      "methods": [
+        "Subscriptions.List"
+      ],
+      "params": {
+        "billing_type": {
+          "description": "Filtra pelo meio de pagamento (PIX, BOLETO, CREDIT_CARD ou UNDEFINED)."
+        },
+        "customer": {
+          "description": "Filtra assinaturas de um cliente específico.",
+          "example": "cus_000005401844"
+        },
+        "external_reference": {
+          "description": "Filtra pelo código de referência do seu sistema.",
+          "example": "PED-2027-001"
+        },
+        "status": {
+          "description": "Filtra pelo status da assinatura (ACTIVE, INACTIVE ou EXPIRED)."
+        }
+      },
+      "returns": {
+        "description": "Lista paginada de assinaturas com soma total da página e indicador de mais páginas."
+      }
+    },
+    "asaas_list_transactions": {
+      "description": "Lista os lançamentos do extrato financeiro da conta no período escolhido (padrão: mês atual no fuso de São Paulo), somando entradas, saídas e saldo líquido com precisão exata.",
+      "errors": [
+        {
+          "code": "account_not_found",
+          "description": "O nome de conta informado em account não está registrado para este usuário. Chame asaas_list_accounts para ver as contas disponíveis."
+        },
+        {
+          "code": "invalid_arguments",
+          "description": "Algum parâmetro obrigatório está ausente ou fora do formato esperado (por exemplo, data fora de AAAA-MM-DD ou valor não positivo). Corrija conforme a mensagem."
+        },
+        {
+          "code": "upstream_rejected",
+          "description": "O Asaas recusou a operação por regra de negócio (HTTP 4xx). Leia o detalhe retornado para ajustar os dados antes de tentar novamente."
+        }
+      ],
+      "example_prompt": "Mostre o extrato financeiro desta semana.",
+      "methods": [
+        "Finance.ListTransactions"
+      ],
+      "params": {
+        "finish_date": {
+          "description": "Data final do extrato no formato AAAA-MM-DD.",
+          "example": "2027-02-28"
+        },
+        "order": {
+          "description": "Ordem cronológica dos lançamentos.",
+          "enum_descriptions": {
+            "asc": "Do lançamento mais antigo para o mais recente.",
+            "desc": "Do lançamento mais recente para o mais antigo."
+          }
+        },
+        "period": {
+          "description": "Atalho de período no fuso de São Paulo.",
+          "enum_descriptions": {
+            "last_month": "Lançamentos do mês passado.",
+            "this_month": "Lançamentos do mês atual.",
+            "this_week": "Lançamentos desta semana.",
+            "today": "Lançamentos de hoje."
+          }
+        },
+        "start_date": {
+          "description": "Data inicial do extrato no formato AAAA-MM-DD.",
+          "example": "2027-02-01"
+        }
+      },
+      "returns": {
+        "description": "Lista paginada de lançamentos com totais de créditos, débitos e saldo líquido da página."
+      }
+    },
+    "asaas_list_transfers": {
+      "description": "Lista transferências da conta ou consulta uma transferência específica por transfer_id, somando os valores com precisão exata e ocultando walletId.",
+      "errors": [
+        {
+          "code": "account_not_found",
+          "description": "O nome de conta informado em account não está registrado para este usuário. Chame asaas_list_accounts para ver as contas disponíveis."
+        },
+        {
+          "code": "invalid_arguments",
+          "description": "Algum parâmetro obrigatório está ausente ou fora do formato esperado (por exemplo, data fora de AAAA-MM-DD ou valor não positivo). Corrija conforme a mensagem."
+        },
+        {
+          "code": "upstream_rejected",
+          "description": "O Asaas recusou a operação por regra de negócio (HTTP 4xx). Leia o detalhe retornado para ajustar os dados antes de tentar novamente."
+        }
+      ],
+      "example_prompt": "Liste as transferências Pix feitas neste mês.",
+      "methods": [
+        "Transfers.Get",
+        "Transfers.List"
+      ],
+      "params": {
+        "date_created_from": {
+          "description": "Data inicial de criação no formato AAAA-MM-DD.",
+          "example": "2027-02-01"
+        },
+        "date_created_to": {
+          "description": "Data final de criação no formato AAAA-MM-DD.",
+          "example": "2027-02-28"
+        },
+        "transfer_id": {
+          "description": "Código de uma transferência específica para consultar apenas ela.",
+          "example": "trf_000001234567"
+        },
+        "type": {
+          "description": "Filtra pelo tipo de transferência (PIX, TED ou INTERNAL)."
+        }
+      },
+      "returns": {
+        "description": "Lista paginada de transferências (ou detalhe de uma transferência) com soma dos valores."
+      }
+    },
+    "asaas_list_webhooks": {
+      "confirmation_example": "Exige confirmação humana antes de listar configurações de integração da conta.",
+      "description": "Lista os webhooks cadastrados na conta ou consulta um webhook específico. Por segurança, caminhos e parâmetros de query das URLs são mascarados para proteger tokens embutidos.",
+      "errors": [
+        {
+          "code": "account_not_found",
+          "description": "O nome de conta informado em account não está registrado para este usuário. Chame asaas_list_accounts para ver as contas disponíveis."
+        },
+        {
+          "code": "invalid_arguments",
+          "description": "Algum parâmetro obrigatório está ausente ou fora do formato esperado (por exemplo, data fora de AAAA-MM-DD ou valor não positivo). Corrija conforme a mensagem."
+        },
+        {
+          "code": "upstream_rejected",
+          "description": "O Asaas recusou a operação por regra de negócio (HTTP 4xx). Leia o detalhe retornado para ajustar os dados antes de tentar novamente."
+        }
+      ],
+      "example_prompt": "Quais webhooks estão configurados na minha conta e algum deles está pausado?",
+      "methods": [
+        "Webhooks.Get",
+        "Webhooks.List"
+      ],
+      "params": {
+        "webhook_id": {
+          "description": "Código de um webhook específico para consultar apenas ele.",
+          "example": "whk_000001234567"
+        }
+      },
+      "returns": {
+        "description": "Lista paginada de webhooks (ou detalhes de um webhook) com URL sanitizada, eventos e estado da fila."
+      }
+    },
+    "asaas_manage_pix_automatic": {
+      "confirmation_example": "Pix Automático: create_authorization\nEnvironment: sandbox\nAccount: sandbox\nCustomer: cus_000005401844 (\"Maria Silva\")\nContract ID: \"CTR-2027-001\"\nFrequency: MONTHLY\nStart date: 2027-02-01\nValue: R$ 99.90 (noventa e nove reais e noventa centavos)",
+      "description": "Cria ou cancela uma autorização de Pix Automático, ou agenda nova tentativa para uma instrução de pagamento recusada. Atenção: cancelar uma autorização não pode ser desfeito.",
+      "errors": [
+        {
+          "code": "account_not_found",
+          "description": "O nome de conta informado em account não está registrado para este usuário. Chame asaas_list_accounts para ver as contas disponíveis."
+        },
+        {
+          "code": "invalid_arguments",
+          "description": "Algum parâmetro obrigatório está ausente ou fora do formato esperado (por exemplo, data fora de AAAA-MM-DD ou valor não positivo). Corrija conforme a mensagem."
+        },
+        {
+          "code": "upstream_rejected",
+          "description": "O Asaas recusou a operação por regra de negócio (HTTP 4xx). Leia o detalhe retornado para ajustar os dados antes de tentar novamente."
+        }
+      ],
+      "example_prompt": "Crie uma autorização mensal de Pix Automático de R$ 99,90 para o cliente cus_000005401844.",
+      "methods": [
+        "PixAutomatic.CancelAuthorization",
+        "PixAutomatic.CreateAuthorization",
+        "PixAutomatic.RetryPaymentInstruction"
+      ],
+      "params": {
+        "action": {
+          "description": "Operação de Pix Automático a executar (obrigatório).",
+          "enum_descriptions": {
+            "cancel_authorization": "Cancela uma autorização existente por id.",
+            "create_authorization": "Cria nova autorização de Pix Automático.",
+            "retry_instruction": "Agenda nova tentativa para uma instrução por id."
+          }
+        },
+        "contract_id": {
+          "description": "Código do contrato no seu sistema (para create_authorization).",
+          "example": "CTR-2027-001"
+        },
+        "customer_id": {
+          "description": "Código do cliente (para create_authorization).",
+          "example": "cus_000005401844"
+        },
+        "due_date": {
+          "description": "Nova data agendada para retentativa no formato AAAA-MM-DD (para retry_instruction).",
+          "example": "2027-02-10"
+        },
+        "frequency": {
+          "description": "Frequência do débito automático (por exemplo, MONTHLY)."
+        },
+        "id": {
+          "description": "Código da autorização ou instrução (para cancel_authorization e retry_instruction).",
+          "example": "id_000001234567"
+        },
+        "start_date": {
+          "description": "Data inicial da autorização no formato AAAA-MM-DD.",
+          "example": "2027-02-01"
+        },
+        "value": {
+          "description": "Valor em reais da autorização.",
+          "example": "150.00"
+        }
+      },
+      "returns": {
+        "description": "Autorização criada/cancelada ou confirmação do reagendamento da instrução."
+      }
+    },
+    "asaas_mobile_recharges_info": {
+      "description": "Lista recargas de celular feitas na conta, consulta uma recarga por recharge_id ou descobre a operadora e valores disponíveis para um número de celular.",
+      "errors": [
+        {
+          "code": "account_not_found",
+          "description": "O nome de conta informado em account não está registrado para este usuário. Chame asaas_list_accounts para ver as contas disponíveis."
+        },
+        {
+          "code": "invalid_arguments",
+          "description": "Algum parâmetro obrigatório está ausente ou fora do formato esperado (por exemplo, data fora de AAAA-MM-DD ou valor não positivo). Corrija conforme a mensagem."
+        },
+        {
+          "code": "upstream_rejected",
+          "description": "O Asaas recusou a operação por regra de negócio (HTTP 4xx). Leia o detalhe retornado para ajustar os dados antes de tentar novamente."
+        }
+      ],
+      "example_prompt": "Quais valores de recarga estão disponíveis para o número 11999990000?",
+      "methods": [
+        "MobileRecharges.FindProvider",
+        "MobileRecharges.Get",
+        "MobileRecharges.List"
+      ],
+      "params": {
+        "phone_number": {
+          "description": "Número de celular com DDD para descobrir operadora e valores disponíveis.",
+          "example": "11999990000"
+        },
+        "recharge_id": {
+          "description": "Código de uma recarga específica para consultar.",
+          "example": "rec_000001234567"
+        }
+      },
+      "returns": {
+        "description": "Lista de recargas, detalhe de uma recarga ou operadora e planos disponíveis."
+      }
+    },
+    "asaas_pay_bill": {
+      "confirmation_example": "MONEY OUT: Pay bill\nEnvironment: sandbox\nAccount: sandbox\nCurrent balance: R$ 5000.00 (cinco mil reais)\nAmount: R$ 150.00 (cento e cinquenta reais)\nDestination (digitable line): \"23793381286000000000300000000400184340000015000\"\n--- BEGIN DESCRIPTION (1 lines, 16 chars) ---\n\u003e Energia eletrica\n--- END DESCRIPTION ---",
+      "description": "Paga ou agenda um boleto bancário ou conta de consumo pela linha digitável usando o saldo da conta. Atenção: pertence ao grupo isolado money_out, movimenta dinheiro saindo da conta e, após liquidado, não pode ser desfeito.",
+      "errors": [
+        {
+          "code": "account_not_found",
+          "description": "O nome de conta informado em account não está registrado para este usuário. Chame asaas_list_accounts para ver as contas disponíveis."
+        },
+        {
+          "code": "invalid_arguments",
+          "description": "Algum parâmetro obrigatório está ausente ou fora do formato esperado (por exemplo, data fora de AAAA-MM-DD ou valor não positivo). Corrija conforme a mensagem."
+        },
+        {
+          "code": "uncertain_outcome",
+          "description": "Houve falha de rede, timeout ou erro 5xx do Asaas após o envio. Não repita automaticamente; consulte a listagem ou o extrato no Asaas antes de agir."
+        },
+        {
+          "code": "upstream_rejected",
+          "description": "O Asaas recusou a operação por regra de negócio (HTTP 4xx). Leia o detalhe retornado para ajustar os dados antes de tentar novamente."
+        }
+      ],
+      "example_prompt": "Pague o boleto com a linha digitável 23793381286000000000300000000400184340000015000.",
+      "methods": [
+        "Bills.Create"
+      ],
+      "params": {
+        "description": {
+          "description": "Descrição da conta paga para seu controle.",
+          "example": "Consultoria mensal"
+        },
+        "external_reference": {
+          "description": "Código interno da despesa no seu sistema.",
+          "example": "PED-2027-001"
+        },
+        "identification_field": {
+          "description": "Linha digitável do boleto ou conta, só com números (obrigatório).",
+          "example": "23793381286000000000300000000400184340000015000"
+        },
+        "schedule_date": {
+          "description": "Data futura para agendar o pagamento no formato AAAA-MM-DD.",
+          "example": "2027-02-15"
+        },
+        "value": {
+          "description": "Valor a pagar em reais quando o boleto permite ajuste.",
+          "example": "150.00"
+        }
+      },
+      "returns": {
+        "description": "Registro do pagamento de boleto criado ou agendado."
+      }
+    },
+    "asaas_pay_pix_qr_code": {
+      "confirmation_example": "MONEY OUT: Pay Pix QR code\nEnvironment: sandbox\nAccount: sandbox\nCurrent balance: R$ 5000.00 (cinco mil reais)\nAmount: R$ 80.00 (oitenta reais)\nDestination: Pix receiver \"Fornecedor Exemplo Ltda\" (**.222.333/****-**) · key \"\"",
+      "description": "Paga um código Pix Copia e Cola usando o saldo da conta. Atenção: pertence ao grupo isolado money_out, movimenta dinheiro instantaneamente e não pode ser desfeito. Nunca é repetida automaticamente.",
+      "errors": [
+        {
+          "code": "account_not_found",
+          "description": "O nome de conta informado em account não está registrado para este usuário. Chame asaas_list_accounts para ver as contas disponíveis."
+        },
+        {
+          "code": "invalid_arguments",
+          "description": "Algum parâmetro obrigatório está ausente ou fora do formato esperado (por exemplo, data fora de AAAA-MM-DD ou valor não positivo). Corrija conforme a mensagem."
+        },
+        {
+          "code": "uncertain_outcome",
+          "description": "Houve falha de rede, timeout ou erro 5xx do Asaas após o envio. Não repita automaticamente; consulte a listagem ou o extrato no Asaas antes de agir."
+        },
+        {
+          "code": "upstream_rejected",
+          "description": "O Asaas recusou a operação por regra de negócio (HTTP 4xx). Leia o detalhe retornado para ajustar os dados antes de tentar novamente."
+        }
+      ],
+      "example_prompt": "Pague este código Pix Copia e Cola usando o saldo da conta principal.",
+      "methods": [
+        "Pix.PayQRCode"
+      ],
+      "params": {
+        "description": {
+          "description": "Descrição para identificação no extrato.",
+          "example": "Consultoria mensal"
+        },
+        "payload": {
+          "description": "Código Pix Copia e Cola completo (obrigatório).",
+          "example": "00020101021226830014br.gov.bcb.pix..."
+        },
+        "schedule_date": {
+          "description": "Data futura para agendar o pagamento no formato AAAA-MM-DD.",
+          "example": "2027-02-15"
+        },
+        "value": {
+          "description": "Valor em reais quando o QR Code permite informar ou alterar o valor.",
+          "example": "150.00"
+        }
+      },
+      "returns": {
+        "description": "Transação Pix criada com status, identificador E2E e comprovante."
+      }
+    },
+    "asaas_payment_statistics": {
+      "description": "Consulta quantidade, valor bruto e valor líquido consolidados das cobranças. Atenção: os filtros de data (period, due_date_from e due_date_to) filtram pela data de vencimento, não pela data de pagamento.",
+      "errors": [
+        {
+          "code": "account_not_found",
+          "description": "O nome de conta informado em account não está registrado para este usuário. Chame asaas_list_accounts para ver as contas disponíveis."
+        },
+        {
+          "code": "invalid_arguments",
+          "description": "Algum parâmetro obrigatório está ausente ou fora do formato esperado (por exemplo, data fora de AAAA-MM-DD ou valor não positivo). Corrija conforme a mensagem."
+        },
+        {
+          "code": "upstream_rejected",
+          "description": "O Asaas recusou a operação por regra de negócio (HTTP 4xx). Leia o detalhe retornado para ajustar os dados antes de tentar novamente."
+        }
+      ],
+      "example_prompt": "Quanto tenho a receber de cobranças que vencem este mês?",
+      "methods": [
+        "Finance.PaymentStatistics"
+      ],
+      "params": {
+        "billing_type": {
+          "description": "Filtra pelo meio de pagamento (PIX, BOLETO, CREDIT_CARD ou UNDEFINED)."
+        },
+        "customer": {
+          "description": "Filtra as estatísticas para um cliente específico pelo código dele.",
+          "example": "cus_000005401844"
+        },
+        "due_date_from": {
+          "description": "Data inicial de vencimento no formato AAAA-MM-DD.",
+          "example": "2027-02-01"
+        },
+        "due_date_to": {
+          "description": "Data final de vencimento no formato AAAA-MM-DD.",
+          "example": "2027-02-28"
+        },
+        "external_reference": {
+          "description": "Filtra pela referência externa do seu sistema.",
+          "example": "PED-2027-001"
+        },
+        "period": {
+          "description": "Janela pronta de vencimento calculada no fuso de São Paulo. Omita para incluir todos os vencimentos.",
+          "enum_descriptions": {
+            "last_month": "Cobranças com vencimento no mês passado.",
+            "this_month": "Cobranças com vencimento no mês atual.",
+            "this_week": "Cobranças com vencimento nesta semana.",
+            "today": "Cobranças com vencimento hoje."
+          }
+        },
+        "status": {
+          "description": "Filtra pelo status das cobranças (como RECEIVED, PENDING, OVERDUE ou CONFIRMED)."
+        }
+      },
+      "returns": {
+        "description": "Quantidade de cobranças, valor bruto total e valor líquido total em reais."
+      }
+    },
+    "asaas_pix_automatic_info": {
+      "confirmation_example": "Exige confirmação humana antes de consultar dados de Pix Automático.",
+      "description": "Consulta autorizações e instruções de pagamento do Pix Automático.",
+      "errors": [
+        {
+          "code": "account_not_found",
+          "description": "O nome de conta informado em account não está registrado para este usuário. Chame asaas_list_accounts para ver as contas disponíveis."
+        },
+        {
+          "code": "invalid_arguments",
+          "description": "Algum parâmetro obrigatório está ausente ou fora do formato esperado (por exemplo, data fora de AAAA-MM-DD ou valor não positivo). Corrija conforme a mensagem."
+        },
+        {
+          "code": "upstream_rejected",
+          "description": "O Asaas recusou a operação por regra de negócio (HTTP 4xx). Leia o detalhe retornado para ajustar os dados antes de tentar novamente."
+        }
+      ],
+      "example_prompt": "Liste as autorizações ativas de Pix Automático.",
+      "methods": [
+        "PixAutomatic.GetAuthorization",
+        "PixAutomatic.GetPaymentInstruction",
+        "PixAutomatic.ListAuthorizations",
+        "PixAutomatic.ListPaymentInstructions"
+      ],
+      "params": {
+        "id": {
+          "description": "Código da autorização ou instrução (para kind=get_authorization ou get_instruction).",
+          "example": "id_000001234567"
+        },
+        "kind": {
+          "description": "Tipo de consulta de Pix Automático (obrigatório).",
+          "enum_descriptions": {
+            "get_authorization": "Consulta uma autorização específica por id.",
+            "get_instruction": "Consulta uma instrução específica por id.",
+            "list_authorizations": "Lista autorizações de Pix Automático.",
+            "list_instructions": "Lista instruções de cobrança do Pix Automático."
+          }
+        }
+      },
+      "returns": {
+        "description": "Lista paginada ou detalhes da autorização/instrução conforme kind."
+      }
+    },
+    "asaas_pix_info": {
+      "description": "Consulta informações de Pix: chaves da conta, detalhe de uma chave, consulta de chave externa no DICT, cota de consultas (token bucket) ou decodificação de código Pix Copia e Cola.",
+      "errors": [
+        {
+          "code": "account_not_found",
+          "description": "O nome de conta informado em account não está registrado para este usuário. Chame asaas_list_accounts para ver as contas disponíveis."
+        },
+        {
+          "code": "invalid_arguments",
+          "description": "Algum parâmetro obrigatório está ausente ou fora do formato esperado (por exemplo, data fora de AAAA-MM-DD ou valor não positivo). Corrija conforme a mensagem."
+        },
+        {
+          "code": "upstream_rejected",
+          "description": "O Asaas recusou a operação por regra de negócio (HTTP 4xx). Leia o detalhe retornado para ajustar os dados antes de tentar novamente."
+        }
+      ],
+      "example_prompt": "Decodifique este código Pix Copia e Cola para me mostrar quem vai receber e qual é o valor.",
+      "methods": [
+        "Pix.DecodeQRCode",
+        "Pix.GetKey",
+        "Pix.ListKeys",
+        "Pix.LookupExternalKey",
+        "Pix.TokenBucket"
+      ],
+      "params": {
+        "key": {
+          "description": "Valor da chave Pix externa a consultar no DICT.",
+          "example": "pix@example.com"
+        },
+        "key_id": {
+          "description": "Código da chave Pix da conta (para kind=get_key).",
+          "example": "key_000001234567"
+        },
+        "key_type": {
+          "description": "Tipo da chave externa: CPF, CNPJ, EMAIL, PHONE ou EVP (para kind=lookup_external_key)."
+        },
+        "kind": {
+          "description": "Tipo de consulta Pix (obrigatório).",
+          "enum_descriptions": {
+            "decode_qr_code": "Decodifica um código Pix Copia e Cola antes de pagar.",
+            "get_key": "Consulta detalhes de uma chave Pix por key_id.",
+            "list_keys": "Lista as chaves Pix cadastradas na conta.",
+            "lookup_external_key": "Consulta titular e banco de uma chave Pix externa no DICT.",
+            "token_bucket": "Mostra a cota restante de consultas ao DICT."
+          }
+        },
+        "payload": {
+          "description": "Código Pix Copia e Cola para decodificar (para kind=decode_qr_code).",
+          "example": "00020101021226830014br.gov.bcb.pix..."
+        }
+      },
+      "returns": {
+        "description": "Dados de chaves Pix, titular no DICT, cota restante ou QR Code decodificado conforme kind."
+      }
+    },
+    "asaas_pix_recurring_info": {
+      "confirmation_example": "Exige confirmação humana antes de consultar agendamentos recorrentes de Pix.",
+      "description": "Lista agendamentos de Pix Recorrente, consulta um agendamento por recurring_id ou lista suas parcelas agendadas.",
+      "errors": [
+        {
+          "code": "account_not_found",
+          "description": "O nome de conta informado em account não está registrado para este usuário. Chame asaas_list_accounts para ver as contas disponíveis."
+        },
+        {
+          "code": "invalid_arguments",
+          "description": "Algum parâmetro obrigatório está ausente ou fora do formato esperado (por exemplo, data fora de AAAA-MM-DD ou valor não positivo). Corrija conforme a mensagem."
+        },
+        {
+          "code": "upstream_rejected",
+          "description": "O Asaas recusou a operação por regra de negócio (HTTP 4xx). Leia o detalhe retornado para ajustar os dados antes de tentar novamente."
+        }
+      ],
+      "example_prompt": "Mostre as parcelas agendadas do Pix Recorrente recpix_000001234567.",
+      "methods": [
+        "PixRecurring.Get",
+        "PixRecurring.List",
+        "PixRecurring.ListItems"
+      ],
+      "params": {
+        "include_items": {
+          "description": "Quando true (junto com recurring_id), lista todas as parcelas individuais."
+        },
+        "recurring_id": {
+          "description": "Código de um Pix Recorrente específico.",
+          "example": "recpix_000001234567"
+        }
+      },
+      "returns": {
+        "description": "Lista paginada de Pix Recorrente ou detalhes e itens de um agendamento."
+      }
+    },
+    "asaas_receive_payment_in_cash": {
+      "confirmation_example": "Mark Asaas payment pay_080225913252 as received in cash\nEnvironment: sandbox\nAccount: sandbox\nCustomer: cus_000005401844 (\"Maria Silva\")\nValue: R$ 150.00 (cento e cinquenta reais)\nDue date: 2027-02-10\nCurrent status: PENDING\nNotify customer: false\nLean: false\nReceived amount override: R$ 150.00 (cento e cinquenta reais)\nPayment date: 2027-02-10",
+      "description": "Marca uma cobrança como paga em dinheiro (recebida fora do Asaas). Por segurança, o aviso ao cliente final começa desligado (false) e só envia se notify_customer for true.",
+      "errors": [
+        {
+          "code": "account_not_found",
+          "description": "O nome de conta informado em account não está registrado para este usuário. Chame asaas_list_accounts para ver as contas disponíveis."
+        },
+        {
+          "code": "invalid_arguments",
+          "description": "Algum parâmetro obrigatório está ausente ou fora do formato esperado (por exemplo, data fora de AAAA-MM-DD ou valor não positivo). Corrija conforme a mensagem."
+        },
+        {
+          "code": "upstream_rejected",
+          "description": "O Asaas recusou a operação por regra de negócio (HTTP 4xx). Leia o detalhe retornado para ajustar os dados antes de tentar novamente."
+        }
+      ],
+      "example_prompt": "Marque a cobrança pay_080225913252 como recebida em dinheiro hoje no valor de R$ 150,00, sem avisar o cliente.",
+      "methods": [
+        "LeanPayments.ReceiveInCash",
+        "Payments.ReceiveInCash"
+      ],
+      "params": {
+        "lean": {
+          "description": "Quando ligado (true), devolve apenas os campos principais da cobrança baixada, diminuindo o tamanho da resposta."
+        },
+        "notify_customer": {
+          "description": "Quando true, avisa o cliente final que o pagamento foi confirmado (padrão false)."
+        },
+        "payment_date": {
+          "description": "Data em que o cliente pagou, no formato AAAA-MM-DD.",
+          "example": "2027-02-10"
+        },
+        "payment_id": {
+          "description": "Código da cobrança a baixar (obrigatório).",
+          "example": "pay_080225913252"
+        },
+        "value": {
+          "description": "Valor efetivamente recebido em reais (por exemplo, \"150.00\").",
+          "example": "150.00"
+        }
+      },
+      "returns": {
+        "description": "Cobrança atualizada com status de recebida em dinheiro."
+      }
+    },
+    "asaas_refund_installment": {
+      "confirmation_example": "MONEY OUT: Refund Asaas installment inst_000001234567\nEnvironment: sandbox\nAccount: sandbox\nCurrent balance: R$ 5000.00 (cinco mil reais)\nRefund amount: R$ 100.00 (cem reais)\nDestination (customer): cus_000005401844 (\"Maria Silva\")",
+      "description": "Estorna total ou parcialmente um parcelamento já pago. Atenção: pertence ao grupo isolado money_out, movimenta dinheiro devolvendo o valor ao cliente final e não pode ser desfeito após concluído.",
+      "errors": [
+        {
+          "code": "account_not_found",
+          "description": "O nome de conta informado em account não está registrado para este usuário. Chame asaas_list_accounts para ver as contas disponíveis."
+        },
+        {
+          "code": "invalid_arguments",
+          "description": "Algum parâmetro obrigatório está ausente ou fora do formato esperado (por exemplo, data fora de AAAA-MM-DD ou valor não positivo). Corrija conforme a mensagem."
+        },
+        {
+          "code": "uncertain_outcome",
+          "description": "Houve falha de rede, timeout ou erro 5xx do Asaas após o envio. Não repita automaticamente; consulte a listagem ou o extrato no Asaas antes de agir."
+        },
+        {
+          "code": "upstream_rejected",
+          "description": "O Asaas recusou a operação por regra de negócio (HTTP 4xx). Leia o detalhe retornado para ajustar os dados antes de tentar novamente."
+        }
+      ],
+      "example_prompt": "Estorne totalmente o parcelamento inst_000001234567.",
+      "methods": [
+        "Installments.Refund"
+      ],
+      "params": {
+        "installment_id": {
+          "description": "Código do parcelamento a estornar (obrigatório).",
+          "example": "inst_000001234567"
+        },
+        "value": {
+          "description": "Valor parcial a estornar em reais. Omita para estornar o valor total.",
+          "example": "150.00"
+        }
+      },
+      "returns": {
+        "description": "Parcelamento atualizado com o estorno registrado."
+      }
+    },
+    "asaas_refund_payment": {
+      "confirmation_example": "MONEY OUT: Refund Asaas payment pay_080225913252\nEnvironment: sandbox\nAccount: sandbox\nCurrent balance: R$ 5000.00 (cinco mil reais)\nRefund amount: R$ 50.00 (cinquenta reais)\nDestination (customer): cus_000005401844 (\"Maria Silva\")\nBank slip: false\nLean: false\n--- BEGIN DESCRIPTION (1 lines, 17 chars) ---\n\u003e Desconto acordado\n--- END DESCRIPTION ---",
+      "description": "Estorna uma cobrança paga (estorno total, parcial ou via link de devolução de boleto). Atenção: pertence ao grupo isolado money_out, movimenta dinheiro devolvendo o valor ao cliente final e não pode ser desfeito após concluído. Nunca é repetida automaticamente em erro de rede.",
+      "errors": [
+        {
+          "code": "account_not_found",
+          "description": "O nome de conta informado em account não está registrado para este usuário. Chame asaas_list_accounts para ver as contas disponíveis."
+        },
+        {
+          "code": "invalid_arguments",
+          "description": "Algum parâmetro obrigatório está ausente ou fora do formato esperado (por exemplo, data fora de AAAA-MM-DD ou valor não positivo). Corrija conforme a mensagem."
+        },
+        {
+          "code": "uncertain_outcome",
+          "description": "Houve falha de rede, timeout ou erro 5xx do Asaas após o envio. Não repita automaticamente; consulte a listagem ou o extrato no Asaas antes de agir."
+        },
+        {
+          "code": "upstream_rejected",
+          "description": "O Asaas recusou a operação por regra de negócio (HTTP 4xx). Leia o detalhe retornado para ajustar os dados antes de tentar novamente."
+        }
+      ],
+      "example_prompt": "Estorne R$ 50,00 da cobrança pay_080225913252 com o motivo \"desconto acordado com o cliente\".",
+      "methods": [
+        "LeanPayments.Refund",
+        "Payments.Refund",
+        "Payments.RefundBankSlip"
+      ],
+      "params": {
+        "bank_slip": {
+          "description": "Quando true, inicia o fluxo de estorno de boleto bancário gerando o link para o cliente informar a conta."
+        },
+        "description": {
+          "description": "Motivo do estorno registrado no histórico.",
+          "example": "Consultoria mensal"
+        },
+        "lean": {
+          "description": "Quando ligado (true), devolve apenas os campos principais da cobrança estornada, diminuindo o tamanho da resposta."
+        },
+        "payment_id": {
+          "description": "Código da cobrança paga que será estornada (obrigatório).",
+          "example": "pay_080225913252"
+        },
+        "value": {
+          "description": "Valor parcial a estornar em reais (por exemplo, \"50.00\"). Omita para estorno total.",
+          "example": "150.00"
+        }
+      },
+      "returns": {
+        "description": "Cobrança atualizada com o estorno registrado ou link para o cliente informar dados bancários (no caso de boleto)."
+      }
+    },
+    "asaas_remove_webhook_backoff": {
+      "confirmation_example": "Remove backoff penalty on webhook whk_000001234567 (\"ERP Principal\")\nEnvironment: sandbox\nAccount: sandbox",
+      "description": "Remove a penalidade de atraso (backoff) de um webhook para retomar entregas normais após corrigir falhas no servidor destino.",
+      "errors": [
+        {
+          "code": "account_not_found",
+          "description": "O nome de conta informado em account não está registrado para este usuário. Chame asaas_list_accounts para ver as contas disponíveis."
+        },
+        {
+          "code": "invalid_arguments",
+          "description": "Algum parâmetro obrigatório está ausente ou fora do formato esperado (por exemplo, data fora de AAAA-MM-DD ou valor não positivo). Corrija conforme a mensagem."
+        },
+        {
+          "code": "upstream_rejected",
+          "description": "O Asaas recusou a operação por regra de negócio (HTTP 4xx). Leia o detalhe retornado para ajustar os dados antes de tentar novamente."
+        }
+      ],
+      "example_prompt": "Destrave a fila com backoff do webhook whk_000001234567.",
+      "methods": [
+        "Webhooks.RemoveBackoff"
+      ],
+      "params": {
+        "webhook_id": {
+          "description": "Código do webhook a destravar (obrigatório).",
+          "example": "whk_000001234567"
+        }
+      },
+      "returns": {
+        "description": "Confirmação de que o backoff foi removido."
+      }
+    },
+    "asaas_restore_customer": {
+      "confirmation_example": "Restore Asaas customer\nEnvironment: sandbox\nAccount: sandbox\nCustomer: cus_000005401844 (\"Maria Silva\")",
+      "description": "Restaura um cliente que havia sido removido anteriormente.",
+      "errors": [
+        {
+          "code": "account_not_found",
+          "description": "O nome de conta informado em account não está registrado para este usuário. Chame asaas_list_accounts para ver as contas disponíveis."
+        },
+        {
+          "code": "invalid_arguments",
+          "description": "Algum parâmetro obrigatório está ausente ou fora do formato esperado (por exemplo, data fora de AAAA-MM-DD ou valor não positivo). Corrija conforme a mensagem."
+        },
+        {
+          "code": "upstream_rejected",
+          "description": "O Asaas recusou a operação por regra de negócio (HTTP 4xx). Leia o detalhe retornado para ajustar os dados antes de tentar novamente."
+        }
+      ],
+      "example_prompt": "Restaure o cliente cus_000005401844 que foi excluído.",
+      "methods": [
+        "Customers.Restore"
+      ],
+      "params": {
+        "customer_id": {
+          "description": "Código do cliente a restaurar (obrigatório).",
+          "example": "cus_000005401844"
+        }
+      },
+      "returns": {
+        "description": "Dados do cliente restaurado."
+      }
+    },
+    "asaas_restore_payment": {
+      "confirmation_example": "Restore Asaas payment pay_080225913252\nEnvironment: sandbox\nAccount: sandbox\nCustomer: cus_000005401844 (\"Maria Silva\")\nValue: R$ 150.00 (cento e cinquenta reais)\nDue date: 2027-02-10\nCurrent status: PENDING\nLean: false",
+      "description": "Restaura uma cobrança que havia sido removida anteriormente.",
+      "errors": [
+        {
+          "code": "account_not_found",
+          "description": "O nome de conta informado em account não está registrado para este usuário. Chame asaas_list_accounts para ver as contas disponíveis."
+        },
+        {
+          "code": "invalid_arguments",
+          "description": "Algum parâmetro obrigatório está ausente ou fora do formato esperado (por exemplo, data fora de AAAA-MM-DD ou valor não positivo). Corrija conforme a mensagem."
+        },
+        {
+          "code": "upstream_rejected",
+          "description": "O Asaas recusou a operação por regra de negócio (HTTP 4xx). Leia o detalhe retornado para ajustar os dados antes de tentar novamente."
+        }
+      ],
+      "example_prompt": "Restaure a cobrança pay_080225913252.",
+      "methods": [
+        "LeanPayments.Restore",
+        "Payments.Restore"
+      ],
+      "params": {
+        "lean": {
+          "description": "Quando ligado (true), devolve apenas os campos principais da cobrança restaurada, diminuindo o tamanho da resposta."
+        },
+        "payment_id": {
+          "description": "Código da cobrança a restaurar (obrigatório).",
+          "example": "pay_080225913252"
+        }
+      },
+      "returns": {
+        "description": "Dados da cobrança restaurada."
+      }
+    },
+    "asaas_restore_payment_link": {
+      "confirmation_example": "Restore Asaas payment link lnk_000001234567 (\"Consultoria 1h\")\nEnvironment: sandbox\nAccount: sandbox",
+      "description": "Restaura um link de pagamento removido anteriormente.",
+      "errors": [
+        {
+          "code": "account_not_found",
+          "description": "O nome de conta informado em account não está registrado para este usuário. Chame asaas_list_accounts para ver as contas disponíveis."
+        },
+        {
+          "code": "invalid_arguments",
+          "description": "Algum parâmetro obrigatório está ausente ou fora do formato esperado (por exemplo, data fora de AAAA-MM-DD ou valor não positivo). Corrija conforme a mensagem."
+        },
+        {
+          "code": "upstream_rejected",
+          "description": "O Asaas recusou a operação por regra de negócio (HTTP 4xx). Leia o detalhe retornado para ajustar os dados antes de tentar novamente."
+        }
+      ],
+      "example_prompt": "Restaure o link de pagamento lnk_000001234567.",
+      "methods": [
+        "PaymentLinks.Restore"
+      ],
+      "params": {
+        "payment_link_id": {
+          "description": "Código do link a restaurar (obrigatório).",
+          "example": "lnk_000001234567"
+        }
+      },
+      "returns": {
+        "description": "Link de pagamento restaurado."
+      }
+    },
+    "asaas_sandbox_simulate": {
+      "confirmation_example": "Sandbox simulation: confirm_payment on payment pay_080225913252\nEnvironment: sandbox\nAccount: sandbox\nCustomer: cus_000005401844 (\"Maria Silva\")\nValue: R$ 150.00 (cento e cinquenta reais)\nDue date: 2027-02-10\nCurrent status: PENDING",
+      "description": "Executa uma simulação de teste sobre uma cobrança exclusivamente no ambiente Sandbox (confirmar pagamento, forçar vencimento, simular chargeback/disputa ou confirmar/falhar estorno). Sempre recusada em contas de produção.",
+      "errors": [
+        {
+          "code": "account_not_found",
+          "description": "O nome de conta informado em account não está registrado para este usuário. Chame asaas_list_accounts para ver as contas disponíveis."
+        },
+        {
+          "code": "invalid_arguments",
+          "description": "Algum parâmetro obrigatório está ausente ou fora do formato esperado (por exemplo, data fora de AAAA-MM-DD ou valor não positivo). Corrija conforme a mensagem."
+        },
+        {
+          "code": "sandbox_only",
+          "description": "A conta selecionada é de produção. Escolha uma conta sandbox em asaas_list_accounts para rodar simulações."
+        },
+        {
+          "code": "upstream_rejected",
+          "description": "O Asaas recusou a operação por regra de negócio (HTTP 4xx). Leia o detalhe retornado para ajustar os dados antes de tentar novamente."
+        }
+      ],
+      "example_prompt": "No sandbox, simule o pagamento da cobrança pay_080225913252.",
+      "methods": [
+        "Sandbox.ConfirmPayment",
+        "Sandbox.ConfirmRefund",
+        "Sandbox.FailRefund",
+        "Sandbox.ForceOverdue",
+        "Sandbox.SimulateChargeback",
+        "Sandbox.SimulateChargebackDispute",
+        "Sandbox.SimulateChargebackDisputeLose",
+        "Sandbox.SimulateChargebackDisputeWin"
+      ],
+      "params": {
+        "action": {
+          "description": "Ação de simulação a executar no Sandbox (obrigatório).",
+          "enum_descriptions": {
+            "confirm_payment": "Marca a cobrança como paga/confirmada.",
+            "confirm_refund": "Confirma um estorno pendente.",
+            "fail_refund": "Simula falha em um estorno pendente.",
+            "force_overdue": "Força a cobrança a ficar vencida (OVERDUE).",
+            "simulate_chargeback": "Abre um chargeback simulado na cobrança.",
+            "simulate_chargeback_dispute": "Avança o chargeback simulado para disputa.",
+            "simulate_chargeback_dispute_lose": "Encerra a disputa simulada como perdida.",
+            "simulate_chargeback_dispute_win": "Encerra a disputa simulada como ganha."
+          }
+        },
+        "payment_id": {
+          "description": "Código da cobrança no Sandbox (obrigatório).",
+          "example": "pay_080225913252"
+        }
+      },
+      "returns": {
+        "description": "Cobrança ou chargeback atualizado após a simulação no Sandbox."
+      }
+    },
+    "asaas_save_subscription_invoice_settings": {
+      "confirmation_example": "Save subscription invoice settings (create) for sub_000001234567\nEnvironment: sandbox\nAccount: sandbox\nCustomer: cus_000005401844 (\"Maria Silva\")\nEffective date period: ON_PAYMENT_CONFIRMATION\nMunicipal service name: \"Analise de sistemas\"\nReceived only: true",
+      "description": "Cria (mode=create) ou atualiza (mode=update) a emissão automática de notas fiscais em uma assinatura.",
+      "errors": [
+        {
+          "code": "account_not_found",
+          "description": "O nome de conta informado em account não está registrado para este usuário. Chame asaas_list_accounts para ver as contas disponíveis."
+        },
+        {
+          "code": "invalid_arguments",
+          "description": "Algum parâmetro obrigatório está ausente ou fora do formato esperado (por exemplo, data fora de AAAA-MM-DD ou valor não positivo). Corrija conforme a mensagem."
+        },
+        {
+          "code": "upstream_rejected",
+          "description": "O Asaas recusou a operação por regra de negócio (HTTP 4xx). Leia o detalhe retornado para ajustar os dados antes de tentar novamente."
+        }
+      ],
+      "example_prompt": "Ative emissão automática de nota fiscal somente após pagamento recebido na assinatura sub_000001234567.",
+      "methods": [
+        "Subscriptions.CreateInvoiceSettings",
+        "Subscriptions.UpdateInvoiceSettings"
+      ],
+      "params": {
+        "effective_date_period": {
+          "description": "Momento de emissão da nota (por exemplo, ON_PAYMENT_CONFIRMATION)."
+        },
+        "mode": {
+          "description": "Define se cria uma configuração nova ou altera a existente (obrigatório).",
+          "enum_descriptions": {
+            "create": "Cria a configuração de nota fiscal automática.",
+            "update": "Atualiza a configuração já existente."
+          }
+        },
+        "municipal_service_code": {
+          "description": "Código do serviço municipal na prefeitura."
+        },
+        "municipal_service_id": {
+          "description": "Identificador interno do serviço municipal no Asaas."
+        },
+        "municipal_service_name": {
+          "description": "Nome do serviço municipal."
+        },
+        "observations": {
+          "description": "Observações impressas nas notas geradas.",
+          "example": "Cliente preferencial"
+        },
+        "received_only": {
+          "description": "Quando true, só emite a nota depois que a cobrança for paga."
+        },
+        "subscription_id": {
+          "description": "Código da assinatura (obrigatório).",
+          "example": "sub_000001234567"
+        }
+      },
+      "returns": {
+        "description": "Configuração de nota fiscal automática salva."
+      }
+    },
+    "asaas_simulate_payment": {
+      "description": "Simula as taxas do Asaas e o valor líquido para uma venda sem criar nenhuma cobrança real.",
+      "errors": [
+        {
+          "code": "account_not_found",
+          "description": "O nome de conta informado em account não está registrado para este usuário. Chame asaas_list_accounts para ver as contas disponíveis."
+        },
+        {
+          "code": "invalid_arguments",
+          "description": "Algum parâmetro obrigatório está ausente ou fora do formato esperado (por exemplo, data fora de AAAA-MM-DD ou valor não positivo). Corrija conforme a mensagem."
+        },
+        {
+          "code": "upstream_rejected",
+          "description": "O Asaas recusou a operação por regra de negócio (HTTP 4xx). Leia o detalhe retornado para ajustar os dados antes de tentar novamente."
+        }
+      ],
+      "example_prompt": "Quanto eu recebo líquido se cobrar R$ 1.000,00 em 3x no cartão ou à vista no Pix?",
+      "methods": [
+        "Payments.Simulate"
+      ],
+      "params": {
+        "billing_types": {
+          "description": "Lista de meios de pagamento a simular (por exemplo, [\"PIX\", \"BOLETO\", \"CREDIT_CARD\"])."
+        },
+        "installment_count": {
+          "description": "Número de parcelas para simular, quando parcelado.",
+          "example": "6"
+        },
+        "value": {
+          "description": "Valor bruto da venda em reais (por exemplo, \"1000.00\", obrigatório).",
+          "example": "150.00"
+        }
+      },
+      "returns": {
+        "description": "Taxas e valores líquidos estimados para cada meio de pagamento pedido."
+      }
+    },
+    "asaas_undo_receive_in_cash": {
+      "confirmation_example": "Undo receive-in-cash on payment pay_080225913252\nEnvironment: sandbox\nAccount: sandbox\nCustomer: cus_000005401844 (\"Maria Silva\")\nValue: R$ 150.00 (cento e cinquenta reais)\nDue date: 2027-02-10\nCurrent status: PENDING\nLean: false",
+      "description": "Desfaz a confirmação de recebimento em dinheiro de uma cobrança, devolvendo-a ao estado em aberto.",
+      "errors": [
+        {
+          "code": "account_not_found",
+          "description": "O nome de conta informado em account não está registrado para este usuário. Chame asaas_list_accounts para ver as contas disponíveis."
+        },
+        {
+          "code": "invalid_arguments",
+          "description": "Algum parâmetro obrigatório está ausente ou fora do formato esperado (por exemplo, data fora de AAAA-MM-DD ou valor não positivo). Corrija conforme a mensagem."
+        },
+        {
+          "code": "upstream_rejected",
+          "description": "O Asaas recusou a operação por regra de negócio (HTTP 4xx). Leia o detalhe retornado para ajustar os dados antes de tentar novamente."
+        }
+      ],
+      "example_prompt": "Desfaça a baixa em dinheiro da cobrança pay_080225913252.",
+      "methods": [
+        "LeanPayments.UndoReceivedInCash",
+        "Payments.UndoReceivedInCash"
+      ],
+      "params": {
+        "lean": {
+          "description": "Quando ligado (true), devolve apenas os campos principais da cobrança reaberta, diminuindo o tamanho da resposta."
+        },
+        "payment_id": {
+          "description": "Código da cobrança cuja baixa será desfeita (obrigatório).",
+          "example": "pay_080225913252"
+        }
+      },
+      "returns": {
+        "description": "Cobrança reaberta."
+      }
+    },
+    "asaas_update_anticipation_config": {
+      "confirmation_example": "Update automatic anticipation config\nEnvironment: sandbox\nAccount: sandbox\nCredit card automatic enabled: false",
+      "description": "Liga ou desliga a antecipação automática de cobranças no cartão de crédito. Atenção: quando ligada, futuras vendas no cartão passam a ser antecipadas automaticamente com taxa.",
+      "errors": [
+        {
+          "code": "account_not_found",
+          "description": "O nome de conta informado em account não está registrado para este usuário. Chame asaas_list_accounts para ver as contas disponíveis."
+        },
+        {
+          "code": "invalid_arguments",
+          "description": "Algum parâmetro obrigatório está ausente ou fora do formato esperado (por exemplo, data fora de AAAA-MM-DD ou valor não positivo). Corrija conforme a mensagem."
+        },
+        {
+          "code": "upstream_rejected",
+          "description": "O Asaas recusou a operação por regra de negócio (HTTP 4xx). Leia o detalhe retornado para ajustar os dados antes de tentar novamente."
+        }
+      ],
+      "example_prompt": "Desligue a antecipação automática de cartão de crédito na minha conta.",
+      "methods": [
+        "Anticipations.UpdateConfiguration"
+      ],
+      "params": {
+        "credit_card_automatic_enabled": {
+          "description": "true para ligar e false para desligar a antecipação automática de cartão (obrigatório)."
+        }
+      },
+      "returns": {
+        "description": "Nova configuração de antecipação automática salva."
+      }
+    },
+    "asaas_update_card_pre_auth": {
+      "confirmation_example": "Update credit card pre-authorization config\nEnvironment: sandbox\nAccount: sandbox\nDays to expire: 5",
+      "description": "Altera a quantidade de dias até a expiração de pré-autorizações de cartão de crédito na conta.",
+      "errors": [
+        {
+          "code": "account_not_found",
+          "description": "O nome de conta informado em account não está registrado para este usuário. Chame asaas_list_accounts para ver as contas disponíveis."
+        },
+        {
+          "code": "invalid_arguments",
+          "description": "Algum parâmetro obrigatório está ausente ou fora do formato esperado (por exemplo, data fora de AAAA-MM-DD ou valor não positivo). Corrija conforme a mensagem."
+        },
+        {
+          "code": "upstream_rejected",
+          "description": "O Asaas recusou a operação por regra de negócio (HTTP 4xx). Leia o detalhe retornado para ajustar os dados antes de tentar novamente."
+        }
+      ],
+      "example_prompt": "Altere o prazo de expiração da pré-autorização de cartão para 5 dias.",
+      "methods": [
+        "CreditCards.UpdatePreAuthorizationConfig"
+      ],
+      "params": {
+        "days_to_expire": {
+          "description": "Número de dias até a pré-autorização expirar automaticamente (obrigatório).",
+          "example": "5"
+        }
+      },
+      "returns": {
+        "description": "Nova configuração de pré-autorização salva."
+      }
+    },
+    "asaas_update_customer": {
+      "confirmation_example": "Update Asaas customer\nEnvironment: sandbox\nAccount: sandbox\nCustomer: cus_000005401844 (\"Maria Silva\")\nMobile phone: \"\" -\u003e \"11988887777\"",
+      "description": "Altera dados de um cliente já existente. Campos não informados permanecem exatamente como estão no Asaas.",
+      "errors": [
+        {
+          "code": "account_not_found",
+          "description": "O nome de conta informado em account não está registrado para este usuário. Chame asaas_list_accounts para ver as contas disponíveis."
+        },
+        {
+          "code": "invalid_arguments",
+          "description": "Algum parâmetro obrigatório está ausente ou fora do formato esperado (por exemplo, data fora de AAAA-MM-DD ou valor não positivo). Corrija conforme a mensagem."
+        },
+        {
+          "code": "upstream_rejected",
+          "description": "O Asaas recusou a operação por regra de negócio (HTTP 4xx). Leia o detalhe retornado para ajustar os dados antes de tentar novamente."
+        }
+      ],
+      "example_prompt": "Atualize o celular do cliente cus_000005401844 para 11988887777.",
+      "methods": [
+        "Customers.Update"
+      ],
+      "params": {
+        "cpf_cnpj": {
+          "description": "Novo CPF ou CNPJ, só com números.",
+          "example": "12345678909"
+        },
+        "customer_id": {
+          "description": "Código do cliente que será alterado (obrigatório).",
+          "example": "cus_000005401844"
+        },
+        "email": {
+          "description": "Novo e-mail principal.",
+          "example": "maria@example.com"
+        },
+        "external_reference": {
+          "description": "Nova referência externa do cliente.",
+          "example": "PED-2027-001"
+        },
+        "mobile_phone": {
+          "description": "Novo celular com DDD.",
+          "example": "11999990000"
+        },
+        "name": {
+          "description": "Novo nome completo ou razão social.",
+          "example": "Maria Silva"
+        },
+        "notify_customer": {
+          "description": "Liga (true) ou desliga (false) os avisos automáticos do Asaas ao cliente final."
+        },
+        "observations": {
+          "description": "Novas anotações internas sobre o cliente.",
+          "example": "Cliente preferencial"
+        },
+        "phone": {
+          "description": "Novo telefone fixo com DDD.",
+          "example": "1130000000"
+        }
+      },
+      "returns": {
+        "description": "Cadastro atualizado do cliente."
+      }
+    },
+    "asaas_update_fiscal_preferences": {
+      "confirmation_example": "Update fiscal national_portal\nEnvironment: sandbox\nAccount: sandbox\nEnabled: true",
+      "description": "Liga ou desliga o Portal Nacional de NFSe (kind=national_portal) ou altera as observações padrão das notas fiscais (kind=preferences).",
+      "errors": [
+        {
+          "code": "account_not_found",
+          "description": "O nome de conta informado em account não está registrado para este usuário. Chame asaas_list_accounts para ver as contas disponíveis."
+        },
+        {
+          "code": "invalid_arguments",
+          "description": "Algum parâmetro obrigatório está ausente ou fora do formato esperado (por exemplo, data fora de AAAA-MM-DD ou valor não positivo). Corrija conforme a mensagem."
+        },
+        {
+          "code": "upstream_rejected",
+          "description": "O Asaas recusou a operação por regra de negócio (HTTP 4xx). Leia o detalhe retornado para ajustar os dados antes de tentar novamente."
+        }
+      ],
+      "example_prompt": "Ative o Portal Nacional de NFSe na minha conta.",
+      "methods": [
+        "FiscalInfo.UpdateNationalPortal",
+        "FiscalInfo.UpdatePreferences"
+      ],
+      "params": {
+        "default_extra_observations": {
+          "description": "Texto padrão adicionado às observações das notas quando kind=preferences."
+        },
+        "enabled": {
+          "description": "Liga (true) ou desliga (false) o Portal Nacional quando kind=national_portal."
+        },
+        "kind": {
+          "description": "Tipo de preferência fiscal a alterar (obrigatório).",
+          "enum_descriptions": {
+            "national_portal": "Habilita ou desabilita o Portal Nacional de NFSe.",
+            "preferences": "Atualiza textos e preferências padrão de emissão."
+          }
+        }
+      },
+      "returns": {
+        "description": "Configuração fiscal atualizada."
+      }
+    },
+    "asaas_update_invoice": {
+      "confirmation_example": "Update Asaas fiscal invoice inv_000001234567\nEnvironment: sandbox\nAccount: sandbox\nEffective date: 2027-02-20",
+      "description": "Altera descrição, observações, valor ou data de emissão de uma nota fiscal ainda agendada. Campos omitidos mantêm o valor atual.",
+      "errors": [
+        {
+          "code": "account_not_found",
+          "description": "O nome de conta informado em account não está registrado para este usuário. Chame asaas_list_accounts para ver as contas disponíveis."
+        },
+        {
+          "code": "invalid_arguments",
+          "description": "Algum parâmetro obrigatório está ausente ou fora do formato esperado (por exemplo, data fora de AAAA-MM-DD ou valor não positivo). Corrija conforme a mensagem."
+        },
+        {
+          "code": "upstream_rejected",
+          "description": "O Asaas recusou a operação por regra de negócio (HTTP 4xx). Leia o detalhe retornado para ajustar os dados antes de tentar novamente."
+        }
+      ],
+      "example_prompt": "Altere a data de emissão da nota agendada inv_000001234567 para 2027-02-20.",
+      "methods": [
+        "Invoices.Update"
+      ],
+      "params": {
+        "effective_date": {
+          "description": "Nova data prevista de emissão no formato AAAA-MM-DD.",
+          "example": "2027-02-15"
+        },
+        "invoice_id": {
+          "description": "Código da nota fiscal agendada a alterar (obrigatório).",
+          "example": "inv_000001234567"
+        },
+        "observations": {
+          "description": "Novas observações da nota.",
+          "example": "Cliente preferencial"
+        },
+        "service_description": {
+          "description": "Nova descrição do serviço.",
+          "example": "Consultoria de software"
+        },
+        "value": {
+          "description": "Novo valor em reais.",
+          "example": "150.00"
+        }
+      },
+      "returns": {
+        "description": "Nota fiscal atualizada."
+      }
+    },
+    "asaas_update_notifications": {
+      "confirmation_example": "Update Asaas customer notifications\nEnvironment: sandbox\nAccount: sandbox\nCustomer: cus_000005401844 (\"Maria Silva\")\nNotification ID: not_000001234567\nBatch: false\nSMS to customer: false",
+      "description": "Altera uma regra específica de notificação (por notification_id) ou atualiza em lote as regras de um cliente. Atenção: ligar canais pode fazer o Asaas enviar e-mails, SMS ou WhatsApp ao cliente final.",
+      "errors": [
+        {
+          "code": "account_not_found",
+          "description": "O nome de conta informado em account não está registrado para este usuário. Chame asaas_list_accounts para ver as contas disponíveis."
+        },
+        {
+          "code": "invalid_arguments",
+          "description": "Algum parâmetro obrigatório está ausente ou fora do formato esperado (por exemplo, data fora de AAAA-MM-DD ou valor não positivo). Corrija conforme a mensagem."
+        },
+        {
+          "code": "upstream_rejected",
+          "description": "O Asaas recusou a operação por regra de negócio (HTTP 4xx). Leia o detalhe retornado para ajustar os dados antes de tentar novamente."
+        }
+      ],
+      "example_prompt": "Desligue o envio de SMS e WhatsApp na notificação not_0000123456 do cliente cus_000005401844.",
+      "methods": [
+        "Notifications.Update",
+        "Notifications.UpdateBatch"
+      ],
+      "params": {
+        "batch": {
+          "description": "Quando true, aplica a atualização em lote nas regras do cliente informado."
+        },
+        "customer_id": {
+          "description": "Código do cliente quando a atualização for em lote.",
+          "example": "cus_000005401844"
+        },
+        "email_enabled_for_customer": {
+          "description": "Liga ou desliga o envio de e-mail para o cliente final."
+        },
+        "enabled": {
+          "description": "Liga (true) ou desliga (false) a regra de notificação."
+        },
+        "notification_id": {
+          "description": "Código da regra de notificação específica a alterar.",
+          "example": "not_000001234567"
+        },
+        "sms_enabled_for_customer": {
+          "description": "Liga ou desliga o envio de SMS para o cliente final."
+        },
+        "whatsapp_enabled_for_customer": {
+          "description": "Liga ou desliga o envio de WhatsApp para o cliente final."
+        }
+      },
+      "returns": {
+        "description": "Regra de notificação atualizada (ou lista de regras atualizadas em lote)."
+      }
+    },
+    "asaas_update_payment": {
+      "confirmation_example": "Update Asaas payment pay_080225913252\nEnvironment: sandbox\nAccount: sandbox\nCustomer: cus_000005401844 (\"Maria Silva\")\nCurrent status: PENDING\nNotify customer: no (customer notifications disabled)\nValue: R$ 150.00 -\u003e R$ 180.00 (cento e oitenta reais)\nDue date: 2027-02-10 -\u003e 2027-02-20\nUnchanged: billing_type (PIX)",
+      "description": "Altera valor, vencimento, forma de pagamento, descrição ou referência de uma cobrança existente. Campos omitidos mantêm o valor atual no Asaas. Atenção: pode avisar o cliente final se as notificações dele estiverem ligadas.",
+      "errors": [
+        {
+          "code": "account_not_found",
+          "description": "O nome de conta informado em account não está registrado para este usuário. Chame asaas_list_accounts para ver as contas disponíveis."
+        },
+        {
+          "code": "invalid_arguments",
+          "description": "Algum parâmetro obrigatório está ausente ou fora do formato esperado (por exemplo, data fora de AAAA-MM-DD ou valor não positivo). Corrija conforme a mensagem."
+        },
+        {
+          "code": "upstream_rejected",
+          "description": "O Asaas recusou a operação por regra de negócio (HTTP 4xx). Leia o detalhe retornado para ajustar os dados antes de tentar novamente."
+        }
+      ],
+      "example_prompt": "Adie o vencimento da cobrança pay_080225913252 para 2027-02-20.",
+      "methods": [
+        "LeanPayments.Update",
+        "Payments.Update"
+      ],
+      "params": {
+        "billing_type": {
+          "description": "Nova forma de pagamento.",
+          "enum_descriptions": {
+            "BOLETO": "Alterar para boleto bancário.",
+            "CREDIT_CARD": "Alterar para cartão de crédito na fatura hospedada.",
+            "PIX": "Alterar para Pix.",
+            "UNDEFINED": "Deixar o cliente escolher a forma de pagamento."
+          }
+        },
+        "description": {
+          "description": "Nova descrição da cobrança.",
+          "example": "Consultoria mensal"
+        },
+        "due_date": {
+          "description": "Nova data de vencimento no formato AAAA-MM-DD.",
+          "example": "2027-02-10"
+        },
+        "external_reference": {
+          "description": "Nova referência externa.",
+          "example": "PED-2027-001"
+        },
+        "lean": {
+          "description": "Quando ligado (true), devolve apenas os campos principais da cobrança atualizada, diminuindo o tamanho da resposta."
+        },
+        "notify_customer": {
+          "description": "Confirma ciência de notificação quando o cliente tem avisos ativos (padrão false)."
+        },
+        "payment_id": {
+          "description": "Código da cobrança a alterar (obrigatório).",
+          "example": "pay_080225913252"
+        },
+        "value": {
+          "description": "Novo valor em reais (por exemplo, \"200.00\").",
+          "example": "150.00"
+        }
+      },
+      "returns": {
+        "description": "Cobrança atualizada."
+      }
+    },
+    "asaas_update_payment_link": {
+      "confirmation_example": "Update Asaas payment link lnk_000001234567 (\"Consultoria 1h\")\nEnvironment: sandbox\nAccount: sandbox\nActive: true -\u003e false",
+      "description": "Altera nome, descrição, valor ou status ativo de um link de pagamento (preservando campos omitidos), ou define qual imagem é a principal.",
+      "errors": [
+        {
+          "code": "account_not_found",
+          "description": "O nome de conta informado em account não está registrado para este usuário. Chame asaas_list_accounts para ver as contas disponíveis."
+        },
+        {
+          "code": "invalid_arguments",
+          "description": "Algum parâmetro obrigatório está ausente ou fora do formato esperado (por exemplo, data fora de AAAA-MM-DD ou valor não positivo). Corrija conforme a mensagem."
+        },
+        {
+          "code": "upstream_rejected",
+          "description": "O Asaas recusou a operação por regra de negócio (HTTP 4xx). Leia o detalhe retornado para ajustar os dados antes de tentar novamente."
+        }
+      ],
+      "example_prompt": "Desative o link de pagamento lnk_000001234567.",
+      "methods": [
+        "PaymentLinks.SetMainImage",
+        "PaymentLinks.Update"
+      ],
+      "params": {
+        "active": {
+          "description": "Ativa (true) ou desativa (false) o link."
+        },
+        "description": {
+          "description": "Nova descrição do link.",
+          "example": "Consultoria mensal"
+        },
+        "main_image_id": {
+          "description": "Código da imagem já anexada a definir como capa principal.",
+          "example": "img_000001234567"
+        },
+        "name": {
+          "description": "Novo nome do link.",
+          "example": "Maria Silva"
+        },
+        "payment_link_id": {
+          "description": "Código do link de pagamento (obrigatório).",
+          "example": "lnk_000001234567"
+        },
+        "value": {
+          "description": "Novo valor em reais.",
+          "example": "150.00"
+        }
+      },
+      "returns": {
+        "description": "Link de pagamento atualizado."
+      }
+    },
+    "asaas_update_subscription": {
+      "confirmation_example": "Update Asaas subscription sub_000001234567\nEnvironment: sandbox\nAccount: sandbox\nCustomer: cus_000005401844 (\"Maria Silva\")\nCurrent value: R$ 199.00 (cento e noventa e nove reais)\nStatus: ACTIVE -\u003e INACTIVE",
+      "description": "Altera status, valor, ciclo, vencimento, meio de pagamento ou descrição de uma assinatura existente, preservando campos omitidos.",
+      "errors": [
+        {
+          "code": "account_not_found",
+          "description": "O nome de conta informado em account não está registrado para este usuário. Chame asaas_list_accounts para ver as contas disponíveis."
+        },
+        {
+          "code": "invalid_arguments",
+          "description": "Algum parâmetro obrigatório está ausente ou fora do formato esperado (por exemplo, data fora de AAAA-MM-DD ou valor não positivo). Corrija conforme a mensagem."
+        },
+        {
+          "code": "upstream_rejected",
+          "description": "O Asaas recusou a operação por regra de negócio (HTTP 4xx). Leia o detalhe retornado para ajustar os dados antes de tentar novamente."
+        }
+      ],
+      "example_prompt": "Pause (inative) a assinatura sub_000001234567.",
+      "methods": [
+        "Subscriptions.Update"
+      ],
+      "params": {
+        "billing_type": {
+          "description": "Novo meio de pagamento (PIX, BOLETO, CREDIT_CARD ou UNDEFINED)."
+        },
+        "cycle": {
+          "description": "Nova periodicidade (WEEKLY, MONTHLY, YEARLY, etc.)."
+        },
+        "description": {
+          "description": "Nova descrição da assinatura.",
+          "example": "Consultoria mensal"
+        },
+        "external_reference": {
+          "description": "Nova referência externa.",
+          "example": "PED-2027-001"
+        },
+        "next_due_date": {
+          "description": "Nova data do próximo vencimento (AAAA-MM-DD).",
+          "example": "2027-02-10"
+        },
+        "status": {
+          "description": "Novo status da assinatura.",
+          "enum_descriptions": {
+            "ACTIVE": "Mantém ou reativa a assinatura.",
+            "INACTIVE": "Pausa a geração de novas cobranças."
+          }
+        },
+        "subscription_id": {
+          "description": "Código da assinatura a alterar (obrigatório).",
+          "example": "sub_000001234567"
+        },
+        "update_pending_payments": {
+          "description": "Quando true, aplica as mudanças também nas cobranças que já estão em aberto."
+        }
+      },
+      "returns": {
+        "description": "Assinatura atualizada."
+      }
+    },
+    "asaas_update_webhook": {
+      "confirmation_example": "Update Asaas webhook whk_000001234567 (\"ERP Principal\")\nEnvironment: sandbox\nAccount: sandbox\nEnabled: true -\u003e true\nWARNING: This webhook has NO authentication token configured. Set it in the Asaas dashboard or in code; never send tokens in chat.",
+      "description": "Altera nome, URL, status ativo, fila pausada ou eventos de um webhook existente, preservando campos omitidos. Qualquer nova URL precisa ser HTTPS pública.",
+      "errors": [
+        {
+          "code": "account_not_found",
+          "description": "O nome de conta informado em account não está registrado para este usuário. Chame asaas_list_accounts para ver as contas disponíveis."
+        },
+        {
+          "code": "invalid_arguments",
+          "description": "Algum parâmetro obrigatório está ausente ou fora do formato esperado (por exemplo, data fora de AAAA-MM-DD ou valor não positivo). Corrija conforme a mensagem."
+        },
+        {
+          "code": "invalid_url",
+          "description": "A URL informada não usa HTTPS público ou aponta para endereço interno/privado. Informe uma URL HTTPS pública válida."
+        },
+        {
+          "code": "upstream_rejected",
+          "description": "O Asaas recusou a operação por regra de negócio (HTTP 4xx). Leia o detalhe retornado para ajustar os dados antes de tentar novamente."
+        }
+      ],
+      "example_prompt": "Adicione o evento PAYMENT_REFUNDED no webhook whk_000001234567.",
+      "methods": [
+        "Webhooks.Update"
+      ],
+      "params": {
+        "enabled": {
+          "description": "Liga (true) ou desliga (false) o webhook."
+        },
+        "events": {
+          "description": "Nova lista completa de eventos assinados."
+        },
+        "interrupted": {
+          "description": "Retoma (false) ou pausa (true) a fila de entrega."
+        },
+        "name": {
+          "description": "Novo nome do webhook.",
+          "example": "Maria Silva"
+        },
+        "url": {
+          "description": "Nova URL HTTPS pública de destino.",
+          "example": "https://example.com/webhooks/asaas"
+        },
+        "webhook_id": {
+          "description": "Código do webhook a alterar (obrigatório).",
+          "example": "whk_000001234567"
+        }
+      },
+      "returns": {
+        "description": "Configuração do webhook atualizada."
+      }
+    }
+  }
+}
