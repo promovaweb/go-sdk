@@ -8,7 +8,11 @@
 </p>
 
 <p align="center">
-  <img src="brand/logo/icon.svg" alt="Mautic SDK para Go" height="96">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="../../assets/logo-dark.svg">
+    <source media="(prefers-color-scheme: light)" srcset="../../assets/logo-light.svg">
+    <img src="../../assets/logo-light.svg" alt="Mautic SDK para Go" width="260">
+  </picture>
 </p>
 
 <h1 align="center">Mautic SDK para Go</h1>
@@ -25,20 +29,19 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/promovaweb/go-sdk/connectors/mautic/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/promovaweb/go-sdk/connectors/mautic/actions/workflows/ci.yml/badge.svg"></a>
-  <a href="https://github.com/promovaweb/go-sdk/connectors/mautic/releases/latest"><img alt="Versão" src="https://img.shields.io/github/v/release/promovaweb/mautic-sdk-go"></a>
+  <a href="https://github.com/promovaweb/go-sdk/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/promovaweb/go-sdk/actions/workflows/ci.yml/badge.svg"></a>
+  <a href="https://github.com/promovaweb/go-sdk/releases/latest"><img alt="Versão" src="https://img.shields.io/github/v/release/promovaweb/go-sdk"></a>
   <a href="https://pkg.go.dev/github.com/promovaweb/go-sdk/connectors/mautic"><img alt="Go Reference" src="https://pkg.go.dev/badge/github.com/promovaweb/go-sdk/connectors/mautic.svg"></a>
-  <a href="LICENSE"><img alt="Licença MIT" src="https://img.shields.io/github/license/promovaweb/mautic-sdk-go"></a>
-  <a href="https://go.dev"><img alt="Go" src="https://img.shields.io/github/go-mod/go-version/promovaweb/mautic-sdk-go"></a>
+  <a href="../../LICENSE"><img alt="Licença MIT" src="https://img.shields.io/github/license/promovaweb/go-sdk"></a>
+  <a href="https://go.dev"><img alt="Go" src="https://img.shields.io/badge/Go-1.27+-00ADD8?logo=go&logoColor=white"></a>
 </p>
 
 <p align="center">
   <a href="https://promovaweb.com/discord"><img alt="Discord: obter ajuda e conversar com a Comunidade" src="https://img.shields.io/badge/Discord-Obter%20ajuda%20e%20conversar%20com%20a%20Comunidade-5865F2?style=for-the-badge&logo=discord&logoColor=white"></a>
 </p>
 
-> Este SDK foi criado com o [Go SDK Starter Kit](https://github.com/promovaweb/go-sdk-starter-kit)
-> e as skills do [Go SDK Skills](https://github.com/promovaweb/go-sdk-skills),
-> e você pode criar o seu próprio SDK em Go seguindo o mesmo modelo.
+> Este connector faz parte do **[Promovaweb Go SDK](https://github.com/promovaweb/go-sdk)**.
+> Instale a skill oficial no seu agente de IA com `npx skills add promovaweb/go-sdk`.
 
 ## Comece com seu agente
 
@@ -50,7 +53,7 @@ Quero integrar o Mautic neste projeto com o SDK da Promovaweb para Go.
 O que eu quero fazer: [ESCREVA AQUI, por exemplo: criar ou atualizar contatos com campos personalizados, adicioná-los a uma campanha e verificar webhooks com Webhook-Signature]
 
 Antes de escrever código, leia este arquivo inteiro e siga na ordem:
-https://raw.githubusercontent.com/promovaweb/mautic-sdk-go/main/COMECE-COM-AGENTE.md
+https://raw.githubusercontent.com/promovaweb/go-sdk/main/COMECE-COM-AGENTE.md
 
 Veja como este projeto é organizado, instale o pacote, diga quais credenciais preciso criar e onde colocá-las, implemente, teste com o servidor falso e me mostre como usar. Não peça minhas chaves na conversa nem grave chaves no código. Pergunte antes de chamar a API de verdade.
 ```
@@ -61,12 +64,12 @@ Veja como este projeto é organizado, instale o pacote, diga quais credenciais p
 Quero conectar o Mautic ao meu assistente de IA usando o servidor MCP do SDK da Promovaweb para Go.
 
 Antes de escrever código ou configurar o servidor, leia este arquivo inteiro e siga a seção "Servidor MCP":
-https://raw.githubusercontent.com/promovaweb/mautic-sdk-go/main/COMECE-COM-AGENTE.md
+https://raw.githubusercontent.com/promovaweb/go-sdk/main/COMECE-COM-AGENTE.md
 
 Instale o submódulo MCP, me diga quais credenciais configurar na minha instância do Mautic e em quais variáveis colocar, suba com o perfil padrão somente leitura (pergunte antes de ligar envio de e-mail, remoção de Do Not Contact ou exclusões) e me mostre como conectar no meu assistente. Não peça minhas chaves na conversa nem grave chaves no código.
 ```
 
-Quer ler o passo a passo completo antes de enviar? Veja [COMECE-COM-AGENTE.md](COMECE-COM-AGENTE.md).
+Quer ler o passo a passo completo antes de enviar? Veja [COMECE-COM-AGENTE.md](../../COMECE-COM-AGENTE.md).
 
 ## Recursos
 
@@ -84,7 +87,7 @@ Quer ler o passo a passo completo antes de enviar? Veja [COMECE-COM-AGENTE.md](C
 
 ## Instalação
 
-Requer Go 1.26.0 ou mais novo:
+Requer Go 1.27 ou mais novo:
 
 ```bash
 go get github.com/promovaweb/go-sdk/connectors/mautic
@@ -136,14 +139,14 @@ Este projeto é aberto e gratuito. Obrigado às empresas que apoiam o trabalho d
 <table>
   <tr>
     <td width="50%" align="center" valign="top">
-      <a href="https://cart.staycloud.com/aff?aff=343&amp;to=vps-cloud&amp;utm_source=afiliado&amp;utm_campaign=promovaweb&amp;utm_medium=readme&amp;utm_content=mautic-sdk-go" rel="sponsored noopener"><img src="https://media.promovaweb.com/apoiadores/staycloud.png" alt="StayCloud: feche o notebook, seus agentes continuam no servidor. VPS em São Paulo, com acesso root e NVMe."></a><br><br>
-      <a href="https://cart.staycloud.com/aff?aff=343&amp;to=vps-cloud&amp;utm_source=afiliado&amp;utm_campaign=promovaweb&amp;utm_medium=readme&amp;utm_content=mautic-sdk-go" rel="sponsored noopener"><strong>StayCloud</strong></a><br>
+      <a href="https://cart.staycloud.com/aff?aff=343&amp;to=vps-cloud&amp;utm_source=afiliado&amp;utm_campaign=promovaweb&amp;utm_medium=readme&amp;utm_content=go-sdk" rel="sponsored noopener"><img src="https://media.promovaweb.com/apoiadores/staycloud.png" alt="StayCloud: feche o notebook, seus agentes continuam no servidor. VPS em São Paulo, com acesso root e NVMe."></a><br><br>
+      <a href="https://cart.staycloud.com/aff?aff=343&amp;to=vps-cloud&amp;utm_source=afiliado&amp;utm_campaign=promovaweb&amp;utm_medium=readme&amp;utm_content=go-sdk" rel="sponsored noopener"><strong>StayCloud</strong></a><br>
       VPS no Brasil para aplicações e agentes de código.<br>
       <sub>Link de afiliado: a Promovaweb recebe comissão pelas contratações.</sub>
     </td>
     <td width="50%" align="center" valign="top">
-      <a href="https://orkesio.com/?utm_source=github&amp;utm_medium=readme&amp;utm_campaign=promovaweb&amp;utm_content=mautic-sdk-go"><img src="https://media.promovaweb.com/apoiadores/orkesio.png" alt="Orkesio: uma chamada de API, mensagem entregue no WhatsApp. API de WhatsApp com suporte humano."></a><br><br>
-      <a href="https://orkesio.com/?utm_source=github&amp;utm_medium=readme&amp;utm_campaign=promovaweb&amp;utm_content=mautic-sdk-go"><strong>Orkesio</strong></a><br>
+      <a href="https://orkesio.com/?utm_source=github&amp;utm_medium=readme&amp;utm_campaign=promovaweb&amp;utm_content=go-sdk"><img src="https://media.promovaweb.com/apoiadores/orkesio.png" alt="Orkesio: uma chamada de API, mensagem entregue no WhatsApp. API de WhatsApp com suporte humano."></a><br><br>
+      <a href="https://orkesio.com/?utm_source=github&amp;utm_medium=readme&amp;utm_campaign=promovaweb&amp;utm_content=go-sdk"><strong>Orkesio</strong></a><br>
       API para integrar o seu sistema ao WhatsApp.
     </td>
   </tr>
@@ -241,12 +244,9 @@ Veja [mcp/README.md](mcp/README.md), [mcp/docs/mcp.md](mcp/docs/mcp.md) e [mcp/d
 - [Testes e servidor falso](docs/testing.md)
 - [Arquitetura](docs/architecture.md)
 
-## Feito com o Go SDK Starter Kit
+## Parte do Promovaweb Go SDK
 
-> Este pacote foi criado com o [Go SDK Starter Kit](https://github.com/promovaweb/go-sdk-starter-kit)
-> e as skills do [Go SDK Skills](https://github.com/promovaweb/go-sdk-skills).
-> Você pode usar o mesmo template e as mesmas skills para criar o seu próprio SDK
-> em Go com biblioteca padrão, especificações e testes de contrato.
+> Este módulo faz parte do [Promovaweb Go SDK](https://github.com/promovaweb/go-sdk), com módulos independentes, testes 100% offline e skill oficial (`npx skills add promovaweb/go-sdk`).
 
 <!-- colaboracao:inicio -->
 ## Colabore
@@ -254,14 +254,14 @@ Veja [mcp/README.md](mcp/README.md), [mcp/docs/mcp.md](mcp/docs/mcp.md) e [mcp/d
 Não recebemos pull requests neste repositório. Se você encontrou um erro, teve uma ideia ou quer propor uma melhoria, copie a frase abaixo e cole no seu agente de IA para abrir uma issue:
 
 ```text
-Leia https://raw.githubusercontent.com/promovaweb/mautic-sdk-go/main/CONTRIBUTING.md e abra para mim uma issue no repositório promovaweb/mautic-sdk-go. O que eu quero contar: <escreva aqui o erro, a ideia ou a melhoria, do seu jeito>
+Leia https://raw.githubusercontent.com/promovaweb/go-sdk/main/CONTRIBUTING.md e abra para mim uma issue no repositório promovaweb/go-sdk. O que eu quero contar: <escreva aqui o erro, a ideia ou a melhoria, do seu jeito>
 ```
 
-Prefere escrever direto pelo navegador? [Abra uma issue no GitHub](https://github.com/promovaweb/go-sdk/connectors/mautic/issues/new/choose).
+Prefere escrever direto pelo navegador? [Abra uma issue no GitHub](https://github.com/promovaweb/go-sdk/issues/new/choose).
 <!-- colaboracao:fim -->
 
 ## Contribuir, segurança e licença
 
-Veja [CONTRIBUTING.md](CONTRIBUTING.md), [SECURITY.md](SECURITY.md) e [LICENSE](LICENSE).
+Veja [CONTRIBUTING.md](../../CONTRIBUTING.md) e [LICENSE](../../LICENSE).
 
 Os nomes e logos das ferramentas citadas pertencem aos seus donos.

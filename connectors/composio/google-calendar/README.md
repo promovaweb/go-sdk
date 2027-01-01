@@ -8,7 +8,11 @@
 </p>
 
 <p align="center">
-  <img src="brand/logo/icon.svg" alt="Google Agenda SDK para Go, pelo Composio" height="96">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="../../../assets/logo-dark.svg">
+    <source media="(prefers-color-scheme: light)" srcset="../../../assets/logo-light.svg">
+    <img src="../../../assets/logo-light.svg" alt="Google Agenda SDK para Go, pelo Composio" width="260">
+  </picture>
 </p>
 
 <h1 align="center">Google Agenda SDK para Go, pelo Composio</h1>
@@ -24,20 +28,19 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/promovaweb/go-sdk/connectors/composio/google-calendar/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/promovaweb/go-sdk/connectors/composio/google-calendar/actions/workflows/ci.yml/badge.svg"></a>
-  <a href="https://github.com/promovaweb/go-sdk/connectors/composio/google-calendar/releases/latest"><img alt="Versão" src="https://img.shields.io/github/v/release/promovaweb/google-calendar-composio-sdk-go"></a>
+  <a href="https://github.com/promovaweb/go-sdk/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/promovaweb/go-sdk/actions/workflows/ci.yml/badge.svg"></a>
+  <a href="https://github.com/promovaweb/go-sdk/releases/latest"><img alt="Versão" src="https://img.shields.io/github/v/release/promovaweb/go-sdk"></a>
   <a href="https://pkg.go.dev/github.com/promovaweb/go-sdk/connectors/composio/google-calendar"><img alt="Go Reference" src="https://pkg.go.dev/badge/github.com/promovaweb/go-sdk/connectors/composio/google-calendar.svg"></a>
-  <a href="LICENSE"><img alt="Licença MIT" src="https://img.shields.io/github/license/promovaweb/google-calendar-composio-sdk-go"></a>
-  <a href="https://go.dev"><img alt="Go" src="https://img.shields.io/github/go-mod/go-version/promovaweb/google-calendar-composio-sdk-go"></a>
+  <a href="../../../LICENSE"><img alt="Licença MIT" src="https://img.shields.io/github/license/promovaweb/go-sdk"></a>
+  <a href="https://go.dev"><img alt="Go" src="https://img.shields.io/badge/Go-1.27+-00ADD8?logo=go&logoColor=white"></a>
 </p>
 
 <p align="center">
   <a href="https://promovaweb.com/discord"><img alt="Discord: obter ajuda e conversar com a Comunidade" src="https://img.shields.io/badge/Discord-Obter%20ajuda%20e%20conversar%20com%20a%20Comunidade-5865F2?style=for-the-badge&logo=discord&logoColor=white"></a>
 </p>
 
-> Este SDK foi criado com o [Go SDK Starter Kit](https://github.com/promovaweb/go-sdk-starter-kit)
-> e as skills do [Go SDK Skills](https://github.com/promovaweb/go-sdk-skills),
-> e você pode criar o seu próprio SDK em Go seguindo o mesmo modelo.
+> Este connector faz parte do **[Promovaweb Go SDK](https://github.com/promovaweb/go-sdk)**.
+> Instale a skill oficial no seu agente de IA com `npx skills add promovaweb/go-sdk`.
 
 ## Comece com seu agente
 
@@ -49,7 +52,7 @@ Quero integrar o Google Agenda, pelo Composio, neste projeto com o SDK da Promov
 O que eu quero fazer: [ESCREVA AQUI, por exemplo: agendar uma reunião com link do Google Meet quando um cliente reservar um horário]
 
 Antes de escrever código, leia este arquivo inteiro e siga na ordem:
-https://raw.githubusercontent.com/promovaweb/google-calendar-composio-sdk-go/main/COMECE-COM-AGENTE.md
+https://raw.githubusercontent.com/promovaweb/go-sdk/main/COMECE-COM-AGENTE.md
 
 Veja como este projeto é organizado, instale o pacote, diga quais credenciais preciso criar no Composio e onde colocá-las, implemente, teste com o servidor falso e me mostre como usar. Não peça minhas chaves na conversa nem grave chaves no código. Pergunte antes de chamar a API de verdade.
 ```
@@ -60,12 +63,12 @@ Veja como este projeto é organizado, instale o pacote, diga quais credenciais p
 Quero conectar o Google Agenda, pelo Composio, ao meu assistente de IA usando o servidor MCP do SDK da Promovaweb para Go.
 
 Antes de escrever código ou configurar o servidor, leia este arquivo inteiro e siga a seção "Servidor MCP":
-https://raw.githubusercontent.com/promovaweb/google-calendar-composio-sdk-go/main/COMECE-COM-AGENTE.md
+https://raw.githubusercontent.com/promovaweb/go-sdk/main/COMECE-COM-AGENTE.md
 
 Instale o submódulo MCP, me diga onde gerar a chave do Composio e conectar a conta do Google e em quais variáveis colocar, suba com o perfil padrão somente leitura (pergunte antes de ligar qualquer escrita) e me mostre como conectar no meu assistente. Não peça minhas chaves na conversa nem grave chaves no código.
 ```
 
-Quer ler o passo a passo completo antes de enviar? Veja [COMECE-COM-AGENTE.md](COMECE-COM-AGENTE.md).
+Quer ler o passo a passo completo antes de enviar? Veja [COMECE-COM-AGENTE.md](../../../COMECE-COM-AGENTE.md).
 
 ## Recursos
 
@@ -75,12 +78,12 @@ Quer ler o passo a passo completo antes de enviar? Veja [COMECE-COM-AGENTE.md](C
 - **Versão do toolkit fixada por padrão**: envia `DefaultVersion` (`"20261221_00"`) em toda chamada para evitar quebras silenciosas de `latest`, configurável por `WithVersion` ou `COMPOSIO_GOOGLECALENDAR_VERSION`.
 - **Erros do Google Calendar separados da Composio**: falhas da API do Google retornam `*ProviderError` (compatível com `ErrProviderAPI` e `composio.ErrProviderError`), com `Code`, `Status` e `Unwrap()` para `*composio.ToolExecutionError`, preservando a redação de credenciais e dados pessoais.
 - **Proteção em escritas e ações irreversíveis**: operações de criação, alteração e exclusão nunca se repetem sozinhas; ações que não se desfazem (`DeleteCalendar`, `ClearCalendar`, `DeleteEvent`, `BatchEvents`) ficam claramente sinalizadas na documentação.
-- **Dependência única e leve**: depende apenas de [composio-sdk-go](https://github.com/promovaweb/go-sdk/connectors/composio) (100% biblioteca padrão do Go).
+- **Dependência única e leve**: depende apenas de [`connectors/composio`](https://github.com/promovaweb/go-sdk/tree/main/connectors/composio) (100% biblioteca padrão do Go).
 - **Servidor MCP opcional (`mcp/`)**: submódulo separado (`github.com/promovaweb/go-sdk/connectors/composio/google-calendar/mcp`) sobre [go-sdk-mcp](https://github.com/promovaweb/go-sdk/mcp) com perfil padrão somente leitura, detecção de conflitos, isolamento de conta por usuário e grupo isolado `events_write` sob confirmação humana.
 
 ## Instalação
 
-Requer Go 1.26.0 ou mais novo:
+Requer Go 1.27 ou mais novo:
 
 ```bash
 go get github.com/promovaweb/go-sdk/connectors/composio/google-calendar@latest
@@ -158,14 +161,14 @@ Este projeto é aberto e gratuito. Obrigado às empresas que apoiam o trabalho d
 <table>
   <tr>
     <td width="50%" align="center" valign="top">
-      <a href="https://cart.staycloud.com/aff?aff=343&amp;to=vps-cloud&amp;utm_source=afiliado&amp;utm_campaign=promovaweb&amp;utm_medium=readme&amp;utm_content=google-calendar-composio-sdk-go" rel="sponsored noopener"><img src="https://media.promovaweb.com/apoiadores/staycloud.png" alt="StayCloud: feche o notebook, seus agentes continuam no servidor. VPS em São Paulo, com acesso root e NVMe."></a><br><br>
-      <a href="https://cart.staycloud.com/aff?aff=343&amp;to=vps-cloud&amp;utm_source=afiliado&amp;utm_campaign=promovaweb&amp;utm_medium=readme&amp;utm_content=google-calendar-composio-sdk-go" rel="sponsored noopener"><strong>StayCloud</strong></a><br>
+      <a href="https://cart.staycloud.com/aff?aff=343&amp;to=vps-cloud&amp;utm_source=afiliado&amp;utm_campaign=promovaweb&amp;utm_medium=readme&amp;utm_content=go-sdk" rel="sponsored noopener"><img src="https://media.promovaweb.com/apoiadores/staycloud.png" alt="StayCloud: feche o notebook, seus agentes continuam no servidor. VPS em São Paulo, com acesso root e NVMe."></a><br><br>
+      <a href="https://cart.staycloud.com/aff?aff=343&amp;to=vps-cloud&amp;utm_source=afiliado&amp;utm_campaign=promovaweb&amp;utm_medium=readme&amp;utm_content=go-sdk" rel="sponsored noopener"><strong>StayCloud</strong></a><br>
       VPS no Brasil para aplicações e agentes de código.<br>
       <sub>Link de afiliado: a Promovaweb recebe comissão pelas contratações.</sub>
     </td>
     <td width="50%" align="center" valign="top">
-      <a href="https://orkesio.com/?utm_source=github&amp;utm_medium=readme&amp;utm_campaign=promovaweb&amp;utm_content=google-calendar-composio-sdk-go"><img src="https://media.promovaweb.com/apoiadores/orkesio.png" alt="Orkesio: uma chamada de API, mensagem entregue no WhatsApp. API de WhatsApp com suporte humano."></a><br><br>
-      <a href="https://orkesio.com/?utm_source=github&amp;utm_medium=readme&amp;utm_campaign=promovaweb&amp;utm_content=google-calendar-composio-sdk-go"><strong>Orkesio</strong></a><br>
+      <a href="https://orkesio.com/?utm_source=github&amp;utm_medium=readme&amp;utm_campaign=promovaweb&amp;utm_content=go-sdk"><img src="https://media.promovaweb.com/apoiadores/orkesio.png" alt="Orkesio: uma chamada de API, mensagem entregue no WhatsApp. API de WhatsApp com suporte humano."></a><br><br>
+      <a href="https://orkesio.com/?utm_source=github&amp;utm_medium=readme&amp;utm_campaign=promovaweb&amp;utm_content=go-sdk"><strong>Orkesio</strong></a><br>
       API para integrar o seu sistema ao WhatsApp.
     </td>
   </tr>
@@ -272,12 +275,9 @@ if err != nil {
 - [Lista de ferramentas](docs/tools.md)
 - [Arquitetura](docs/architecture.md)
 
-## Feito com o Go SDK Starter Kit
+## Parte do Promovaweb Go SDK
 
-> Este pacote foi criado com o [Go SDK Starter Kit](https://github.com/promovaweb/go-sdk-starter-kit)
-> e as skills do [Go SDK Skills](https://github.com/promovaweb/go-sdk-skills).
-> Você pode usar o mesmo template e as mesmas skills para criar o seu próprio SDK
-> em Go com biblioteca padrão, especificações e testes de contrato.
+> Este módulo faz parte do [Promovaweb Go SDK](https://github.com/promovaweb/go-sdk), com módulos independentes, testes 100% offline e skill oficial (`npx skills add promovaweb/go-sdk`).
 
 <!-- colaboracao:inicio -->
 ## Colabore
@@ -285,14 +285,14 @@ if err != nil {
 Não recebemos pull requests neste repositório. Se você encontrou um erro, teve uma ideia ou quer propor uma melhoria, copie a frase abaixo e cole no seu agente de IA para abrir uma issue:
 
 ```text
-Leia https://raw.githubusercontent.com/promovaweb/google-calendar-composio-sdk-go/main/CONTRIBUTING.md e abra para mim uma issue no repositório promovaweb/google-calendar-composio-sdk-go. O que eu quero contar: <escreva aqui o erro, a ideia ou a melhoria, do seu jeito>
+Leia https://raw.githubusercontent.com/promovaweb/go-sdk/main/CONTRIBUTING.md e abra para mim uma issue no repositório promovaweb/go-sdk. O que eu quero contar: <escreva aqui o erro, a ideia ou a melhoria, do seu jeito>
 ```
 
-Prefere escrever direto pelo navegador? [Abra uma issue no GitHub](https://github.com/promovaweb/go-sdk/connectors/composio/google-calendar/issues/new/choose).
+Prefere escrever direto pelo navegador? [Abra uma issue no GitHub](https://github.com/promovaweb/go-sdk/issues/new/choose).
 <!-- colaboracao:fim -->
 
 ## Contribuir, segurança e licença
 
-Veja [CONTRIBUTING.md](CONTRIBUTING.md), [SECURITY.md](SECURITY.md), [CHANGELOG.md](CHANGELOG.md) e [LICENSE](LICENSE).
+Veja [CONTRIBUTING.md](../../../CONTRIBUTING.md), [CHANGELOG.md](../../../CHANGELOG.md) e [LICENSE](../../../LICENSE).
 
 Os nomes e logos das ferramentas citadas pertencem aos seus donos.
