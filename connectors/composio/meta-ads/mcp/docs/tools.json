@@ -1,0 +1,1056 @@
+{
+  "schema_version": "1.0.0",
+  "module": "metaads",
+  "version": "0.1.0",
+  "title": "Ferramentas do servidor MCP do Meta Ads",
+  "description": "Servidor MCP em Go para consultar e operar campanhas do Meta Ads pelo Composio, começando em modo somente leitura, criando campanhas sempre pausadas e isolando qualquer ação que gaste dinheiro (ativação e orçamento em centavos exatos) ou exclua objetos permanentemente.",
+  "groups": [
+    {
+      "name": "default",
+      "description": "Perfil padrão somente leitura: contas cadastradas, contas de anúncios, gasto e resultados com moeda e período, campanhas (incluindo paradas ou com erro), conjuntos, anúncios, detalhes de objeto e atividades.",
+      "isolated": false,
+      "default": true,
+      "enable": "Ligado por padrão.",
+      "tools": [
+        "metaads_get_insights",
+        "metaads_get_object",
+        "metaads_list_accounts",
+        "metaads_list_activities",
+        "metaads_list_ad_accounts",
+        "metaads_list_ad_sets",
+        "metaads_list_ads",
+        "metaads_list_campaigns"
+      ]
+    },
+    {
+      "name": "permanent_delete",
+      "description": "Grupo isolado para exclusão permanente de campanha, conjunto, anúncio, criativo ou público personalizado.",
+      "isolated": true,
+      "default": false,
+      "enable": "Grupo isolado: passe WithPermanentDelete() no módulo e habilite explicitamente o grupo permanent_delete com permissão de exclusão.",
+      "tools": [
+        "metaads_delete_object"
+      ]
+    },
+    {
+      "name": "spend",
+      "description": "Grupo isolado para ações que gastam dinheiro real: ativar campanha/conjunto/anúncio e alterar orçamento diário, total ou limite de gasto com decimal exato e moeda conferida.",
+      "isolated": true,
+      "default": false,
+      "enable": "Grupo isolado: passe WithSpend() no módulo e habilite explicitamente o grupo spend com permissão de escrita.",
+      "tools": [
+        "metaads_activate_object",
+        "metaads_adjust_budget"
+      ]
+    },
+    {
+      "name": "write",
+      "description": "Escritas operacionais sem gasto: criar campanha sempre pausada, pausar objeto e renomear objeto, sempre com confirmação humana.",
+      "isolated": false,
+      "default": false,
+      "enable": "Habilite escrita e o grupo write.",
+      "tools": [
+        "metaads_create_paused_campaign",
+        "metaads_pause_object",
+        "metaads_rename_object"
+      ]
+    }
+  ],
+  "tools": [
+    {
+      "name": "metaads_activate_object",
+      "local_name": "activate_object",
+      "description": "Ativa uma campanha, conjunto ou anúncio (define status como ACTIVE e inicia gasto real). Grupo isolado spend.",
+      "example_prompt": "Ative a campanha 1001 depois de revisar orçamento e conjuntos.",
+      "group": "spend",
+      "isolated": true,
+      "default": false,
+      "permission": "write",
+      "confirmation": {
+        "required": true,
+        "example_preview": "ACTIVATE Meta Ads CAMPAIGN #1001 (\"Campanha Vendas Q1\") on account \"principal\" (\"Meta Ads Principal\") (currency=BRL, timezone=America/Sao_Paulo): status PAUSED -\u003e ACTIVE; budget=daily=BRL 50.00 (5000 minor units), spend_cap=BRL 500.00 (50000 minor units); will_spend=[ad_set \"Conjunto Lookalike\" (#2001, daily=BRL 50.00 (5000 minor units)) [ads: \"Anuncio Video 1\" (#3001)]]; estimated_daily_total=BRL 50.00 (5000 minor units) (campaign daily budget); paused_children=[]. REAL MONEY WARNING: activating this object starts live ad spend immediately and is never retried automatically."
+      },
+      "enable": "Grupo isolado: passe WithSpend() no módulo e habilite explicitamente o grupo spend com permissão de escrita.",
+      "methods": [
+        "Client.ActivateObject"
+      ],
+      "params": [
+        {
+          "name": "account",
+          "type": "string",
+          "required": false,
+          "description": "Apelido da conexão Meta Ads cadastrada no Composio para o usuário autenticado. Opcional quando há apenas uma conta; obrigatório quando há mais de uma.",
+          "example": "principal"
+        },
+        {
+          "name": "object_id",
+          "type": "string",
+          "required": true,
+          "description": "Identificador numérico da campanha, conjunto de anúncios ou anúncio (ou act_... quando aceito).",
+          "example": "1001"
+        },
+        {
+          "name": "object_type",
+          "type": "string",
+          "required": true,
+          "description": "Tipo do objeto a ativar.",
+          "enum": [
+            {
+              "value": "CAMPAIGN",
+              "description": "Campanha."
+            },
+            {
+              "value": "AD_SET",
+              "description": "Conjunto de anúncios."
+            },
+            {
+              "value": "AD",
+              "description": "Anúncio."
+            }
+          ],
+          "example": "CAMPAIGN"
+        }
+      ],
+      "returns": {
+        "description": "Estado final ACTIVE, moeda e IDs que passarão a gastar."
+      },
+      "errors": [
+        {
+          "code": "preview_changed",
+          "description": "Orçamento, status ou filhos mudaram entre prévia e confirmação; revise a nova prévia."
+        },
+        {
+          "code": "uncertain_outcome",
+          "description": "Falha de rede/5xx; consulte metaads_get_object antes de repetir."
+        }
+      ]
+    },
+    {
+      "name": "metaads_adjust_budget",
+      "local_name": "adjust_budget",
+      "description": "Altera o orçamento diário, orçamento total ou limite de gasto de uma campanha (GASTA DINHEIRO REAL). Grupo isolado spend. Exige moeda explícita e valores decimais exatos.",
+      "example_prompt": "Ajuste o orçamento diário da campanha 1001 para BRL 80.00.",
+      "group": "spend",
+      "isolated": true,
+      "default": false,
+      "permission": "write",
+      "confirmation": {
+        "required": true,
+        "example_preview": "ADJUST BUDGET on Meta Ads campaign #1001 (\"Campanha Vendas Q1\", status=\"PAUSED\") in account \"principal\" (\"Meta Ads Principal\") (currency=BRL): daily_budget: BRL 50.00 (5000 minor units) -\u003e BRL 80.00 (8000 minor units). REAL MONEY WARNING: changes live campaign spend limits and is never retried automatically."
+      },
+      "enable": "Grupo isolado: passe WithSpend() no módulo e habilite explicitamente o grupo spend com permissão de escrita.",
+      "methods": [
+        "Client.AdjustBudget",
+        "Client.UpdateCampaign"
+      ],
+      "params": [
+        {
+          "name": "account",
+          "type": "string",
+          "required": false,
+          "description": "Apelido da conexão Meta Ads cadastrada no Composio para o usuário autenticado. Opcional quando há apenas uma conta; obrigatório quando há mais de uma.",
+          "example": "principal"
+        },
+        {
+          "name": "campaign_id",
+          "type": "string",
+          "required": true,
+          "description": "ID numérico da campanha.",
+          "example": "1001"
+        },
+        {
+          "name": "currency",
+          "type": "string",
+          "required": true,
+          "description": "Código ISO-4217 de 3 letras da moeda da conta de anúncios (por exemplo BRL, USD ou JPY).",
+          "example": "BRL"
+        },
+        {
+          "name": "daily_budget",
+          "type": "string",
+          "required": false,
+          "description": "Novo orçamento diário em texto decimal exato (ex.: 80.00 para BRL/USD ou 2000 para JPY).",
+          "example": "80.00"
+        },
+        {
+          "name": "lifetime_budget",
+          "type": "string",
+          "required": false,
+          "description": "Novo orçamento total em texto decimal exato (mutuamente exclusivo com daily_budget).",
+          "example": "1200.00"
+        },
+        {
+          "name": "spend_cap",
+          "type": "string",
+          "required": false,
+          "description": "Novo limite máximo de gasto da campanha em texto decimal exato.",
+          "example": "900.00"
+        }
+      ],
+      "returns": {
+        "description": "Resumo antes e depois dos orçamentos na moeda da conta."
+      },
+      "errors": [
+        {
+          "code": "currency_mismatch",
+          "description": "A moeda informada não confere com a moeda da conta de anúncios."
+        },
+        {
+          "code": "preview_changed",
+          "description": "O orçamento atual mudou entre prévia e confirmação; revise a nova prévia."
+        },
+        {
+          "code": "uncertain_outcome",
+          "description": "Falha de rede/5xx; consulte metaads_get_object antes de repetir."
+        }
+      ]
+    },
+    {
+      "name": "metaads_create_paused_campaign",
+      "local_name": "create_paused_campaign",
+      "description": "Cria uma nova campanha no Meta Ads estritamente em status PAUSED (sem gastar dinheiro até ativação explícita no grupo isolado spend).",
+      "example_prompt": "Crie a campanha pausada Lancamento Q2 de vendas na conta act_12345 com orçamento diário de BRL 50.00.",
+      "group": "write",
+      "default": false,
+      "permission": "write",
+      "confirmation": {
+        "required": true,
+        "example_preview": "Create PAUSED campaign on Meta Ads account \"principal\" (\"Meta Ads Principal\") (ad_account=act_12345, currency=BRL): name=\"Lancamento Q2\", objective=OUTCOME_SALES, budget=daily BRL 50.00 (5000 minor units). Status is strictly PAUSED (zero spend until explicitly activated via the isolated spend group)."
+      },
+      "enable": "Habilite escrita e o grupo write.",
+      "methods": [
+        "Client.CreateCampaign",
+        "Client.CreatePausedCampaign"
+      ],
+      "params": [
+        {
+          "name": "account",
+          "type": "string",
+          "required": false,
+          "description": "Apelido da conexão Meta Ads cadastrada no Composio para o usuário autenticado. Opcional quando há apenas uma conta; obrigatório quando há mais de uma.",
+          "example": "principal"
+        },
+        {
+          "name": "ad_account_id",
+          "type": "string",
+          "required": true,
+          "description": "Identificador da conta de anúncios Meta Ads (com ou sem prefixo act_, por exemplo act_12345).",
+          "example": "act_12345"
+        },
+        {
+          "name": "currency",
+          "type": "string",
+          "required": false,
+          "description": "Código ISO-4217 de 3 letras da moeda da conta de anúncios (por exemplo BRL, USD ou JPY).",
+          "example": "BRL"
+        },
+        {
+          "name": "daily_budget",
+          "type": "string",
+          "required": false,
+          "description": "Orçamento diário opcional em texto decimal exato (ex.: 50.00 para BRL/USD ou 2000 para JPY).",
+          "example": "50.00"
+        },
+        {
+          "name": "lifetime_budget",
+          "type": "string",
+          "required": false,
+          "description": "Orçamento total opcional em texto decimal exato (mutuamente exclusivo com daily_budget).",
+          "example": "500.00"
+        },
+        {
+          "name": "name",
+          "type": "string",
+          "required": true,
+          "description": "Nome da nova campanha.",
+          "example": "Lancamento Q2"
+        },
+        {
+          "name": "objective",
+          "type": "string",
+          "required": true,
+          "description": "Objetivo ODAX da campanha.",
+          "enum": [
+            {
+              "value": "OUTCOME_AWARENESS",
+              "description": "Reconhecimento."
+            },
+            {
+              "value": "OUTCOME_ENGAGEMENT",
+              "description": "Engajamento."
+            },
+            {
+              "value": "OUTCOME_LEADS",
+              "description": "Cadastros (leads)."
+            },
+            {
+              "value": "OUTCOME_SALES",
+              "description": "Vendas."
+            },
+            {
+              "value": "OUTCOME_TRAFFIC",
+              "description": "Tráfego."
+            },
+            {
+              "value": "OUTCOME_APP_PROMOTION",
+              "description": "Promoção de aplicativo."
+            }
+          ],
+          "example": "OUTCOME_SALES"
+        }
+      ],
+      "returns": {
+        "description": "ID da campanha criada, moeda, fuso e status PAUSED."
+      },
+      "errors": [
+        {
+          "code": "currency_mismatch",
+          "description": "A moeda informada diverge da moeda da conta de anúncios."
+        },
+        {
+          "code": "uncertain_outcome",
+          "description": "Falha de rede/5xx ou resposta sem ID após criação; consulte metaads_list_campaigns antes de tentar de novo."
+        }
+      ]
+    },
+    {
+      "name": "metaads_delete_object",
+      "local_name": "delete_object",
+      "description": "Exclui permanentemente uma campanha, conjunto, anúncio, criativo ou público personalizado (grupo isolado permanent_delete).",
+      "example_prompt": "Exclua permanentemente a campanha 1001.",
+      "group": "permanent_delete",
+      "isolated": true,
+      "default": false,
+      "permission": "delete",
+      "confirmation": {
+        "required": true,
+        "example_preview": "PERMANENTLY DELETE Meta Ads CAMPAIGN #1001 (\"Campanha Vendas Q1\", status=\"PAUSED\") on account \"principal\" (\"Meta Ads Principal\"); children_deleted=[ad_set \"Conjunto Lookalike\" (#2001, status=ACTIVE) [ads: \"Anuncio Video 1\" (#3001, status=ACTIVE)]]. This action cannot be undone and is never retried automatically."
+      },
+      "enable": "Grupo isolado: passe WithPermanentDelete() no módulo e habilite explicitamente o grupo permanent_delete com permissão de exclusão.",
+      "methods": [
+        "Client.DeleteAdObject",
+        "Client.DeleteCampaign",
+        "Client.DeleteCustomAudience",
+        "Client.DeleteObject"
+      ],
+      "params": [
+        {
+          "name": "account",
+          "type": "string",
+          "required": false,
+          "description": "Apelido da conexão Meta Ads cadastrada no Composio para o usuário autenticado. Opcional quando há apenas uma conta; obrigatório quando há mais de uma.",
+          "example": "principal"
+        },
+        {
+          "name": "object_id",
+          "type": "string",
+          "required": true,
+          "description": "Identificador numérico da campanha, conjunto de anúncios ou anúncio (ou act_... quando aceito).",
+          "example": "1001"
+        },
+        {
+          "name": "object_type",
+          "type": "string",
+          "required": true,
+          "description": "Tipo do objeto a excluir permanentemente.",
+          "enum": [
+            {
+              "value": "CAMPAIGN",
+              "description": "Campanha."
+            },
+            {
+              "value": "AD_SET",
+              "description": "Conjunto de anúncios."
+            },
+            {
+              "value": "AD",
+              "description": "Anúncio."
+            },
+            {
+              "value": "AD_CREATIVE",
+              "description": "Criativo."
+            },
+            {
+              "value": "CUSTOM_AUDIENCE",
+              "description": "Público personalizado."
+            }
+          ],
+          "example": "CAMPAIGN"
+        }
+      ],
+      "returns": {
+        "description": "Confirmação da exclusão permanente."
+      },
+      "errors": [
+        {
+          "code": "not_found",
+          "description": "Objeto não encontrado ou ID divergente."
+        },
+        {
+          "code": "uncertain_outcome",
+          "description": "Falha de rede/5xx; consulte metaads_get_object antes de repetir."
+        }
+      ]
+    },
+    {
+      "name": "metaads_get_insights",
+      "local_name": "get_insights",
+      "description": "Consulta gasto e resultados por conta, campanha, conjunto ou anúncio, sempre com moeda, fuso horário, atribuição e período explícitos.",
+      "example_prompt": "Mostre o gasto e os resultados por campanha da conta act_12345 nos últimos 7 dias.",
+      "group": "default",
+      "default": true,
+      "permission": "read",
+      "confirmation": {
+        "required": false
+      },
+      "enable": "Ligada no perfil padrão.",
+      "methods": [
+        "Client.GetInsights",
+        "Client.InsightsReport"
+      ],
+      "params": [
+        {
+          "name": "account",
+          "type": "string",
+          "required": false,
+          "description": "Apelido da conexão Meta Ads cadastrada no Composio para o usuário autenticado. Opcional quando há apenas uma conta; obrigatório quando há mais de uma.",
+          "example": "principal"
+        },
+        {
+          "name": "date_preset",
+          "type": "string",
+          "required": false,
+          "description": "Período predefinido da Meta (padrão last_7d quando since/until não são informados).",
+          "enum": [
+            {
+              "value": "today",
+              "description": "Hoje."
+            },
+            {
+              "value": "yesterday",
+              "description": "Ontem."
+            },
+            {
+              "value": "last_7d",
+              "description": "Últimos 7 dias."
+            },
+            {
+              "value": "last_14d",
+              "description": "Últimos 14 dias."
+            },
+            {
+              "value": "last_30d",
+              "description": "Últimos 30 dias."
+            },
+            {
+              "value": "this_month",
+              "description": "Mês atual."
+            },
+            {
+              "value": "last_month",
+              "description": "Mês anterior."
+            },
+            {
+              "value": "maximum",
+              "description": "Período completo disponível."
+            }
+          ],
+          "example": "last_7d"
+        },
+        {
+          "name": "level",
+          "type": "string",
+          "required": false,
+          "description": "Nível de agregação do relatório.",
+          "enum": [
+            {
+              "value": "account",
+              "description": "Totais consolidados na conta de anúncios."
+            },
+            {
+              "value": "campaign",
+              "description": "Totais agrupados por campanha (padrão)."
+            },
+            {
+              "value": "adset",
+              "description": "Totais agrupados por conjunto de anúncios."
+            },
+            {
+              "value": "ad",
+              "description": "Totais agrupados por anúncio."
+            }
+          ],
+          "example": "campaign"
+        },
+        {
+          "name": "max_rows",
+          "type": "integer",
+          "required": false,
+          "description": "Limite máximo de linhas coletadas (1 a 200, padrão 50).",
+          "min": "1",
+          "max": "200",
+          "example": "50"
+        },
+        {
+          "name": "object_id",
+          "type": "string",
+          "required": true,
+          "description": "Identificador numérico da campanha, conjunto de anúncios ou anúncio (ou act_... quando aceito).",
+          "example": "1001"
+        },
+        {
+          "name": "since",
+          "type": "string",
+          "required": false,
+          "description": "Data inicial AAAA-MM-DD (exige until; mutuamente exclusiva com date_preset).",
+          "example": "2027-01-01"
+        },
+        {
+          "name": "time_increment",
+          "type": "string",
+          "required": false,
+          "description": "Quebra temporal opcional (1 para diário, monthly ou all_days).",
+          "example": "1"
+        },
+        {
+          "name": "until",
+          "type": "string",
+          "required": false,
+          "description": "Data final AAAA-MM-DD (exige since; mutuamente exclusiva com date_preset).",
+          "example": "2027-01-07"
+        }
+      ],
+      "returns": {
+        "description": "Linhas de desempenho com gasto decimal exato, moeda, impressões, cliques, alcance, resultados e indicador complete."
+      },
+      "errors": [
+        {
+          "code": "invalid_arguments",
+          "description": "Identificador ou intervalo de datas inválido."
+        },
+        {
+          "code": "upstream_error",
+          "description": "O Meta Ads rejeitou a consulta de métricas."
+        }
+      ]
+    },
+    {
+      "name": "metaads_get_object",
+      "local_name": "get_object",
+      "description": "Consulta detalhes de uma campanha, conjunto ou anúncio pelo ID numérico, conferindo o ID retornado e formatando orçamentos na moeda da conta.",
+      "example_prompt": "Mostre os detalhes e o orçamento atual da campanha 1001.",
+      "group": "default",
+      "default": true,
+      "permission": "read",
+      "confirmation": {
+        "required": false
+      },
+      "enable": "Ligada no perfil padrão.",
+      "methods": [
+        "Client.GetObject"
+      ],
+      "params": [
+        {
+          "name": "account",
+          "type": "string",
+          "required": false,
+          "description": "Apelido da conexão Meta Ads cadastrada no Composio para o usuário autenticado. Opcional quando há apenas uma conta; obrigatório quando há mais de uma.",
+          "example": "principal"
+        },
+        {
+          "name": "object_id",
+          "type": "string",
+          "required": true,
+          "description": "Identificador numérico da campanha, conjunto de anúncios ou anúncio (ou act_... quando aceito).",
+          "example": "1001"
+        }
+      ],
+      "returns": {
+        "description": "Metadados completos do objeto com orçamentos formatados na moeda da conta."
+      },
+      "errors": [
+        {
+          "code": "not_found",
+          "description": "Objeto não encontrado ou ID devolvido divergente."
+        },
+        {
+          "code": "upstream_error",
+          "description": "Falha ao consultar objeto no Meta Ads."
+        }
+      ]
+    },
+    {
+      "name": "metaads_list_accounts",
+      "local_name": "list_accounts",
+      "description": "Lista as conexões Meta Ads cadastradas no Composio para o usuário autenticado, sem segredos.",
+      "example_prompt": "Liste minhas conexões do Meta Ads cadastradas.",
+      "group": "default",
+      "default": true,
+      "permission": "read",
+      "confirmation": {
+        "required": false
+      },
+      "enable": "Ligada no perfil padrão.",
+      "params": [],
+      "returns": {
+        "description": "Lista ordenada de conexões com apelido e rótulo."
+      }
+    },
+    {
+      "name": "metaads_list_activities",
+      "local_name": "list_activities",
+      "description": "Lista o histórico recente de alterações (orçamento, status, edições) de uma conta de anúncios ou campanha.",
+      "example_prompt": "Liste as últimas atividades de auditoria da conta act_12345.",
+      "group": "default",
+      "default": true,
+      "permission": "read",
+      "confirmation": {
+        "required": false
+      },
+      "enable": "Ligada no perfil padrão.",
+      "methods": [
+        "Client.ListActivities"
+      ],
+      "params": [
+        {
+          "name": "account",
+          "type": "string",
+          "required": false,
+          "description": "Apelido da conexão Meta Ads cadastrada no Composio para o usuário autenticado. Opcional quando há apenas uma conta; obrigatório quando há mais de uma.",
+          "example": "principal"
+        },
+        {
+          "name": "after",
+          "type": "string",
+          "required": false,
+          "description": "Cursor de paginação devolvido em next_cursor na chamada anterior.",
+          "example": "cur_002"
+        },
+        {
+          "name": "limit",
+          "type": "integer",
+          "required": false,
+          "description": "Quantidade máxima de itens retornados nesta página (1 a 100, padrão 25).",
+          "min": "1",
+          "max": "100",
+          "example": "25"
+        },
+        {
+          "name": "object_id",
+          "type": "string",
+          "required": true,
+          "description": "Identificador numérico da campanha, conjunto de anúncios ou anúncio (ou act_... quando aceito).",
+          "example": "1001"
+        }
+      ],
+      "returns": {
+        "description": "Lista de eventos de atividade com descrições em untrusted_content e indicador complete."
+      },
+      "errors": [
+        {
+          "code": "invalid_arguments",
+          "description": "Identificador inválido."
+        },
+        {
+          "code": "upstream_error",
+          "description": "Falha ao consultar atividades no Meta Ads."
+        }
+      ]
+    },
+    {
+      "name": "metaads_list_ad_accounts",
+      "local_name": "list_ad_accounts",
+      "description": "Lista as contas de anúncios do Meta Ads acessíveis pela conexão, com moeda, fuso horário, status e limite de gasto formatado.",
+      "example_prompt": "Liste minhas contas de anúncios no Meta Ads com moeda e limite de gasto.",
+      "group": "default",
+      "default": true,
+      "permission": "read",
+      "confirmation": {
+        "required": false
+      },
+      "enable": "Ligada no perfil padrão.",
+      "methods": [
+        "Client.GetAdAccounts"
+      ],
+      "params": [
+        {
+          "name": "account",
+          "type": "string",
+          "required": false,
+          "description": "Apelido da conexão Meta Ads cadastrada no Composio para o usuário autenticado. Opcional quando há apenas uma conta; obrigatório quando há mais de uma.",
+          "example": "principal"
+        },
+        {
+          "name": "limit",
+          "type": "integer",
+          "required": false,
+          "description": "Quantidade máxima de itens retornados nesta página (1 a 100, padrão 25).",
+          "min": "1",
+          "max": "100",
+          "example": "25"
+        }
+      ],
+      "returns": {
+        "description": "Lista de contas de anúncios com moeda, fuso, status e indicador complete."
+      },
+      "errors": [
+        {
+          "code": "not_found",
+          "description": "A conexão Composio não foi encontrada ou não pertence ao usuário."
+        },
+        {
+          "code": "upstream_error",
+          "description": "O Meta Ads rejeitou a requisição ou retornou resposta inválida."
+        }
+      ]
+    },
+    {
+      "name": "metaads_list_ad_sets",
+      "local_name": "list_ad_sets",
+      "description": "Lista conjuntos de anúncios de uma conta com status efetivo e orçamentos formatados na moeda da conta.",
+      "example_prompt": "Liste os conjuntos de anúncios da conta act_12345.",
+      "group": "default",
+      "default": true,
+      "permission": "read",
+      "confirmation": {
+        "required": false
+      },
+      "enable": "Ligada no perfil padrão.",
+      "methods": [
+        "Client.ListAdSets"
+      ],
+      "params": [
+        {
+          "name": "account",
+          "type": "string",
+          "required": false,
+          "description": "Apelido da conexão Meta Ads cadastrada no Composio para o usuário autenticado. Opcional quando há apenas uma conta; obrigatório quando há mais de uma.",
+          "example": "principal"
+        },
+        {
+          "name": "ad_account_id",
+          "type": "string",
+          "required": true,
+          "description": "Identificador da conta de anúncios Meta Ads (com ou sem prefixo act_, por exemplo act_12345).",
+          "example": "act_12345"
+        },
+        {
+          "name": "limit",
+          "type": "integer",
+          "required": false,
+          "description": "Quantidade máxima de itens retornados nesta página (1 a 100, padrão 25).",
+          "min": "1",
+          "max": "100",
+          "example": "25"
+        },
+        {
+          "name": "status_filter",
+          "type": "string",
+          "required": false,
+          "description": "Filtro por status efetivo do conjunto.",
+          "enum": [
+            {
+              "value": "all",
+              "description": "Todos os conjuntos (padrão)."
+            },
+            {
+              "value": "active",
+              "description": "Somente conjuntos ativos."
+            },
+            {
+              "value": "paused",
+              "description": "Somente conjuntos pausados."
+            },
+            {
+              "value": "issues",
+              "description": "Conjuntos com erro, reprovados ou em revisão."
+            },
+            {
+              "value": "paused_or_issues",
+              "description": "Conjuntos pausados ou com erro."
+            }
+          ],
+          "example": "all"
+        }
+      ],
+      "returns": {
+        "description": "Lista de conjuntos com status, orçamentos formatados e indicador complete."
+      },
+      "errors": [
+        {
+          "code": "invalid_arguments",
+          "description": "Conta de anúncios ou filtro inválido."
+        },
+        {
+          "code": "upstream_error",
+          "description": "Falha ao listar conjuntos no Meta Ads."
+        }
+      ]
+    },
+    {
+      "name": "metaads_list_ads",
+      "local_name": "list_ads",
+      "description": "Lista anúncios de uma conta com status efetivo, campanha e conjunto associados.",
+      "example_prompt": "Liste os anúncios da conta act_12345.",
+      "group": "default",
+      "default": true,
+      "permission": "read",
+      "confirmation": {
+        "required": false
+      },
+      "enable": "Ligada no perfil padrão.",
+      "methods": [
+        "Client.ListAds"
+      ],
+      "params": [
+        {
+          "name": "account",
+          "type": "string",
+          "required": false,
+          "description": "Apelido da conexão Meta Ads cadastrada no Composio para o usuário autenticado. Opcional quando há apenas uma conta; obrigatório quando há mais de uma.",
+          "example": "principal"
+        },
+        {
+          "name": "ad_account_id",
+          "type": "string",
+          "required": true,
+          "description": "Identificador da conta de anúncios Meta Ads (com ou sem prefixo act_, por exemplo act_12345).",
+          "example": "act_12345"
+        },
+        {
+          "name": "limit",
+          "type": "integer",
+          "required": false,
+          "description": "Quantidade máxima de itens retornados nesta página (1 a 100, padrão 25).",
+          "min": "1",
+          "max": "100",
+          "example": "25"
+        }
+      ],
+      "returns": {
+        "description": "Lista de anúncios com nomes em untrusted_content, status efetivo e indicador complete."
+      },
+      "errors": [
+        {
+          "code": "invalid_arguments",
+          "description": "Conta de anúncios inválida."
+        },
+        {
+          "code": "upstream_error",
+          "description": "Falha ao listar anúncios no Meta Ads."
+        }
+      ]
+    },
+    {
+      "name": "metaads_list_campaigns",
+      "local_name": "list_campaigns",
+      "description": "Lista campanhas de uma conta de anúncios, permitindo filtrar campanhas ativas, pausadas ou com erro/reprovação, com orçamentos formatados na moeda da conta.",
+      "example_prompt": "Quais campanhas da conta act_12345 estão paradas ou com erro?",
+      "group": "default",
+      "default": true,
+      "permission": "read",
+      "confirmation": {
+        "required": false
+      },
+      "enable": "Ligada no perfil padrão.",
+      "methods": [
+        "Client.ListCampaigns"
+      ],
+      "params": [
+        {
+          "name": "account",
+          "type": "string",
+          "required": false,
+          "description": "Apelido da conexão Meta Ads cadastrada no Composio para o usuário autenticado. Opcional quando há apenas uma conta; obrigatório quando há mais de uma.",
+          "example": "principal"
+        },
+        {
+          "name": "ad_account_id",
+          "type": "string",
+          "required": true,
+          "description": "Identificador da conta de anúncios Meta Ads (com ou sem prefixo act_, por exemplo act_12345).",
+          "example": "act_12345"
+        },
+        {
+          "name": "after",
+          "type": "string",
+          "required": false,
+          "description": "Cursor de paginação devolvido em next_cursor na chamada anterior.",
+          "example": "cur_002"
+        },
+        {
+          "name": "limit",
+          "type": "integer",
+          "required": false,
+          "description": "Quantidade máxima de itens retornados nesta página (1 a 100, padrão 25).",
+          "min": "1",
+          "max": "100",
+          "example": "25"
+        },
+        {
+          "name": "status_filter",
+          "type": "string",
+          "required": false,
+          "description": "Filtro por status efetivo da campanha.",
+          "enum": [
+            {
+              "value": "all",
+              "description": "Todas as campanhas (padrão)."
+            },
+            {
+              "value": "active",
+              "description": "Somente campanhas ativas."
+            },
+            {
+              "value": "paused",
+              "description": "Somente campanhas pausadas."
+            },
+            {
+              "value": "issues",
+              "description": "Campanhas com erro, reprovadas ou em revisão."
+            },
+            {
+              "value": "paused_or_issues",
+              "description": "Campanhas pausadas ou com erro/reprovação."
+            }
+          ],
+          "example": "paused_or_issues"
+        }
+      ],
+      "returns": {
+        "description": "Lista de campanhas com nomes em untrusted_content, status efetivo, orçamentos formatados na moeda da conta e indicador complete."
+      },
+      "errors": [
+        {
+          "code": "invalid_arguments",
+          "description": "Conta de anúncios ou filtro inválido."
+        },
+        {
+          "code": "upstream_error",
+          "description": "Falha ao listar campanhas no Meta Ads."
+        }
+      ]
+    },
+    {
+      "name": "metaads_pause_object",
+      "local_name": "pause_object",
+      "description": "Pausa uma campanha, conjunto de anúncios ou anúncio (define status como PAUSED para interromper o gasto), mediante confirmação.",
+      "example_prompt": "Pause a campanha 1001.",
+      "group": "write",
+      "default": false,
+      "permission": "write",
+      "confirmation": {
+        "required": true,
+        "example_preview": "Pause Meta Ads object #1002 (\"Campanha Ativa Q1\") on account \"principal\" (\"Meta Ads Principal\"): status ACTIVE -\u003e PAUSED."
+      },
+      "enable": "Habilite escrita e o grupo write.",
+      "methods": [
+        "Client.PauseObject",
+        "Client.SetAdObjectStatus"
+      ],
+      "params": [
+        {
+          "name": "account",
+          "type": "string",
+          "required": false,
+          "description": "Apelido da conexão Meta Ads cadastrada no Composio para o usuário autenticado. Opcional quando há apenas uma conta; obrigatório quando há mais de uma.",
+          "example": "principal"
+        },
+        {
+          "name": "object_id",
+          "type": "string",
+          "required": true,
+          "description": "Identificador numérico da campanha, conjunto de anúncios ou anúncio (ou act_... quando aceito).",
+          "example": "1001"
+        }
+      ],
+      "returns": {
+        "description": "Confirmação do objeto pausado com status PAUSED."
+      },
+      "errors": [
+        {
+          "code": "not_found",
+          "description": "Objeto não encontrado ou ID divergente."
+        },
+        {
+          "code": "uncertain_outcome",
+          "description": "Falha de rede/5xx; consulte metaads_get_object antes de tentar de novo."
+        }
+      ]
+    },
+    {
+      "name": "metaads_rename_object",
+      "local_name": "rename_object",
+      "description": "Renomeia uma campanha, conjunto ou anúncio sem alterar status nem orçamento, mediante confirmação.",
+      "example_prompt": "Renomeie a campanha 1001 para Campanha Vendas Q2.",
+      "group": "write",
+      "default": false,
+      "permission": "write",
+      "confirmation": {
+        "required": true,
+        "example_preview": "Rename Meta Ads CAMPAIGN #1001 on account \"principal\" (\"Meta Ads Principal\"): \"Campanha Vendas Q1\" -\u003e \"Campanha Vendas Q2\"."
+      },
+      "enable": "Habilite escrita e o grupo write.",
+      "methods": [
+        "Client.RenameAdObject"
+      ],
+      "params": [
+        {
+          "name": "account",
+          "type": "string",
+          "required": false,
+          "description": "Apelido da conexão Meta Ads cadastrada no Composio para o usuário autenticado. Opcional quando há apenas uma conta; obrigatório quando há mais de uma.",
+          "example": "principal"
+        },
+        {
+          "name": "new_name",
+          "type": "string",
+          "required": true,
+          "description": "Novo nome de exibição do objeto.",
+          "example": "Campanha Vendas Q2"
+        },
+        {
+          "name": "object_id",
+          "type": "string",
+          "required": true,
+          "description": "Identificador numérico da campanha, conjunto de anúncios ou anúncio (ou act_... quando aceito).",
+          "example": "1001"
+        },
+        {
+          "name": "object_type",
+          "type": "string",
+          "required": true,
+          "description": "Tipo do objeto a renomear.",
+          "enum": [
+            {
+              "value": "CAMPAIGN",
+              "description": "Campanha."
+            },
+            {
+              "value": "AD_SET",
+              "description": "Conjunto de anúncios."
+            },
+            {
+              "value": "AD",
+              "description": "Anúncio."
+            }
+          ],
+          "example": "CAMPAIGN"
+        }
+      ],
+      "returns": {
+        "description": "Confirmação da alteração de nome."
+      },
+      "errors": [
+        {
+          "code": "not_found",
+          "description": "Objeto não encontrado ou ID divergente."
+        },
+        {
+          "code": "uncertain_outcome",
+          "description": "Falha de rede/5xx; consulte metaads_get_object antes de tentar de novo."
+        }
+      ]
+    }
+  ]
+}

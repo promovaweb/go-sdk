@@ -31,6 +31,8 @@ use (
 	./connectors/composio/linkedin
 	./connectors/composio/linkedin/mcp
 	./connectors/composio/mcp
+	./connectors/composio/meta-ads
+	./connectors/composio/meta-ads/mcp
 	./connectors/eduzz
 	./connectors/herdr
 	./connectors/hotmart
@@ -86,3 +88,5 @@ replace github.com/promovaweb/go-sdk/connectors/composio/google-tasks v0.5.0 => 
 replace github.com/promovaweb/go-sdk/connectors/composio/instagram v0.5.0 => ./connectors/composio/instagram
 
 replace github.com/promovaweb/go-sdk/connectors/composio/linkedin v0.5.0 => ./connectors/composio/linkedin
+
+replace github.com/promovaweb/go-sdk/connectors/composio/meta-ads v0.5.0 => ./connectors/composio/meta-ads
