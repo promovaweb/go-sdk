@@ -1,0 +1,1376 @@
+{
+  "schema_version": 1,
+  "sdk": {
+    "name": "notion-composio-sdk-go",
+    "title": "Notion (Composio) SDK para Go",
+    "description": "SDK da Promovaweb para você integrar o Notion pelo Composio no seu sistema desenvolvido em Go."
+  },
+  "common_params": {
+    "ctx": "Contexto Go que controla cancelamento e prazo máximo da chamada."
+  },
+  "common_errors": [
+    {
+      "name": "ErrProviderAPI",
+      "description": "A API do Notion recusou a operação por falta de permissão, identificador inexistente, validação ou limite de requisições. Use errors.As para *ProviderError e inspecione código e status devolvidos pelo Notion antes de decidir o próximo passo."
+    },
+    {
+      "name": "composio.ErrUnauthorized",
+      "description": "A chave da API do Composio ou a conta conectada do Notion foi rejeitada. Confira COMPOSIO_API_KEY, o identificador da conta conectada e se a autorização do workspace segue válida."
+    },
+    {
+      "name": "composio.ErrRateLimited",
+      "description": "O Composio ou o Notion limitou temporariamente o ritmo de chamadas. Aguarde o intervalo informado antes de repetir consultas."
+    },
+    {
+      "name": "composio.ErrWriteResponseUnreadable",
+      "description": "A alteração pode já ter sido gravada no Notion, mas a resposta chegou ilegível ou incompleta. Consulte a página, o bloco ou o banco de dados antes de reenviar para evitar duplicidade."
+    },
+    {
+      "name": "context.DeadlineExceeded",
+      "description": "O prazo do contexto expirou antes de o Composio devolver a resposta. Aumente o timeout do contexto ou verifique a estabilidade da rede."
+    }
+  ],
+  "services": {
+    "Client": "Cliente tipado para executar as 62 ferramentas do Notion no Composio e os 5 atalhos de alto nível (criar página em Markdown, anexar texto longo em lotes, consultar banco com filtro simples, inserir item em banco e buscar páginas ou bancos). Seguro para uso concorrente."
+  },
+  "constants": {
+    "DefaultVersion": "Versão fixa do toolkit Notion no Composio aplicada por padrão quando nenhuma versão explícita é informada.",
+    "MaxBlockTextUnits": "Limite máximo de 2.000 unidades de código UTF-16 aceito pelo Notion em cada trecho de texto rico de bloco.",
+    "SlugAddMultiplePageContent": "Slug da ferramenta do Composio que adiciona vários blocos de conteúdo de uma vez em uma página ou bloco.",
+    "SlugAddPageContent": "Slug da ferramenta descontinuada do Composio para inserir um único bloco de conteúdo em uma página.",
+    "SlugAppendBlockChildren": "Slug da ferramenta do Composio que anexa blocos brutos da API avançada do Notion como filhos.",
+    "SlugAppendCodeBlocks": "Slug da ferramenta do Composio para anexar blocos de código, citação e equação.",
+    "SlugAppendLayoutBlocks": "Slug da ferramenta do Composio para anexar blocos de estrutura como divisores, sumário e colunas.",
+    "SlugAppendMediaBlocks": "Slug da ferramenta do Composio para anexar blocos de mídia como imagem, vídeo, áudio e arquivo.",
+    "SlugAppendTableBlocks": "Slug da ferramenta do Composio para anexar tabelas estruturadas em páginas ou blocos.",
+    "SlugAppendTaskBlocks": "Slug da ferramenta do Composio para anexar listas de tarefas, toggles e callouts.",
+    "SlugAppendTextBlocks": "Slug da ferramenta do Composio para anexar parágrafos, títulos e listas de texto.",
+    "SlugArchivePage": "Slug da ferramenta do Composio que envia uma página para a lixeira ou a restaura.",
+    "SlugCompleteFileUpload": "Slug da ferramenta do Composio que conclui um envio de arquivo em múltiplas partes.",
+    "SlugCreateComment": "Slug da ferramenta do Composio que publica um comentário em página ou discussão existente.",
+    "SlugCreateDatabase": "Slug da ferramenta do Composio que cria um banco de dados filho dentro de uma página.",
+    "SlugCreateFileUpload": "Slug da ferramenta do Composio que inicia um registro de upload de arquivo no Notion.",
+    "SlugCreatePage": "Slug da ferramenta do Composio que cria uma página nova com título e Markdown opcional.",
+    "SlugCreateView": "Slug da ferramenta do Composio que cria uma visualização configurada para banco ou fonte de dados.",
+    "SlugCreateViewQuery": "Slug da ferramenta do Composio que dispara uma consulta em cache sobre uma visualização.",
+    "SlugDeleteBlock": "Slug da ferramenta do Composio que arquiva e remove um bloco, página ou banco de dados.",
+    "SlugDeleteView": "Slug da ferramenta do Composio que exclui permanentemente uma visualização do Notion.",
+    "SlugDeleteViewQuery": "Slug da ferramenta do Composio que remove uma consulta em cache de uma visualização.",
+    "SlugDuplicatePage": "Slug da ferramenta do Composio que duplica uma página existente sob outro destino.",
+    "SlugFetchAllBlockContents": "Slug da ferramenta do Composio que lê todos os blocos filhos de uma página, com opção recursiva.",
+    "SlugFetchBlockContents": "Slug da ferramenta do Composio que lista uma página de blocos filhos de um bloco ou página.",
+    "SlugFetchBlockMetadata": "Slug da ferramenta do Composio que consulta os metadados de um bloco específico.",
+    "SlugFetchComments": "Slug da ferramenta do Composio que lista comentários associados a uma página ou bloco.",
+    "SlugFetchData": "Slug da ferramenta do Composio que consulta páginas ou bancos de dados filtrando pelo tipo de dado.",
+    "SlugFetchDatabase": "Slug da ferramenta do Composio que lê a estrutura e as propriedades de um banco de dados.",
+    "SlugFetchRow": "Slug da ferramenta do Composio que lê uma linha específica de um banco de dados pelo identificador da página.",
+    "SlugGetAboutMe": "Slug da ferramenta descontinuada do Composio que retorna os dados do bot ou usuário autenticado.",
+    "SlugGetAboutUser": "Slug da ferramenta do Composio que consulta os detalhes de um usuário do workspace pelo identificador.",
+    "SlugGetPageMarkdown": "Slug da ferramenta do Composio que exporta o conteúdo de uma página em Markdown.",
+    "SlugGetPageProperty": "Slug da ferramenta do Composio que lê o valor completo ou paginado de uma propriedade de página.",
+    "SlugGetPlugin": "Slug da ferramenta do Composio que consulta os detalhes de um plugin instalado pelo identificador.",
+    "SlugGetViewQueryResults": "Slug da ferramenta do Composio que lê os resultados paginados de uma consulta de visualização.",
+    "SlugInsertRow": "Slug da ferramenta do Composio que insere uma nova linha em um banco de dados.",
+    "SlugInsertRowFromNL": "Slug da ferramenta do Composio que cria uma linha em banco de dados a partir de texto em linguagem natural.",
+    "SlugListDataSourceTemplates": "Slug da ferramenta do Composio que lista os modelos disponíveis de uma fonte de dados.",
+    "SlugListFileUploads": "Slug da ferramenta do Composio que lista os envios de arquivo registrados na conta.",
+    "SlugListPlugins": "Slug da ferramenta do Composio que lista os plugins disponíveis na integração.",
+    "SlugListUsers": "Slug da ferramenta do Composio que lista os usuários acessíveis no workspace.",
+    "SlugListViews": "Slug da ferramenta do Composio que lista as visualizações de um banco ou fonte de dados.",
+    "SlugMovePage": "Slug da ferramenta do Composio que move uma página para outra página ou banco pai.",
+    "SlugQueryDataSource": "Slug da ferramenta do Composio que consulta registros diretamente em uma fonte de dados.",
+    "SlugQueryDatabase": "Slug da ferramenta do Composio que consulta linhas de um banco de dados com ordenação e paginação.",
+    "SlugQueryDatabaseWithFilter": "Slug da ferramenta do Composio que consulta linhas de um banco aplicando filtros compostos.",
+    "SlugReplacePageContent": "Slug da ferramenta do Composio que substitui os blocos de uma página com opção de backup.",
+    "SlugRetrieveComment": "Slug da ferramenta do Composio que consulta um comentário específico pelo identificador.",
+    "SlugRetrieveDatabaseProperty": "Slug da ferramenta do Composio que consulta a definição de uma propriedade de banco de dados.",
+    "SlugRetrieveFileUpload": "Slug da ferramenta do Composio que consulta o estado atual de um upload de arquivo.",
+    "SlugRetrievePage": "Slug da ferramenta do Composio que busca propriedades e metadados de uma página.",
+    "SlugRetrieveView": "Slug da ferramenta do Composio que consulta a configuração de uma visualização específica.",
+    "SlugSearchPages": "Slug da ferramenta do Composio que pesquisa páginas e bancos de dados acessíveis no workspace.",
+    "SlugSendFileUpload": "Slug da ferramenta do Composio que envia o conteúdo binário ou em base64 de um upload de arquivo.",
+    "SlugUpdateBlock": "Slug da ferramenta do Composio que altera o conteúdo ou atributos de um bloco existente.",
+    "SlugUpdateComment": "Slug da ferramenta do Composio que edita o texto de um comentário criado pela conexão.",
+    "SlugUpdateDatabaseSchema": "Slug da ferramenta do Composio que altera título, descrição ou colunas de um banco de dados.",
+    "SlugUpdatePage": "Slug da ferramenta do Composio que atualiza propriedades, capa, ícone ou arquivamento de uma página.",
+    "SlugUpdatePageMarkdown": "Slug da ferramenta do Composio que edita ou substitui o conteúdo de uma página usando Markdown.",
+    "SlugUpdateRow": "Slug da ferramenta do Composio que atualiza propriedades ou arquiva uma linha de banco de dados.",
+    "SlugUpdateView": "Slug da ferramenta do Composio que altera nome, filtros, ordenação ou layout de uma visualização.",
+    "SlugUpsertRows": "Slug da ferramenta do Composio que cria ou atualiza várias linhas em lote no banco ou fonte de dados.",
+    "SlugWhoAmI": "Slug da ferramenta do Composio que identifica a conta e o workspace autenticados no Notion."
+  },
+  "errors": {
+    "ErrAppendCursorMissing": "Um lote intermediário de anexação terminou sem devolver o identificador do último bloco criado, impedindo manter a posição correta quando o cursor de inserção é usado. Inspecione o progresso retornado antes de continuar.",
+    "ErrItemCreateUncertain": "A criação do item no banco concluiu sem retornar o identificador da linha gerada. Verifique o banco de dados no Notion usando Raw e LogID antes de tentar inserir de novo.",
+    "ErrPageCreateUncertain": "A criação da página em Markdown terminou sem devolver o identificador da página. Confira o workspace e o payload bruto antes de reenviar para evitar páginas duplicadas.",
+    "ErrProviderAPI": "A falha veio da própria API do Notion, e não da camada do Composio. Faça errors.As para *ProviderError para ler código, status HTTP e mensagem devolvidos pelo provedor.",
+    "ErrTextTooLong": "Uma propriedade de título ou texto rico ultrapassou o limite de 2.000 unidades UTF-16 do Notion e não pode ser dividida automaticamente. Encurte o valor da propriedade antes de chamar novamente.",
+    "ErrUnrecognizedResponse": "A ferramenta respondeu sem erro, mas o JSON veio vazio, malformado ou sem a lista esperada pelo atalho. Examine Raw e LogID no resultado para diagnosticar a divergência."
+  },
+  "types": {
+    "AddMultiplePageContentParams": {
+      "description": "Entrada para inserir vários blocos de conteúdo em lote dentro de uma página ou bloco.",
+      "fields": {
+        "After": "Identificador de um bloco irmão existente após o qual os novos blocos serão posicionados.",
+        "ContentBlocks": "Lista de objetos JSON descrevendo cada bloco de conteúdo a gravar, respeitando 2.000 unidades UTF-16 por texto.",
+        "ParentBlockID": "UUID da página ou do bloco pai que receberá os blocos como filhos."
+      }
+    },
+    "AddPageContentParams": {
+      "description": "Entrada da ferramenta legada para inserir um único bloco de conteúdo em uma página.",
+      "fields": {
+        "After": "Identificador opcional do bloco irmão que precede a posição desejada.",
+        "ContentBlock": "Objeto JSON simplificado ou completo representando o bloco único a adicionar.",
+        "ParentBlockID": "UUID da página ou bloco de destino onde o filho será anexado."
+      }
+    },
+    "AppendBlockChildrenParams": {
+      "description": "Entrada para anexar blocos brutos no formato nativo da API do Notion.",
+      "fields": {
+        "After": "UUID opcional de um bloco filho existente para inserir o novo lote logo depois dele.",
+        "BlockID": "UUID da página ou do bloco pai que vai hospedar os novos filhos.",
+        "Children": "Lista com até 100 objetos JSON de blocos no formato oficial do Notion."
+      }
+    },
+    "AppendCodeBlocksParams": {
+      "description": "Entrada para anexar blocos técnicos de código, citação ou equação matemática.",
+      "fields": {
+        "After": "UUID opcional do bloco irmão que antecede os blocos técnicos inseridos.",
+        "BlockID": "UUID da página ou bloco pai de destino.",
+        "Children": "Lista de objetos JSON com os blocos de código, citação ou equação."
+      }
+    },
+    "AppendContentInput": {
+      "description": "Configuração do atalho que divide textos longos em parágrafos seguros e envia em lotes.",
+      "fields": {
+        "After": "UUID opcional de um bloco filho para posicionar a inserção; ao retomar, passe o último bloco gravado.",
+        "MaxChunkUnits": "Limite personalizado em unidades UTF-16 por bloco, entre 1 e 2.000 (usa 2.000 quando omitido).",
+        "Paragraphs": "Lista opcional de parágrafos preservados na íntegra e divididos automaticamente se passarem do limite.",
+        "ParentID": "UUID obrigatório da página ou bloco que receberá os parágrafos.",
+        "StartIndex": "Índice inicial baseado em zero para retomar uma escrita interrompida sem duplicar blocos.",
+        "Text": "Texto corrido preservado sem cortes e fatiado em parágrafos consecutivos quando excede o limite."
+      }
+    },
+    "AppendContentResult": {
+      "description": "Resumo de progresso e resultado devolvido após anexar parágrafos em lotes.",
+      "fields": {
+        "Chunks": "Quantidade de blocos de parágrafo efetivamente gravados nesta execução.",
+        "LastBlockID": "Identificador do último bloco criado no lote bem-sucedido mais recente, útil para encadear inserções.",
+        "LogIDs": "Lista dos identificadores de log do Composio gerados em cada lote tentado.",
+        "NextIndex": "Próximo índice baseado em zero para retomar em caso de falha parcial; igual ao total quando conclui.",
+        "ParentID": "UUID da página ou bloco onde o conteúdo foi anexado.",
+        "Raw": "Payload JSON bruto devolvido pelo último lote executado."
+      }
+    },
+    "AppendLayoutBlocksParams": {
+      "description": "Entrada para anexar elementos estruturais como divisores, sumários e colunas.",
+      "fields": {
+        "After": "UUID opcional do bloco existente logo acima do ponto de inserção.",
+        "BlockID": "UUID da página ou bloco pai onde a estrutura será adicionada.",
+        "Children": "Lista de objetos JSON definindo os blocos de layout a gravar."
+      }
+    },
+    "AppendMediaBlocksParams": {
+      "description": "Entrada para anexar imagens, vídeos, áudios ou arquivos a uma página ou bloco.",
+      "fields": {
+        "After": "UUID opcional do bloco irmão anterior à posição dos blocos de mídia.",
+        "BlockID": "UUID da página ou bloco pai que receberá os anexos de mídia.",
+        "Children": "Lista de objetos JSON com os blocos de mídia a inserir."
+      }
+    },
+    "AppendTableBlocksParams": {
+      "description": "Entrada para anexar uma ou mais tabelas estruturadas em uma página.",
+      "fields": {
+        "After": "UUID opcional do bloco existente após o qual as tabelas aparecerão.",
+        "BlockID": "UUID da página ou bloco pai que receberá as tabelas.",
+        "Tables": "Lista de objetos JSON descrevendo as tabelas e suas linhas."
+      }
+    },
+    "AppendTaskBlocksParams": {
+      "description": "Entrada para anexar itens de checklist, toggles recolhíveis ou caixas de destaque.",
+      "fields": {
+        "After": "UUID opcional do bloco irmão usado como referência de posição.",
+        "BlockID": "UUID da página ou bloco pai de destino.",
+        "Children": "Lista de objetos JSON com os blocos de tarefa, toggle ou callout."
+      }
+    },
+    "AppendTextBlocksParams": {
+      "description": "Entrada para anexar parágrafos, títulos e listas textuais a um bloco pai.",
+      "fields": {
+        "After": "UUID opcional do bloco filho existente após o qual o texto entrará.",
+        "BlockID": "UUID da página ou bloco pai que receberá os blocos textuais.",
+        "Children": "Lista de objetos JSON descrevendo os blocos de texto."
+      }
+    },
+    "ArchivePageParams": {
+      "description": "Entrada para enviar uma página do Notion para a lixeira ou restaurá-la.",
+      "fields": {
+        "Archive": "Define se a página vai para a lixeira (true) ou volta a ficar ativa (false).",
+        "PageID": "UUID da página que terá o estado de arquivamento alterado."
+      }
+    },
+    "CompleteFileUploadParams": {
+      "description": "Entrada para finalizar um envio de arquivo dividido em partes.",
+      "fields": {
+        "FileUploadID": "Identificador devolvido na criação do upload multiparte."
+      }
+    },
+    "CreateCommentParams": {
+      "description": "Entrada para publicar um comentário em uma página ou responder a uma discussão.",
+      "fields": {
+        "Comment": "Conteúdo do comentário em objeto JSON de texto rico do Notion ou string JSON.",
+        "DiscussionID": "Identificador de uma discussão existente para publicar como resposta.",
+        "ParentPageID": "UUID da página onde iniciar uma nova discussão de comentários."
+      }
+    },
+    "CreateDatabaseItemInput": {
+      "description": "Configuração do atalho para inserir uma linha em banco de dados com validação de texto.",
+      "fields": {
+        "Content": "Texto simples opcional inserido no corpo da linha e fatiado automaticamente se passar de 2.000 unidades UTF-16.",
+        "Cover": "URL pública opcional de uma imagem para a capa da linha criada.",
+        "DatabaseID": "UUID obrigatório do banco de dados de destino.",
+        "Icon": "Emoji único opcional exibido como ícone da linha.",
+        "Properties": "Lista tipada de propriedades e valores a preencher nas colunas do banco."
+      }
+    },
+    "CreateDatabaseItemResult": {
+      "description": "Resultado tipado devolvido ao inserir uma linha no banco de dados.",
+      "fields": {
+        "ItemID": "UUID da página que representa a linha recém-criada.",
+        "LogID": "Identificador do registro de execução no Composio.",
+        "Raw": "Payload JSON bruto devolvido pela ferramenta.",
+        "URL": "Endereço web da linha no Notion, quando presente na resposta."
+      }
+    },
+    "CreateDatabaseParams": {
+      "description": "Entrada para criar um novo banco de dados filho de uma página existente.",
+      "fields": {
+        "ParentID": "UUID de uma página existente; o Notion não permite criar banco diretamente dentro de outro banco.",
+        "Properties": "Lista opcional de objetos JSON definindo as colunas iniciais do esquema.",
+        "Title": "Título visível do novo banco de dados."
+      }
+    },
+    "CreateFileUploadParams": {
+      "description": "Entrada para registrar o início de um envio de arquivo para o Notion.",
+      "fields": {
+        "ContentType": "Tipo MIME do arquivo, como \"application/pdf\" ou \"image/png\".",
+        "ExternalURL": "URL HTTPS pública usada quando o arquivo é importado a partir de origem externa.",
+        "Filename": "Nome legível do arquivo incluindo a extensão.",
+        "Mode": "Modo de envio: \"single_part\" para envio direto ou \"multi_part\" para envio fatiado.",
+        "NumberOfParts": "Total de partes previstas, obrigatório quando o envio usa modo multiparte."
+      }
+    },
+    "CreateMarkdownPageInput": {
+      "description": "Configuração do atalho para criar uma página nova a partir de conteúdo em Markdown.",
+      "fields": {
+        "Cover": "URL pública opcional para definir a imagem de capa da página.",
+        "Icon": "Emoji único opcional usado como ícone ao lado do título.",
+        "Markdown": "Corpo opcional em Markdown compatível com o Notion, enviado sem alterações.",
+        "ParentID": "UUID obrigatório da página ou banco pai onde a nova página será criada.",
+        "Title": "Título obrigatório da página, enviado exatamente como informado."
+      }
+    },
+    "CreateMarkdownPageResult": {
+      "description": "Resultado tipado retornado após criar uma página em Markdown.",
+      "fields": {
+        "LogID": "Identificador da execução gravado no Composio.",
+        "PageID": "UUID atribuído pelo Notion à página recém-criada.",
+        "Raw": "Payload JSON original retornado pela ferramenta.",
+        "Title": "Título confirmado pelo Notion ou o título solicitado quando omitido na resposta.",
+        "URL": "Endereço web da página criada, quando devolvido pela API."
+      }
+    },
+    "CreatePageParams": {
+      "description": "Entrada direta para criar uma página no Notion com Markdown, capa e ícone opcionais.",
+      "fields": {
+        "Cover": "URL externa da imagem de capa da página.",
+        "Icon": "Emoji exibido como ícone da página.",
+        "Markdown": "Conteúdo inicial da página escrito em Markdown do Notion.",
+        "ParentID": "UUID da página pai ou do banco de dados onde o registro será criado.",
+        "Title": "Título principal da nova página."
+      }
+    },
+    "CreateViewParams": {
+      "description": "Entrada para criar uma visualização em tabela, quadro, calendário ou painel.",
+      "fields": {
+        "Configuration": "Objeto JSON com ajustes visuais e de apresentação da visualização.",
+        "CreateDatabase": "Objeto JSON opcional para criar um banco vinculado em uma página e anexar a visualização nele.",
+        "DataSourceID": "Identificador obrigatório da fonte de dados vinculada à visualização.",
+        "DatabaseID": "UUID do banco de dados quando a visualização é criada no topo dele.",
+        "Filter": "Objeto JSON de filtro no formato de consulta de fonte de dados do Notion.",
+        "Name": "Nome exibido na aba ou no widget da nova visualização.",
+        "Placement": "Objeto JSON que define o posicionamento como widget em um painel.",
+        "Position": "Objeto JSON que define a ordem da aba na barra de visualizações do banco.",
+        "QuickFilters": "Objeto JSON com filtros rápidos fixados para o usuário.",
+        "Sorts": "Lista de regras JSON de ordenação aplicadas na visualização.",
+        "Type": "Tipo de visualização a criar, como \"table\", \"board\" ou \"list\".",
+        "ViewID": "Identificador de uma visualização de painel existente onde adicionar este widget."
+      }
+    },
+    "CreateViewQueryParams": {
+      "description": "Entrada para iniciar uma consulta em cache sobre uma visualização do Notion.",
+      "fields": {
+        "PageSize": "Quantidade desejada de resultados por página.",
+        "ViewID": "Identificador obrigatório da visualização a consultar."
+      }
+    },
+    "DatabaseFilter": {
+      "description": "Condição simples de filtro sobre uma única propriedade de banco de dados.",
+      "fields": {
+        "Operator": "Operador aceito pelo tipo da coluna, como \"equals\", \"contains\" ou \"greater_than\".",
+        "Property": "Nome exato da propriedade no banco, diferenciando maiúsculas e minúsculas.",
+        "PropertyType": "Chave de tipo da coluna no Notion, como \"select\", \"status\", \"number\" ou \"checkbox\".",
+        "Value": "Valor comparado pelo operador, preservado no tipo original informado."
+      }
+    },
+    "DatabaseItem": {
+      "description": "Representação resumida de uma linha devolvida na consulta simples de banco de dados.",
+      "fields": {
+        "ID": "UUID da página correspondente à linha do banco.",
+        "Raw": "Objeto JSON completo da linha sem modificações.",
+        "Title": "Título extraído das propriedades da linha quando disponível.",
+        "URL": "Endereço web da linha no Notion."
+      }
+    },
+    "DeleteBlockParams": {
+      "description": "Entrada para arquivar e remover um bloco, página ou banco pelo identificador.",
+      "fields": {
+        "BlockID": "UUID do bloco, página ou banco que será removido."
+      }
+    },
+    "DeleteViewParams": {
+      "description": "Entrada para excluir permanentemente uma visualização do Notion.",
+      "fields": {
+        "ViewID": "Identificador obrigatório da visualização a apagar."
+      }
+    },
+    "DeleteViewQueryParams": {
+      "description": "Entrada para descartar uma consulta em cache vinculada a uma visualização.",
+      "fields": {
+        "QueryID": "Identificador da consulta em cache a remover.",
+        "ViewID": "Identificador da visualização à qual a consulta pertence."
+      }
+    },
+    "DuplicatePageParams": {
+      "description": "Entrada para clonar uma página existente em outro local do workspace.",
+      "fields": {
+        "PageID": "UUID da página original que será duplicada.",
+        "ParentID": "UUID da página ou banco que vai abrigar a cópia.",
+        "Title": "Título opcional para diferenciar a página duplicada da original."
+      }
+    },
+    "FetchAllBlockContentsParams": {
+      "description": "Entrada para ler todos os blocos filhos de uma página ou bloco, com navegação recursiva opcional.",
+      "fields": {
+        "BlockID": "UUID da página ou bloco raiz cuja árvore de filhos será lida.",
+        "MaxBlocks": "Teto opcional de blocos totais retornados quando a leitura recursiva está ativa.",
+        "MaxDepth": "Profundidade máxima de aninhamento percorrida no modo recursivo.",
+        "PageSize": "Quantidade máxima de blocos pedidos em cada chamada interna.",
+        "PageURL": "URL de uma página do Notion usada para extrair automaticamente o identificador.",
+        "Recursive": "Quando verdadeiro, percorre também os filhos aninhados de cada bloco."
+      }
+    },
+    "FetchBlockContentsParams": {
+      "description": "Entrada para listar uma página de filhos diretos de um bloco ou página.",
+      "fields": {
+        "BlockID": "UUID do bloco ou página pai cujos filhos diretos serão consultados.",
+        "PageSize": "Limite máximo de blocos filhos retornados nesta página.",
+        "StartCursor": "Cursor opaco retornado na resposta anterior para continuar a paginação."
+      }
+    },
+    "FetchBlockMetadataParams": {
+      "description": "Entrada para consultar tipo, datas e estado de um bloco específico.",
+      "fields": {
+        "BlockID": "UUID do bloco cujos metadados serão lidos."
+      }
+    },
+    "FetchCommentsParams": {
+      "description": "Entrada para listar comentários associados a uma página ou bloco.",
+      "fields": {
+        "BlockID": "UUID do bloco alvo quando a consulta é restrita a um trecho específico.",
+        "PageID": "UUID da página alvo para listar comentários do documento.",
+        "PageSize": "Número máximo de comentários devolvidos por chamada.",
+        "StartCursor": "Cursor de paginação obtido na consulta anterior."
+      }
+    },
+    "FetchDataParams": {
+      "description": "Entrada para buscar dados no Notion filtrando pelo tipo de recurso desejado.",
+      "fields": {
+        "FetchType": "Tipo de recurso buscado, como \"pages\" ou \"databases\".",
+        "OriginalPageSize": "Tamanho de página pedido originalmente antes de eventual limitação automática.",
+        "PageSize": "Quantidade máxima de itens por página, entre 1 e 100.",
+        "PageSizeWasCapped": "Indica se o tamanho de página foi reduzido ao teto aceito pela ferramenta.",
+        "Query": "Termo opcional para filtrar resultados por título ou conteúdo.",
+        "StartCursor": "Cursor de continuação para ler a página seguinte."
+      }
+    },
+    "FetchDatabaseParams": {
+      "description": "Entrada para ler metadados e esquema de colunas de um banco de dados.",
+      "fields": {
+        "DatabaseID": "UUID do banco de dados a inspecionar, com ou sem hifens."
+      }
+    },
+    "FetchRowParams": {
+      "description": "Entrada para ler todas as propriedades de uma linha específica de banco de dados.",
+      "fields": {
+        "PageID": "UUID da página que representa a linha do banco."
+      }
+    },
+    "GetAboutMeParams": {
+      "description": "Entrada vazia da ferramenta legada que consulta a identidade autenticada no Notion."
+    },
+    "GetAboutUserParams": {
+      "description": "Entrada para consultar nome, tipo e avatar de um usuário do workspace.",
+      "fields": {
+        "UserID": "Identificador único do usuário no Notion."
+      }
+    },
+    "GetPageMarkdownParams": {
+      "description": "Entrada para obter a representação em Markdown de uma página do Notion.",
+      "fields": {
+        "IncludeTranscript": "Quando verdadeiro, inclui transcrições de notas de reunião no Markdown devolvido.",
+        "PageID": "UUID da página que será exportada em Markdown."
+      }
+    },
+    "GetPagePropertyParams": {
+      "description": "Entrada para consultar individualmente uma propriedade de página, inclusive quando paginada.",
+      "fields": {
+        "PageID": "UUID da página dona da propriedade.",
+        "PageSize": "Quantidade máxima de itens retornados em propriedades paginadas como relações ou rollups.",
+        "PropertyID": "Identificador interno ou nome exato da propriedade desejada.",
+        "StartCursor": "Cursor retornado na página anterior quando a propriedade tem mais itens."
+      }
+    },
+    "GetPluginParams": {
+      "description": "Entrada para consultar detalhes de um plugin específico.",
+      "fields": {
+        "PluginID": "Identificador do plugin obtido na listagem de plugins."
+      }
+    },
+    "GetViewQueryResultsParams": {
+      "description": "Entrada para recuperar os registros de uma consulta de visualização já criada.",
+      "fields": {
+        "PageSize": "Número máximo de registros retornados nesta chamada.",
+        "QueryID": "Identificador da consulta em cache criada anteriormente.",
+        "StartCursor": "Cursor opaco da página anterior para avançar nos resultados.",
+        "ViewID": "Identificador da visualização consultada."
+      }
+    },
+    "InsertRowFromNLParams": {
+      "description": "Entrada para criar uma linha em banco de dados descrevendo os campos em linguagem natural.",
+      "fields": {
+        "Cover": "URL opcional de imagem usada como capa da linha.",
+        "DatabaseID": "UUID do banco de dados onde o registro será inserido.",
+        "Icon": "Emoji opcional aplicado como ícone da linha.",
+        "NlQuery": "Frase em linguagem natural descrevendo os valores da nova linha."
+      }
+    },
+    "InsertRowParams": {
+      "description": "Entrada direta para inserir uma linha em banco de dados com propriedades e blocos filhos.",
+      "fields": {
+        "ChildBlocks": "Lista opcional de objetos JSON representando blocos adicionados ao corpo da linha.",
+        "Cover": "URL externa opcional para a imagem de capa.",
+        "DatabaseID": "UUID do banco de dados que receberá o novo registro.",
+        "Icon": "Emoji opcional exibido como ícone da linha.",
+        "Properties": "Lista opcional de objetos JSON com nome, tipo e valor de cada coluna."
+      }
+    },
+    "ListDataSourceTemplatesParams": {
+      "description": "Entrada para listar os modelos cadastrados em uma fonte de dados do Notion.",
+      "fields": {
+        "DataSourceID": "UUID da fonte de dados cujos modelos serão consultados.",
+        "PageSize": "Quantidade de modelos retornada por página, entre 1 e 100.",
+        "StartCursor": "Cursor para solicitar a próxima página da listagem."
+      }
+    },
+    "ListFileUploadsParams": {
+      "description": "Entrada para listar uploads de arquivo registrados no workspace.",
+      "fields": {
+        "PageSize": "Quantidade máxima de uploads incluídos na resposta.",
+        "StartCursor": "Cursor da página anterior para continuar a listagem."
+      }
+    },
+    "ListPluginsParams": {
+      "description": "Entrada para listar os plugins acessíveis pela integração do Notion.",
+      "fields": {
+        "PageSize": "Limite de plugins retornados por página, entre 1 e 100.",
+        "StartCursor": "Cursor opaco devolvido na resposta anterior."
+      }
+    },
+    "ListUsersParams": {
+      "description": "Entrada para listar pessoas e bots cadastrados no workspace conectado.",
+      "fields": {
+        "PageSize": "Número desejado de usuários por página.",
+        "StartCursor": "Cursor da página anterior; omita para iniciar do começo."
+      }
+    },
+    "ListViewsParams": {
+      "description": "Entrada para listar visualizações vinculadas a um banco ou fonte de dados.",
+      "fields": {
+        "DataSourceID": "Identificador opcional da fonte de dados para filtrar as visualizações.",
+        "DatabaseID": "UUID opcional do banco de dados cujas visualizações serão listadas.",
+        "PageSize": "Quantidade máxima de referências de visualização por resposta.",
+        "StartCursor": "Cursor opaco para buscar a página seguinte."
+      }
+    },
+    "MovePageParams": {
+      "description": "Entrada para transferir uma página para outro local na hierarquia do workspace.",
+      "fields": {
+        "PageID": "UUID da página que mudará de lugar.",
+        "Parent": "Identificador da página ou banco de destino que passará a ser o pai."
+      }
+    },
+    "PropertyValue": {
+      "description": "Par tipado de coluna e valor usado ao criar linhas pelo atalho de banco de dados.",
+      "fields": {
+        "Name": "Nome exato da coluna no banco do Notion, sensível a maiúsculas e minúsculas.",
+        "Type": "Tipo da propriedade no Notion, como \"title\", \"select\", \"date\" ou \"checkbox\".",
+        "Value": "Valor formatado como texto esperado pelo Notion, preservado sem remoção de espaços."
+      }
+    },
+    "QueryDataSourceParams": {
+      "description": "Entrada para consultar registros de uma fonte de dados com filtros, ordenação e projeção.",
+      "fields": {
+        "DataSourceID": "UUID da fonte de dados consultada, com ou sem hifens.",
+        "Filter": "Objeto JSON de filtro que restringe os registros devolvidos.",
+        "FilterProperties": "Lista de nomes ou identificadores de colunas a incluir em cada registro retornado.",
+        "PageSize": "Limite de registros retornados por página, entre 1 e 100.",
+        "Sorts": "Lista ordenada de critérios JSON de classificação.",
+        "StartCursor": "Cursor retornado na página anterior para paginar resultados."
+      }
+    },
+    "QueryDatabaseParams": {
+      "description": "Entrada para consultar linhas de um banco de dados com ordenação e paginação.",
+      "fields": {
+        "DataSourceID": "Identificador opcional de fonte de dados quando o banco reúne múltiplas fontes.",
+        "DatabaseID": "UUID do banco de dados consultado.",
+        "PageSize": "Quantidade de linhas retornadas por requisição.",
+        "Sorts": "Lista de regras JSON para ordenar as linhas.",
+        "StartCursor": "Cursor opaco para buscar a página seguinte."
+      }
+    },
+    "QueryDatabaseSimpleInput": {
+      "description": "Configuração do atalho para consultar um banco de dados sem montar JSON manualmente.",
+      "fields": {
+        "DatabaseID": "UUID obrigatório do banco de dados consultado.",
+        "Filter": "Filtro opcional sobre uma propriedade específica do banco.",
+        "PageSize": "Limite opcional de linhas por página, entre 1 e 100.",
+        "SortDirection": "Sentido da ordenação: \"ascending\" ou \"descending\" (padrão crescente quando há ordenação).",
+        "SortProperty": "Nome da propriedade ou carimbo do sistema (\"created_time\", \"last_edited_time\") usado para ordenar.",
+        "StartCursor": "Cursor retornado pela página anterior para continuar a leitura."
+      }
+    },
+    "QueryDatabaseSimpleResult": {
+      "description": "Resultado paginado e tipado devolvido pela consulta simples de banco de dados.",
+      "fields": {
+        "HasMore": "Indica se ainda existem mais linhas disponíveis além desta página.",
+        "Items": "Lista de linhas já interpretadas com identificador, título, URL e JSON original.",
+        "LogID": "Identificador do log de execução gerado pelo Composio.",
+        "NextCursor": "Cursor para solicitar a próxima página quando houver mais resultados.",
+        "Raw": "Payload JSON bruto devolvido pela ferramenta."
+      }
+    },
+    "QueryDatabaseWithFilterParams": {
+      "description": "Entrada para consultar linhas de um banco de dados aplicando filtros compostos em JSON.",
+      "fields": {
+        "ComposioExecutionMessage": "Mensagem interna opcional sobre conversões automáticas aplicadas durante a execução.",
+        "DatabaseID": "UUID do banco de dados consultado.",
+        "Filter": "Objeto JSON de filtro seguindo os nomes e tipos reais das colunas do banco.",
+        "PageSize": "Quantidade máxima de linhas por resposta, entre 1 e 100.",
+        "Sorts": "Lista de regras JSON de ordenação em ordem de prioridade.",
+        "StartCursor": "Cursor de continuação obtido na resposta anterior."
+      }
+    },
+    "ReplacePageContentParams": {
+      "description": "Entrada para substituir todos os blocos filhos de uma página, com suporte a simulação e backup.",
+      "fields": {
+        "ArchiveExistingChildren": "Define se os blocos atuais da página serão arquivados antes de gravar os novos.",
+        "BackupParent": "Objeto JSON especificando o local pai da página de cópia de segurança.",
+        "BackupTitleSuffix": "Sufixo acrescentado ao título original ao gerar a página de backup.",
+        "CreateBackup": "Quando verdadeiro, salva uma cópia da página atual antes de alterar seu conteúdo.",
+        "DryRun": "Quando verdadeiro, simula o que seria removido e inserido sem modificar a página.",
+        "NewChildren": "Lista de objetos JSON com os novos blocos que formarão o corpo da página.",
+        "PageID": "UUID da página cujo conteúdo será substituído."
+      }
+    },
+    "RetrieveCommentParams": {
+      "description": "Entrada para consultar os detalhes de um comentário específico.",
+      "fields": {
+        "CommentID": "Identificador único do comentário no Notion."
+      }
+    },
+    "RetrieveDatabasePropertyParams": {
+      "description": "Entrada para consultar o esquema detalhado de uma única coluna de banco de dados.",
+      "fields": {
+        "DatabaseID": "UUID do banco de dados ao qual a coluna pertence.",
+        "PropertyID": "Identificador interno ou nome da coluna consultada."
+      }
+    },
+    "RetrieveFileUploadParams": {
+      "description": "Entrada para consultar metadados e status de um upload de arquivo.",
+      "fields": {
+        "FileUploadID": "UUID do registro de upload de arquivo."
+      }
+    },
+    "RetrievePageParams": {
+      "description": "Entrada para obter propriedades, ícone, capa e metadados de uma página.",
+      "fields": {
+        "PageID": "UUID da página consultada."
+      }
+    },
+    "RetrieveViewParams": {
+      "description": "Entrada para ler a definição completa de uma visualização do Notion.",
+      "fields": {
+        "ViewID": "Identificador único da visualização consultada."
+      }
+    },
+    "SearchInput": {
+      "description": "Configuração do atalho para pesquisar páginas e bancos acessíveis no workspace.",
+      "fields": {
+        "FilterProperties": "Lista opcional de nomes ou identificadores de colunas retornadas em cada página.",
+        "ObjectType": "Restringe a busca a \"page\" ou \"database\" quando preenchido.",
+        "PageSize": "Limite opcional de resultados por página, entre 1 e 100.",
+        "Query": "Texto pesquisado nos títulos de páginas e bancos, preservado sem cortes.",
+        "SortDirection": "Ordena por última edição em ordem \"ascending\" ou \"descending\".",
+        "StartCursor": "Cursor opaco da página anterior para paginar resultados."
+      }
+    },
+    "SearchItem": {
+      "description": "Item resumido retornado pela busca no workspace do Notion.",
+      "fields": {
+        "ID": "UUID da página ou do banco encontrado.",
+        "Object": "Tipo do objeto devolvido pelo Notion, como \"page\" ou \"database\".",
+        "Raw": "Objeto JSON original do resultado sem alterações.",
+        "Title": "Título extraído do objeto encontrado.",
+        "URL": "Endereço web do item no Notion."
+      }
+    },
+    "SearchPagesParams": {
+      "description": "Entrada direta da ferramenta de busca por páginas e bancos no workspace.",
+      "fields": {
+        "Direction": "Sentido da ordenação aplicada ao carimbo de tempo (\"ascending\" ou \"descending\").",
+        "FilterProperties": "Lista de propriedades específicas a incluir no objeto de cada página retornada.",
+        "FilterProperty": "Campo usado no filtro de tipo, normalmente \"object\".",
+        "FilterValue": "Valor do filtro de tipo, como \"page\" ou \"database\".",
+        "PageSize": "Quantidade de itens devolvidos na página de resposta.",
+        "Query": "Texto buscado nos títulos do workspace.",
+        "StartCursor": "Cursor de continuação vindo de uma busca anterior.",
+        "Timestamp": "Campo temporal usado na ordenação, como \"last_edited_time\"."
+      }
+    },
+    "SearchResult": {
+      "description": "Resultado paginado e tipado devolvido pelo atalho de busca no Notion.",
+      "fields": {
+        "HasMore": "Indica se há resultados adicionais além desta página.",
+        "Items": "Lista de páginas e bancos encontrados já interpretados.",
+        "LogID": "Identificador de execução registrado pelo Composio.",
+        "NextCursor": "Cursor para solicitar a página seguinte quando houver continuação.",
+        "Raw": "Payload JSON bruto devolvido pela ferramenta."
+      }
+    },
+    "SendFileUploadParams": {
+      "description": "Entrada para transmitir o conteúdo de um arquivo em um upload previamente criado.",
+      "fields": {
+        "File": "Objeto JSON com metadados do arquivo, como nome e tipo MIME.",
+        "FileContentBase64": "Conteúdo opcional do arquivo codificado em base64.",
+        "FileUploadID": "Identificador do upload criado anteriormente.",
+        "PartNumber": "Número sequencial da parte enviada, obrigatório no modo multiparte."
+      }
+    },
+    "ToolResult": {
+      "description": "Envelope devolvido por todas as chamadas diretas de ferramentas do Notion no Composio.",
+      "fields": {
+        "Data": "Payload JSON bruto retornado pela ferramenta; use Decode para preencher uma struct Go.",
+        "LogID": "Identificador único do log de execução no Composio para auditoria e suporte.",
+        "SessionInfo": "Metadados opcionais de sessão devolvidos junto com a execução."
+      }
+    },
+    "UpdateBlockParams": {
+      "description": "Entrada para alterar o texto ou atributos de um bloco já existente no Notion.",
+      "fields": {
+        "AdditionalProperties": "Objeto JSON opcional com propriedades específicas do tipo de bloco.",
+        "BlockID": "UUID do bloco que será editado.",
+        "BlockType": "Tipo do bloco alvo, como \"paragraph\", \"to_do\" ou \"code\".",
+        "Content": "Novo texto gravado no bloco.",
+        "Language": "Linguagem de programação aplicada quando o bloco é de código."
+      }
+    },
+    "UpdateCommentParams": {
+      "description": "Entrada para editar o texto de um comentário criado pela própria integração.",
+      "fields": {
+        "CommentID": "Identificador do comentário que será modificado.",
+        "Markdown": "Novo conteúdo inline do comentário escrito em Markdown.",
+        "MarkdownVersion": "Versão do analisador de Markdown aplicada na edição.",
+        "RichText": "Lista com até 100 objetos JSON de texto rico, menção ou equação."
+      }
+    },
+    "UpdateDatabaseSchemaParams": {
+      "description": "Entrada para renomear um banco de dados ou alterar sua descrição e colunas.",
+      "fields": {
+        "DatabaseID": "UUID obrigatório do banco de dados a atualizar.",
+        "Description": "Nova descrição textual exibida abaixo do título do banco.",
+        "Properties": "Lista de objetos JSON descrevendo inclusões, renomeações ou ajustes de colunas.",
+        "Title": "Novo título do banco de dados."
+      }
+    },
+    "UpdatePageMarkdownParams": {
+      "description": "Entrada para editar trechos ou substituir todo o corpo de uma página via Markdown.",
+      "fields": {
+        "PageID": "UUID da página que será alterada.",
+        "ReplaceContent": "Comando JSON de substituição total do corpo, exigido quando o modo é \"replace_content\".",
+        "Type": "Modo de edição: \"update_content\" para ajustes pontuais ou \"replace_content\" para reescrita total.",
+        "UpdateContent": "Comando JSON de busca e substituição pontual, exigido quando o modo é \"update_content\"."
+      }
+    },
+    "UpdatePageParams": {
+      "description": "Entrada para atualizar propriedades, capa, ícone ou estado de arquivamento de uma página.",
+      "fields": {
+        "Archived": "Envia a página para a lixeira quando true ou restaura quando false.",
+        "Cover": "Objeto JSON definindo a nova imagem de capa da página.",
+        "Icon": "Objeto JSON definindo o novo ícone da página.",
+        "PageID": "UUID da página a modificar.",
+        "Properties": "Mapa JSON relacionando nomes de colunas aos novos valores da página."
+      }
+    },
+    "UpdateRowParams": {
+      "description": "Entrada para editar propriedades ou arquivar uma linha de banco de dados.",
+      "fields": {
+        "Cover": "URL externa opcional para trocar a capa da linha.",
+        "DeleteRow": "Quando verdadeiro, arquiva a página da linha retirando-a da visão ativa.",
+        "Icon": "Emoji opcional para atualizar o ícone da linha.",
+        "Properties": "Lista de objetos JSON com as colunas a atualizar na linha.",
+        "RowID": "UUID obrigatório da página que representa a linha."
+      }
+    },
+    "UpdateViewParams": {
+      "description": "Entrada para ajustar nome, filtros, ordenação ou aparência de uma visualização existente.",
+      "fields": {
+        "Configuration": "Objeto JSON com opções de exibição atualizadas da visualização.",
+        "Filter": "Objeto JSON de filtro; envie null explícito para limpar o filtro atual.",
+        "Name": "Novo nome exibido na aba da visualização.",
+        "QuickFilters": "Objeto JSON de filtros rápidos; envie null explícito para removê-los.",
+        "Sorts": "Lista JSON de regras de ordenação; envie null explícito para limpar a ordenação.",
+        "ViewID": "Identificador obrigatório da visualização editada."
+      }
+    },
+    "UpsertRowsParams": {
+      "description": "Entrada para criar ou atualizar múltiplas linhas em lote no banco ou fonte de dados.",
+      "fields": {
+        "DataSourceID": "UUID preferencial da fonte de dados de destino.",
+        "DatabaseID": "UUID legado do banco de dados quando a fonte de dados não é informada.",
+        "Items": "Lista obrigatória de objetos JSON representando cada linha a inserir ou atualizar.",
+        "Options": "Objeto JSON opcional com regras de correspondência e comportamento do upsert."
+      }
+    },
+    "WhoAmIParams": {
+      "description": "Entrada vazia da ferramenta que identifica a conta e o workspace conectados no Notion."
+    }
+  },
+  "entries": {
+    "Client.AddMultiplePageContent": {
+      "summary": "Adiciona vários blocos de conteúdo de uma vez dentro de uma página ou bloco; textos acima de 2.000 unidades UTF-16 podem ser cortados, então prefira AppendContent para texto longo.",
+      "when": "Quando você quer gravar vários blocos simplificados em uma única requisição em uma ata ou página de projeto.",
+      "returns": "Resultado de execução com o JSON dos blocos gravados em Data, o LogID e a resposta HTTP.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "bloco := json.RawMessage(`{\"block_property\":\"paragraph\",\"content\":\"Resumo da reunião semanal\"}`)\nres, _, err := client.AddMultiplePageContent(ctx, notion.AddMultiplePageContentParams{\n\tParentBlockID: \"11111111-2222-3333-4444-aaaaaaaaaaaa\",\n\tContentBlocks: []json.RawMessage{bloco},\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(string(res.Data))",
+      "mcp_excluded_reason": "Construtor de blocos JSON de baixo nível substituído por notion_append_content e notion_create_page."
+    },
+    "Client.AddPageContent": {
+      "summary": "Insere um único bloco em uma página pela ferramenta legada do Composio; prefira AddMultiplePageContent em código novo.",
+      "when": "Apenas ao manter rotinas antigas que ainda enviam um bloco simplificado por chamada.",
+      "returns": "Envelope da execução contendo o JSON do bloco criado, o LogID e a resposta HTTP.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "bloco := json.RawMessage(`{\"block_property\":\"paragraph\",\"content\":\"Observação registrada\"}`)\nres, _, err := client.AddPageContent(ctx, notion.AddPageContentParams{\n\tParentBlockID: \"11111111-2222-3333-4444-aaaaaaaaaaaa\",\n\tContentBlock:  bloco,\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(string(res.Data))",
+      "mcp_excluded_reason": "Construtor de bloco JSON único substituído por notion_append_content."
+    },
+    "Client.AppendBlockChildren": {
+      "summary": "Anexa até 100 blocos brutos no formato nativo da API do Notion como filhos de uma página ou bloco.",
+      "when": "Para gravar estruturas avançadas do Notion que exigem controle total sobre o JSON oficial de cada bloco.",
+      "returns": "Dados brutos dos blocos anexados em Data, junto do LogID e da resposta HTTP.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "filho := json.RawMessage(`{\"object\":\"block\",\"type\":\"paragraph\",\"paragraph\":{\"rich_text\":[{\"type\":\"text\",\"text\":{\"content\":\"Escopo aprovado\"}}]}}`)\nres, _, err := client.AppendBlockChildren(ctx, notion.AppendBlockChildrenParams{\n\tBlockID:  \"11111111-2222-3333-4444-aaaaaaaaaaaa\",\n\tChildren: []json.RawMessage{filho},\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(string(res.Data))",
+      "mcp_excluded_reason": "Primitiva JSON de blocos filhos substituída por notion_append_content."
+    },
+    "Client.AppendCodeBlocks": {
+      "summary": "Acrescenta blocos de código, citação ou equação matemática ao final ou após um bloco específico de uma página.",
+      "when": "Ao publicar trechos de SQL, exemplos de API ou fórmulas em páginas de documentação técnica da equipe.",
+      "returns": "JSON retornado pelo Notion com os blocos técnicos inseridos e a resposta HTTP.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "codigo := json.RawMessage(`{\"type\":\"code\",\"code\":{\"language\":\"go\",\"rich_text\":[{\"type\":\"text\",\"text\":{\"content\":\"fmt.Println(42)\"}}]}}`)\nres, _, err := client.AppendCodeBlocks(ctx, notion.AppendCodeBlocksParams{\n\tBlockID:  \"11111111-2222-3333-4444-aaaaaaaaaaaa\",\n\tChildren: []json.RawMessage{codigo},\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(string(res.Data))",
+      "mcp_excluded_reason": "Bloco especializado substituído por Markdown em notion_create_page e notion_update_page_markdown."
+    },
+    "Client.AppendContent": {
+      "summary": "Anexa texto longo ou lista de parágrafos em uma página, dividindo automaticamente acima de 2.000 unidades UTF-16 e enviando em lotes de até 100 blocos sem perder caracteres.",
+      "when": "Para gravar transcrições, relatórios extensos ou resumos gerados automaticamente sem estourar os limites do Notion e podendo retomar se um lote falhar.",
+      "returns": "AppendContentResult tipado com a contagem de blocos gravados, LastBlockID, NextIndex, LogIDs e o JSON do último lote.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "errors": [
+        {
+          "name": "ErrAppendCursorMissing",
+          "description": "O lote anterior não devolveu o identificador do último bloco criado, impedindo continuar a inserção ordenada com After. Confira o progresso em Chunks e NextIndex antes de retomar."
+        }
+      ],
+      "example": "res, _, err := client.AppendContent(ctx, notion.AppendContentInput{\n\tParentID: \"11111111-2222-3333-4444-aaaaaaaaaaaa\",\n\tParagraphs: []string{\n\t\t\"Primeiro bloco do relatório mensal.\",\n\t\t\"Segundo bloco com indicadores consolidados.\",\n\t},\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(res.Chunks, res.LastBlockID)"
+    },
+    "Client.AppendLayoutBlocks": {
+      "summary": "Anexa elementos visuais de organização, como divisores, sumários e colunas, dentro de uma página ou bloco.",
+      "when": "Ao montar seções separadas visualmente em playbooks operacionais ou páginas de onboarding.",
+      "returns": "ToolResult contendo o JSON dos blocos estruturais criados e a resposta HTTP.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "divisor := json.RawMessage(`{\"type\":\"divider\",\"divider\":{}}`)\nres, _, err := client.AppendLayoutBlocks(ctx, notion.AppendLayoutBlocksParams{\n\tBlockID:  \"11111111-2222-3333-4444-aaaaaaaaaaaa\",\n\tChildren: []json.RawMessage{divisor},\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(string(res.Data))",
+      "mcp_excluded_reason": "Bloco especializado de layout fora dos fluxos conversacionais."
+    },
+    "Client.AppendMediaBlocks": {
+      "summary": "Adiciona blocos de imagem, vídeo, áudio ou arquivo a uma página ou bloco existente.",
+      "when": "Para incorporar capturas de tela, gravações de demonstração ou anexos públicos em páginas de suporte.",
+      "returns": "ToolResult com o JSON dos blocos de mídia gravados, o LogID e a resposta HTTP.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "imagem := json.RawMessage(`{\"type\":\"image\",\"image\":{\"type\":\"external\",\"external\":{\"url\":\"https://example.com/diagrama.png\"}}}`)\nres, _, err := client.AppendMediaBlocks(ctx, notion.AppendMediaBlocksParams{\n\tBlockID:  \"11111111-2222-3333-4444-aaaaaaaaaaaa\",\n\tChildren: []json.RawMessage{imagem},\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(string(res.Data))",
+      "mcp_excluded_reason": "URLs arbitrárias de mídia externa ficam excluídas para evitar incorporação remota sem controle."
+    },
+    "Client.AppendTableBlocks": {
+      "summary": "Insere uma ou mais tabelas estruturadas como filhas de uma página ou bloco no Notion.",
+      "when": "Para publicar comparativos de planos, matrizes de responsabilidade ou quadros financeiros diretamente na página.",
+      "returns": "Resposta da ferramenta com o JSON das tabelas anexadas, o LogID e o status HTTP.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "tabela := json.RawMessage(`{\"table_width\":2,\"has_column_header\":true,\"rows\":[[\"Etapa\",\"Dono\"],[\"Revisão\",\"Ana\"]]}`)\nres, _, err := client.AppendTableBlocks(ctx, notion.AppendTableBlocksParams{\n\tBlockID: \"11111111-2222-3333-4444-aaaaaaaaaaaa\",\n\tTables:  []json.RawMessage{tabela},\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(string(res.Data))",
+      "mcp_excluded_reason": "Bloco especializado substituído por Markdown em notion_create_page e notion_update_page_markdown."
+    },
+    "Client.AppendTaskBlocks": {
+      "summary": "Anexa caixas de tarefa, toggles recolhíveis ou blocos callout em uma página ou bloco.",
+      "when": "Ao gerar checklists de lançamento, listas de pendências pós-reunião ou avisos destacados.",
+      "returns": "Resultado da execução com o JSON dos blocos interativos criados e a resposta HTTP.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "tarefa := json.RawMessage(`{\"type\":\"to_do\",\"to_do\":{\"checked\":false,\"rich_text\":[{\"type\":\"text\",\"text\":{\"content\":\"Validar backup\"}}]}}`)\nres, _, err := client.AppendTaskBlocks(ctx, notion.AppendTaskBlocksParams{\n\tBlockID:  \"11111111-2222-3333-4444-aaaaaaaaaaaa\",\n\tChildren: []json.RawMessage{tarefa},\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(string(res.Data))",
+      "mcp_excluded_reason": "Bloco especializado substituído por Markdown em notion_create_page e notion_update_page_markdown."
+    },
+    "Client.AppendTextBlocks": {
+      "summary": "Grava blocos de texto como parágrafos, títulos e listas como filhos de uma página ou bloco.",
+      "when": "Quando você monta blocos textuais específicos, como subtítulos e listas com marcadores, além de parágrafos simples.",
+      "returns": "Payload JSON com os blocos textuais adicionados, acompanhado do LogID e da resposta HTTP.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "titulo := json.RawMessage(`{\"type\":\"heading_2\",\"heading_2\":{\"rich_text\":[{\"type\":\"text\",\"text\":{\"content\":\"Próximos passos\"}}]}}`)\nres, _, err := client.AppendTextBlocks(ctx, notion.AppendTextBlocksParams{\n\tBlockID:  \"11111111-2222-3333-4444-aaaaaaaaaaaa\",\n\tChildren: []json.RawMessage{titulo},\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(string(res.Data))"
+    },
+    "Client.ArchivePage": {
+      "summary": "Move uma página para a lixeira do Notion quando Archive é verdadeiro, ou a restaura para a visualização ativa quando falso.",
+      "when": "Ao encerrar projetos antigos, limpar rascunhos expirados ou recuperar uma página arquivada por engano.",
+      "returns": "JSON atualizado da página indicando o estado de arquivamento e a resposta HTTP.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "arquivar := true\nres, _, err := client.ArchivePage(ctx, notion.ArchivePageParams{\n\tPageID:  \"11111111-2222-3333-4444-aaaaaaaaaaaa\",\n\tArchive: &arquivar,\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(string(res.Data))"
+    },
+    "Client.CompleteFileUpload": {
+      "summary": "Finaliza um upload multiparte no Notion para tornar o arquivo disponível para anexação em páginas e blocos.",
+      "when": "Logo após enviar todas as partes de um arquivo grande usando CreateFileUpload e SendFileUpload.",
+      "returns": "Metadados finais do upload concluído em Data, o LogID e a resposta HTTP.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "res, _, err := client.CompleteFileUpload(ctx, notion.CompleteFileUploadParams{\n\tFileUploadID: \"up_exemplo_01\",\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(string(res.Data))",
+      "mcp_excluded_reason": "Upload binário de arquivos fica fora do escopo conversacional limitado."
+    },
+    "Client.CreateComment": {
+      "summary": "Publica um novo comentário visível no workspace em uma página ou como resposta dentro de uma discussão existente.",
+      "when": "Para registrar aprovações, alertas de automação ou observações de revisão diretamente no documento.",
+      "returns": "JSON do comentário recém-publicado em Data, mais o LogID e a resposta HTTP.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "texto := json.RawMessage(`{\"content\":\"Revisão técnica aprovada por ana@example.com\"}`)\nres, _, err := client.CreateComment(ctx, notion.CreateCommentParams{\n\tParentPageID: \"11111111-2222-3333-4444-aaaaaaaaaaaa\",\n\tComment:      texto,\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(string(res.Data))"
+    },
+    "Client.CreateDatabase": {
+      "summary": "Cria um novo banco de dados estruturado como filho de uma página existente, com título e colunas opcionais.",
+      "when": "Para provisionar automaticamente tabelas de controle, catálogos de clientes ou quadros de tarefas por projeto.",
+      "returns": "Definição JSON do banco criado em Data, acompanhada do LogID e da resposta HTTP.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "colStatus := json.RawMessage(`{\"name\":\"Status\",\"type\":\"select\"}`)\nres, _, err := client.CreateDatabase(ctx, notion.CreateDatabaseParams{\n\tParentID:   \"11111111-2222-3333-4444-aaaaaaaaaaaa\",\n\tTitle:      \"Entregas do Trimestre\",\n\tProperties: []json.RawMessage{colStatus},\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(string(res.Data))",
+      "mcp_excluded_reason": "Criação de esquemas de base pertence à modelagem do workspace."
+    },
+    "Client.CreateDatabaseItem": {
+      "summary": "Insere uma nova linha em um banco de dados validando o limite de 2.000 unidades UTF-16 em título e texto rico e fatiando o corpo opcional sem perder caracteres.",
+      "when": "Para cadastrar leads, chamados ou tarefas em um banco do Notion usando tipos Go em vez de montar JSON manualmente.",
+      "returns": "CreateDatabaseItemResult tipado com ItemID, URL da linha, LogID e o JSON original.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "errors": [
+        {
+          "name": "ErrTextTooLong",
+          "description": "Uma propriedade de título ou texto rico excedeu 2.000 unidades UTF-16. Reduza o texto da coluna antes de chamar de novo."
+        },
+        {
+          "name": "ErrItemCreateUncertain",
+          "description": "A inserção terminou sem retornar o identificador da linha criada. Confira o banco no Notion antes de tentar novamente."
+        }
+      ],
+      "example": "res, _, err := client.CreateDatabaseItem(ctx, notion.CreateDatabaseItemInput{\n\tDatabaseID: \"22222222-3333-4444-aaaa-bbbbbbbbbbbb\",\n\tProperties: []notion.PropertyValue{\n\t\t{Name: \"Nome\", Type: \"title\", Value: \"Onboarding Cliente Exemplo\"},\n\t\t{Name: \"Contato\", Type: \"email\", Value: \"ana@example.com\"},\n\t},\n\tContent: \"Checklist inicial gerado pela integração.\",\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(res.ItemID, res.URL)"
+    },
+    "Client.CreateFileUpload": {
+      "summary": "Registra uma nova sessão de upload de arquivo no Notion em modo simples, multiparte ou por URL externa.",
+      "when": "Como primeiro passo antes de enviar binários de PDFs, contratos ou imagens para anexar em páginas.",
+      "returns": "JSON contendo o identificador e os dados do upload criado, além do LogID e da resposta HTTP.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "res, _, err := client.CreateFileUpload(ctx, notion.CreateFileUploadParams{\n\tMode:        \"single_part\",\n\tFilename:    \"proposta-comercial.pdf\",\n\tContentType: \"application/pdf\",\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(string(res.Data))",
+      "mcp_excluded_reason": "Upload binário de arquivos fica fora do escopo conversacional limitado."
+    },
+    "Client.CreateMarkdownPage": {
+      "summary": "Cria uma página nova no Notion com título e corpo opcional em Markdown, retornando os campos principais já interpretados.",
+      "when": "Para publicar relatórios, atas ou artigos em Markdown diretamente sob uma página ou banco pai sem ler JSON manualmente.",
+      "returns": "CreateMarkdownPageResult com PageID, Title, URL, LogID e payload bruto.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "errors": [
+        {
+          "name": "ErrPageCreateUncertain",
+          "description": "A criação terminou sem devolver o UUID da página. Consulte o workspace com apoio de Raw e LogID antes de reenviar."
+        }
+      ],
+      "example": "res, _, err := client.CreateMarkdownPage(ctx, notion.CreateMarkdownPageInput{\n\tParentID: \"11111111-2222-3333-4444-aaaaaaaaaaaa\",\n\tTitle:    \"Ata da Sprint 12\",\n\tMarkdown: \"## Decisões\\n\\n- Publicar nova documentação\\n\",\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(res.PageID, res.URL)"
+    },
+    "Client.CreatePage": {
+      "summary": "Cria diretamente uma página no Notion vinculada a uma página ou banco pai, com suporte a Markdown, ícone e capa.",
+      "when": "Quando você precisa do payload JSON completo retornado pela ferramenta de criação de página.",
+      "returns": "JSON da página recém-criada em Data, o LogID do Composio e a resposta HTTP.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "res, _, err := client.CreatePage(ctx, notion.CreatePageParams{\n\tParentID: \"11111111-2222-3333-4444-aaaaaaaaaaaa\",\n\tTitle:    \"Guia de Operação\",\n\tMarkdown: \"Conteúdo inicial da página.\",\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(string(res.Data))"
+    },
+    "Client.CreateView": {
+      "summary": "Cria uma visualização personalizada para uma fonte de dados, podendo configurar filtros, ordenação e layout.",
+      "when": "Ao montar automaticamente quadros Kanban, tabelas filtradas ou widgets de painel em um banco novo.",
+      "returns": "JSON da visualização criada em Data, junto do LogID e da resposta HTTP.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "res, _, err := client.CreateView(ctx, notion.CreateViewParams{\n\tName:         \"Pendências Abertas\",\n\tType:         \"table\",\n\tDataSourceID: \"33333333-4444-aaaa-bbbb-cccccccccccc\",\n\tDatabaseID:   \"22222222-3333-4444-aaaa-bbbbbbbbbbbb\",\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(string(res.Data))",
+      "mcp_excluded_reason": "Administração de visões de base está fora do escopo do assistente."
+    },
+    "Client.CreateViewQuery": {
+      "summary": "Executa e armazena em cache uma consulta baseada nos filtros e na ordenação de uma visualização do Notion.",
+      "when": "Para obter um identificador de consulta paginável que reproduz exatamente o que a equipe vê na aba do banco.",
+      "returns": "JSON com o identificador da consulta criada e os primeiros resultados em Data.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "limite := int64(25)\nres, _, err := client.CreateViewQuery(ctx, notion.CreateViewQueryParams{\n\tViewID:   \"view_exemplo_01\",\n\tPageSize: &limite,\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(string(res.Data))",
+      "mcp_excluded_reason": "Ciclo de consulta com estado substituído por notion_query_database."
+    },
+    "Client.DeleteBlock": {
+      "summary": "Arquiva e remove da página ativa um bloco, uma subpágina ou um banco identificado por BlockID.",
+      "when": "Para apagar blocos obsoletos durante uma limpeza automatizada ou retirar seções temporárias de um documento.",
+      "returns": "JSON confirmando o bloco arquivado em Data, acompanhado do LogID e da resposta HTTP.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "res, _, err := client.DeleteBlock(ctx, notion.DeleteBlockParams{\n\tBlockID: \"44444444-aaaa-bbbb-cccc-dddddddddddd\",\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(string(res.Data))"
+    },
+    "Client.DeleteView": {
+      "summary": "Exclui permanentemente uma visualização do Notion; essa remoção não pode ser desfeita.",
+      "when": "Ao remover abas de visualização temporárias ou descartadas após uma reorganização de banco de dados.",
+      "returns": "Confirmação JSON da exclusão da visualização em Data e a resposta HTTP.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "res, _, err := client.DeleteView(ctx, notion.DeleteViewParams{\n\tViewID: \"view_exemplo_01\",\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(string(res.Data))",
+      "mcp_excluded_reason": "Exclusão de visões de base é ação administrativa fora do escopo."
+    },
+    "Client.DeleteViewQuery": {
+      "summary": "Descarta permanentemente uma consulta em cache vinculada a uma visualização do Notion.",
+      "when": "Depois de concluir a leitura de todas as páginas de uma consulta de visualização para liberar o recurso.",
+      "returns": "JSON confirmando a remoção da consulta em cache e a resposta HTTP.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "res, _, err := client.DeleteViewQuery(ctx, notion.DeleteViewQueryParams{\n\tViewID:  \"view_exemplo_01\",\n\tQueryID: \"qry_exemplo_01\",\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(string(res.Data))",
+      "mcp_excluded_reason": "Ciclo de consulta com estado substituído por notion_query_database."
+    },
+    "Client.DuplicatePage": {
+      "summary": "Cria uma cópia de uma página existente dentro de outra página ou banco pai, com título opcional.",
+      "when": "Para instanciar documentos a partir de um modelo pronto toda vez que um novo cliente ou projeto começa.",
+      "returns": "JSON descrevendo a página duplicada em Data, o LogID e a resposta HTTP.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "res, _, err := client.DuplicatePage(ctx, notion.DuplicatePageParams{\n\tPageID:   \"11111111-2222-3333-4444-aaaaaaaaaaaa\",\n\tParentID: \"22222222-3333-4444-aaaa-bbbbbbbbbbbb\",\n\tTitle:    \"Projeto Alfa (Cópia)\",\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(string(res.Data))"
+    },
+    "Client.FetchAllBlockContents": {
+      "summary": "Lê todos os blocos filhos de uma página ou bloco, podendo percorrer níveis aninhados de forma recursiva.",
+      "when": "Para extrair a árvore completa de conteúdo de uma página para indexação, backup ou auditoria.",
+      "returns": "Lista completa dos blocos coletados em Data, junto do LogID e da resposta HTTP.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "recursivo := true\nprofundidade := int64(3)\nres, _, err := client.FetchAllBlockContents(ctx, notion.FetchAllBlockContentsParams{\n\tBlockID:   \"11111111-2222-3333-4444-aaaaaaaaaaaa\",\n\tRecursive: &recursivo,\n\tMaxDepth:  &profundidade,\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(string(res.Data))",
+      "mcp_excluded_reason": "Leitura recursiva sem limite pode estourar o tamanho de resposta; use notion_list_block_children ou notion_get_page_markdown."
+    },
+    "Client.FetchBlockContents": {
+      "summary": "Lista uma página de filhos diretos de um bloco ou página, com controle explícito de tamanho e cursor.",
+      "when": "Quando você quer percorrer os blocos de primeiro nível sob demanda sem carregar toda a árvore de uma vez.",
+      "returns": "Página JSON com os filhos diretos e o cursor de continuação em Data.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "limite := int64(50)\nres, _, err := client.FetchBlockContents(ctx, notion.FetchBlockContentsParams{\n\tBlockID:  \"11111111-2222-3333-4444-aaaaaaaaaaaa\",\n\tPageSize: &limite,\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(string(res.Data))"
+    },
+    "Client.FetchBlockMetadata": {
+      "summary": "Consulta tipo, datas de edição, estado de arquivamento e indicação de filhos de um único bloco.",
+      "when": "Antes de atualizar ou apagar um bloco específico, para confirmar o tipo atual dele.",
+      "returns": "Objeto JSON com os metadados do bloco em Data, o LogID e a resposta HTTP.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "res, _, err := client.FetchBlockMetadata(ctx, notion.FetchBlockMetadataParams{\n\tBlockID: \"44444444-aaaa-bbbb-cccc-dddddddddddd\",\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(string(res.Data))"
+    },
+    "Client.FetchComments": {
+      "summary": "Lista os comentários vinculados a uma página ou bloco específico com suporte a paginação.",
+      "when": "Para sincronizar discussões de revisão com um sistema de tickets ou gerar histórico de aprovações.",
+      "returns": "Lista paginada de comentários em Data, o LogID e a resposta HTTP.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "limite := int64(20)\nres, _, err := client.FetchComments(ctx, notion.FetchCommentsParams{\n\tPageID:   \"11111111-2222-3333-4444-aaaaaaaaaaaa\",\n\tPageSize: &limite,\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(string(res.Data))"
+    },
+    "Client.FetchData": {
+      "summary": "Consulta páginas ou bancos de dados do workspace selecionando o tipo de recurso e um termo opcional.",
+      "when": "Para listar rapidamente bancos ou páginas disponíveis ao configurar um seletor de destino na sua aplicação.",
+      "returns": "JSON com os itens correspondentes ao tipo pedido e cursor de paginação em Data.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "limite := int64(20)\nres, _, err := client.FetchData(ctx, notion.FetchDataParams{\n\tFetchType: \"databases\",\n\tQuery:     \"Projetos\",\n\tPageSize:  &limite,\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(string(res.Data))",
+      "mcp_excluded_reason": "Busca genérica depreciada substituída por notion_search."
+    },
+    "Client.FetchDatabase": {
+      "summary": "Lê a definição completa de um banco de dados, incluindo título, descrição e todas as colunas com seus tipos.",
+      "when": "Antes de montar filtros ou inserir linhas, para descobrir os nomes exatos e tipos das propriedades do banco.",
+      "returns": "Esquema completo do banco de dados em Data, junto ao LogID e à resposta HTTP.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "res, _, err := client.FetchDatabase(ctx, notion.FetchDatabaseParams{\n\tDatabaseID: \"22222222-3333-4444-aaaa-bbbbbbbbbbbb\",\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(string(res.Data))"
+    },
+    "Client.FetchRow": {
+      "summary": "Consulta todos os dados e propriedades de uma linha específica de banco de dados pelo identificador da página.",
+      "when": "Quando você já conhece o UUID da linha e precisa ler seus campos atualizados antes de processá-la.",
+      "returns": "Objeto JSON da linha consultada em Data, o LogID e a resposta HTTP.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "res, _, err := client.FetchRow(ctx, notion.FetchRowParams{\n\tPageID: \"11111111-2222-3333-4444-aaaaaaaaaaaa\",\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(string(res.Data))",
+      "mcp_excluded_reason": "Substituído por notion_get_page."
+    },
+    "Client.GetAboutMe": {
+      "summary": "Retorna informações da integração autenticada pela ferramenta legada do Composio; prefira WhoAmI ou GetAboutUser.",
+      "when": "Somente ao sustentar fluxos antigos que ainda leem o formato de resposta da ferramenta descontinuada.",
+      "params": {
+        "in": "Struct vazia exigida pela assinatura do método."
+      },
+      "returns": "JSON da identidade autenticada devolvido pela ferramenta legada e a resposta HTTP.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "var entrada notion.GetAboutMeParams\nres, _, err := client.GetAboutMe(ctx, entrada)\nif err != nil {\n\treturn err\n}\nfmt.Println(string(res.Data))",
+      "mcp_excluded_reason": "Depreciado no toolkit Notion do Composio; substituído por notion_get_workspace_user (WhoAmI)."
+    },
+    "Client.GetAboutUser": {
+      "summary": "Obtém nome, tipo e dados públicos de um usuário específico do workspace pelo identificador.",
+      "when": "Para enriquecer notificações ou relatórios exibindo quem criou ou editou uma página no Notion.",
+      "returns": "Detalhes JSON do usuário consultado em Data, o LogID e a resposta HTTP.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "res, _, err := client.GetAboutUser(ctx, notion.GetAboutUserParams{\n\tUserID: \"usr_exemplo_01\",\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(string(res.Data))",
+      "mcp_excluded_reason": "Consulta individual de usuário substituída por notion_list_users."
+    },
+    "Client.GetPageMarkdown": {
+      "summary": "Exporta o conteúdo de uma página do Notion em Markdown; páginas muito extensas podem vir truncadas na resposta.",
+      "when": "Para alimentar bases de conhecimento, pipelines de documentação ou resumos em texto sem percorrer bloco por bloco.",
+      "returns": "JSON contendo o texto Markdown da página e eventuais indicadores de truncamento em Data.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "transcricao := false\nres, _, err := client.GetPageMarkdown(ctx, notion.GetPageMarkdownParams{\n\tPageID:            \"11111111-2222-3333-4444-aaaaaaaaaaaa\",\n\tIncludeTranscript: &transcricao,\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(string(res.Data))"
+    },
+    "Client.GetPageProperty": {
+      "summary": "Consulta o valor de uma propriedade específica de uma página, com suporte a paginação para relações, rollups e textos longos.",
+      "when": "Quando uma propriedade tem muitos itens e a leitura normal da página devolve apenas parte do valor.",
+      "returns": "Valor completo ou paginado da propriedade em Data, acompanhado do LogID e da resposta HTTP.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "limite := int64(25)\nres, _, err := client.GetPageProperty(ctx, notion.GetPagePropertyParams{\n\tPageID:     \"11111111-2222-3333-4444-aaaaaaaaaaaa\",\n\tPropertyID: \"Status\",\n\tPageSize:   &limite,\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(string(res.Data))",
+      "mcp_excluded_reason": "Paginação granular de propriedade substituída por notion_get_page."
+    },
+    "Client.GetPlugin": {
+      "summary": "Lê os metadados e configurações de um plugin específico pelo identificador obtido na listagem.",
+      "when": "Para inspecionar capacidades ou estado de um plugin habilitado no workspace conectado.",
+      "returns": "Objeto JSON com os detalhes do plugin em Data, o LogID e a resposta HTTP.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "res, _, err := client.GetPlugin(ctx, notion.GetPluginParams{\n\tPluginID: \"plg_exemplo_01\",\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(string(res.Data))",
+      "mcp_excluded_reason": "Administração de plugins do workspace está fora do escopo."
+    },
+    "Client.GetViewQueryResults": {
+      "summary": "Recupera uma página de registros de uma consulta de visualização criada anteriormente com CreateViewQuery.",
+      "when": "Para percorrer todos os itens exibidos em uma visualização do Notion respeitando filtros e ordem da aba.",
+      "returns": "Página JSON com os registros da visualização e o cursor seguinte em Data.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "limite := int64(50)\nres, _, err := client.GetViewQueryResults(ctx, notion.GetViewQueryResultsParams{\n\tViewID:   \"view_exemplo_01\",\n\tQueryID:  \"qry_exemplo_01\",\n\tPageSize: &limite,\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(string(res.Data))",
+      "mcp_excluded_reason": "Ciclo de consulta com estado substituído por notion_query_database."
+    },
+    "Client.InsertRow": {
+      "summary": "Insere uma linha nova em um banco de dados com propriedades e blocos filhos em JSON; textos acima de 2.000 unidades UTF-16 nos blocos podem ser cortados, então prefira CreateDatabaseItem para texto longo.",
+      "when": "Quando você precisa enviar propriedades em JSON bruto ou montar blocos filhos variados já na criação da linha.",
+      "returns": "JSON da linha recém-inserida no banco em Data, junto ao LogID e à resposta HTTP.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "prop := json.RawMessage(`{\"name\":\"Nome\",\"type\":\"title\",\"value\":\"Contrato 2027\"}`)\nres, _, err := client.InsertRow(ctx, notion.InsertRowParams{\n\tDatabaseID: \"22222222-3333-4444-aaaa-bbbbbbbbbbbb\",\n\tProperties: []json.RawMessage{prop},\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(string(res.Data))"
+    },
+    "Client.InsertRowFromNL": {
+      "summary": "Cria uma nova linha em um banco de dados interpretando uma frase em linguagem natural para preencher as colunas.",
+      "when": "Ao transformar comandos rápidos digitados por operadores ou bots de chat em registros estruturados no banco.",
+      "returns": "JSON da linha gerada a partir da frase em Data, o LogID e a resposta HTTP.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "res, _, err := client.InsertRowFromNL(ctx, notion.InsertRowFromNLParams{\n\tDatabaseID: \"22222222-3333-4444-aaaa-bbbbbbbbbbbb\",\n\tNlQuery:    \"Criar tarefa Revisar contrato com prioridade Alta para ana@example.com\",\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(string(res.Data))",
+      "mcp_excluded_reason": "Conversão em linguagem natural não determinística é inadequada para prévia auditável."
+    },
+    "Client.ListDataSourceTemplates": {
+      "summary": "Lista os modelos cadastrados em uma fonte de dados do Notion com controle de paginação.",
+      "when": "Para oferecer aos usuários a escolha de qual modelo oficial aplicar ao abrir um novo registro.",
+      "returns": "Lista JSON dos modelos da fonte de dados e cursor de paginação em Data.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "limite := int64(20)\nres, _, err := client.ListDataSourceTemplates(ctx, notion.ListDataSourceTemplatesParams{\n\tDataSourceID: \"33333333-4444-aaaa-bbbb-cccccccccccc\",\n\tPageSize:     &limite,\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(string(res.Data))",
+      "mcp_excluded_reason": "Modelos de fonte de dados estão fora dos fluxos centrais de busca e leitura."
+    },
+    "Client.ListFileUploads": {
+      "summary": "Lista os uploads de arquivo registrados na conta conectada, com tamanho de página e cursor opcionais.",
+      "when": "Para auditar arquivos enviados recentemente ou localizar um upload pendente de conclusão.",
+      "returns": "Página JSON com os registros de upload e cursor seguinte em Data.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "limite := int64(20)\nres, _, err := client.ListFileUploads(ctx, notion.ListFileUploadsParams{\n\tPageSize: &limite,\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(string(res.Data))",
+      "mcp_excluded_reason": "Listagem de uploads de arquivos fica fora do escopo do assistente."
+    },
+    "Client.ListPlugins": {
+      "summary": "Lista os plugins acessíveis na integração conectada do Notion com paginação.",
+      "when": "Para descobrir os identificadores dos plugins instalados antes de consultar detalhes individuais.",
+      "returns": "Lista paginada de plugins em Data, o LogID e a resposta HTTP.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "limite := int64(25)\nres, _, err := client.ListPlugins(ctx, notion.ListPluginsParams{\n\tPageSize: &limite,\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(string(res.Data))",
+      "mcp_excluded_reason": "Administração de plugins do workspace está fora do escopo."
+    },
+    "Client.ListUsers": {
+      "summary": "Lista as pessoas e integrações visíveis no workspace do Notion conectado.",
+      "when": "Para mapear responsáveis por e-mail ou montar listas de atribuição de tarefas no seu sistema.",
+      "returns": "Lista paginada de usuários do workspace em Data, mais o LogID e a resposta HTTP.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "limite := int64(50)\nres, _, err := client.ListUsers(ctx, notion.ListUsersParams{\n\tPageSize: &limite,\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(string(res.Data))"
+    },
+    "Client.ListViews": {
+      "summary": "Lista as visualizações disponíveis em um banco de dados ou fonte de dados do Notion.",
+      "when": "Para descobrir o ViewID correto antes de consultar, atualizar ou remover uma visualização.",
+      "returns": "Lista JSON com referências das visualizações encontradas e cursor em Data.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "limite := int64(20)\nres, _, err := client.ListViews(ctx, notion.ListViewsParams{\n\tDatabaseID: \"22222222-3333-4444-aaaa-bbbbbbbbbbbb\",\n\tPageSize:   &limite,\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(string(res.Data))",
+      "mcp_excluded_reason": "Consulta de visões substituída por notion_get_database e notion_query_database."
+    },
+    "Client.MovePage": {
+      "summary": "Transfere uma página existente para outro local do workspace, trocando sua página ou banco pai.",
+      "when": "Ao reorganizar documentos concluídos para uma área de arquivo ou mudar uma página entre departamentos.",
+      "returns": "JSON da página já vinculada ao novo pai em Data, o LogID e a resposta HTTP.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "res, _, err := client.MovePage(ctx, notion.MovePageParams{\n\tPageID: \"11111111-2222-3333-4444-aaaaaaaaaaaa\",\n\tParent: \"66666666-7777-8888-9999-eeeeeeeeeeee\",\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(string(res.Data))"
+    },
+    "Client.QueryDataSource": {
+      "summary": "Consulta registros diretamente em uma fonte de dados do Notion aplicando filtros, ordenação e seleção de colunas.",
+      "when": "Em bancos com múltiplas fontes de dados ou quando você quer restringir as propriedades retornadas para economizar tráfego.",
+      "returns": "Página JSON com os registros da fonte de dados, cursor e resposta HTTP.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "limite := int64(25)\nres, _, err := client.QueryDataSource(ctx, notion.QueryDataSourceParams{\n\tDataSourceID:     \"33333333-4444-aaaa-bbbb-cccccccccccc\",\n\tPageSize:         &limite,\n\tFilterProperties: []string{\"Nome\", \"Status\"},\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(string(res.Data))",
+      "mcp_excluded_reason": "Consulta de fonte de dados substituída por notion_query_database."
+    },
+    "Client.QueryDatabase": {
+      "summary": "Consulta linhas de um banco de dados com ordenação e paginação sem filtro composto.",
+      "when": "Para ler todas as linhas de um banco pequeno ou sincronizar periodicamente a tabela inteira.",
+      "returns": "Página JSON com as linhas retornadas, indicador de continuação e resposta HTTP.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "limite := int64(50)\nres, _, err := client.QueryDatabase(ctx, notion.QueryDatabaseParams{\n\tDatabaseID: \"22222222-3333-4444-aaaa-bbbbbbbbbbbb\",\n\tPageSize:   &limite,\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(string(res.Data))"
+    },
+    "Client.QueryDatabaseSimple": {
+      "summary": "Consulta um banco de dados com filtro opcional de uma propriedade e ordenação usando structs Go, sem montar JSON manualmente.",
+      "when": "Para filtrar tarefas por status, dono ou data e receber diretamente a lista tipada de itens com título e URL.",
+      "returns": "QueryDatabaseSimpleResult com Items, HasMore, NextCursor, LogID e o payload bruto.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "errors": [
+        {
+          "name": "ErrUnrecognizedResponse",
+          "description": "A resposta não trouxe a lista de resultados esperada ou continha um item que não é objeto JSON. Inspecione Raw e LogID."
+        }
+      ],
+      "example": "limite := int64(20)\nres, _, err := client.QueryDatabaseSimple(ctx, notion.QueryDatabaseSimpleInput{\n\tDatabaseID: \"22222222-3333-4444-aaaa-bbbbbbbbbbbb\",\n\tFilter: &notion.DatabaseFilter{\n\t\tProperty:     \"Status\",\n\t\tPropertyType: \"status\",\n\t\tOperator:     \"equals\",\n\t\tValue:        \"Em andamento\",\n\t},\n\tSortProperty:  \"last_edited_time\",\n\tSortDirection: \"descending\",\n\tPageSize:      &limite,\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(len(res.Items), res.HasMore)"
+    },
+    "Client.QueryDatabaseWithFilter": {
+      "summary": "Consulta um banco de dados aceitando objetos JSON de filtro composto (and/or) e múltiplos critérios de ordenação.",
+      "when": "Quando uma regra de negócio combina duas ou mais condições simultâneas que vão além de um filtro simples.",
+      "returns": "Página JSON com as linhas filtradas do banco, LogID e resposta HTTP.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "filtro := json.RawMessage(`{\"property\":\"Status\",\"select\":{\"equals\":\"Aprovado\"}}`)\nlimite := int64(30)\nres, _, err := client.QueryDatabaseWithFilter(ctx, notion.QueryDatabaseWithFilterParams{\n\tDatabaseID: \"22222222-3333-4444-aaaa-bbbbbbbbbbbb\",\n\tFilter:     filtro,\n\tPageSize:   &limite,\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(string(res.Data))"
+    },
+    "Client.ReplacePageContent": {
+      "summary": "Substitui o corpo inteiro de uma página arquivando blocos antigos e gravando os novos; a troca não é atômica, então ative CreateBackup ou DryRun em páginas importantes.",
+      "when": "Ao regenerar automaticamente painéis de status ou documentação espelhada de outro sistema mantendo uma cópia de segurança.",
+      "returns": "Resumo JSON das remoções, inserções e eventual página de backup em Data.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "backup := true\nsimular := false\nbloco := json.RawMessage(`{\"object\":\"block\",\"type\":\"paragraph\",\"paragraph\":{\"rich_text\":[{\"type\":\"text\",\"text\":{\"content\":\"Versão atualizada\"}}]}}`)\nres, _, err := client.ReplacePageContent(ctx, notion.ReplacePageContentParams{\n\tPageID:       \"11111111-2222-3333-4444-aaaaaaaaaaaa\",\n\tNewChildren:  []json.RawMessage{bloco},\n\tCreateBackup: &backup,\n\tDryRun:       &simular,\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(string(res.Data))",
+      "mcp_excluded_reason": "Substituição crua de árvore de blocos pode arquivar blocos silenciosamente; substituída por notion_update_page_markdown."
+    },
+    "Client.RetrieveComment": {
+      "summary": "Busca o texto, autor e metadados de um único comentário pelo identificador.",
+      "when": "Ao receber um ID de comentário via webhook ou log e precisar carregar o conteúdo completo dele.",
+      "returns": "Objeto JSON do comentário consultado em Data, mais o LogID e a resposta HTTP.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "res, _, err := client.RetrieveComment(ctx, notion.RetrieveCommentParams{\n\tCommentID: \"cmt_exemplo_01\",\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(string(res.Data))",
+      "mcp_excluded_reason": "Substituído por notion_list_comments."
+    },
+    "Client.RetrieveDatabaseProperty": {
+      "summary": "Consulta a configuração detalhada de uma coluna específica de um banco de dados, como opções de select ou fórmula.",
+      "when": "Para validar se uma opção de status existe no esquema antes de gravar ou migrar linhas.",
+      "returns": "Definição JSON da propriedade consultada em Data e a resposta HTTP.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "res, _, err := client.RetrieveDatabaseProperty(ctx, notion.RetrieveDatabasePropertyParams{\n\tDatabaseID: \"22222222-3333-4444-aaaa-bbbbbbbbbbbb\",\n\tPropertyID: \"Status\",\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(string(res.Data))",
+      "mcp_excluded_reason": "Substituído por notion_get_database."
+    },
+    "Client.RetrieveFileUpload": {
+      "summary": "Verifica o status, tamanho e validade de um upload de arquivo registrado no Notion.",
+      "when": "Para confirmar se um arquivo importado por URL ou enviado em partes já ficou pronto para uso.",
+      "returns": "Objeto JSON com o estado atual do upload em Data e a resposta HTTP.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "res, _, err := client.RetrieveFileUpload(ctx, notion.RetrieveFileUploadParams{\n\tFileUploadID: \"up_exemplo_01\",\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(string(res.Data))",
+      "mcp_excluded_reason": "Consulta de upload de arquivo fica fora do escopo do assistente."
+    },
+    "Client.RetrievePage": {
+      "summary": "Lê propriedades, título, URL, ícone, capa e datas de uma página do Notion pelo identificador.",
+      "when": "Para conferir os metadados de uma página específica sem precisar baixar todos os blocos do corpo.",
+      "returns": "Objeto JSON completo da página consultada em Data, o LogID e a resposta HTTP.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "res, _, err := client.RetrievePage(ctx, notion.RetrievePageParams{\n\tPageID: \"11111111-2222-3333-4444-aaaaaaaaaaaa\",\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(string(res.Data))"
+    },
+    "Client.RetrieveView": {
+      "summary": "Carrega filtros, ordenação, tipo e ajustes visuais de uma visualização específica do Notion.",
+      "when": "Para auditar ou clonar a configuração de uma visualização existente em outro banco de dados.",
+      "returns": "Definição JSON completa da visualização em Data, junto ao LogID e à resposta HTTP.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "res, _, err := client.RetrieveView(ctx, notion.RetrieveViewParams{\n\tViewID: \"view_exemplo_01\",\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(string(res.Data))",
+      "mcp_excluded_reason": "Consulta de visão substituída por notion_get_database."
+    },
+    "Client.Search": {
+      "summary": "Pesquisa páginas e bancos acessíveis no workspace por título, tipo de objeto e ordenação por última edição, devolvendo structs Go prontas.",
+      "when": "Para localizar rapidamente páginas ou bancos por nome em comandos de busca, integrações de chat ou telas de seleção.",
+      "returns": "SearchResult tipado com Items, HasMore, NextCursor, LogID e o JSON original.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "errors": [
+        {
+          "name": "ErrUnrecognizedResponse",
+          "description": "O retorno não trouxe uma lista reconhecida de resultados ou continha item inválido. Examine Raw e LogID."
+        }
+      ],
+      "example": "limite := int64(10)\nres, _, err := client.Search(ctx, notion.SearchInput{\n\tQuery:         \"Roadmap\",\n\tObjectType:    \"page\",\n\tSortDirection: \"descending\",\n\tPageSize:      &limite,\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(len(res.Items), res.HasMore)"
+    },
+    "Client.SearchPages": {
+      "summary": "Executa diretamente a busca do Notion por páginas e bancos devolvendo o payload JSON bruto da ferramenta.",
+      "when": "Quando você quer inspecionar campos extras de cada resultado bruto que não entram no resumo do atalho Search.",
+      "returns": "Página JSON com os resultados encontrados, cursor de paginação e resposta HTTP.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "limite := int64(15)\nres, _, err := client.SearchPages(ctx, notion.SearchPagesParams{\n\tQuery:          \"Onboarding\",\n\tFilterProperty: \"object\",\n\tFilterValue:    \"page\",\n\tPageSize:       &limite,\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(string(res.Data))"
+    },
+    "Client.SendFileUpload": {
+      "summary": "Transmite os bytes do arquivo (ou de uma parte específica) para um upload já aberto no Notion.",
+      "when": "Na etapa intermediária de envio de anexos, logo depois de registrar o upload com CreateFileUpload.",
+      "returns": "Confirmação JSON do recebimento do arquivo ou parte em Data e a resposta HTTP.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "meta := json.RawMessage(`{\"name\":\"nota.txt\",\"mimetype\":\"text/plain\"}`)\nres, _, err := client.SendFileUpload(ctx, notion.SendFileUploadParams{\n\tFileUploadID:      \"up_exemplo_01\",\n\tFile:              meta,\n\tFileContentBase64: \"T2zDoSwgTm90aW9uIQ==\",\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(string(res.Data))",
+      "mcp_excluded_reason": "Upload binário de arquivos fica fora do escopo conversacional limitado."
+    },
+    "Client.UpdateBlock": {
+      "summary": "Sobrescreve o texto, linguagem de código ou propriedades adicionais de um bloco existente no Notion.",
+      "when": "Para corrigir um parágrafo específico, marcar uma tarefa como concluída ou atualizar um trecho de código sem recriar a página.",
+      "returns": "JSON do bloco atualizado em Data, o LogID e a resposta HTTP.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "res, _, err := client.UpdateBlock(ctx, notion.UpdateBlockParams{\n\tBlockID:   \"44444444-aaaa-bbbb-cccc-dddddddddddd\",\n\tBlockType: \"paragraph\",\n\tContent:   \"Texto revisado após aprovação.\",\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(string(res.Data))",
+      "mcp_excluded_reason": "Mutação JSON crua de bloco substituída por notion_update_page_markdown."
+    },
+    "Client.UpdateComment": {
+      "summary": "Edita o conteúdo em Markdown ou texto rico de um comentário publicado anteriormente pela mesma conexão.",
+      "when": "Para corrigir um aviso automático ou atualizar o status exibido em um comentário de acompanhamento.",
+      "returns": "JSON do comentário editado em Data, acompanhado do LogID e da resposta HTTP.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "res, _, err := client.UpdateComment(ctx, notion.UpdateCommentParams{\n\tCommentID: \"cmt_exemplo_01\",\n\tMarkdown:  \"Status atualizado: entrega validada.\",\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(string(res.Data))",
+      "mcp_excluded_reason": "Editar comentários existentes fica fora para preservar o histórico de discussões."
+    },
+    "Client.UpdateDatabaseSchema": {
+      "summary": "Altera título, descrição ou definições de colunas de um banco de dados existente no Notion.",
+      "when": "Durante evoluções de processo que exigem adicionar novas colunas ou renomear propriedades em bancos já em uso.",
+      "returns": "Esquema atualizado do banco em Data, o LogID e a resposta HTTP.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "res, _, err := client.UpdateDatabaseSchema(ctx, notion.UpdateDatabaseSchemaParams{\n\tDatabaseID:  \"22222222-3333-4444-aaaa-bbbbbbbbbbbb\",\n\tTitle:       \"Projetos 2027\",\n\tDescription: \"Acompanhamento de entregas por squad.\",\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(string(res.Data))",
+      "mcp_excluded_reason": "Alterar colunas de esquema pode quebrar visões e automações existentes."
+    },
+    "Client.UpdatePage": {
+      "summary": "Modifica propriedades, ícone, capa ou estado de arquivamento de uma página existente.",
+      "when": "Para atualizar colunas de uma página em banco de dados ou trocar capa e ícone de um documento publicado.",
+      "returns": "JSON da página após a gravação em Data, junto do LogID e da resposta HTTP.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "props := json.RawMessage(`{\"Status\":{\"status\":{\"name\":\"Concluído\"}}}`)\nres, _, err := client.UpdatePage(ctx, notion.UpdatePageParams{\n\tPageID:     \"11111111-2222-3333-4444-aaaaaaaaaaaa\",\n\tProperties: props,\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(string(res.Data))",
+      "mcp_excluded_reason": "UpdatePage cru aceita archived/cover/properties e poderia contornar o grupo isolado archive."
+    },
+    "Client.UpdatePageMarkdown": {
+      "summary": "Aplica edições pontuais de busca e troca ou substitui todo o conteúdo de uma página usando Markdown; no modo replace_content o corpo anterior inteiro é sobrescrito.",
+      "when": "Para manter seções de documentação sincronizadas com um repositório Git sem manipular blocos JSON um a um.",
+      "returns": "JSON confirmando a atualização em Markdown em Data e a resposta HTTP.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "cmd := json.RawMessage(`{\"new_str\":\"## Versão 2.0\\n\\nConteúdo revisado.\"}`)\nres, _, err := client.UpdatePageMarkdown(ctx, notion.UpdatePageMarkdownParams{\n\tPageID:         \"11111111-2222-3333-4444-aaaaaaaaaaaa\",\n\tType:           \"replace_content\",\n\tReplaceContent: cmd,\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(string(res.Data))"
+    },
+    "Client.UpdateRow": {
+      "summary": "Atualiza colunas, ícone e capa de uma linha de banco de dados, ou arquiva a linha quando DeleteRow é verdadeiro.",
+      "when": "Ao refletir mudanças de status de um CRM, ERP ou sistema de chamados diretamente na linha correspondente.",
+      "returns": "JSON da linha atualizada ou arquivada em Data, o LogID e a resposta HTTP.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "prop := json.RawMessage(`{\"name\":\"Prioridade\",\"type\":\"select\",\"value\":\"Alta\"}`)\nres, _, err := client.UpdateRow(ctx, notion.UpdateRowParams{\n\tRowID:      \"11111111-2222-3333-4444-aaaaaaaaaaaa\",\n\tProperties: []json.RawMessage{prop},\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(string(res.Data))",
+      "mcp_excluded_reason": "UpdateRow cru aceita delete_row/cover e poderia contornar o grupo isolado archive."
+    },
+    "Client.UpdateView": {
+      "summary": "Atualiza nome, filtros, ordenação, filtros rápidos ou configuração visual de uma visualização existente.",
+      "when": "Para ajustar os critérios de exibição de um quadro ou tabela sem apagar e recriar a aba.",
+      "returns": "Definição JSON atualizada da visualização em Data e a resposta HTTP.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "res, _, err := client.UpdateView(ctx, notion.UpdateViewParams{\n\tViewID: \"view_exemplo_01\",\n\tName:   \"Entregas da Semana\",\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(string(res.Data))",
+      "mcp_excluded_reason": "Administração de visões de base está fora do escopo do assistente."
+    },
+    "Client.UpsertRows": {
+      "summary": "Insere linhas novas ou atualiza registros correspondentes em lote em uma fonte de dados ou banco do Notion.",
+      "when": "Em rotinas de sincronização periódica que importam catálogos, pedidos ou métricas sem duplicar registros já existentes.",
+      "returns": "Resumo JSON das linhas inseridas e atualizadas em Data, mais o LogID e a resposta HTTP.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "item := json.RawMessage(`{\"properties\":{\"Código\":\"SKU-100\",\"Nome\":\"Plano Anual\"}}`)\nres, _, err := client.UpsertRows(ctx, notion.UpsertRowsParams{\n\tDataSourceID: \"33333333-4444-aaaa-bbbb-cccccccccccc\",\n\tItems:        []json.RawMessage{item},\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(string(res.Data))",
+      "mcp_excluded_reason": "Atualização em lote de linhas altera múltiplos registros sem confirmação item a item."
+    },
+    "Client.Version": {
+      "summary": "Informa a versão do toolkit Notion atualmente fixada no cliente.",
+      "when": "Para registrar em logs de diagnóstico qual revisão do toolkit está ativa na instância.",
+      "returns": "String com o identificador da versão do toolkit configurado no cliente.",
+      "route_reason": "Lê a versão configurada em memória no cliente, sem chamada de rede.",
+      "example": "versao := client.Version()\nfmt.Println(versao)",
+      "mcp_excluded_reason": "Leitor local da versão fixada do toolkit, sem chamada de rede."
+    },
+    "Client.WhoAmI": {
+      "summary": "Consulta a identidade da integração e os dados do workspace atualmente conectados no Notion.",
+      "when": "Para validar a conexão logo após autenticar uma conta ou exibir o nome do workspace nas configurações.",
+      "params": {
+        "in": "Struct vazia exigida pela assinatura do método."
+      },
+      "returns": "JSON com os dados da conta e do workspace autenticados em Data e a resposta HTTP.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "var entrada notion.WhoAmIParams\nres, _, err := client.WhoAmI(ctx, entrada)\nif err != nil {\n\treturn err\n}\nfmt.Println(string(res.Data))"
+    },
+    "NewClient": {
+      "summary": "Constrói um cliente do Notion reutilizando um cliente base do Composio já inicializado.",
+      "when": "Quando a aplicação compartilha um único cliente base do Composio entre vários toolkits ou usa transporte HTTP customizado.",
+      "params": {
+        "base": "Cliente base do Composio já criado; não pode ser nulo.",
+        "opts": "Opções funcionais para definir conta conectada, usuário ou versão do toolkit."
+      },
+      "returns": "Ponteiro para o Client configurado ou erro de validação das opções.",
+      "example": "cc, err := composio.NewClientFromEnv()\nif err != nil {\n\treturn err\n}\nc, err := notion.NewClient(cc,\n\tnotion.WithConnectedAccountID(\"ca_exemplo_01\"),\n\tnotion.WithUserID(\"usr_exemplo_01\"),\n)\nif err != nil {\n\treturn err\n}\nfmt.Println(c.Version())"
+    },
+    "NewClientFromEnv": {
+      "summary": "Cria o cliente base do Composio e o cliente do Notion lendo automaticamente as variáveis de ambiente.",
+      "when": "Na inicialização de APIs, CLIs ou workers configurados por variáveis como COMPOSIO_API_KEY e COMPOSIO_NOTION_CONNECTED_ACCOUNT_ID.",
+      "params": {
+        "opts": "Opções explícitas que prevalecem sobre os valores lidos do ambiente."
+      },
+      "returns": "Ponteiro para o Client pronto para uso ou erro quando falta variável obrigatória.",
+      "example": "c, err := notion.NewClientFromEnv(\n\tnotion.WithConnectedAccountID(\"ca_exemplo_01\"),\n)\nif err != nil {\n\treturn err\n}\nfmt.Println(c.Version())"
+    },
+    "WithConnectedAccountID": {
+      "summary": "Configura o identificador padrão da conta conectada do Notion enviado em todas as chamadas do cliente.",
+      "when": "Quando uma instância do cliente opera sempre sobre a mesma conta conectada no Composio.",
+      "params": {
+        "id": "Identificador da conta conectada no Composio, como \"ca_exemplo_01\"."
+      },
+      "returns": "Option validada para uso em NewClient ou NewClientFromEnv.",
+      "example": "cc, err := composio.NewClientFromEnv()\nif err != nil {\n\treturn err\n}\nopt := notion.WithConnectedAccountID(\"ca_exemplo_01\")\nc, err := notion.NewClient(cc, opt)\nif err != nil {\n\treturn err\n}\nfmt.Println(c.Version())"
+    },
+    "WithUserID": {
+      "summary": "Configura o identificador padrão de usuário final encaminhado ao Composio em cada execução de ferramenta.",
+      "when": "Quando a conta conectada no Composio é selecionada pelo identificador do usuário final em vez de uma conta fixa.",
+      "params": {
+        "id": "Identificador do usuário final no Composio, como \"usr_exemplo_01\"."
+      },
+      "returns": "Option validada para uso em NewClient ou NewClientFromEnv.",
+      "example": "cc, err := composio.NewClientFromEnv()\nif err != nil {\n\treturn err\n}\nopt := notion.WithUserID(\"usr_exemplo_01\")\nc, err := notion.NewClient(cc, opt)\nif err != nil {\n\treturn err\n}\nfmt.Println(c.Version())"
+    },
+    "WithVersion": {
+      "summary": "Substitui a versão padrão fixada do toolkit Notion usada pelo cliente nas chamadas ao Composio.",
+      "when": "Ao testar ou fixar explicitamente outra revisão do toolkit sem modificar o código do pacote.",
+      "params": {
+        "version": "Identificador da versão do toolkit Notion no Composio, como \"20261211_00\"."
+      },
+      "returns": "Option validada para uso em NewClient ou NewClientFromEnv.",
+      "example": "cc, err := composio.NewClientFromEnv()\nif err != nil {\n\treturn err\n}\nopt := notion.WithVersion(notion.DefaultVersion)\nc, err := notion.NewClient(cc, opt)\nif err != nil {\n\treturn err\n}\nfmt.Println(c.Version())"
+    }
+  }
+}
