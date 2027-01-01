@@ -17,6 +17,9 @@ Skill única do monorepo multi-módulo `github.com/promovaweb/go-sdk`. Carregue 
 | Motor CLI (Cobra, OpenCLI, `--json`, `--skill`, exit codes) | [references/cli.md](references/cli.md) |
 | Motor visual TUI em Bubble Tea v2 (shell, componentes, overlays, tema, frame harness) | [references/tui.md](references/tui.md) |
 | Servidor HTTP (`/api/v1`, OpenAPI, SPA embutido via `fs.FS`) sobre `go-sdk/mcp` | [references/server.md](references/server.md) |
+| Connector Asaas (API v3 + MCP com isolamento financeiro) | [references/connectors/asaas.md](references/connectors/asaas.md) |
+| Connector Orkesio (API nova `*.orkesio.dev` + SSE + Webhooks + MCP) | [references/connectors/orkesio.md](references/connectors/orkesio.md) |
+| Connector Hotmart (Developers API + OAuth 2.0 + Webhooks v2 + MCP) | [references/connectors/hotmart.md](references/connectors/hotmart.md) |
 
 ## Arquitetura multi-módulo e isolamento
 

@@ -48,8 +48,11 @@ O **Promovaweb Go SDK** reúne blocos independentes, testados 100% offline e pro
 | **CLI (`cli`)** | Motor completo para CLIs modernas com saída `--json`, descrição OpenCLI, documentação embutida `--skill`, autocomplete e códigos de saída padronizados. | Somente motor CLI |
 | **TUI (`tui`)** | Motor visual em Bubble Tea v2 com shell, componentes, overlays, tema *modern unix* e testes por frame. | Somente motor visual |
 | **Server (`server`)** | Servidor HTTP com `/api/v1`, OpenAPI automático, front-end SPA embutido e endpoint `/mcp` unificados. | Construído sobre `go-sdk/mcp` |
+| **Connector Asaas (`connectors/asaas` + `/mcp`)** | 224 operações da API Asaas v3, `Money` em centavos, webhooks e servidor MCP com isolamento financeiro. | Client stdlib pura + MCP isolado |
+| **Connector Orkesio (`connectors/orkesio` + `/mcp`)** | 156 operações da API nova da Orkesio, SSE, Standard Webhooks e servidor MCP. | Client stdlib pura + MCP isolado |
+| **Connector Hotmart (`connectors/hotmart` + `/mcp`)** | 55 operações da API Hotmart Developers, OAuth 2.0, Webhooks v2 e servidor MCP. | Client stdlib pura + MCP isolado |
 
-> **Próximas etapas do ecossistema:** connectors diretos de APIs (Asaas, Orkesio, Hotmart, ClickUp, Chatwoot, Mautic, n8n, Supabase, Brevo, HubSpot, Todoist, Eduzz, Herdr e suíte Composio), CLI `gosdk` e módulos de domínio reutilizáveis.
+> **Próximas etapas do ecossistema:** demais connectors diretos (ClickUp, Chatwoot, Mautic, n8n, Supabase, Brevo, HubSpot, Todoist, Eduzz, Herdr), suíte Composio, CLI `gosdk` e módulos de domínio reutilizáveis.
 
 ---
 
