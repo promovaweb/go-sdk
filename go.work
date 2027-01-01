@@ -5,6 +5,7 @@ use (
 	./identity
 	./mcp
 	./mcp/store/sqlite
+	./server
 	./tenant
 	./tui
 	./vault
@@ -12,6 +13,6 @@ use (
 
 replace (
 	github.com/promovaweb/go-sdk/identity v0.1.0 => ./identity
-	github.com/promovaweb/go-sdk/tenant v0.1.0 => ./tenant
 	github.com/promovaweb/go-sdk/mcp v0.2.0 => ./mcp
+	github.com/promovaweb/go-sdk/tenant v0.1.0 => ./tenant
 )
