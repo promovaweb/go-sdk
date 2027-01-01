@@ -8,6 +8,8 @@ use (
 	./connectors/chatwoot
 	./connectors/clickup
 	./connectors/composio
+	./connectors/composio/discord
+	./connectors/composio/discord/mcp
 	./connectors/composio/mcp
 	./connectors/eduzz
 	./connectors/herdr
@@ -42,3 +44,5 @@ replace github.com/promovaweb/go-sdk/connectors/orkesio v0.3.0 => ./connectors/o
 replace github.com/promovaweb/go-sdk/connectors/asaas v0.3.0 => ./connectors/asaas
 
 replace github.com/promovaweb/go-sdk/connectors/composio v0.5.0 => ./connectors/composio
+
+replace github.com/promovaweb/go-sdk/connectors/composio/discord v0.5.0 => ./connectors/composio/discord
