@@ -1,7 +1,3 @@
----
-name: go-sdk-server
-description: Guia de uso de github.com/promovaweb/go-sdk/server para expor servidor HTTP com rotas /api/v1, especificação OpenAPI e SPA embutido diretamente sobre github.com/promovaweb/go-sdk/mcp.
----
 
 # Usar `server`
 

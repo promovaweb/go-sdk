@@ -1,7 +1,3 @@
----
-name: go-sdk-cli
-description: Guia de uso de github.com/promovaweb/go-sdk/cli para construir CLIs em Go sobre Cobra com especificação OpenCLI, saída estruturada --json, documentação embarcada --skill e códigos de saída padronizados.
----
 
 # Usar `cli`
 

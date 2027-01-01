@@ -1,7 +1,3 @@
----
-name: go-sdk-identity-tenant
-description: Guia de uso de github.com/promovaweb/go-sdk/identity e github.com/promovaweb/go-sdk/tenant para modelo imutável de ator, propagação via context.Context, validação multi-tenant fail-closed e middleware net/http em projetos Go, Termfy Go e Laravel Go.
----
 
 # Usar `identity` e `tenant`
 

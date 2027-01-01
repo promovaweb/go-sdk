@@ -1,7 +1,3 @@
----
-name: go-sdk-vault
-description: Guia de uso de github.com/promovaweb/go-sdk/vault para cofre cifrado de credenciais com AES-256-GCM, rotação de chave mestra, mascaramento seguro via Mask() e configuração em settings.toml.
----
 
 # Usar `vault`
 

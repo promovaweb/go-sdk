@@ -11,7 +11,7 @@ e este projeto adere ao [Versionamento Semântico](https://semver.org/lang/pt-BR
 
 ### Added
 - Marca institucional Brandfy (`brand/logo/`) com logos light/dark, ícones e social card, separada do mascote Go Gopher (`brand/mascot/gopher-promovaweb.png`).
-- Skills oficiais para agentes em `skills/` (`go-sdk`, `go-sdk-identity-tenant`, `go-sdk-vault`, `go-sdk-cli`, `go-sdk-tui`, `go-sdk-mcp`, `go-sdk-server`), compatíveis com Antigravity (`agy`), Claude Code e Codex.
+- Skill única orquestradora `skills/go-sdk/` com referências sob demanda em `skills/go-sdk/references/` (`identity-tenant`, `vault`, `mcp`, `cli`, `tui`, `server`), compatível com Antigravity (`agy`), Claude Code e Codex.
 - `mcp/v0.2.0` e `mcp/store/sqlite/v0.2.0`: servidor MCP com OAuth 2.1, permissões, confirmação vinculada à prévia, integração com `identity/` e `tenant/`, Resources, Prompts, Completion, `Catalog()`, `CallTool` in-process e hooks HTTP/OAuth.
 - `cli/v0.2.0`: motor reutilizável de CLI (Cobra, OpenCLI, `--json`, `--skill`, exit codes).
 - `tui/v0.2.0`: motor visual Bubble Tea v2 (shell, componentes, overlays, tema e frame harness).

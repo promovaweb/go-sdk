@@ -1,7 +1,3 @@
----
-name: go-sdk-tui
-description: Guia de uso de github.com/promovaweb/go-sdk/tui para construir interfaces de terminal em Go com Bubble Tea v2, shell de abas, overlays, tema modern unix e testes determinísticos com harness por frame.
----
 
 # Usar `tui`
 

@@ -1,7 +1,3 @@
----
-name: go-sdk-mcp
-description: Projeta e implementa servidores MCP sobre github.com/promovaweb/go-sdk/mcp (stdio e Streamable HTTP, OAuth 2.1, permissões em duas camadas, confirmação vinculada à prévia, Resources, Prompts, Completion, Catalog(), CallTool in-process e mcp/store/sqlite). Use quando a pessoa pedir para criar, evoluir ou endurecer um servidor MCP.
----
 
 # Construir servidores MCP com `go-sdk/mcp`
 
