@@ -1,0 +1,1216 @@
+{
+  "schema_version": 1,
+  "sdk": {
+    "name": "google-docs-composio-sdk-go",
+    "title": "Google Docs (Composio) SDK para Go",
+    "description": "SDK da Promovaweb para você integrar o Google Docs pelo Composio no seu sistema desenvolvido em Go."
+  },
+  "common_params": {
+    "ctx": "Contexto da chamada usado para cancelamento e tempo limite da requisição."
+  },
+  "common_errors": [
+    {
+      "name": "ErrProviderAPI",
+      "description": "A API do Google Docs ou do Google Drive rejeitou a operação por falta de permissão, documento inexistente, índice inválido ou cota atingida. Inspecione *ProviderError para ler código e status retornados pelo Google antes de decidir se vale repetir."
+    },
+    {
+      "name": "composio.ErrUnauthorized",
+      "description": "A chave da API do Composio ou a conta conectada do Google Docs não foi aceita. Revise COMPOSIO_API_KEY, o identificador da conta conectada e se a autorização OAuth continua ativa."
+    },
+    {
+      "name": "composio.ErrRateLimited",
+      "description": "O Composio ou o Google limitou temporariamente o volume de chamadas. Aguarde o intervalo informado antes de repetir operações de leitura."
+    },
+    {
+      "name": "composio.ErrWriteResponseUnreadable",
+      "description": "Uma alteração ou exclusão pode ter sido gravada no Google Docs, mas a resposta se perdeu ou veio ilegível. Consulte o documento antes de repetir a chamada para evitar conteúdo duplicado."
+    },
+    {
+      "name": "context.DeadlineExceeded",
+      "description": "O prazo configurado no contexto terminou antes da conclusão da chamada. Aumente o tempo limite ou confira a conectividade de rede."
+    }
+  ],
+  "services": {
+    "Client": "Cliente tipado para executar as 48 ferramentas do Google Docs no Composio e os 6 atalhos de alto nível (criar a partir de Markdown, preencher modelo, anexar texto, ler texto simples, exportar PDF e gravar PDF em fluxo). É seguro para uso concorrente."
+  },
+  "constants": {
+    "DefaultDownloadIdleTimeout": "Tempo padrão de inatividade de rede (30 segundos) aplicado ao baixar um PDF por link assinado.",
+    "DefaultVersion": "Versão fixa do toolkit Google Docs no Composio usada por padrão quando nenhuma outra versão é informada.",
+    "MaxPDFExportBytes": "Limite padrão de 10 MiB aplicado pelo Google Drive e pelo SDK na exportação de documentos em PDF.",
+    "SlugCopyDocument": "Identificador da ferramenta do Composio que duplica um documento existente do Google Docs.",
+    "SlugCreateAndPopulateTable": "Identificador da ferramenta do Composio que cria uma tabela e preenche suas células em uma única chamada.",
+    "SlugCreateBlankDocument": "Identificador da ferramenta descontinuada do Composio para criar um documento em branco.",
+    "SlugCreateDocument": "Identificador da ferramenta do Composio que cria um novo documento no Google Docs com título e texto opcional.",
+    "SlugCreateDocumentMarkdown": "Identificador da ferramenta do Composio que gera um novo documento formatado a partir de Markdown.",
+    "SlugCreateDriveFile": "Identificador da ferramenta do Composio que cria um arquivo ou pasta no Google Drive.",
+    "SlugCreateFooter": "Identificador da ferramenta do Composio que adiciona um rodapé ao documento.",
+    "SlugCreateFootnote": "Identificador da ferramenta do Composio que insere uma nota de rodapé no documento.",
+    "SlugCreateHeader": "Identificador da ferramenta do Composio que adiciona um cabeçalho ao documento.",
+    "SlugCreateNamedRange": "Identificador da ferramenta do Composio que cria um intervalo nomeado no texto do documento.",
+    "SlugCreateParagraphBullets": "Identificador da ferramenta do Composio que transforma parágrafos em lista com marcadores.",
+    "SlugCreateTab": "Identificador da ferramenta do Composio que adiciona uma nova aba a um documento.",
+    "SlugDeleteContentRange": "Identificador da ferramenta do Composio que remove o conteúdo entre dois índices do documento.",
+    "SlugDeleteFooter": "Identificador da ferramenta do Composio que remove um rodapé do documento.",
+    "SlugDeleteHeader": "Identificador da ferramenta do Composio que remove um cabeçalho do documento.",
+    "SlugDeleteNamedRange": "Identificador da ferramenta do Composio que apaga a marcação de um intervalo nomeado.",
+    "SlugDeleteParagraphBullets": "Identificador da ferramenta do Composio que retira marcadores de lista dos parágrafos selecionados.",
+    "SlugDeleteTab": "Identificador da ferramenta do Composio que exclui uma aba de um documento.",
+    "SlugDeleteTableColumn": "Identificador da ferramenta do Composio que remove colunas de uma tabela no documento.",
+    "SlugDeleteTableRow": "Identificador da ferramenta do Composio que remove uma linha específica de uma tabela.",
+    "SlugExportDocumentPDF": "Identificador da ferramenta do Composio que exporta um documento do Google Docs em formato PDF.",
+    "SlugGetDocument": "Identificador da ferramenta do Composio que busca a estrutura completa de um documento pelo identificador.",
+    "SlugGetDocumentEndIndex": "Identificador da ferramenta do Composio que informa o índice final de um documento, aba ou segmento.",
+    "SlugGetDocumentPlaintext": "Identificador da ferramenta do Composio que extrai o conteúdo do documento em texto simples.",
+    "SlugGetDriveFileMetadata": "Identificador da ferramenta do Composio que consulta os metadados de um arquivo no Google Drive.",
+    "SlugGetSpreadsheetValues": "Identificador da ferramenta do Composio que lê valores de células em uma planilha do Google Sheets.",
+    "SlugInsertImageInTableCell": "Identificador da ferramenta do Composio que insere uma imagem dentro de uma célula de tabela.",
+    "SlugInsertInlineImage": "Identificador da ferramenta do Composio que insere uma imagem alinhada no corpo do documento.",
+    "SlugInsertPageBreak": "Identificador da ferramenta do Composio que adiciona uma quebra de página no documento.",
+    "SlugInsertTable": "Identificador da ferramenta do Composio que insere uma tabela vazia no documento.",
+    "SlugInsertTableColumn": "Identificador da ferramenta do Composio que adiciona colunas em uma tabela existente.",
+    "SlugInsertTableRow": "Identificador da ferramenta do Composio que adiciona linhas em uma tabela existente.",
+    "SlugInsertText": "Identificador da ferramenta do Composio que insere texto em uma posição ou ao final do documento.",
+    "SlugInsertTextInTableCell": "Identificador da ferramenta do Composio que grava texto em uma célula específica de uma tabela.",
+    "SlugListDrivePermissions": "Identificador da ferramenta do Composio que lista as permissões de compartilhamento de um item no Drive.",
+    "SlugListSpreadsheetCharts": "Identificador da ferramenta do Composio que lista os gráficos disponíveis em uma planilha do Google Sheets.",
+    "SlugReplaceAllText": "Identificador da ferramenta do Composio que substitui todas as ocorrências de um trecho no documento.",
+    "SlugReplaceImage": "Identificador da ferramenta do Composio que troca uma imagem já inserida no documento por outra.",
+    "SlugSearchDocuments": "Identificador da ferramenta do Composio que pesquisa documentos do Google Docs no Google Drive.",
+    "SlugUnmergeTableCells": "Identificador da ferramenta do Composio que desfaz a mesclagem de células em uma tabela.",
+    "SlugUpdateDocument": "Identificador da ferramenta do Composio que aplica uma sequência de edições em lote no documento.",
+    "SlugUpdateDocumentBatch": "Identificador da ferramenta descontinuada do Composio para atualizações em lote.",
+    "SlugUpdateDocumentMarkdown": "Identificador da ferramenta do Composio que substitui todo o conteúdo do documento por Markdown renderizado.",
+    "SlugUpdateDocumentSectionMarkdown": "Identificador da ferramenta do Composio que substitui ou insere uma seção do documento usando Markdown.",
+    "SlugUpdateDocumentStyle": "Identificador da ferramenta do Composio que altera margens, tamanho de página e outros estilos do documento.",
+    "SlugUpdateTabProperties": "Identificador da ferramenta do Composio que altera título, posição ou ícone de uma aba.",
+    "SlugUpdateTableRowStyle": "Identificador da ferramenta do Composio que ajusta altura mínima e estilo de linhas de tabela.",
+    "SlugUploadDriveFile": "Identificador da ferramenta do Composio que envia um arquivo para o Google Drive."
+  },
+  "errors": {
+    "ErrConflictingPlaceholderValue": "Um valor de substituição informado no preenchimento de modelo contém outro marcador da mesma chamada, o que faria uma troca sobrescrever a outra. Nenhuma cópia foi criada; ajuste os valores ou separe as chaves conflitantes antes de tentar novamente.",
+    "ErrCopyResultUncertain": "A cópia do modelo terminou sem erro, mas o retorno não trouxe o identificador do novo documento. Confira no Google Drive se a cópia foi criada antes de repetir a chamada para evitar arquivos duplicados.",
+    "ErrCreateResultUncertain": "A criação do documento a partir de Markdown concluiu sem devolver o identificador do arquivo gerado. Verifique no Google Docs se o documento apareceu antes de reenviar a operação.",
+    "ErrDocumentTextMissing": "A resposta da leitura de texto simples veio sem nenhum campo reconhecível de conteúdo textual. Inspecione o JSON bruto e o identificador do log no resultado para verificar o formato devolvido pela ferramenta.",
+    "ErrExportContentMissing": "A exportação em PDF não retornou bytes em base64, caminho de arquivo nem link de download. Verifique o retorno bruto e o log no Composio para confirmar se o arquivo pode ser exportado.",
+    "ErrIncompleteDownload": "A transmissão do PDF pelo link assinado foi encerrada antes de entregar todos os bytes declarados no cabeçalho de tamanho. Repita a exportação e verifique a estabilidade da rede.",
+    "ErrPDFTooLarge": "O PDF exportado ultrapassou o tamanho máximo configurado para gravação. Aumente o limite na entrada quando aceitável ou reduza o tamanho do documento antes de exportar.",
+    "ErrPlaceholdersUnmatched": "Um ou mais marcadores esperados não foram encontrados nenhuma vez no documento preenchido. Confira a lista de não encontrados no resultado e ajuste a grafia dos marcadores no modelo.",
+    "ErrProviderAPI": "A execução falhou na própria API do Google Docs ou do Google Drive, e não na plataforma do Composio. Converta o erro para *ProviderError para inspecionar o código, o status HTTP e a mensagem devolvidos pelo Google.",
+    "ErrReplacementsUnverified": "Uma ou mais substituições terminaram sem informar quantas ocorrências mudaram na resposta. Inspecione a lista de não verificados e abra o documento para confirmar se todos os marcadores foram trocados.",
+    "ErrUnrecognizedResponse": "A ferramenta respondeu sem erro, mas o JSON devolvido estava vazio, inválido ou em estrutura inesperada. Consulte o conteúdo bruto e o identificador de log no resultado para diagnosticar a mudança."
+  },
+  "types": {
+    "AppendTextInput": {
+      "description": "Configuração para acrescentar texto ao final de um documento, aba ou segmento específico.",
+      "fields": {
+        "DocumentID": "Identificador obrigatório do documento do Google Docs que receberá o texto.",
+        "SegmentID": "Identificador opcional de cabeçalho, rodapé ou nota; deixe vazio para escrever no corpo principal.",
+        "TabID": "Identificador opcional da aba de destino em documentos com múltiplas abas.",
+        "Text": "Texto obrigatório a anexar exatamente como informado, sem remover espaços nem incluir quebra de linha automática."
+      }
+    },
+    "AppendTextResult": {
+      "description": "Resumo devolvido após acrescentar texto ao final do documento.",
+      "fields": {
+        "DocumentID": "Identificador do documento atualizado.",
+        "LogID": "Identificador único do log de execução no Composio.",
+        "Raw": "Payload JSON original devolvido pela ferramenta."
+      }
+    },
+    "CopyDocumentParams": {
+      "description": "Parâmetros para criar uma cópia de um documento existente no Google Docs.",
+      "fields": {
+        "DocumentID": "Identificador obrigatório do documento de origem a duplicar.",
+        "IncludeSharedDrives": "Quando verdadeiro, permite localizar e copiar documentos armazenados em drives compartilhados.",
+        "Title": "Título opcional para o novo arquivo copiado no Google Drive."
+      }
+    },
+    "CreateAndPopulateTableParams": {
+      "description": "Parâmetros para inserir uma nova tabela no documento já preenchida com valores.",
+      "fields": {
+        "CellData": "Matriz bidimensional obrigatória (linhas e colunas) com o texto de cada célula.",
+        "Columns": "Quantidade de colunas da tabela criada.",
+        "DocumentID": "Identificador obrigatório do documento onde a tabela será inserida.",
+        "Index": "Posição inicial baseada em zero (em unidades UTF-16) onde a tabela será colocada.",
+        "InsertAtEndOfSegment": "Quando verdadeiro, adiciona a tabela ao final do corpo ou do segmento indicado.",
+        "Rows": "Quantidade de linhas da tabela criada.",
+        "SegmentID": "Identificador opcional do cabeçalho, rodapé ou nota de destino.",
+        "TabID": "Identificador opcional da aba que receberá a tabela."
+      }
+    },
+    "CreateBlankDocumentParams": {
+      "description": "Parâmetros da ferramenta descontinuada de criação de documento vazio.",
+      "fields": {
+        "Title": "Título obrigatório do novo documento em branco."
+      }
+    },
+    "CreateDocumentMarkdownParams": {
+      "description": "Parâmetros diretos para criar um documento do Google Docs a partir de conteúdo em Markdown.",
+      "fields": {
+        "ImageAssets": "Lista opcional de descritores JSON de imagens enviadas que podem ser referenciadas pelo Markdown.",
+        "MarkdownText": "Conteúdo inicial em Markdown que será convertido em formatação do Google Docs.",
+        "Title": "Título obrigatório do novo documento criado no Drive."
+      }
+    },
+    "CreateDocumentParams": {
+      "description": "Parâmetros para criar um novo documento no Google Docs com texto inicial opcional.",
+      "fields": {
+        "Text": "Conteúdo textual inicial opcional gravado logo na abertura do documento.",
+        "Title": "Título obrigatório do documento, usado também como nome do arquivo no Google Drive."
+      }
+    },
+    "CreateDriveFileParams": {
+      "description": "Parâmetros para criar um arquivo, pasta ou atalho diretamente no Google Drive.",
+      "fields": {
+        "AppProperties": "Objeto JSON com propriedades personalizadas privadas visíveis apenas à aplicação.",
+        "Description": "Descrição curta armazenada nos metadados do arquivo.",
+        "Fields": "Seletor de campos parciais do Google Drive para reduzir o tamanho da resposta.",
+        "MIMEType": "Tipo MIME do item criado, como \"application/vnd.google-apps.folder\" para pastas.",
+        "Name": "Nome do arquivo ou pasta no Google Drive.",
+        "ParentFolderID": "Identificador da pasta pai onde o item será criado.",
+        "Properties": "Objeto JSON com propriedades personalizadas públicas legíveis por outros aplicativos.",
+        "ShortcutTargetID": "Identificador do item de destino quando o arquivo criado for um atalho.",
+        "Starred": "Marca o novo item com estrela no Drive quando verdadeiro.",
+        "SupportsAllDrives": "Habilita a criação tanto em Meu Drive quanto em drives compartilhados."
+      }
+    },
+    "CreateFooterParams": {
+      "description": "Parâmetros para adicionar um rodapé ao documento ou a uma seção específica.",
+      "fields": {
+        "DocumentID": "Identificador obrigatório do documento que receberá o rodapé.",
+        "SectionBreakLocation": "Objeto JSON indicando a quebra de seção imediatamente anterior à seção que usará este rodapé.",
+        "Type": "Tipo obrigatório do rodapé no Google Docs, como \"DEFAULT\"."
+      }
+    },
+    "CreateFootnoteParams": {
+      "description": "Parâmetros para inserir uma referência de nota de rodapé no documento.",
+      "fields": {
+        "DocumentID": "Identificador obrigatório do documento onde a nota será adicionada.",
+        "EndOfSegmentLocation": "Objeto JSON que posiciona a nota no final do corpo do documento.",
+        "Location": "Objeto JSON com o índice exato onde a referência da nota será inserida."
+      }
+    },
+    "CreateFromMarkdownInput": {
+      "description": "Entrada do atalho de alto nível para criar um documento formatado a partir de Markdown.",
+      "fields": {
+        "ImageAssets": "Lista opcional de descritores JSON de imagens referenciadas no conteúdo Markdown.",
+        "Markdown": "Conteúdo obrigatório em Markdown enviado literalmente, sem aparar espaços.",
+        "Title": "Título obrigatório do novo documento no Google Docs."
+      }
+    },
+    "CreateFromMarkdownResult": {
+      "description": "Metadados extraídos do documento gerado a partir de Markdown.",
+      "fields": {
+        "DocumentID": "Identificador único do documento criado no Google Docs.",
+        "LogID": "Identificador do log de execução no Composio.",
+        "Raw": "Payload JSON original devolvido pela ferramenta.",
+        "Title": "Título retornado pelo serviço ou o título solicitado quando omitido na resposta.",
+        "URL": "Endereço web de edição do documento no Google Docs."
+      }
+    },
+    "CreateHeaderParams": {
+      "description": "Parâmetros para adicionar um cabeçalho ao documento e opcionalmente preencher seu texto.",
+      "fields": {
+        "DocumentID": "Identificador obrigatório do documento que receberá o cabeçalho.",
+        "SectionBreakLocation": "Objeto JSON da quebra de seção que inicia a seção vinculada ao cabeçalho.",
+        "Text": "Texto opcional inserido no cabeçalho logo após sua criação.",
+        "Type": "Tipo do cabeçalho no Google Docs, como \"DEFAULT\"."
+      }
+    },
+    "CreateNamedRangeParams": {
+      "description": "Parâmetros para demarcar um trecho do documento com um nome reutilizável.",
+      "fields": {
+        "DocumentID": "Identificador obrigatório do documento onde o intervalo será registrado.",
+        "Name": "Nome obrigatório atribuído ao intervalo demarcado.",
+        "RangeEndIndex": "Índice final exclusivo baseado em zero onde o intervalo termina.",
+        "RangeSegmentID": "Identificador opcional do cabeçalho, rodapé ou nota; deixe vazio para o corpo do texto.",
+        "RangeStartIndex": "Índice inicial baseado em zero onde o intervalo começa.",
+        "TabID": "Identificador opcional da aba que contém o trecho; quando omitido, vale a primeira aba."
+      }
+    },
+    "CreateParagraphBulletsParams": {
+      "description": "Parâmetros para aplicar marcadores ou numeração aos parágrafos de um intervalo.",
+      "fields": {
+        "CreateParagraphBullets": "Objeto JSON obrigatório com o intervalo e o estilo de marcador desejado.",
+        "DocumentID": "Identificador obrigatório do documento a formatar.",
+        "TabID": "Identificador opcional da aba aplicada ao intervalo de marcadores."
+      }
+    },
+    "CreateTabParams": {
+      "description": "Parâmetros para adicionar uma nova aba em um documento do Google Docs.",
+      "fields": {
+        "DocumentID": "Identificador obrigatório do documento onde a aba será criada.",
+        "TabProperties": "Objeto JSON opcional com título, posição, aba pai ou ícone da nova aba."
+      }
+    },
+    "DeleteContentRangeParams": {
+      "description": "Parâmetros para apagar definitivamente o conteúdo contido em um intervalo do documento.",
+      "fields": {
+        "DocumentID": "Identificador obrigatório do documento onde ocorrerá a remoção.",
+        "Range": "Objeto JSON obrigatório definindo início, fim e segmento do trecho a excluir."
+      }
+    },
+    "DeleteFooterParams": {
+      "description": "Parâmetros para excluir um rodapé existente do documento.",
+      "fields": {
+        "DocumentID": "Identificador obrigatório do documento que contém o rodapé.",
+        "FooterID": "Identificador obrigatório do rodapé que será removido.",
+        "TabID": "Identificador opcional da aba onde o rodapé está localizado."
+      }
+    },
+    "DeleteHeaderParams": {
+      "description": "Parâmetros para excluir um cabeçalho existente do documento.",
+      "fields": {
+        "DocumentID": "Identificador obrigatório do documento que contém o cabeçalho.",
+        "HeaderID": "Identificador obrigatório do cabeçalho que será removido.",
+        "TabID": "Identificador opcional da aba onde o cabeçalho está localizado."
+      }
+    },
+    "DeleteNamedRangeParams": {
+      "description": "Parâmetros para remover a definição de um intervalo nomeado sem apagar o texto do documento.",
+      "fields": {
+        "DeleteNamedRange": "Objeto JSON obrigatório identificando o intervalo nomeado pelo nome ou pelo identificador.",
+        "DocumentID": "Identificador obrigatório do documento que contém o intervalo."
+      }
+    },
+    "DeleteParagraphBulletsParams": {
+      "description": "Parâmetros para remover marcadores de lista dos parágrafos em um intervalo.",
+      "fields": {
+        "DocumentID": "Identificador obrigatório do documento a atualizar.",
+        "Range": "Objeto JSON obrigatório delimitando os parágrafos dos quais os marcadores sairão.",
+        "TabID": "Identificador opcional da aba onde está o intervalo."
+      }
+    },
+    "DeleteTabParams": {
+      "description": "Parâmetros para excluir permanentemente uma aba e seu conteúdo do documento.",
+      "fields": {
+        "DocumentID": "Identificador obrigatório do documento que contém a aba.",
+        "TabID": "Identificador obrigatório da aba a remover."
+      }
+    },
+    "DeleteTableColumnParams": {
+      "description": "Parâmetros para remover uma ou mais colunas de tabelas no documento.",
+      "fields": {
+        "DocumentID": "Identificador obrigatório do documento que contém a tabela.",
+        "Requests": "Lista obrigatória de objetos JSON descrevendo cada coluna a remover."
+      }
+    },
+    "DeleteTableRowParams": {
+      "description": "Parâmetros para remover uma linha específica de uma tabela no documento.",
+      "fields": {
+        "DocumentID": "Identificador obrigatório do documento que contém a tabela.",
+        "TableCellLocation": "Objeto JSON obrigatório apontando uma célula da linha que será excluída."
+      }
+    },
+    "ExportDocumentPDFParams": {
+      "description": "Parâmetros diretos para solicitar ao Composio a exportação de um documento em PDF.",
+      "fields": {
+        "FileID": "Identificador obrigatório do documento do Google Docs a exportar.",
+        "Filename": "Nome de arquivo sugerido para o PDF gerado, como \"proposta.pdf\"."
+      }
+    },
+    "ExportPDFInput": {
+      "description": "Configuração dos atalhos de exportação em PDF, incluindo limites de tamanho e inatividade.",
+      "fields": {
+        "DocumentID": "Identificador obrigatório do documento do Google Docs a exportar.",
+        "Filename": "Nome sugerido para o PDF exportado, como \"contrato-cliente.pdf\".",
+        "IdleTimeout": "Tempo limite de inatividade de rede durante o download do link assinado; usa 30 segundos quando omitido.",
+        "MaxBytes": "Tamanho máximo permitido em bytes ao gravar o PDF em fluxo; usa 10 MiB quando omitido."
+      }
+    },
+    "ExportPDFResult": {
+      "description": "Resultado da exportação em PDF com bytes decodificados, referência de arquivo ou link assinado.",
+      "fields": {
+        "BytesWritten": "Quantidade de bytes gravados no destino durante a exportação em fluxo.",
+        "Data": "Conteúdo binário do PDF quando a ferramenta devolve o arquivo embutido em base64.",
+        "DocumentID": "Identificador do documento exportado.",
+        "DownloadURL": "Link assinado temporário para download do PDF; omitido da representação em texto por segurança.",
+        "FileName": "Nome do arquivo PDF reportado pelo serviço ou solicitado na chamada.",
+        "FilePath": "Caminho local ou temporário devolvido pelo Composio quando o PDF vem como referência em disco.",
+        "LogID": "Identificador do log de execução no Composio.",
+        "MIMEType": "Tipo de mídia informado para o arquivo exportado, normalmente \"application/pdf\".",
+        "Raw": "Payload JSON original retornado pela ferramenta.",
+        "Size": "Tamanho do PDF em bytes quando reportado ou calculado a partir do conteúdo decodificado."
+      }
+    },
+    "FillTemplateInput": {
+      "description": "Configuração para preencher marcadores em um documento existente ou em uma cópia de modelo.",
+      "fields": {
+        "DocumentID": "Identificador de um documento existente para alterar diretamente; não combine com TemplateID.",
+        "IncludeSharedDrives": "Permite copiar modelos armazenados em drives compartilhados quando verdadeiro.",
+        "MatchCase": "Exige correspondência exata de maiúsculas e minúsculas ao buscar marcadores.",
+        "RawKeys": "Desativa o envolvimento automático das chaves com chaves duplas, usando os textos exatos informados.",
+        "TabIDs": "Lista opcional de identificadores de abas onde as substituições serão aplicadas.",
+        "TemplateID": "Identificador do documento modelo a copiar antes de trocar os marcadores; não combine com DocumentID.",
+        "Title": "Título opcional aplicado à cópia criada a partir do modelo.",
+        "Values": "Mapa obrigatório ligando cada marcador ao texto substituto, enviado sem aparar espaços."
+      }
+    },
+    "FillTemplateResult": {
+      "description": "Relatório do preenchimento de modelo com contagem de substituições e eventuais pendências.",
+      "fields": {
+        "DocumentID": "Identificador do documento copiado ou atualizado.",
+        "LogID": "Identificador do log da última chamada executada no Composio.",
+        "Raw": "Payload JSON original da última chamada executada.",
+        "Remaining": "Marcadores que não chegaram a ser processados quando houve erro no meio do fluxo, permitindo retomar sem duplicar a cópia.",
+        "Replaced": "Mapa com a quantidade de ocorrências substituídas para cada marcador confirmado.",
+        "Title": "Título do documento resultante quando informado na resposta.",
+        "URL": "Endereço web do documento preenchido no Google Docs.",
+        "Unmatched": "Lista ordenada de marcadores verificados que tiveram zero ocorrências no documento.",
+        "Unverified": "Lista ordenada de marcadores concluídos cuja resposta não informou a contagem de trocas."
+      }
+    },
+    "GetDocumentEndIndexParams": {
+      "description": "Parâmetros para descobrir o índice final onde novos elementos podem ser inseridos.",
+      "fields": {
+        "DocumentID": "Identificador obrigatório do documento consultado.",
+        "SegmentID": "Identificador opcional do cabeçalho, rodapé ou nota consultada.",
+        "TabID": "Identificador opcional da aba cujo índice final será calculado."
+      }
+    },
+    "GetDocumentParams": {
+      "description": "Parâmetros para obter a estrutura completa de um documento do Google Docs.",
+      "fields": {
+        "ID": "Identificador obrigatório do documento nativo do Google Docs.",
+        "IncludeTabsContent": "Quando verdadeiro, inclui na resposta o conteúdo estruturado de todas as abas do documento."
+      }
+    },
+    "GetDocumentPlaintextParams": {
+      "description": "Parâmetros para extrair o conteúdo do documento em texto simples com controle de seções.",
+      "fields": {
+        "DocumentID": "Identificador obrigatório do documento a ler.",
+        "IncludeFooters": "Inclui o texto dos rodapés na saída quando verdadeiro.",
+        "IncludeFootnotes": "Inclui o conteúdo das notas de rodapé na saída quando verdadeiro.",
+        "IncludeHeaders": "Inclui o texto dos cabeçalhos na saída quando verdadeiro.",
+        "IncludeTables": "Inclui o texto das células de tabelas na saída quando verdadeiro.",
+        "IncludeTabsContent": "Quando verdadeiro, extrai o texto de todas as abas do documento.",
+        "TabIDs": "Lista opcional de abas específicas a incluir quando a leitura multiaba está ativa.",
+        "TableCellDelimiter": "Separador usado entre células da mesma linha de tabela; usa tabulação por padrão.",
+        "TableRowDelimiter": "Separador usado entre linhas de tabela; usa quebra de linha por padrão."
+      }
+    },
+    "GetDriveFileMetadataParams": {
+      "description": "Parâmetros para consultar metadados de um arquivo no Google Drive.",
+      "fields": {
+        "Fields": "Seletor de campos parciais do Google Drive para escolher quais propriedades retornar.",
+        "FileID": "Identificador obrigatório do arquivo no Google Drive.",
+        "IncludeLabels": "Lista separada por vírgulas de identificadores de rótulos corporativos a incluir.",
+        "IncludePermissionsForView": "Solicita permissões adicionais vinculadas à visualização publicada.",
+        "SupportsAllDrives": "Habilita a consulta para arquivos em Meu Drive e drives compartilhados."
+      }
+    },
+    "GetSpreadsheetValuesParams": {
+      "description": "Parâmetros para ler um intervalo de células de uma planilha do Google Sheets.",
+      "fields": {
+        "DateTimeRenderOption": "Define como datas, horas e durações vêm formatadas quando os valores não são formatados.",
+        "MajorDimension": "Define se a lista externa representa linhas (\"ROWS\") ou colunas (\"COLUMNS\").",
+        "Range": "Intervalo obrigatório em notação A1 ou R1C1, como \"Resumo!A1:D20\".",
+        "SpreadsheetID": "Identificador obrigatório da planilha extraído da URL do Google Sheets.",
+        "ValueRenderOption": "Controla se os valores chegam formatados, brutos ou como fórmulas."
+      }
+    },
+    "InsertImageInTableCellParams": {
+      "description": "Parâmetros para inserir uma imagem dentro de uma célula específica de tabela.",
+      "fields": {
+        "CellContentIndex": "Deslocamento baseado em zero dentro do conteúdo da célula onde a imagem entrará.",
+        "DocumentID": "Identificador obrigatório do documento que contém a tabela.",
+        "ObjectSize": "Objeto JSON opcional definindo largura e altura da imagem inserida.",
+        "TableCellLocation": "Objeto JSON obrigatório identificando a tabela, a linha e a coluna da célula de destino.",
+        "URI": "Endereço público acessível da imagem que será inserida."
+      }
+    },
+    "InsertInlineImageParams": {
+      "description": "Parâmetros para inserir uma imagem alinhada diretamente no texto do documento.",
+      "fields": {
+        "DocumentID": "Identificador obrigatório do documento que receberá a imagem.",
+        "Location": "Objeto JSON obrigatório com o índice e o segmento onde a imagem será inserida.",
+        "ObjectSize": "Objeto JSON opcional especificando as dimensões desejadas para a imagem.",
+        "URI": "Endereço público acessível da imagem a incorporar."
+      }
+    },
+    "InsertPageBreakParams": {
+      "description": "Parâmetros para adicionar uma quebra de página em uma posição do documento.",
+      "fields": {
+        "DocumentID": "Identificador obrigatório do documento a atualizar.",
+        "InsertPageBreak": "Definição obrigatória em texto JSON da posição onde a quebra de página entrará."
+      }
+    },
+    "InsertTableColumnParams": {
+      "description": "Parâmetros para adicionar novas colunas em uma tabela existente no documento.",
+      "fields": {
+        "DocumentID": "Identificador obrigatório do documento que contém a tabela.",
+        "Requests": "Lista obrigatória de objetos JSON especificando cada inserção de coluna."
+      }
+    },
+    "InsertTableParams": {
+      "description": "Parâmetros para criar uma tabela vazia no documento.",
+      "fields": {
+        "Columns": "Número de colunas da tabela a criar.",
+        "DocumentID": "Identificador obrigatório do documento de destino.",
+        "Index": "Índice baseado em zero em unidades UTF-16 onde a tabela será inserida.",
+        "InsertAtEndOfSegment": "Insere a tabela no fim do corpo ou do segmento indicado quando verdadeiro.",
+        "Rows": "Número de linhas da tabela a criar.",
+        "SegmentID": "Identificador opcional do cabeçalho, rodapé ou nota de destino.",
+        "TabID": "Identificador opcional da aba onde a tabela será adicionada."
+      }
+    },
+    "InsertTableRowParams": {
+      "description": "Parâmetros para adicionar novas linhas em uma tabela existente no documento.",
+      "fields": {
+        "DocumentID": "Identificador obrigatório do documento que contém a tabela.",
+        "Requests": "Lista obrigatória de objetos JSON descrevendo cada inserção de linha."
+      }
+    },
+    "InsertTextInTableCellParams": {
+      "description": "Parâmetros para escrever texto em uma célula específica de uma tabela.",
+      "fields": {
+        "ColumnIndex": "Índice baseado em zero da coluna da célula alvo.",
+        "DocumentID": "Identificador obrigatório do documento que contém a tabela.",
+        "RowIndex": "Índice baseado em zero da linha da célula alvo.",
+        "TabID": "Identificador opcional da aba onde a tabela está localizada.",
+        "TableStartIndex": "Índice inicial baseado em zero (em unidades UTF-16) onde a tabela começa no documento.",
+        "Text": "Texto obrigatório a gravar dentro da célula."
+      }
+    },
+    "InsertTextParams": {
+      "description": "Parâmetros para inserir texto em uma posição específica ou no final do documento.",
+      "fields": {
+        "AppendToEnd": "Quando verdadeiro, adiciona o texto ao final do corpo do documento sem precisar de índice.",
+        "DocumentID": "Identificador obrigatório do documento de destino.",
+        "InsertionIndex": "Índice baseado em zero em unidades UTF-16 onde o texto será inserido.",
+        "SegmentID": "Identificador opcional do cabeçalho, rodapé ou nota onde o texto entrará.",
+        "TabID": "Identificador opcional da aba que receberá o texto.",
+        "TextToInsert": "Conteúdo textual obrigatório a inserir no documento."
+      }
+    },
+    "ListDrivePermissionsParams": {
+      "description": "Parâmetros para consultar a lista de pessoas, grupos ou domínios com acesso a um item no Drive.",
+      "fields": {
+        "Fields": "Seletor de campos parciais do Google Drive para limitar os dados de cada permissão.",
+        "FileID": "Identificador obrigatório do arquivo ou drive compartilhado.",
+        "IncludePermissionsForView": "Inclui permissões relativas à visualização publicada quando informado.",
+        "PageSize": "Quantidade máxima de permissões retornadas por página, entre 1 e 100.",
+        "PageToken": "Token de paginação obtido na consulta anterior para buscar a próxima página.",
+        "SupportsAllDrives": "Habilita a listagem em Meu Drive e em drives compartilhados.",
+        "UseDomainAdminAccess": "Usa privilégios administrativos do Google Workspace para consultar um drive compartilhado."
+      }
+    },
+    "ListSpreadsheetChartsParams": {
+      "description": "Parâmetros para consultar os gráficos existentes em uma planilha do Google Sheets.",
+      "fields": {
+        "SpreadsheetID": "Identificador obrigatório da planilha de onde os gráficos serão listados."
+      }
+    },
+    "ReadTextInput": {
+      "description": "Entrada do atalho de alto nível para ler o texto simples de um documento.",
+      "fields": {
+        "DocumentID": "Identificador obrigatório do documento a consultar.",
+        "IncludeFooters": "Inclui rodapés no texto extraído quando verdadeiro.",
+        "IncludeFootnotes": "Inclui notas de rodapé no texto extraído quando verdadeiro.",
+        "IncludeHeaders": "Inclui cabeçalhos no texto extraído quando verdadeiro.",
+        "IncludeTables": "Inclui conteúdo de tabelas no texto extraído quando verdadeiro.",
+        "IncludeTabsContent": "Extrai texto de todas as abas do documento quando verdadeiro.",
+        "TabIDs": "Filtra abas específicas quando a leitura de múltiplas abas está ativa."
+      }
+    },
+    "ReadTextResult": {
+      "description": "Texto simples extraído e metadados retornados pela leitura de alto nível.",
+      "fields": {
+        "DocumentID": "Identificador do documento lido.",
+        "LogID": "Identificador do log de execução no Composio.",
+        "Raw": "Payload JSON original devolvido pela ferramenta.",
+        "Text": "Texto simples completo preservado exatamente como retornado, sem aparar espaços.",
+        "Title": "Título do documento quando presente na resposta da ferramenta."
+      }
+    },
+    "ReplaceAllTextParams": {
+      "description": "Parâmetros para localizar e substituir todas as ocorrências de um trecho no documento.",
+      "fields": {
+        "DocumentID": "Identificador obrigatório do documento a modificar.",
+        "FindText": "Texto ou padrão obrigatório a procurar no documento.",
+        "MatchCase": "Exige diferenciação entre maiúsculas e minúsculas quando verdadeiro.",
+        "ReplaceText": "Texto obrigatório que substituirá cada ocorrência encontrada.",
+        "SearchByRegex": "Interpreta o texto de busca como expressão regular quando verdadeiro.",
+        "TabIDs": "Lista opcional de abas restritas; quando omitida, a troca vale em todas as abas."
+      }
+    },
+    "ReplaceImageParams": {
+      "description": "Parâmetros para trocar uma imagem já presente no documento por uma nova origem.",
+      "fields": {
+        "DocumentID": "Identificador obrigatório do documento que contém a imagem.",
+        "ReplaceImage": "Objeto JSON obrigatório com o identificador do objeto de imagem e a nova URI."
+      }
+    },
+    "SearchDocumentsParams": {
+      "description": "Filtros e ordenação para pesquisar documentos do Google Docs no Google Drive.",
+      "fields": {
+        "CreatedAfter": "Retorna somente documentos criados após a data informada.",
+        "IncludeSharedDrives": "Inclui resultados armazenados em drives compartilhados acessíveis pela conta.",
+        "IncludeTrashed": "Inclui documentos enviados para a lixeira quando verdadeiro.",
+        "MaxResults": "Limite de documentos retornados por página, entre 1 e 100.",
+        "ModifiedAfter": "Retorna somente documentos modificados após a data informada.",
+        "OrderBy": "Campo e direção de ordenação dos resultados da busca.",
+        "PageToken": "Cursor retornado pela página anterior para continuar a pesquisa.",
+        "Query": "Expressão de busca para filtrar documentos por nome ou conteúdo.",
+        "ResponseDetail": "Nível de detalhamento dos campos devolvidos para cada documento.",
+        "SharedWithMe": "Restringe a pesquisa a documentos compartilhados com a conta conectada.",
+        "StarredOnly": "Retorna apenas documentos marcados com estrela quando verdadeiro."
+      }
+    },
+    "ToolResult": {
+      "description": "Envelope bruto devolvido pelas chamadas diretas às ferramentas do Google Docs no Composio.",
+      "fields": {
+        "Data": "Payload JSON devolvido pela ferramenta, pronto para decodificar com Decode.",
+        "LogID": "Identificador único do log de execução no Composio.",
+        "SessionInfo": "Metadados de sessão retornados junto à execução quando presentes."
+      }
+    },
+    "UnmergeTableCellsParams": {
+      "description": "Parâmetros para desfazer a mesclagem de um intervalo de células em uma tabela.",
+      "fields": {
+        "DocumentID": "Identificador obrigatório do documento que contém a tabela.",
+        "TableRange": "Objeto JSON obrigatório descrevendo a célula inicial e a extensão de linhas e colunas a desmesclar."
+      }
+    },
+    "UpdateDocumentBatchParams": {
+      "description": "Parâmetros da ferramenta descontinuada para enviar atualizações em lote ao documento.",
+      "fields": {
+        "DocumentID": "Identificador obrigatório do documento a modificar.",
+        "Requests": "Lista obrigatória de operações JSON do Google Docs a aplicar em sequência.",
+        "WriteControl": "Objeto JSON opcional com a revisão esperada para evitar sobrescrita concorrente."
+      }
+    },
+    "UpdateDocumentMarkdownParams": {
+      "description": "Parâmetros para substituir todo o conteúdo de um documento ou aba por Markdown renderizado.",
+      "fields": {
+        "ID": "Identificador obrigatório do documento do Google Docs a sobrescrever.",
+        "Markdown": "Conteúdo obrigatório em Markdown que substituirá integralmente o texto atual.",
+        "TabID": "Identificador opcional da aba a substituir; quando omitido, substitui a primeira aba."
+      }
+    },
+    "UpdateDocumentParams": {
+      "description": "Parâmetros para aplicar uma lista de edições estruturadas em lote no documento.",
+      "fields": {
+        "DocumentID": "Identificador obrigatório do documento a editar.",
+        "EditDocs": "Lista obrigatória de objetos JSON representando cada instrução de edição."
+      }
+    },
+    "UpdateDocumentSectionMarkdownParams": {
+      "description": "Parâmetros para inserir ou substituir uma faixa específica do documento com Markdown formatado.",
+      "fields": {
+        "DocumentID": "Identificador obrigatório do documento a atualizar.",
+        "EndIndex": "Índice final exclusivo (baseado em 1) do trecho a substituir; deve ser maior ou igual ao início.",
+        "MarkdownText": "Conteúdo obrigatório em Markdown a renderizar na seção indicada.",
+        "StartIndex": "Índice inicial (baseado em 1, em unidades UTF-16) onde a inserção ou substituição começa.",
+        "TabID": "Identificador opcional da aba que contém a seção."
+      }
+    },
+    "UpdateDocumentStyleParams": {
+      "description": "Parâmetros para alterar propriedades de layout da página, como margens, cor de fundo e tamanho.",
+      "fields": {
+        "DocumentID": "Identificador obrigatório do documento cujo estilo será alterado.",
+        "DocumentStyle": "Objeto JSON obrigatório contendo as novas definições de estilo do documento.",
+        "Fields": "Lista separada por vírgulas dos nomes de campos a atualizar, como \"marginTop,pageSize\".",
+        "TabID": "Identificador opcional da aba que receberá o novo estilo."
+      }
+    },
+    "UpdateTabPropertiesParams": {
+      "description": "Parâmetros para modificar título, hierarquia, ordem ou emoji de uma aba do documento.",
+      "fields": {
+        "DocumentID": "Identificador obrigatório do documento que contém a aba.",
+        "Fields": "Lista separada por vírgulas das propriedades a alterar, como \"title,iconEmoji\".",
+        "TabID": "Identificador obrigatório da aba a atualizar.",
+        "TabProperties": "Objeto JSON obrigatório com os novos valores de propriedades da aba."
+      }
+    },
+    "UpdateTableRowStyleParams": {
+      "description": "Parâmetros para ajustar a formatação de linhas de tabela, como altura mínima e cabeçalho repetido.",
+      "fields": {
+        "DocumentID": "Identificador obrigatório do documento que contém a tabela.",
+        "UpdateTableRowStyle": "Objeto JSON obrigatório especificando a tabela, os índices de linha e o estilo desejado."
+      }
+    },
+    "UploadDriveFileParams": {
+      "description": "Parâmetros para enviar um arquivo de até 5 MiB ao Google Drive via upload multipart.",
+      "fields": {
+        "Description": "Descrição opcional gravada nos metadados do arquivo enviado.",
+        "Fields": "Seletor de campos parciais do Google Drive para o objeto retornado.",
+        "File": "Objeto JSON obrigatório com o conteúdo do arquivo a enviar (limite de 5 MiB).",
+        "MIMEType": "Tipo MIME opcional do arquivo; usa o tipo do arquivo enviado ou \"application/octet-stream\".",
+        "Name": "Nome opcional no Drive; assume o nome original do arquivo quando omitido.",
+        "ParentFolderID": "Identificador opcional da pasta de destino no Google Drive.",
+        "SupportsAllDrives": "Habilita o envio para pastas tanto em Meu Drive quanto em drives compartilhados."
+      }
+    }
+  },
+  "entries": {
+    "Client.AppendText": {
+      "summary": "Acrescenta texto ao final do documento ou segmento informado sem remover espaços nem adicionar quebras de linha por conta própria.",
+      "when": "Para registrar novas entradas em um diário de bordo, ata contínua ou histórico operacional ao final do arquivo.",
+      "returns": "O identificador do documento atualizado, o LogID da execução e o JSON bruto devolvido.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "errors": [
+        {
+          "name": "composio.ErrWriteResponseUnreadable",
+          "description": "O texto pode já ter sido anexado ao documento sem confirmação legível. Leia o final do arquivo antes de reenviar para evitar duplicação."
+        }
+      ],
+      "example": "res, _, err := client.AppendText(ctx, docs.AppendTextInput{\n\tDocumentID: \"doc_exemplo_01\",\n\tText:       \"\\nRegistro de acompanhamento concluído em 12/01.\",\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(res.DocumentID, res.LogID)",
+      "mcp_excluded_reason": "Covered by gdocs_append_text via GetDocumentEndIndex + InsertText with preview confirmation."
+    },
+    "Client.CopyDocument": {
+      "summary": "Duplica um documento existente do Google Docs criando um novo arquivo independente no Google Drive.",
+      "when": "Ao gerar uma proposta comercial ou contrato individual a partir de um modelo padrão mantido pela equipe.",
+      "returns": "Metadados da cópia recém-criada em JSON bruto, identificador de log e resposta HTTP.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "errors": [
+        {
+          "name": "composio.ErrWriteResponseUnreadable",
+          "description": "A cópia pode ter sido criada no Drive mesmo sem resposta legível. Pesquise os documentos recentes antes de duplicar novamente."
+        }
+      ],
+      "example": "compartilhados := true\nres, _, err := client.CopyDocument(ctx, docs.CopyDocumentParams{\n\tDocumentID:          \"doc_modelo_01\",\n\tTitle:               \"Proposta Comercial - Cliente Exemplo\",\n\tIncludeSharedDrives: &compartilhados,\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(string(res.Data))"
+    },
+    "Client.CreateAndPopulateTable": {
+      "summary": "Insere uma nova tabela no documento e grava o conteúdo de todas as células de uma só vez, alterando o corpo ou segmento escolhido.",
+      "when": "Ao montar quadros de preços, cronogramas ou comparativos técnicos sem precisar preencher célula por célula.",
+      "returns": "Confirmação da criação e preenchimento da tabela em JSON bruto junto aos cabeçalhos HTTP.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "noFinal := true\nres, _, err := client.CreateAndPopulateTable(ctx, docs.CreateAndPopulateTableParams{\n\tDocumentID:           \"doc_exemplo_01\",\n\tRows:                 2,\n\tColumns:              2,\n\tInsertAtEndOfSegment: &noFinal,\n\tCellData: [][]any{\n\t\t{\"Etapa\", \"Responsável\"},\n\t\t{\"Implantação\", \"Ana Souza\"},\n\t},\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(res.LogID)",
+      "mcp_excluded_reason": "Table layout manipulation is outside the curated MCP profile."
+    },
+    "Client.CreateBlankDocument": {
+      "summary": "Cria um documento em branco usando a ferramenta descontinuada do Composio; prefira CreateDocument em integrações novas.",
+      "when": "Somente para manter compatibilidade com fluxos legados que dependem explicitamente da ação antiga de criação vazia.",
+      "returns": "Dados iniciais do documento vazio gerado pela ação antiga e resposta HTTP.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "res, _, err := client.CreateBlankDocument(ctx, docs.CreateBlankDocumentParams{\n\tTitle: \"Rascunho Temporário\",\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(string(res.Data))",
+      "mcp_excluded_reason": "Covered by gdocs_create_document without markdown."
+    },
+    "Client.CreateDocument": {
+      "summary": "Cria um novo documento no Google Docs com o título definido e, opcionalmente, grava um texto inicial no corpo.",
+      "when": "Ao abrir uma nova ata de reunião, briefing ou memorando diretamente a partir do seu sistema.",
+      "returns": "Identificador e metadados do documento criado em JSON, acompanhados da resposta HTTP.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "res, _, err := client.CreateDocument(ctx, docs.CreateDocumentParams{\n\tTitle: \"Ata da Reunião Semanal\",\n\tText:  \"Pauta inicial: revisão de entregas e próximos passos.\",\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(string(res.Data))"
+    },
+    "Client.CreateDocumentMarkdown": {
+      "summary": "Gera um documento do Google Docs convertendo texto em Markdown (títulos, listas, links e imagens referenciadas) pela ferramenta direta.",
+      "when": "Quando você quer acesso direto ao payload bruto da ferramenta de criação por Markdown sem a extração de metadados do atalho.",
+      "returns": "Retorno bruto da conversão de Markdown para Google Docs e a resposta HTTP.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "res, _, err := client.CreateDocumentMarkdown(ctx, docs.CreateDocumentMarkdownParams{\n\tTitle:        \"Guia de Integração\",\n\tMarkdownText: \"# Guia\\n\\n- Configurar credenciais\\n- Validar conexão\",\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(string(res.Data))"
+    },
+    "Client.CreateDriveFile": {
+      "summary": "Cria um arquivo, pasta ou atalho diretamente no Google Drive com metadados, pasta pai e propriedades personalizadas.",
+      "when": "Ao organizar pastas de clientes no Drive antes de mover ou gerar documentos dentro delas.",
+      "returns": "Propriedades do item criado no Drive (como ID e tipo MIME) em JSON e resposta HTTP.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "todosDrives := true\nres, _, err := client.CreateDriveFile(ctx, docs.CreateDriveFileParams{\n\tName:              \"Contratos 2027\",\n\tMIMEType:          \"application/vnd.google-apps.folder\",\n\tDescription:       \"Pasta de contratos gerados automaticamente.\",\n\tSupportsAllDrives: &todosDrives,\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(string(res.Data))",
+      "mcp_excluded_reason": "Generic Drive file creation belongs to google-drive-composio-sdk-go/mcp."
+    },
+    "Client.CreateFooter": {
+      "summary": "Adiciona um novo rodapé ao documento ou a uma seção específica dele.",
+      "when": "Ao padronizar documentos corporativos com rodapé para numeração, aviso legal ou dados da empresa.",
+      "returns": "Identificador do rodapé adicionado em JSON bruto, além da resposta HTTP.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "res, _, err := client.CreateFooter(ctx, docs.CreateFooterParams{\n\tDocumentID: \"doc_exemplo_01\",\n\tType:       \"DEFAULT\",\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(string(res.Data))",
+      "mcp_excluded_reason": "Footer creation is outside the curated body-editing MCP profile."
+    },
+    "Client.CreateFootnote": {
+      "summary": "Insere uma referência de nota de rodapé no índice indicado ou no final do corpo do documento.",
+      "when": "Ao acrescentar citações, fontes técnicas ou observações jurídicas ligadas a um trecho do texto.",
+      "returns": "Identificador da nota de rodapé inserida em JSON e resposta HTTP.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "res, _, err := client.CreateFootnote(ctx, docs.CreateFootnoteParams{\n\tDocumentID:           \"doc_exemplo_01\",\n\tEndOfSegmentLocation: json.RawMessage(`{}`),\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(string(res.Data))",
+      "mcp_excluded_reason": "Footnote insertion is outside the curated MCP profile."
+    },
+    "Client.CreateFromMarkdown": {
+      "summary": "Cria um novo documento no Google Docs a partir de Markdown enviado literalmente e já devolve identificador, título e link prontos para uso.",
+      "when": "No fluxo principal de transformar relatórios, especificações ou artigos em Markdown em documentos editáveis do Google Docs.",
+      "returns": "Um resultado tipado contendo DocumentID, título, URL de edição, LogID e o payload JSON original.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "errors": [
+        {
+          "name": "ErrCreateResultUncertain",
+          "description": "A chamada terminou sem erro, mas sem identificador do documento. Confira o Google Drive antes de tentar criar novamente."
+        },
+        {
+          "name": "ErrUnrecognizedResponse",
+          "description": "O retorno não veio como objeto JSON reconhecível. Analise o campo Raw no resultado."
+        }
+      ],
+      "example": "res, _, err := client.CreateFromMarkdown(ctx, docs.CreateFromMarkdownInput{\n\tTitle:    \"Relatório Mensal\",\n\tMarkdown: \"# Resumo\\n\\nEntregas concluídas dentro do prazo previsto.\",\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(res.DocumentID, res.URL)",
+      "mcp_excluded_reason": "Covered by gdocs_create_document with markdown."
+    },
+    "Client.CreateHeader": {
+      "summary": "Cria um cabeçalho no documento ou em uma seção específica, podendo já gravar um texto inicial nele.",
+      "when": "Para incluir identificação do cliente, título do relatório ou classificação interna no topo das páginas.",
+      "returns": "Identificador do cabeçalho criado em JSON, LogID da execução e resposta HTTP.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "res, _, err := client.CreateHeader(ctx, docs.CreateHeaderParams{\n\tDocumentID: \"doc_exemplo_01\",\n\tType:       \"DEFAULT\",\n\tText:       \"Documento Interno - Exemplo\",\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(string(res.Data))",
+      "mcp_excluded_reason": "Header creation is outside the curated body-editing MCP profile."
+    },
+    "Client.CreateNamedRange": {
+      "summary": "Registra um intervalo nomeado cobrindo os índices escolhidos no texto para facilitar referências futuras.",
+      "when": "Ao marcar blocos específicos de um contrato ou relatório que o sistema precisará localizar e atualizar depois.",
+      "returns": "Identificador do intervalo nomeado registrado no documento em JSON e resposta HTTP.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "res, _, err := client.CreateNamedRange(ctx, docs.CreateNamedRangeParams{\n\tDocumentID:      \"doc_exemplo_01\",\n\tName:            \"clausula_pagamento\",\n\tRangeStartIndex: 1,\n\tRangeEndIndex:   45,\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(string(res.Data))",
+      "mcp_excluded_reason": "Named range management is an advanced API primitive outside the curated MCP profile."
+    },
+    "Client.CreateParagraphBullets": {
+      "summary": "Formata os parágrafos dentro do intervalo informado como lista com marcadores ou numeração.",
+      "when": "Depois de inserir itens de pauta ou requisitos em texto corrido e precisar transformá-los em lista estruturada.",
+      "returns": "Confirmação da aplicação dos marcadores de parágrafo, LogID e resposta HTTP.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "res, _, err := client.CreateParagraphBullets(ctx, docs.CreateParagraphBulletsParams{\n\tDocumentID: \"doc_exemplo_01\",\n\tCreateParagraphBullets: json.RawMessage(`{\"range\":{\"startIndex\":1,\"endIndex\":60},\"bulletPreset\":\"BULLET_DISC_CIRCLE_SQUARE\"}`),\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(res.LogID)",
+      "mcp_excluded_reason": "Fine-grained paragraph formatting is outside the curated MCP profile."
+    },
+    "Client.CreateTab": {
+      "summary": "Adiciona uma nova aba ao documento do Google Docs com as propriedades informadas.",
+      "when": "Para separar anexos, sprints ou departamentos em abas independentes dentro de um único documento.",
+      "returns": "Propriedades e identificador da aba criada em JSON bruto e resposta HTTP.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "res, _, err := client.CreateTab(ctx, docs.CreateTabParams{\n\tDocumentID:    \"doc_exemplo_01\",\n\tTabProperties: json.RawMessage(`{\"title\":\"Anexo Técnico\"}`),\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(string(res.Data))"
+    },
+    "Client.DeleteContentRange": {
+      "summary": "Apaga todo o texto, imagem ou elemento localizado entre os índices informados na versão atual do documento.",
+      "when": "Ao limpar um parágrafo obsoleto, remover um bloco de rascunho ou recortar uma seção inteira antes de reescrever.",
+      "returns": "Confirmação da remoção do intervalo de conteúdo, identificador de log e resposta HTTP.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "errors": [
+        {
+          "name": "composio.ErrWriteResponseUnreadable",
+          "description": "O trecho pode já ter sido removido sem confirmação legível. Leia o documento antes de repetir para não apagar índices deslocados."
+        }
+      ],
+      "example": "res, _, err := client.DeleteContentRange(ctx, docs.DeleteContentRangeParams{\n\tDocumentID: \"doc_exemplo_01\",\n\tRange:      json.RawMessage(`{\"startIndex\":10,\"endIndex\":40}`),\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(res.LogID)"
+    },
+    "Client.DeleteFooter": {
+      "summary": "Remove um rodapé específico da versão atual do documento, junto com o texto contido nele.",
+      "when": "Ao retirar rodapés antigos de um modelo antes de aplicar uma nova identidade visual.",
+      "returns": "Confirmação de exclusão do rodapé com LogID da execução e resposta HTTP.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "res, _, err := client.DeleteFooter(ctx, docs.DeleteFooterParams{\n\tDocumentID: \"doc_exemplo_01\",\n\tFooterID:   \"kix.rodape01\",\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(res.LogID)"
+    },
+    "Client.DeleteHeader": {
+      "summary": "Remove um cabeçalho específico da versão atual do documento, junto com todo o seu conteúdo.",
+      "when": "Para limpar cabeçalhos herdados de uma cópia antes de gerar a versão final para outro cliente.",
+      "returns": "Confirmação de remoção do cabeçalho com LogID e resposta HTTP.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "res, _, err := client.DeleteHeader(ctx, docs.DeleteHeaderParams{\n\tDocumentID: \"doc_exemplo_01\",\n\tHeaderID:   \"kix.cabecalho01\",\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(res.LogID)"
+    },
+    "Client.DeleteNamedRange": {
+      "summary": "Apaga a marcação de um intervalo nomeado no documento, mantendo intacto o texto dentro dele.",
+      "when": "Depois de concluir a automação sobre um bloco demarcado e querer limpar metadados que não serão mais usados.",
+      "returns": "Confirmação da retirada da marcação do intervalo nomeado e resposta HTTP.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "res, _, err := client.DeleteNamedRange(ctx, docs.DeleteNamedRangeParams{\n\tDocumentID:       \"doc_exemplo_01\",\n\tDeleteNamedRange: json.RawMessage(`{\"name\":\"clausula_pagamento\"}`),\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(res.LogID)",
+      "mcp_excluded_reason": "Named range deletion is an advanced API primitive outside the curated MCP profile."
+    },
+    "Client.DeleteParagraphBullets": {
+      "summary": "Retira os marcadores ou numeração dos parágrafos do intervalo selecionado, convertendo a lista de volta em texto comum.",
+      "when": "Ao corrigir formatação importada ou transformar tópicos em parágrafos corridos.",
+      "returns": "Confirmação da remoção dos marcadores de lista e resposta HTTP.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "res, _, err := client.DeleteParagraphBullets(ctx, docs.DeleteParagraphBulletsParams{\n\tDocumentID: \"doc_exemplo_01\",\n\tRange:      json.RawMessage(`{\"startIndex\":1,\"endIndex\":60}`),\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(res.LogID)",
+      "mcp_excluded_reason": "Fine-grained paragraph formatting is outside the curated MCP profile."
+    },
+    "Client.DeleteTab": {
+      "summary": "Remove uma aba inteira e o conteúdo salvo dentro dela na versão atual do documento.",
+      "when": "Ao descartar uma aba de rascunho ou consolidar informações de abas antigas em uma única seção.",
+      "returns": "Confirmação de exclusão definitiva da aba, LogID e resposta HTTP.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "errors": [
+        {
+          "name": "composio.ErrWriteResponseUnreadable",
+          "description": "A aba pode já ter sido removida do documento. Consulte o documento antes de repetir a exclusão."
+        }
+      ],
+      "example": "res, _, err := client.DeleteTab(ctx, docs.DeleteTabParams{\n\tDocumentID: \"doc_exemplo_01\",\n\tTabID:      \"t.01\",\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(res.LogID)"
+    },
+    "Client.DeleteTableColumn": {
+      "summary": "Remove uma ou mais colunas de uma tabela no documento, descartando o conteúdo dessas células na versão atual.",
+      "when": "Ao simplificar um quadro financeiro ou remover colunas internas antes de enviar o documento ao cliente.",
+      "returns": "Confirmação da remoção das colunas da tabela em JSON e resposta HTTP.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "req := json.RawMessage(`{\"deleteTableColumn\":{\"tableCellLocation\":{\"tableStartLocation\":{\"index\":5},\"rowIndex\":0,\"columnIndex\":2}}}`)\nres, _, err := client.DeleteTableColumn(ctx, docs.DeleteTableColumnParams{\n\tDocumentID: \"doc_exemplo_01\",\n\tRequests:   []json.RawMessage{req},\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(res.LogID)",
+      "mcp_excluded_reason": "Destructive table column deletion is outside the curated MCP profile."
+    },
+    "Client.DeleteTableRow": {
+      "summary": "Remove a linha da tabela apontada pela célula de referência, apagando o conteúdo dessa linha na versão atual.",
+      "when": "Ao retirar um item cancelado de uma tabela de orçamento ou cronograma.",
+      "returns": "Confirmação da exclusão da linha da tabela, LogID e resposta HTTP.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "res, _, err := client.DeleteTableRow(ctx, docs.DeleteTableRowParams{\n\tDocumentID:        \"doc_exemplo_01\",\n\tTableCellLocation: json.RawMessage(`{\"tableStartLocation\":{\"index\":5},\"rowIndex\":1,\"columnIndex\":0}`),\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(res.LogID)",
+      "mcp_excluded_reason": "Destructive table row deletion is outside the curated MCP profile."
+    },
+    "Client.ExportDocumentPDF": {
+      "summary": "Solicita diretamente ao Composio a exportação de um documento do Google Docs em formato PDF.",
+      "when": "Quando você deseja inspecionar o payload bruto da ferramenta de exportação sem decodificação automática.",
+      "returns": "Payload da exportação contendo bytes em base64, caminho ou link assinado e resposta HTTP.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "res, _, err := client.ExportDocumentPDF(ctx, docs.ExportDocumentPDFParams{\n\tFileID:   \"doc_exemplo_01\",\n\tFilename: \"proposta.pdf\",\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(res.LogID)",
+      "mcp_excluded_reason": "Binary PDF export is outside the text-oriented MCP profile."
+    },
+    "Client.ExportPDF": {
+      "summary": "Exporta um documento do Google Docs em PDF e normaliza a resposta em bytes decodificados, caminho de arquivo ou link assinado, sem baixar links externos.",
+      "when": "Quando você precisa obter os metadados da exportação ou os bytes embutidos e decidir depois como baixar o arquivo.",
+      "returns": "Um resultado tipado com Data, FilePath, DownloadURL, FileName, Size, LogID e Raw.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "errors": [
+        {
+          "name": "ErrExportContentMissing",
+          "description": "A ferramenta não retornou conteúdo em base64 nem referência para baixar o PDF. Inspecione Raw no resultado."
+        },
+        {
+          "name": "ErrUnrecognizedResponse",
+          "description": "O retorno não estava em formato JSON reconhecível."
+        }
+      ],
+      "example": "res, _, err := client.ExportPDF(ctx, docs.ExportPDFInput{\n\tDocumentID: \"doc_exemplo_01\",\n\tFilename:   \"relatorio.pdf\",\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(res.FileName, res.Size)",
+      "mcp_excluded_reason": "Binary PDF export helper is outside the text-oriented MCP profile."
+    },
+    "Client.ExportPDFTo": {
+      "summary": "Exporta um documento em PDF e grava os bytes diretamente no destino informado, validando limite de tamanho, timeout de inatividade e integridade do download.",
+      "when": "Para salvar o PDF em disco, enviar para armazenamento em nuvem ou encaminhar direto na resposta HTTP sem carregar tudo manualmente.",
+      "params": {
+        "w": "Destino de escrita (io.Writer) que receberá os bytes do PDF exportado; não pode ser nulo."
+      },
+      "returns": "Os metadados do PDF exportado com BytesWritten preenchido, junto à resposta HTTP do Composio.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "errors": [
+        {
+          "name": "ErrPDFTooLarge",
+          "description": "O PDF excedeu o limite máximo configurado (padrão 10 MiB). Ajuste MaxBytes se necessário."
+        },
+        {
+          "name": "ErrIncompleteDownload",
+          "description": "A conexão encerrou antes de entregar todos os bytes esperados do PDF. Tente novamente."
+        },
+        {
+          "name": "ErrExportContentMissing",
+          "description": "A resposta da ferramenta não trouxe bytes nem link assinado para download."
+        }
+      ],
+      "example": "var buf bytes.Buffer\nres, _, err := client.ExportPDFTo(ctx, docs.ExportPDFInput{\n\tDocumentID: \"doc_exemplo_01\",\n\tFilename:   \"contrato.pdf\",\n}, &buf)\nif err != nil {\n\treturn err\n}\nfmt.Println(res.BytesWritten, buf.Len())",
+      "mcp_excluded_reason": "Streaming binary PDF export to io.Writer is outside the MCP profile."
+    },
+    "Client.FillTemplate": {
+      "summary": "Copia opcionalmente um documento modelo e substitui em massa todos os marcadores informados em ordem determinística, validando conflitos antes de criar a cópia.",
+      "when": "Para gerar contratos, propostas ou certificados personalizados trocando variáveis como nome do cliente, data e valor.",
+      "returns": "Um relatório tipado com o identificador e URL do documento, mapa de substituições, marcadores não encontrados, não verificados e pendentes.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "errors": [
+        {
+          "name": "ErrConflictingPlaceholderValue",
+          "description": "Um valor contém outro marcador da mesma chamada. Ajuste os valores antes de tentar de novo; nenhuma cópia foi criada."
+        },
+        {
+          "name": "ErrCopyResultUncertain",
+          "description": "A cópia do modelo concluiu sem retornar DocumentID. Confira o Google Drive antes de repetir."
+        },
+        {
+          "name": "ErrPlaceholdersUnmatched",
+          "description": "Alguns marcadores não foram encontrados no documento. Confira Unmatched no resultado."
+        },
+        {
+          "name": "ErrReplacementsUnverified",
+          "description": "Algumas substituições não devolveram contagem de ocorrências. Confira Unverified e revise o documento."
+        }
+      ],
+      "example": "res, _, err := client.FillTemplate(ctx, docs.FillTemplateInput{\n\tTemplateID: \"doc_modelo_01\",\n\tTitle:      \"Contrato - Ana Souza\",\n\tValues: map[string]string{\n\t\t\"cliente\": \"Ana Souza\",\n\t\t\"email\":   \"ana@example.com\",\n\t},\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(res.DocumentID, res.URL, res.Replaced)",
+      "mcp_excluded_reason": "Multi-step template copy + replace helper is covered explicitly by gdocs_copy_document and gdocs_replace_all_text."
+    },
+    "Client.GetDocument": {
+      "summary": "Busca a árvore estrutural completa de um documento do Google Docs, incluindo parágrafos, tabelas, índices e, opcionalmente, todas as abas.",
+      "when": "Antes de edições por índice quando você precisa descobrir onde começa uma tabela, seção ou cabeçalho.",
+      "returns": "Estrutura completa do documento (elementos, estilos e abas) em JSON bruto e resposta HTTP.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "comAbas := true\nres, _, err := client.GetDocument(ctx, docs.GetDocumentParams{\n\tID:                 \"doc_exemplo_01\",\n\tIncludeTabsContent: &comAbas,\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(string(res.Data))"
+    },
+    "Client.GetDocumentEndIndex": {
+      "summary": "Consulta o índice final de um documento, aba ou segmento para saber exatamente onde inserir novos blocos no encerramento.",
+      "when": "Antes de chamar ações posicionais que exigem um índice numérico válido para escrever ao final do conteúdo.",
+      "returns": "Índice numérico final do documento ou segmento em JSON e resposta HTTP.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "res, _, err := client.GetDocumentEndIndex(ctx, docs.GetDocumentEndIndexParams{\n\tDocumentID: \"doc_exemplo_01\",\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(string(res.Data))"
+    },
+    "Client.GetDocumentPlaintext": {
+      "summary": "Extrai o texto simples do documento diretamente pela ferramenta do Composio, permitindo personalizar delimitadores de tabela e seções incluídas.",
+      "when": "Quando você precisa controlar delimitadores de linhas e colunas de tabelas ou ler o envelope JSON bruto.",
+      "returns": "Conteúdo em texto simples extraído conforme os delimitadores escolhidos e resposta HTTP.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "comTabelas := true\nres, _, err := client.GetDocumentPlaintext(ctx, docs.GetDocumentPlaintextParams{\n\tDocumentID:         \"doc_exemplo_01\",\n\tIncludeTables:      &comTabelas,\n\tTableCellDelimiter: \" | \",\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(string(res.Data))"
+    },
+    "Client.GetDriveFileMetadata": {
+      "summary": "Consulta os metadados de um arquivo no Google Drive, como nome, proprietários, datas de modificação e rótulos.",
+      "when": "Para auditar quem alterou um documento por último, conferir a pasta pai ou checar se o arquivo está ativo.",
+      "returns": "Metadados solicitados do arquivo no Google Drive em JSON e resposta HTTP.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "todosDrives := true\nres, _, err := client.GetDriveFileMetadata(ctx, docs.GetDriveFileMetadataParams{\n\tFileID:            \"doc_exemplo_01\",\n\tFields:            \"id,name,modifiedTime,webViewLink\",\n\tSupportsAllDrives: &todosDrives,\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(string(res.Data))"
+    },
+    "Client.GetSpreadsheetValues": {
+      "summary": "Lê os valores de um intervalo de células de uma planilha do Google Sheets vinculada ao fluxo documental.",
+      "when": "Para buscar números, metas ou tabelas em uma planilha antes de preencher um relatório no Google Docs.",
+      "returns": "Matriz de valores lidos da planilha em JSON bruto e resposta HTTP.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "res, _, err := client.GetSpreadsheetValues(ctx, docs.GetSpreadsheetValuesParams{\n\tSpreadsheetID:  \"sheet_exemplo_01\",\n\tRange:          \"Resumo!A1:C10\",\n\tMajorDimension: \"ROWS\",\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(string(res.Data))"
+    },
+    "Client.InsertImageInTableCell": {
+      "summary": "Insere uma imagem a partir de uma URI pública dentro de uma célula específica de uma tabela no documento.",
+      "when": "Ao montar catálogos de produtos, relatórios fotográficos ou quadros visuais organizados em tabela.",
+      "returns": "Confirmação da inserção da imagem na célula informada, LogID e resposta HTTP.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "res, _, err := client.InsertImageInTableCell(ctx, docs.InsertImageInTableCellParams{\n\tDocumentID:        \"doc_exemplo_01\",\n\tURI:               \"https://cdn.example.com/imagens/logo.png\",\n\tTableCellLocation: json.RawMessage(`{\"tableStartLocation\":{\"index\":5},\"rowIndex\":0,\"columnIndex\":0}`),\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(res.LogID)",
+      "mcp_excluded_reason": "Fetching remote image URLs from documents is excluded to prevent SSRF and external content injection."
+    },
+    "Client.InsertInlineImage": {
+      "summary": "Insere uma imagem alinhada ao texto na posição indicada do documento usando uma URI pública.",
+      "when": "Para incluir gráficos, assinaturas digitalizadas ou capturas de tela diretamente no corpo de um relatório.",
+      "returns": "Confirmação da inclusão da imagem inline no corpo do texto e resposta HTTP.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "res, _, err := client.InsertInlineImage(ctx, docs.InsertInlineImageParams{\n\tDocumentID: \"doc_exemplo_01\",\n\tURI:        \"https://cdn.example.com/imagens/grafico.png\",\n\tLocation:   json.RawMessage(`{\"index\":1}`),\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(res.LogID)",
+      "mcp_excluded_reason": "Fetching remote image URLs from documents is excluded to prevent SSRF and external content injection."
+    },
+    "Client.InsertPageBreak": {
+      "summary": "Adiciona uma quebra de página no ponto especificado do documento, iniciando o conteúdo seguinte em nova folha.",
+      "when": "Ao separar capa, sumário executivo e anexos técnicos para melhorar a leitura na exportação em PDF.",
+      "returns": "Confirmação da quebra de página gravada no documento, LogID e resposta HTTP.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "res, _, err := client.InsertPageBreak(ctx, docs.InsertPageBreakParams{\n\tDocumentID:      \"doc_exemplo_01\",\n\tInsertPageBreak: `{\"location\":{\"index\":120}}`,\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(res.LogID)",
+      "mcp_excluded_reason": "Layout formatting primitive outside the curated MCP profile."
+    },
+    "Client.InsertTable": {
+      "summary": "Cria uma tabela vazia com o número de linhas e colunas definido na posição indicada do documento.",
+      "when": "Quando você quer reservar a estrutura de uma tabela primeiro e preencher ou estilizar cada célula em etapas seguintes.",
+      "returns": "Confirmação da criação da tabela vazia na posição escolhida e resposta HTTP.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "noFinal := true\nres, _, err := client.InsertTable(ctx, docs.InsertTableParams{\n\tDocumentID:           \"doc_exemplo_01\",\n\tRows:                 3,\n\tColumns:              4,\n\tInsertAtEndOfSegment: &noFinal,\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(res.LogID)",
+      "mcp_excluded_reason": "Index-based table layout manipulation is outside the curated MCP profile."
+    },
+    "Client.InsertTableColumn": {
+      "summary": "Adiciona uma ou mais colunas novas em uma tabela existente no documento.",
+      "when": "Ao expandir uma tabela de acompanhamento para incluir novos meses, métricas ou colunas de status.",
+      "returns": "Confirmação da adição das novas colunas na tabela e resposta HTTP.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "req := json.RawMessage(`{\"insertTableColumn\":{\"tableCellLocation\":{\"tableStartLocation\":{\"index\":5},\"rowIndex\":0,\"columnIndex\":1},\"insertRight\":true}}`)\nres, _, err := client.InsertTableColumn(ctx, docs.InsertTableColumnParams{\n\tDocumentID: \"doc_exemplo_01\",\n\tRequests:   []json.RawMessage{req},\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(res.LogID)",
+      "mcp_excluded_reason": "Table column manipulation is outside the curated MCP profile."
+    },
+    "Client.InsertTableRow": {
+      "summary": "Adiciona uma ou mais linhas novas em uma tabela existente no documento.",
+      "when": "Ao registrar um novo lançamento, tarefa ou participante em uma tabela já montada.",
+      "returns": "Confirmação da adição das novas linhas na tabela e resposta HTTP.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "req := json.RawMessage(`{\"insertTableRow\":{\"tableCellLocation\":{\"tableStartLocation\":{\"index\":5},\"rowIndex\":1,\"columnIndex\":0},\"insertBelow\":true}}`)\nres, _, err := client.InsertTableRow(ctx, docs.InsertTableRowParams{\n\tDocumentID: \"doc_exemplo_01\",\n\tRequests:   []json.RawMessage{req},\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(res.LogID)",
+      "mcp_excluded_reason": "Table row manipulation is outside the curated MCP profile."
+    },
+    "Client.InsertText": {
+      "summary": "Insere texto em um índice exato do documento, cabeçalho, rodapé ou ao final do corpo principal.",
+      "when": "Quando você precisa gravar um trecho em uma posição numérica específica ou preencher texto dentro de um cabeçalho ou rodapé.",
+      "returns": "Confirmação da gravação do texto na posição indicada, LogID e resposta HTTP.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "indice := int64(1)\nres, _, err := client.InsertText(ctx, docs.InsertTextParams{\n\tDocumentID:     \"doc_exemplo_01\",\n\tTextToInsert:   \"Resumo Executivo\\n\",\n\tInsertionIndex: &indice,\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(res.LogID)"
+    },
+    "Client.InsertTextInTableCell": {
+      "summary": "Escreve texto dentro de uma célula localizada pelo índice inicial da tabela, linha e coluna.",
+      "when": "Para atualizar um valor pontual ou preencher células individuais depois de criar uma tabela vazia.",
+      "returns": "Confirmação da escrita do texto na célula da tabela e resposta HTTP.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "res, _, err := client.InsertTextInTableCell(ctx, docs.InsertTextInTableCellParams{\n\tDocumentID:      \"doc_exemplo_01\",\n\tTableStartIndex: 5,\n\tRowIndex:        1,\n\tColumnIndex:     0,\n\tText:            \"Concluído\",\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(res.LogID)",
+      "mcp_excluded_reason": "Cell-index table editing is outside the curated MCP profile."
+    },
+    "Client.ListDrivePermissions": {
+      "summary": "Lista todas as permissões de compartilhamento associadas a um arquivo ou drive compartilhado no Google Drive.",
+      "when": "Em auditorias de segurança ou antes de compartilhar um documento sensível para conferir quem já tem acesso.",
+      "returns": "Página de permissões de acesso do item no Drive (com eventual cursor) e resposta HTTP.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "limite := int64(50)\nres, _, err := client.ListDrivePermissions(ctx, docs.ListDrivePermissionsParams{\n\tFileID:   \"doc_exemplo_01\",\n\tPageSize: &limite,\n\tFields:   \"permissions(id,emailAddress,role,type)\",\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(string(res.Data))"
+    },
+    "Client.ListSpreadsheetCharts": {
+      "summary": "Lista os gráficos cadastrados em uma planilha do Google Sheets para posterior referência ou incorporação.",
+      "when": "Para descobrir os identificadores dos gráficos disponíveis em uma planilha antes de montá-los em relatórios.",
+      "returns": "Lista de gráficos encontrados na planilha em JSON bruto e resposta HTTP.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "res, _, err := client.ListSpreadsheetCharts(ctx, docs.ListSpreadsheetChartsParams{\n\tSpreadsheetID: \"sheet_exemplo_01\",\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(string(res.Data))"
+    },
+    "Client.ReadText": {
+      "summary": "Lê o texto simples de um documento preservando integralmente espaços e quebras de linha, com opção de incluir cabeçalhos, rodapés, tabelas e abas.",
+      "when": "Para indexar conteúdo em busca interna, alimentar resumos automáticos ou conferir o texto final antes da entrega.",
+      "returns": "Um resultado tipado contendo título, texto extraído, DocumentID, LogID e o JSON original.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "errors": [
+        {
+          "name": "ErrDocumentTextMissing",
+          "description": "A resposta da ferramenta não trouxe campo reconhecível de texto simples. Confira Raw no resultado."
+        },
+        {
+          "name": "ErrUnrecognizedResponse",
+          "description": "O retorno não veio como objeto JSON esperado."
+        }
+      ],
+      "example": "comTabelas := true\nres, _, err := client.ReadText(ctx, docs.ReadTextInput{\n\tDocumentID:    \"doc_exemplo_01\",\n\tIncludeTables: &comTabelas,\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(res.Title, len(res.Text))",
+      "mcp_excluded_reason": "Covered by gdocs_read_text via GetDocumentPlaintext with strict ID verification and secret masking."
+    },
+    "Client.ReplaceAllText": {
+      "summary": "Substitui em massa todas as ocorrências de um trecho (ou expressão regular) pelo novo texto em todo o documento ou nas abas indicadas.",
+      "when": "Para corrigir o nome de um produto, atualizar uma data ou trocar um marcador único em todo o arquivo de uma vez.",
+      "returns": "Contagem de ocorrências substituídas em JSON bruto e resposta HTTP.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "errors": [
+        {
+          "name": "composio.ErrWriteResponseUnreadable",
+          "description": "As substituições podem ter sido aplicadas sem resposta legível. Leia o documento antes de repetir."
+        }
+      ],
+      "example": "sensivel := true\nres, _, err := client.ReplaceAllText(ctx, docs.ReplaceAllTextParams{\n\tDocumentID:  \"doc_exemplo_01\",\n\tFindText:    \"{{empresa}}\",\n\tReplaceText: \"Empresa Exemplo Ltda\",\n\tMatchCase:   &sensivel,\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(string(res.Data))"
+    },
+    "Client.ReplaceImage": {
+      "summary": "Troca uma imagem já inserida no documento por outra imagem acessível por URI, preservando a posição original.",
+      "when": "Ao atualizar logotipos, assinaturas ou gráficos de um relatório recorrente sem refazer o layout da página.",
+      "returns": "Confirmação da substituição da imagem existente no documento e resposta HTTP.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "res, _, err := client.ReplaceImage(ctx, docs.ReplaceImageParams{\n\tDocumentID:   \"doc_exemplo_01\",\n\tReplaceImage: json.RawMessage(`{\"imageObjectId\":\"kix.img01\",\"uri\":\"https://cdn.example.com/imagens/logo-novo.png\"}`),\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(res.LogID)",
+      "mcp_excluded_reason": "Fetching remote image URLs from documents is excluded to prevent SSRF and external content injection."
+    },
+    "Client.SearchDocuments": {
+      "summary": "Pesquisa documentos do Google Docs no Google Drive com filtros por texto, datas, compartilhamento, estrelas e paginação.",
+      "when": "Para localizar modelos de contrato, listar arquivos modificados recentemente ou montar um seletor de documentos.",
+      "returns": "Lista paginada de documentos encontrados na pesquisa em JSON e resposta HTTP.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "maximo := int64(20)\ncompartilhados := true\nres, _, err := client.SearchDocuments(ctx, docs.SearchDocumentsParams{\n\tQuery:               \"Proposta Comercial\",\n\tMaxResults:          &maximo,\n\tIncludeSharedDrives: &compartilhados,\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(string(res.Data))"
+    },
+    "Client.UnmergeTableCells": {
+      "summary": "Desfaz a mesclagem das células no intervalo especificado de uma tabela, restaurando as divisões individuais.",
+      "when": "Ao ajustar tabelas importadas ou reformular quadros cujas células mescladas impedem a inserção regular de dados.",
+      "returns": "Confirmação da separação das células antes mescladas e resposta HTTP.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "res, _, err := client.UnmergeTableCells(ctx, docs.UnmergeTableCellsParams{\n\tDocumentID: \"doc_exemplo_01\",\n\tTableRange: json.RawMessage(`{\"tableCellLocation\":{\"tableStartLocation\":{\"index\":5},\"rowIndex\":0,\"columnIndex\":0},\"rowSpan\":1,\"columnSpan\":2}`),\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(res.LogID)",
+      "mcp_excluded_reason": "Table cell layout manipulation is outside the curated MCP profile."
+    },
+    "Client.UpdateDocument": {
+      "summary": "Executa uma sequência de edições estruturadas em lote no documento em uma única chamada ao Google Docs.",
+      "when": "Quando você precisa combinar várias mudanças (como inserir texto, aplicar negrito e ajustar parágrafos) de forma atômica.",
+      "returns": "Respostas de cada operação aplicada no lote em JSON bruto e resposta HTTP.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "edicao := json.RawMessage(`{\"insertText\":{\"location\":{\"index\":1},\"text\":\"Atualização em lote\\n\"}}`)\nres, _, err := client.UpdateDocument(ctx, docs.UpdateDocumentParams{\n\tDocumentID: \"doc_exemplo_01\",\n\tEditDocs:   []json.RawMessage{edicao},\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(string(res.Data))",
+      "mcp_excluded_reason": "Raw batchUpdate requests can perform arbitrary destructive edits without granular preview."
+    },
+    "Client.UpdateDocumentBatch": {
+      "summary": "Aplica atualizações em lote com controle opcional de revisão usando a ação descontinuada do Composio; prefira UpdateDocument.",
+      "when": "Apenas em integrações existentes que já utilizam a ação antiga ou precisam enviar o bloco explícito de controle de revisão.",
+      "returns": "Respostas do lote devolvidas pela ação antiga em JSON e resposta HTTP.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "req := json.RawMessage(`{\"insertText\":{\"location\":{\"index\":1},\"text\":\"Revisão\\n\"}}`)\nres, _, err := client.UpdateDocumentBatch(ctx, docs.UpdateDocumentBatchParams{\n\tDocumentID: \"doc_exemplo_01\",\n\tRequests:   []json.RawMessage{req},\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(string(res.Data))",
+      "mcp_excluded_reason": "Raw batchUpdate requests can perform arbitrary destructive edits without granular preview."
+    },
+    "Client.UpdateDocumentMarkdown": {
+      "summary": "Sobrescreve integralmente todo o conteúdo da aba alvo (ou da primeira aba) substituindo o texto anterior pelo Markdown renderizado.",
+      "when": "Quando a fonte de verdade do documento vive em Markdown no seu sistema e cada sincronização republica o arquivo inteiro.",
+      "returns": "Confirmação da reescrita integral da aba com o novo Markdown e resposta HTTP.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "errors": [
+        {
+          "name": "composio.ErrWriteResponseUnreadable",
+          "description": "O documento pode já ter sido sobrescrito sem retorno legível. Consulte o conteúdo atual antes de reenviar."
+        }
+      ],
+      "example": "res, _, err := client.UpdateDocumentMarkdown(ctx, docs.UpdateDocumentMarkdownParams{\n\tID:       \"doc_exemplo_01\",\n\tMarkdown: \"# Política Atualizada\\n\\nVersão vigente a partir de janeiro.\",\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(res.LogID)"
+    },
+    "Client.UpdateDocumentSectionMarkdown": {
+      "summary": "Substitui ou insere uma faixa específica do documento com Markdown formatado entre os índices informados, sobrescrevendo o conteúdo naquela faixa.",
+      "when": "Ao atualizar apenas um capítulo ou bloco específico de um relatório longo sem mexer no restante do documento.",
+      "returns": "Confirmação da atualização da faixa de Markdown no documento e resposta HTTP.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "inicio := int64(25)\nfim := int64(80)\nres, _, err := client.UpdateDocumentSectionMarkdown(ctx, docs.UpdateDocumentSectionMarkdownParams{\n\tDocumentID:   \"doc_exemplo_01\",\n\tStartIndex:   &inicio,\n\tEndIndex:     &fim,\n\tMarkdownText: \"## Indicadores\\n\\n- SLA: 99,9%\",\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(res.LogID)",
+      "mcp_excluded_reason": "Section-level Markdown rewrite is superseded by isolated gdocs_update_document_markdown."
+    },
+    "Client.UpdateDocumentStyle": {
+      "summary": "Altera propriedades globais de página do documento ou aba, como margens, orientação, tamanho da folha e cor de fundo.",
+      "when": "Para padronizar documentos em formato A4 com margens corporativas antes de exportar em PDF.",
+      "returns": "Confirmação das novas configurações de página aplicadas ao documento e resposta HTTP.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "res, _, err := client.UpdateDocumentStyle(ctx, docs.UpdateDocumentStyleParams{\n\tDocumentID:    \"doc_exemplo_01\",\n\tFields:        \"marginTop,marginBottom\",\n\tDocumentStyle: json.RawMessage(`{\"marginTop\":{\"magnitude\":36,\"unit\":\"PT\"},\"marginBottom\":{\"magnitude\":36,\"unit\":\"PT\"}}`),\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(res.LogID)",
+      "mcp_excluded_reason": "Page layout and margin styling is outside the curated text/document MCP profile."
+    },
+    "Client.UpdateTabProperties": {
+      "summary": "Atualiza metadados de uma aba existente no documento, como título, emoji de ícone, índice ou aba pai.",
+      "when": "Ao renomear abas de um documento multiaba ou reorganizar a ordem das seções conforme o projeto evolui.",
+      "returns": "Confirmação das novas propriedades gravadas na aba, LogID e resposta HTTP.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "res, _, err := client.UpdateTabProperties(ctx, docs.UpdateTabPropertiesParams{\n\tDocumentID:    \"doc_exemplo_01\",\n\tTabID:         \"t.0\",\n\tFields:        \"title\",\n\tTabProperties: json.RawMessage(`{\"tabId\":\"t.0\",\"title\":\"Visão Geral\"}`),\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(res.LogID)",
+      "mcp_excluded_reason": "Tab property styling/reordering is outside the curated MCP profile."
+    },
+    "Client.UpdateTableRowStyle": {
+      "summary": "Modifica o estilo de linhas específicas de uma tabela, como altura mínima, repetição de cabeçalho e quebra entre páginas.",
+      "when": "Para fixar a primeira linha de uma tabela longa como cabeçalho repetido em todas as páginas impressas.",
+      "returns": "Confirmação do novo estilo aplicado às linhas da tabela e resposta HTTP.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "res, _, err := client.UpdateTableRowStyle(ctx, docs.UpdateTableRowStyleParams{\n\tDocumentID:          \"doc_exemplo_01\",\n\tUpdateTableRowStyle: json.RawMessage(`{\"tableStartLocation\":{\"index\":5},\"rowIndices\":[0],\"tableRowStyle\":{\"tableHeader\":true},\"fields\":\"tableHeader\"}`),\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(res.LogID)",
+      "mcp_excluded_reason": "Table row styling is outside the curated MCP profile."
+    },
+    "Client.UploadDriveFile": {
+      "summary": "Envia um arquivo de até 5 MiB ao Google Drive por upload multipart, gravando nome, descrição e pasta de destino.",
+      "when": "Para subir anexos, imagens ou documentos de apoio ao Drive que depois serão vinculados ou compartilhados.",
+      "returns": "Metadados do arquivo enviado ao Google Drive (incluindo identificador) em JSON e resposta HTTP.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "res, _, err := client.UploadDriveFile(ctx, docs.UploadDriveFileParams{\n\tName:        \"anexo-resumo.txt\",\n\tMIMEType:    \"text/plain\",\n\tDescription: \"Resumo exportado pelo sistema.\",\n\tFile:        json.RawMessage(`{\"name\":\"anexo-resumo.txt\",\"mimetype\":\"text/plain\",\"s3key\":\"uploads/anexo-resumo.txt\"}`),\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(string(res.Data))",
+      "mcp_excluded_reason": "Binary Drive file upload belongs to google-drive-composio-sdk-go/mcp."
+    },
+    "Client.Version": {
+      "summary": "Devolve a versão fixada do toolkit Google Docs que está ativa na instância do cliente.",
+      "when": "Para registrar em logs de auditoria ou telas de diagnóstico qual versão do toolkit o cliente está enviando ao Composio.",
+      "returns": "A string da versão ativa configurada no cliente.",
+      "route_reason": "Lê a versão configurada em memória no cliente, sem chamada de rede.",
+      "example": "versao := client.Version()\nfmt.Println(versao)",
+      "mcp_excluded_reason": "Retorna apenas a versão do toolkit Google Docs configurada no cliente Go, sem operação remota para expor como ferramenta MCP."
+    },
+    "NewClient": {
+      "summary": "Cria um cliente do Google Docs reutilizando um cliente base do Composio já inicializado.",
+      "when": "Quando sua aplicação compartilha a mesma conexão do Composio entre vários toolkits ou usa cliente HTTP customizado.",
+      "params": {
+        "base": "Cliente base do Composio já configurado; não pode ser nulo.",
+        "opts": "Opções funcionais para definir conta conectada, usuário ou versão do toolkit."
+      },
+      "returns": "O cliente do Google Docs pronto para uso ou erro de validação.",
+      "example": "cc, err := composio.NewClientFromEnv()\nif err != nil {\n\treturn err\n}\nc, err := docs.NewClient(cc,\n\tdocs.WithConnectedAccountID(\"ca_exemplo_01\"),\n\tdocs.WithUserID(\"usr_exemplo_01\"),\n)\nif err != nil {\n\treturn err\n}\nfmt.Println(c.Version())"
+    },
+    "NewClientFromEnv": {
+      "summary": "Inicializa o cliente base do Composio e o cliente do Google Docs lendo automaticamente as variáveis de ambiente.",
+      "when": "Na inicialização de APIs, workers ou utilitários de linha de comando configurados via ambiente.",
+      "params": {
+        "opts": "Opções explícitas que têm prioridade sobre os valores lidos das variáveis de ambiente."
+      },
+      "returns": "O cliente configurado do Google Docs ou erro se faltar variável obrigatória.",
+      "example": "c, err := docs.NewClientFromEnv(\n\tdocs.WithConnectedAccountID(\"ca_exemplo_01\"),\n)\nif err != nil {\n\treturn err\n}\nfmt.Println(c.Version())"
+    },
+    "WithConnectedAccountID": {
+      "summary": "Configura o identificador padrão da conta conectada do Google Docs enviado em todas as chamadas do cliente.",
+      "when": "Quando o cliente opera sempre na mesma conta conectada do Composio e você quer definir esse vínculo uma única vez.",
+      "params": {
+        "id": "Identificador da conta conectada no Composio, como \"ca_exemplo_01\"."
+      },
+      "returns": "Uma opção aplicável em NewClient ou NewClientFromEnv.",
+      "example": "cc, err := composio.NewClientFromEnv()\nif err != nil {\n\treturn err\n}\nopt := docs.WithConnectedAccountID(\"ca_exemplo_01\")\nc, err := docs.NewClient(cc, opt)\nif err != nil {\n\treturn err\n}\nfmt.Println(c.Version())"
+    },
+    "WithUserID": {
+      "summary": "Define o identificador padrão de usuário final enviado ao Composio em cada chamada de ferramenta.",
+      "when": "Quando o Composio resolve a conta conectada pelo identificador do usuário final em vez de uma conta fixa.",
+      "params": {
+        "id": "Identificador do usuário final no Composio, como \"usr_exemplo_01\"."
+      },
+      "returns": "Uma opção aplicável em NewClient ou NewClientFromEnv.",
+      "example": "cc, err := composio.NewClientFromEnv()\nif err != nil {\n\treturn err\n}\nopt := docs.WithUserID(\"usr_exemplo_01\")\nc, err := docs.NewClient(cc, opt)\nif err != nil {\n\treturn err\n}\nfmt.Println(c.Version())"
+    },
+    "WithVersion": {
+      "summary": "Substitui a versão padrão fixada do toolkit Google Docs enviada nas execuções pelo Composio.",
+      "when": "Para fixar ou validar uma revisão específica do toolkit sem alterar o código do pacote.",
+      "params": {
+        "version": "Versão do toolkit Google Docs no Composio, como \"20261214_00\"."
+      },
+      "returns": "Uma opção aplicável em NewClient ou NewClientFromEnv.",
+      "example": "cc, err := composio.NewClientFromEnv()\nif err != nil {\n\treturn err\n}\nopt := docs.WithVersion(docs.DefaultVersion)\nc, err := docs.NewClient(cc, opt)\nif err != nil {\n\treturn err\n}\nfmt.Println(c.Version())"
+    }
+  }
+}
