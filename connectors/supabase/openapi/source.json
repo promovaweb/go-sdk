@@ -1,0 +1,14 @@
+{
+  "spec_url": "https://api.supabase.com/api/v1-json",
+  "docs_urls": [
+    "https://supabase.com/docs/reference/api/introduction",
+    "https://supabase.com/docs/guides/api/api-keys",
+    "https://supabase.com/docs/guides/queues",
+    "https://supabase.com/docs/guides/functions"
+  ],
+  "format": "json",
+  "last_sync": "2027-01-01T08:27:09Z",
+  "sha256": "93bf6b812c055cce2b2addcf0c741dcaa3f002da52e077a002117cc9a8425c67",
+  "api_version": "1.0.0",
+  "etag": "W/\"5c677-+GnNlx/0pVNoxyorWEHrT+lKTIo\""
+}

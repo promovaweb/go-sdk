@@ -12,6 +12,7 @@ use (
 	./connectors/n8n
 	./connectors/orkesio
 	./connectors/orkesio/mcp
+	./connectors/supabase
 	./identity
 	./mcp
 	./mcp/store/sqlite
