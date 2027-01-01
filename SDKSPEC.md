@@ -50,6 +50,7 @@ Unificar a fundação Go da Promovaweb (`identity`, `tenant`, `vault`, `mcp`, `c
 | 0001 | Bootstrap do monorepo e fundação inicial (identity, tenant, vault) | v0.1.0 | done |
 | 0002 | Marca oficial Brandfy (logo, ícones, social card) e mascote Gopher | v0.2.0 | done |
 | 0003 | Fundação MCP, CLI, TUI e Server | v0.2.0 | in_progress |
+| 0004 | Histórico transcrito do motor MCP (`go-sdk-mcp`) | v0.2.0 | done |
 
 ## Notas
 
