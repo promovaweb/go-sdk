@@ -4,10 +4,20 @@ use (
 	./cli
 	./connectors/asaas
 	./connectors/asaas/mcp
+	./connectors/brevo
+	./connectors/chatwoot
+	./connectors/clickup
+	./connectors/eduzz
+	./connectors/herdr
 	./connectors/hotmart
 	./connectors/hotmart/mcp
+	./connectors/hubspot
+	./connectors/mautic
+	./connectors/n8n
 	./connectors/orkesio
 	./connectors/orkesio/mcp
+	./connectors/supabase
+	./connectors/todoist
 	./identity
 	./mcp
 	./mcp/store/sqlite

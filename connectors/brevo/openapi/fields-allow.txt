@@ -1,0 +1,5 @@
+# Documented OpenAPI contract exceptions where Brevo's schema lists example keys
+# inside an open map field.
+POST /smtp/template/preview body:Firstname example key in open params map (Brevo docs define params as free-form key-value pairs)
+POST /smtp/template/preview body:Lastname example key in open params map (Brevo docs define params as free-form key-value pairs)
+POST /smtp/template/preview body:params open template params map (Firstname and Lastname in OpenAPI are example keys only)

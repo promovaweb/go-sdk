@@ -1,0 +1,1753 @@
+{
+  "schema_version": 1,
+  "sdk": {
+    "name": "herdr-core-sdk-go",
+    "title": "herdr-core SDK para Go",
+    "description": "SDK da Promovaweb para você integrar o herdr-core no seu sistema desenvolvido em Go.",
+    "install": "go get github.com/promovaweb/go-sdk/connectors/herdr@latest"
+  },
+  "constants": {
+    "DefaultAttachCreditThreshold": "Quantidade padrão de bytes consumidos antes de devolver créditos de controle de fluxo ao servidor durante o attach.",
+    "DefaultAttachFrameBuffer": "Tamanho padrão do canal em memória para frames recebidos em uma sessão de attach.",
+    "DefaultEventBuffer": "Tamanho padrão do buffer interno para eventos recebidos em Events.Subscribe.",
+    "DefaultEventIdleTimeout": "Tempo máximo padrão sem receber eventos antes de encerrar ou reconectar uma assinatura.",
+    "DefaultMaxMessageBytes": "Limite padrão de tamanho em bytes aceito por mensagem JSON-RPC trocada com o core.",
+    "DefaultPutChunkBytes": "Tamanho padrão de cada bloco enviado em transferências por partes (PutReader).",
+    "DefaultReconnectInitialBackoff": "Intervalo inicial de espera antes da primeira tentativa de reconexão em Events.Subscribe.",
+    "DefaultReconnectMaxBackoff": "Intervalo máximo de espera entre tentativas de reconexão em Events.Subscribe.",
+    "DefaultSession": "Nome da sessão padrão do herdr-core usada quando nenhuma sessão explícita é informada.",
+    "DefaultTimeout": "Tempo limite padrão aplicado às chamadas JSON-RPC feitas pelo cliente.",
+    "FrameAutomaticInput": "Tipo de frame binário do protocolo attach que transporta respostas automáticas do emulador de terminal.",
+    "FrameClose": "Tipo de frame binário que sinaliza o encerramento ordenado da sessão de attach.",
+    "FrameCredit": "Tipo de frame binário usado para devolver créditos de fluxo ao servidor no attach.",
+    "FrameData": "Tipo de frame binário que carrega bytes de entrada ou saída do terminal no attach.",
+    "FrameFacts": "Tipo de frame binário com metadados e capacidades do terminal conectado no attach.",
+    "FrameFocus": "Tipo de frame binário que informa ganho ou perda de foco na janela do terminal.",
+    "FrameResize": "Tipo de frame binário que comunica redimensionamento de colunas e linhas no attach.",
+    "FrameSizeControl": "Tipo de frame binário usado para negociar quem controla o tamanho do terminal no attach.",
+    "MaxAttachFrameBytes": "Tamanho máximo permitido em bytes para um único frame binário no attach.",
+    "MaxDocumentBytes": "Limite máximo em bytes para o valor serializado em Documents.Set.",
+    "MaxExecInputBytes": "Limite máximo em bytes para a entrada padrão enviada em Machines.Exec.",
+    "MaxExecTimeout": "Duração máxima aceita para o tempo limite de execução em Machines.Exec.",
+    "MaxFileBytes": "Tamanho máximo em bytes aceito em operações diretas de Files.Write.",
+    "MaxPutBytes": "Tamanho máximo em bytes aceito em envio único por Terminals.Put.",
+    "MaxPutChunkBytes": "Tamanho máximo em bytes permitido por bloco em transferências fragmentadas.",
+    "ProtocolGeneration": "Número da geração do protocolo JSON-RPC exigida por esta versão do SDK (geração 1)."
+  },
+  "errors": {
+    "ErrAlreadyAdded": "A máquina informada já está cadastrada no core. Consulte Machines.List para ver o registro existente.",
+    "ErrBlocked": "O terminal está bloqueado aguardando aprovação ou resposta. Leia o status do terminal antes de enviar nova entrada.",
+    "ErrCancelled": "A operação foi cancelada pelo chamador ou pelo servidor antes de concluir.",
+    "ErrClosed": "O Client já foi encerrado com Close(). Crie um novo cliente antes de fazer novas chamadas.",
+    "ErrConfig": "Configuração inválida passada ao construir o cliente ou o transporte. Revise as opções fornecidas.",
+    "ErrConflict": "Conflito de versão ou estado no core (como Documents.Set com versão desatualizada). Leia o estado atual e tente de novo.",
+    "ErrConnectionLost": "A conexão com o herdr-core caiu no meio da operação. Em escritas, confira o estado antes de repetir.",
+    "ErrCoreNotRunning": "Nenhum herdr-core está escutando no socket configurado (o SDK não inicia o core sem WithAutoStart(true)).",
+    "ErrEditFailed": "A edição de arquivo em Files.Edit não encontrou o trecho esperado. Releia o arquivo com Files.Read antes de ajustar.",
+    "ErrFinished": "O terminal já terminou e não aceita mais entrada ou interação.",
+    "ErrHCMissing": "O binário hc não foi encontrado no caminho esperado localmente ou na máquina remota.",
+    "ErrIO": "Falha de entrada ou saída no sistema de arquivos ou terminal do host alvo.",
+    "ErrIncompatible": "Versão ou recurso incompatível entre o SDK e o servidor herdr-core conectado.",
+    "ErrInternal": "Erro interno inesperado reportado pelo servidor herdr-core.",
+    "ErrInvalidParams": "Parâmetros recusados pelo herdr-core. Confira formatos, caminhos e campos obrigatórios.",
+    "ErrInvalidResponse": "O servidor retornou uma resposta ilegível, nula ou sem o campo identificador obrigatório.",
+    "ErrInvalidTemplate": "O template solicitado não existe ou possui definição inválida no core.",
+    "ErrIteratorReused": "O iterador de Events.Subscribe foi reutilizado após terminar. Abra uma nova assinatura.",
+    "ErrLive": "A operação exige um terminal encerrado, mas o terminal informado ainda está em execução.",
+    "ErrMachineUnknown": "A máquina remota informada não foi encontrada no registro do core. Consulte Machines.List.",
+    "ErrMessageTooLarge": "A mensagem excedeu o limite configurado em WithMaxMessageBytes.",
+    "ErrMethodNotSupported": "O servidor herdr-core conectado não expõe o método JSON-RPC solicitado.",
+    "ErrNameTaken": "Já existe um terminal ou máquina usando o nome informado. Escolha outro nome.",
+    "ErrNeedsFramed": "A operação exige conexão enquadrada (framed) habilitada no handshake hello.",
+    "ErrNeedsTarget": "A operação exige informar uma máquina ou alvo explícito.",
+    "ErrNeedsUpdate": "O servidor herdr-core está desatualizado para o recurso solicitado e precisa ser atualizado.",
+    "ErrNotFound": "O terminal, documento, arquivo ou recurso informado não foi encontrado no core.",
+    "ErrNotText": "O arquivo alvo não é texto válido para edição ou leitura textual.",
+    "ErrSocketPathTooLong": "O caminho do socket Unix ultrapassa o limite máximo permitido pelo sistema operacional.",
+    "ErrSocketPermission": "Permissão negada ao acessar o socket Unix ou o diretório pai do herdr-core.",
+    "ErrSpawnFailed": "O herdr-core não conseguiu iniciar o processo ou terminal solicitado. Verifique o comando e o diretório de trabalho.",
+    "ErrStatusMismatch": "O status atual do terminal não corresponde à condição exigida em SendOptions.If.",
+    "ErrUnavailable": "Serviço ou recurso temporariamente indisponível no herdr-core.",
+    "ErrUnknownOutcome": "A escrita foi enviada mas a confirmação falhou ou perdeu conexão. Consulte o estado real (Terminals.Get, Files.Read, Documents.Get ou Machines.List) antes de repetir.",
+    "ErrUnreachable": "A máquina remota configurada não está acessível pela rede ou SSH.",
+    "ErrUnsupportedGeneration": "A geração do protocolo retornada pelo servidor não é compatível com ProtocolGeneration.",
+    "ErrUnsupportedPlatform": "Socket Unix direto não é suportado nesta plataforma (como Windows); use WithHCConnect ou WithSSH."
+  },
+  "services": {
+    "AttachSession": "Sessão interativa binária conectada a um terminal vivo para ler saída, enviar entrada, controlar tamanho da grade e desconectar sem encerrar o processo.",
+    "Client": "Conexão principal com o herdr-core: abertura de transporte, handshake hello, descoberta OpenRPC e encerramento.",
+    "Documents": "Leitura e gravação de documentos JSON versionados no herdr-core com controle otimista de concorrência.",
+    "Events": "Assinatura em tempo real de eventos de terminais, documentos e etiquetas com suporte a reconexão.",
+    "Files": "Leitura, gravação e edição controlada de arquivos de texto na máquina local ou remota via herdr-core.",
+    "Machines": "Cadastro, conexão, listagem, renomeação, remoção de máquinas remotas e execução direta de comandos sem terminal.",
+    "Server": "Consulta de status operacional, reinício e encerramento controlado do daemon herdr-core.",
+    "Templates": "Listagem dos templates de execução configurados no servidor herdr-core.",
+    "Terminals": "Criação, envio de texto e teclas, leitura de tela e histórico, espera de saída, attach binário, upload de arquivos, etiquetas e encerramento de terminais.",
+    "Upload": "Transferência ativa de arquivo em blocos (put_begin, put_chunk, put_finish e put_abort) vinculada a uma conexão binária dedicada com o herdr-core."
+  },
+  "common_params": {
+    "ctx": "Contexto Go que controla cancelamento e tempo limite da chamada.",
+    "opts": "Opções funcionais opcionais para ajustar o comportamento da operação.",
+    "value": "Valor sensível encapsulado em Secret ou dado serializável enviado ao core.",
+    "opts.Caller": "Identificador opcional do terminal chamador usado para registrar parentesco e contexto.",
+    "opts.On": "Nome da máquina remota onde a operação deve ser executada; vazio usa a máquina local."
+  },
+  "common_errors": [
+    {
+      "name": "ErrCoreNotRunning",
+      "description": "Nenhum daemon herdr-core está escutando no socket configurado. Inicie o core ou habilite WithAutoStart(true) conscientemente."
+    },
+    {
+      "name": "ErrConnectionLost",
+      "description": "A conexão foi perdida durante a chamada. Em operações de escrita, verifique o estado antes de repetir."
+    },
+    {
+      "name": "ErrUnknownOutcome",
+      "description": "A escrita já havia sido enviada quando ocorreu falha de rede ou resposta inválida. Consulte o estado atual antes de tentar novamente."
+    },
+    {
+      "name": "ErrInvalidParams",
+      "description": "O herdr-core recusou os parâmetros enviados. Confira nomes, caminhos e limites."
+    },
+    {
+      "name": "ErrNotFound",
+      "description": "O recurso solicitado não existe no core. Confirme o identificador ou endereço do terminal."
+    }
+  ],
+  "entries": {
+    "AttachSession.AutomaticInput": {
+      "example": "sess, err := client.Terminals.Attach(ctx, herdrcore.AttachParams{Terminal: \"t1\", Cols: 120, Rows: 40})\nif err != nil {\n\treturn err\n}\ndefer sess.Close()\nfmt.Println(sess.AutomaticInput())",
+      "returns": "Booleano true quando o recurso foi confirmado na negociação.",
+      "route_reason": "Leitura local da capacidade negociada na abertura da sessão, sem chamada de rede.",
+      "summary": "Informa se o herdr-core confirmou suporte a quadros separados de resposta automática do terminal (tipo 6).",
+      "when": "Verifique se respostas geradas pelo emulador sairão em quadro dedicado ou recairão no quadro DATA comum.",
+      "mcp_excluded_reason": "Stream binário PTY interativo (AttachSession) fica fora do MCP."
+    },
+    "AttachSession.Channel": {
+      "example": "sess, err := client.Terminals.Attach(ctx, herdrcore.AttachParams{Terminal: \"t1\", Cols: 120, Rows: 40})\nif err != nil {\n\treturn err\n}\ndefer sess.Close()\nfmt.Println(sess.Channel())",
+      "returns": "Inteiro uint32 com o identificador do canal.",
+      "route_reason": "Leitura local do estado da sessão sem chamada de rede.",
+      "summary": "Devolve o identificador numérico do canal binário atribuído pelo herdr-core a esta sessão.",
+      "when": "Correlacione logs locais com o número do canal reportado pelo servidor.",
+      "mcp_excluded_reason": "Stream binário PTY interativo (AttachSession) fica fora do MCP."
+    },
+    "AttachSession.Close": {
+      "example": "sess, err := client.Terminals.Attach(ctx, herdrcore.AttachParams{Terminal: \"t1\", Cols: 120, Rows: 40})\nif err != nil {\n\treturn err\n}\ndefer sess.Close()\nif err := sess.Close(); err != nil {\n\treturn err\n}",
+      "returns": "Erro eventual ao fechar a conexão subjacente.",
+      "route_reason": "Envia quadro binário CLOSE (tipo 2) e fecha o socket local; não usa HTTP REST.",
+      "summary": "Desconecta a sessão de forma limpa dentro do tempo limite configurado sem encerrar o processo que roda no terminal.",
+      "when": "Chame em defer logo após abrir a sessão para liberar goroutines e a conexão dedicada.",
+      "mcp_excluded_reason": "Stream binário PTY interativo (AttachSession) fica fora do MCP."
+    },
+    "AttachSession.CloseReason": {
+      "example": "sess, err := client.Terminals.Attach(ctx, herdrcore.AttachParams{Terminal: \"t1\", Cols: 120, Rows: 40})\nif err != nil {\n\treturn err\n}\ndefer sess.Close()\nreason, ok := sess.CloseReason()\nfmt.Println(ok, reason.Reason)",
+      "returns": "Par (AttachCloseReason, bool) indicando se o núcleo enviou um motivo explícito.",
+      "route_reason": "Leitura local do motivo recebido no quadro CLOSE, sem chamada de rede.",
+      "summary": "Retorna o motivo estruturado enviado pelo herdr-core ao fechar o canal (código de saída, sinal ou perda de controle).",
+      "when": "Consulte depois que Read retornar io.EOF ou Done fechar para saber por que a sessão terminou.",
+      "mcp_excluded_reason": "Stream binário PTY interativo (AttachSession) fica fora do MCP."
+    },
+    "AttachSession.Detach": {
+      "example": "sess, err := client.Terminals.Attach(ctx, herdrcore.AttachParams{Terminal: \"t1\", Cols: 120, Rows: 40})\nif err != nil {\n\treturn err\n}\ndefer sess.Close()\nif err := sess.Detach(ctx); err != nil {\n\treturn err\n}",
+      "returns": "Erro de transporte ou de cancelamento de contexto, se ocorrer.",
+      "route_reason": "Envia quadro binário CLOSE (tipo 2) sobre o canal dedicado do herdr-core, sem rota HTTP REST.",
+      "summary": "Envia quadro CLOSE vazio para desacoplar o visualizador sem matar o programa do terminal, aguardando confirmação limitada por ctx.",
+      "when": "Prefira quando quiser controlar explicitamente o prazo de desconexão via context.Context.",
+      "mcp_excluded_reason": "Stream binário PTY interativo (AttachSession) fica fora do MCP."
+    },
+    "AttachSession.Done": {
+      "example": "sess, err := client.Terminals.Attach(ctx, herdrcore.AttachParams{Terminal: \"t1\", Cols: 120, Rows: 40})\nif err != nil {\n\treturn err\n}\ndefer sess.Close()\nselect {\ncase <-sess.Done():\ncase <-ctx.Done():\n}",
+      "returns": "Canal <-chan struct{} fechado ao término da sessão.",
+      "route_reason": "Sinalização interna em memória da sessão, sem chamada de rede.",
+      "summary": "Retorna um canal somente leitura fechado assim que a sessão termina por fim do processo, desconexão ou queda de transporte.",
+      "when": "Use em blocos select para encerrar goroutines paralelas quando a sessão acabar.",
+      "mcp_excluded_reason": "Stream binário PTY interativo (AttachSession) fica fora do MCP."
+    },
+    "AttachSession.Focus": {
+      "example": "sess, err := client.Terminals.Attach(ctx, herdrcore.AttachParams{Terminal: \"t1\", Cols: 120, Rows: 40})\nif err != nil {\n\treturn err\n}\ndefer sess.Close()\nif err := sess.Focus(ctx, true); err != nil {\n\treturn err\n}",
+      "params": {
+        "focused": "Verdadeiro quando o visualizador ganhou foco; falso quando perdeu."
+      },
+      "returns": "Erro se o contexto expirar ou a sessão estiver encerrada.",
+      "route_reason": "Envia quadro binário FOCUS (tipo 4) no canal da sessão, sem rota HTTP REST.",
+      "summary": "Notifica a janela acoplada se o visualizador ganhou ou perdeu o foco visual.",
+      "when": "Repasse eventos de foco da interface gráfica para aplicativos que ajustam cursor ou tema conforme o foco.",
+      "mcp_excluded_reason": "Stream binário PTY interativo (AttachSession) fica fora do MCP."
+    },
+    "AttachSession.Frames": {
+      "example": "sess, err := client.Terminals.Attach(ctx, herdrcore.AttachParams{Terminal: \"t1\", Cols: 120, Rows: 40})\nif err != nil {\n\treturn err\n}\ndefer sess.Close()\nfor frame, err := range sess.Frames(ctx) {\n\tif err != nil {\n\t\treturn err\n\t}\n\tfmt.Println(frame.Kind)\n\tbreak\n}",
+      "returns": "iter.Seq2[AttachFrame, error] emitindo cada quadro recebido.",
+      "route_reason": "Iterador Go que lê quadros binários do canal da sessão, sem rota HTTP REST.",
+      "summary": "Retorna um iterador de uso único que entrega cada quadro ordenado da sessão até CLOSE, cancelamento ou erro.",
+      "when": "Percorra com for range saída de dados e eventos de redimensionamento ou controle de tamanho na ordem exata.",
+      "mcp_excluded_reason": "Stream binário PTY interativo (AttachSession) fica fora do MCP."
+    },
+    "AttachSession.Read": {
+      "example": "sess, err := client.Terminals.Attach(ctx, herdrcore.AttachParams{Terminal: \"t1\", Cols: 120, Rows: 40})\nif err != nil {\n\treturn err\n}\ndefer sess.Close()\nbuf := make([]byte, 1024)\nn, err := sess.Read(buf)\nif err != nil {\n\treturn err\n}\nfmt.Println(n)",
+      "params": {
+        "p": "Buffer de destino onde os bytes da saída do terminal serão copiados."
+      },
+      "returns": "Quantidade de bytes copiados e erro (io.EOF quando a sessão encerra).",
+      "route_reason": "Consome quadros binários DATA (tipo 0) do canal da sessão, sem rota HTTP REST.",
+      "summary": "Lê bytes brutos da saída do terminal (quadros DATA) para o slice p, repondo crédito de fluxo automaticamente quando habilitado.",
+      "when": "Integre a sessão diretamente com io.Reader ou io.Copy ignorando quadros de controle.",
+      "mcp_excluded_reason": "Stream binário PTY interativo (AttachSession) fica fora do MCP."
+    },
+    "AttachSession.ReadFrame": {
+      "example": "sess, err := client.Terminals.Attach(ctx, herdrcore.AttachParams{Terminal: \"t1\", Cols: 120, Rows: 40})\nif err != nil {\n\treturn err\n}\ndefer sess.Close()\nframe, err := sess.ReadFrame(ctx)\nif err != nil {\n\treturn err\n}\nfmt.Println(frame.Kind, len(frame.Data))",
+      "returns": "Próximo AttachFrame recebido ou erro de contexto/transporte.",
+      "route_reason": "Lê um quadro binário do canal da sessão no transporte do herdr-core, sem rota HTTP REST.",
+      "summary": "Lê o próximo quadro ordenado (DATA, RESIZE, SIZE_CONTROL ou CLOSE) respeitando o cancelamento de ctx.",
+      "when": "Use em loops customizados que precisam reagir tanto à saída de bytes quanto a eventos de controle.",
+      "mcp_excluded_reason": "Stream binário PTY interativo (AttachSession) fica fora do MCP."
+    },
+    "AttachSession.Resize": {
+      "example": "sess, err := client.Terminals.Attach(ctx, herdrcore.AttachParams{Terminal: \"t1\", Cols: 120, Rows: 40})\nif err != nil {\n\treturn err\n}\ndefer sess.Close()\nif err := sess.Resize(ctx, 140, 45); err != nil {\n\treturn err\n}",
+      "params": {
+        "cols": "Nova largura do terminal em colunas (mínimo 1).",
+        "rows": "Nova altura do terminal em linhas (mínimo 1)."
+      },
+      "returns": "Erro se os parâmetros forem inválidos, a sessão for observe-only ou o envio falhar.",
+      "route_reason": "Envia quadro binário RESIZE (tipo 3) sobre o canal dedicado, sem rota HTTP REST.",
+      "summary": "Envia quadro de redimensionamento (tipo 3) atualizando largura e altura da grade do terminal em colunas e linhas.",
+      "when": "Chame sempre que a janela do visualizador mudar de tamanho (rejeitado em sessões somente observação).",
+      "mcp_excluded_reason": "Stream binário PTY interativo (AttachSession) fica fora do MCP."
+    },
+    "AttachSession.ResizeNotifications": {
+      "example": "sess, err := client.Terminals.Attach(ctx, herdrcore.AttachParams{Terminal: \"t1\", Cols: 120, Rows: 40})\nif err != nil {\n\treturn err\n}\ndefer sess.Close()\nfmt.Println(sess.ResizeNotifications())",
+      "returns": "Booleano true quando avisos de redimensionamento estão ativos.",
+      "route_reason": "Leitura local da capacidade negociada na abertura da sessão, sem chamada de rede.",
+      "summary": "Indica se todo o caminho da sessão confirmou o envio de avisos de mudança de grade para observadores antes de redesenhos.",
+      "when": "Consulte em clientes observadores para saber se podem confiar em quadros RESIZE ordenados.",
+      "mcp_excluded_reason": "Stream binário PTY interativo (AttachSession) fica fora do MCP."
+    },
+    "AttachSession.SendCredit": {
+      "example": "sess, err := client.Terminals.Attach(ctx, herdrcore.AttachParams{Terminal: \"t1\", Cols: 120, Rows: 40})\nif err != nil {\n\treturn err\n}\ndefer sess.Close()\nif err := sess.SendCredit(ctx, 4096); err != nil {\n\treturn err\n}",
+      "params": {
+        "n": "Quantidade de bytes consumidos a devolver à janela de fluxo."
+      },
+      "returns": "Erro se o contexto expirar ou o envio falhar.",
+      "route_reason": "Envia quadro binário CREDIT (tipo 1) no canal da sessão, sem rota HTTP REST.",
+      "summary": "Envia confirmação de fluxo (tipo 1) avisando o núcleo que n bytes de saída já foram consumidos pelo leitor.",
+      "when": "Use somente quando desativar o crédito automático e quiser controlar a contrapressão manualmente.",
+      "mcp_excluded_reason": "Stream binário PTY interativo (AttachSession) fica fora do MCP."
+    },
+    "AttachSession.SendFacts": {
+      "example": "sess, err := client.Terminals.Attach(ctx, herdrcore.AttachParams{Terminal: \"t1\", Cols: 120, Rows: 40})\nif err != nil {\n\treturn err\n}\ndefer sess.Close()\nfg := \"#e2e8f0\"\nbg := \"#0f172a\"\nif err := sess.SendFacts(ctx, herdrcore.AttachDisplayFacts{FG: &fg, BG: &bg}); err != nil {\n\treturn err\n}",
+      "returns": "Erro se o payload exceder o limite do quadro ou a escrita falhar.",
+      "route_reason": "Envia quadro binário FACTS (tipo 5) no canal da sessão, sem rota HTTP REST.",
+      "summary": "Envia metadados visuais (tipo 5) com cores, dimensões de célula e grade preferida do visualizador sem assumir controle de tamanho.",
+      "when": "Informe características da tela do emulador ao acoplar ou ao trocar tema de cores.",
+      "mcp_excluded_reason": "Stream binário PTY interativo (AttachSession) fica fora do MCP."
+    },
+    "AttachSession.SizeControl": {
+      "example": "sess, err := client.Terminals.Attach(ctx, herdrcore.AttachParams{Terminal: \"t1\", Cols: 120, Rows: 40})\nif err != nil {\n\treturn err\n}\ndefer sess.Close()\nfmt.Println(sess.SizeControl())",
+      "returns": "Booleano true quando o controle ordenado de tamanho foi negociado.",
+      "route_reason": "Leitura local da capacidade negociada na abertura da sessão, sem chamada de rede.",
+      "summary": "Informa se o herdr-core confirmou suporte a quadros ordenados de liderança de tamanho (tipo 7).",
+      "when": "Verifique antes de depender do campo Leads nos quadros recebidos para coordenar múltiplos visualizadores.",
+      "mcp_excluded_reason": "Stream binário PTY interativo (AttachSession) fica fora do MCP."
+    },
+    "AttachSession.Terminal": {
+      "example": "sess, err := client.Terminals.Attach(ctx, herdrcore.AttachParams{Terminal: \"t1\", Cols: 120, Rows: 40})\nif err != nil {\n\treturn err\n}\ndefer sess.Close()\nt := sess.Terminal()\nfmt.Println(t.Address, t.Name)",
+      "returns": "Estrutura Terminal capturada na abertura da sessão.",
+      "route_reason": "Leitura local do snapshot armazenado na sessão, sem chamada de rede.",
+      "summary": "Retorna a fotografia inicial da sessão devolvida pelo herdr-core no momento em que o acoplamento foi aceito.",
+      "when": "Leia endereço, nome, pasta ou programa do terminal sem fazer uma nova consulta RPC.",
+      "mcp_excluded_reason": "Stream binário PTY interativo (AttachSession) fica fora do MCP."
+    },
+    "AttachSession.Write": {
+      "example": "sess, err := client.Terminals.Attach(ctx, herdrcore.AttachParams{Terminal: \"t1\", Cols: 120, Rows: 40})\nif err != nil {\n\treturn err\n}\ndefer sess.Close()\nn, err := sess.Write([]byte(\"ls\\n\"))\nif err != nil {\n\treturn err\n}\nfmt.Println(n)",
+      "params": {
+        "p": "Bytes de entrada humana a transmitir ao terminal."
+      },
+      "returns": "Quantidade de bytes enviados e eventual erro.",
+      "route_reason": "Envia quadros binários DATA (tipo 0) no canal da sessão, sem rota HTTP REST.",
+      "summary": "Envia bytes de digitação humana ao terminal divididos automaticamente em quadros DATA sem registrar o conteúdo em logs.",
+      "when": "Envie comandos ou teclas digitadas pelo usuário (rejeitado em sessões somente observação).",
+      "mcp_excluded_reason": "Stream binário PTY interativo (AttachSession) fica fora do MCP."
+    },
+    "AttachSession.WriteAutomaticInput": {
+      "example": "sess, err := client.Terminals.Attach(ctx, herdrcore.AttachParams{Terminal: \"t1\", Cols: 120, Rows: 40})\nif err != nil {\n\treturn err\n}\ndefer sess.Close()\nif err := sess.WriteAutomaticInput(ctx, []byte(\"\\x1b[?2048;1$y\")); err != nil {\n\treturn err\n}",
+      "params": {
+        "data": "Bytes de resposta gerados pelo emulador de terminal."
+      },
+      "returns": "Erro se a sessão for observe-only, encerrada ou o contexto expirar.",
+      "route_reason": "Envia quadro binário AUTOMATIC_INPUT (tipo 6) ou DATA (tipo 0) no canal da sessão, sem rota HTTP REST.",
+      "summary": "Envia respostas geradas automaticamente pelo emulador (como respostas de consulta de cores ou modo 2048) usando quadro tipo 6 quando negociado ou DATA caso contrário.",
+      "when": "Diferencie respostas automáticas do terminal de teclas digitadas pela pessoa.",
+      "mcp_excluded_reason": "Stream binário PTY interativo (AttachSession) fica fora do MCP."
+    },
+    "Client.Close": {
+      "example": "if err := client.Close(); err != nil {\n\treturn err\n}",
+      "returns": "Nil ou erro encontrado ao fechar o transporte subjacente.",
+      "route_reason": "Operação local de fechamento do transporte do cliente sem chamada remota.",
+      "summary": "Encerra a conexão ativa com o herdr-core e libera recursos locais do cliente.",
+      "when": "Use com defer logo após criar e conectar o cliente para evitar vazamento de descritores.",
+      "mcp_excluded_reason": "Encerramento de transporte interno gerenciado pelo servidor MCP."
+    },
+    "Client.Connect": {
+      "example": "if err := client.Connect(ctx); err != nil {\n\treturn err\n}",
+      "returns": "Nil se conectado e validado, ou erro de transporte ou geração incompatível.",
+      "route_reason": "Abre o transporte JSON-RPC 2.0 (socket Unix, SSH ou hc connect) sem rota HTTP REST.",
+      "summary": "Abre a conexão de transporte com o herdr-core e executa o handshake hello quando WithAutoHello está ativo.",
+      "when": "Use para estabelecer a conexão antecipadamente e validar compatibilidade de protocolo antes de chamar serviços.",
+      "mcp_excluded_reason": "Gerenciamento de conexão de transporte interno do cliente Go."
+    },
+    "Client.Discover": {
+      "example": "spec, err := client.Discover(ctx)\nif err != nil {\n\treturn err\n}\nfmt.Println(len(spec))",
+      "returns": "JSON bruto (json.RawMessage) com a especificação OpenRPC do servidor.",
+      "route_reason": "Chamada JSON-RPC 2.0 'rpc.discover' sobre o transporte do herdr-core, sem rota HTTP REST.",
+      "summary": "Consulta o documento OpenRPC exposto pelo servidor herdr-core conectado via 'rpc.discover'.",
+      "when": "Use para inspecionar dinamicamente os métodos e schemas suportados pela instância conectada.",
+      "mcp_excluded_reason": "Introspecção OpenRPC de baixo nível não necessária para assistentes MCP."
+    },
+    "Client.Hello": {
+      "example": "framed := true\nres, err := client.Hello(ctx, &herdrcore.HelloOptions{Framed: &framed})\nif err != nil {\n\treturn err\n}\nfmt.Println(res.Version, res.Generation)",
+      "returns": "Resultado do handshake (HelloResult) com versão, geração, métodos e recursos disponíveis.",
+      "route_reason": "Chamada JSON-RPC 2.0 'hello' sobre o transporte do herdr-core, sem rota HTTP REST.",
+      "summary": "Executa o handshake JSON-RPC 'hello' para negociar versão, geração de protocolo, recursos e modo enquadrado.",
+      "when": "Use quando desabilitou WithAutoHello ou quer consultar explicitamente os recursos suportados pelo core.",
+      "mcp_excluded_reason": "Handshake de protocolo JSON-RPC gerenciado internamente pelo cliente Go."
+    },
+    "Documents.Get": {
+      "example": "doc, err := client.Documents.Get(ctx, \"config-workspace\", nil)\nif err != nil {\n\treturn err\n}\nfmt.Println(doc.Version, len(doc.Value))",
+      "params": {
+        "name": {
+          "description": "Nome identificador do documento no core.",
+          "example": "config-workspace"
+        }
+      },
+      "returns": "Valor bruto e número de versão atual do documento (DocGetResult).",
+      "route_reason": "Chamada JSON-RPC 2.0 'doc.get' sobre o transporte do herdr-core, sem rota HTTP REST.",
+      "summary": "Lê um documento JSON versionado armazenado no herdr-core pelo nome.",
+      "when": "Use para recuperar estado compartilhado e obter a versão atual antes de gravar com Documents.Set.",
+      "mcp_excluded_reason": "Documentos internos versionados do herdr-core não pertencem ao escopo de observação e controle de terminais."
+    },
+    "Documents.Set": {
+      "errors": [
+        {
+          "description": "Outro cliente atualizou o documento antes. Chame Documents.Get para ler a versão mais recente e reaplicar sua mudança.",
+          "name": "ErrConflict"
+        }
+      ],
+      "example": "res, err := client.Documents.Set(ctx, \"config-workspace\", map[string]string{\"tema\": \"escuro\"}, 0, nil)\nif err != nil {\n\treturn err\n}\nfmt.Println(res.Version)",
+      "params": {
+        "name": {
+          "description": "Nome do documento a gravar.",
+          "example": "config-workspace"
+        },
+        "value": "Valor Go serializável em JSON a armazenar no documento.",
+        "version": "Versão esperada do documento (0 para criar novo; número atual de Documents.Get para atualizar)."
+      },
+      "returns": "Nova versão gravada do documento (DocSetResult).",
+      "route_reason": "Chamada JSON-RPC 2.0 'doc.set' sobre o transporte do herdr-core, sem rota HTTP REST.",
+      "summary": "Grava um documento JSON versionado no herdr-core usando controle otimista de versão. Não repete automaticamente em caso de falha.",
+      "when": "Use para salvar estado compartilhado entre agentes garantindo que ninguém sobrescreva alterações concorrentes.",
+      "mcp_excluded_reason": "Escrita em documentos internos do herdr-core fica fora do MCP."
+    },
+    "Events.Subscribe": {
+      "example": "term := \"t1\"\nfor ev, err := range client.Events.Subscribe(ctx, herdrcore.SubscribeParams{Terminal: &term}, herdrcore.WithReconnect(true)) {\n\tif err != nil {\n\t\treturn err\n\t}\n\tfmt.Println(ev.Method)\n\tbreak\n}",
+      "returns": "Iterador Go (iter.Seq2[Event, error]) que entrega cada evento até o contexto ser cancelado ou ocorrer erro.",
+      "route_reason": "Assinatura JSON-RPC 2.0 'events.subscribe' sobre o transporte do herdr-core, sem rota HTTP REST.",
+      "summary": "Abre uma assinatura contínua de eventos em tempo real do herdr-core com filtros por terminal, filhos, documentos ou etiquetas.",
+      "when": "Use para reagir imediatamente a mudanças de estado de terminais, encerramentos ou atualizações de documentos."
+    },
+    "Files.Edit": {
+      "errors": [
+        {
+          "description": "O trecho informado em Old não foi encontrado. Releia o arquivo com Files.Read antes de tentar de novo.",
+          "name": "ErrEditFailed"
+        }
+      ],
+      "example": "res, err := client.Files.Edit(ctx, \"config.toml\", []herdrcore.FileEdit{{Old: \"debug = false\", New: \"debug = true\"}}, nil)\nif err != nil {\n\treturn err\n}\nfmt.Println(res.Path, res.Bytes)",
+      "params": {
+        "path": {
+          "description": "Caminho do arquivo a editar.",
+          "example": "config.toml"
+        }
+      },
+      "returns": "Caminho editado e tamanho resultante em bytes (FileResult).",
+      "route_reason": "Chamada JSON-RPC 2.0 'file.edit' sobre o transporte do herdr-core, sem rota HTTP REST.",
+      "summary": "Aplica substituições exatas de texto (old por new) em um arquivo no host alvo. Atenção: modifica o arquivo no disco e não repete automaticamente.",
+      "when": "Use para fazer edições cirúrgicas em arquivos de texto sem reenviar o arquivo inteiro.",
+      "mcp_excluded_reason": "Edição arbitrária de arquivos no host fica fora do MCP de terminais."
+    },
+    "Files.Read": {
+      "example": "lim := uint64(50)\nres, err := client.Files.Read(ctx, \"README.md\", &herdrcore.FileReadOptions{Limit: &lim})\nif err != nil {\n\treturn err\n}\nfmt.Println(res.First, res.Last, len(res.Text))",
+      "params": {
+        "path": {
+          "description": "Caminho do arquivo a ler (relativo a Cwd ou absoluto).",
+          "example": "README.md"
+        }
+      },
+      "returns": "Conteúdo textual e faixa de linhas lida (FileReadResult).",
+      "route_reason": "Chamada JSON-RPC 2.0 'file.read' sobre o transporte do herdr-core, sem rota HTTP REST.",
+      "summary": "Lê linhas de um arquivo de texto na máquina local ou remota através do herdr-core.",
+      "when": "Use para inspecionar arquivos no host alvo com paginação por offset e limite de linhas.",
+      "mcp_excluded_reason": "Leitura arbitrária do sistema de arquivos do host fica fora do MCP de terminais."
+    },
+    "Files.Write": {
+      "example": "res, err := client.Files.Write(ctx, \"notas.txt\", []byte(\"ola mundo\\n\"), nil)\nif err != nil {\n\treturn err\n}\nfmt.Println(res.Path, res.Bytes)",
+      "params": {
+        "data": "Conteúdo em bytes a gravar no arquivo (respeitando MaxFileBytes).",
+        "path": {
+          "description": "Caminho do arquivo de destino.",
+          "example": "notas.txt"
+        }
+      },
+      "returns": "Caminho gravado e quantidade de bytes escritos (FileResult).",
+      "route_reason": "Chamada JSON-RPC 2.0 'file.write' sobre o transporte do herdr-core, sem rota HTTP REST.",
+      "summary": "Grava ou sobrescreve um arquivo na máquina alvo via herdr-core. Atenção: altera arquivos reais no disco alvo e não repete automaticamente em falha.",
+      "when": "Use para criar ou substituir o conteúdo completo de um arquivo no host alvo.",
+      "mcp_excluded_reason": "Escrita arbitrária no sistema de arquivos do host fica fora do MCP de terminais."
+    },
+    "Machines.Add": {
+      "example": "nome, alvo := \"staging\", \"deploy@example.com\"\nm, err := client.Machines.Add(ctx, &herdrcore.MachineAddOptions{Name: &nome, Target: &alvo})\nif err != nil {\n\treturn err\n}\nfmt.Println(m.ID, m.Name)",
+      "returns": "Metadados da máquina cadastrada (Machine).",
+      "route_reason": "Chamada JSON-RPC 2.0 'machine.add' sobre o transporte do herdr-core, sem rota HTTP REST.",
+      "summary": "Cadastra uma nova máquina remota no herdr-core. Não repete automaticamente em falha.",
+      "when": "Use para registrar um servidor remoto acessível por SSH ou outro transporte suportado.",
+      "mcp_excluded_reason": "Cadastrar novas máquinas SSH ou comandos remotos é operação administrativa do host; fica fora do MCP."
+    },
+    "Machines.Connect": {
+      "example": "view, err := client.Machines.Connect(ctx, \"staging\")\nif err != nil {\n\treturn err\n}\nfmt.Println(view.Name, view.State)",
+      "params": {
+        "machine": {
+          "description": "Nome ou identificador da máquina cadastrada.",
+          "example": "staging"
+        }
+      },
+      "returns": "Visão atualizada do estado de conexão da máquina (MachineView).",
+      "route_reason": "Chamada JSON-RPC 2.0 'machine.connect' sobre o transporte do herdr-core, sem rota HTTP REST.",
+      "summary": "Inicia ou força a conexão do herdr-core com uma máquina remota cadastrada. Não repete automaticamente.",
+      "when": "Use para conectar sob demanda a uma máquina listada como desconectada.",
+      "mcp_excluded_reason": "Reconexão administrativa de máquinas peer fica fora do MCP."
+    },
+    "Machines.Exec": {
+      "example": "prazo := 5 * time.Second\nres, err := client.Machines.Exec(ctx, []string{\"echo\", \"ok\"}, &herdrcore.ExecOptions{Timeout: &prazo})\nif err != nil {\n\treturn err\n}\nfmt.Println(res.Code, res.Stdout)",
+      "params": {
+        "argv": "Lista de argumentos do comando, começando pelo executável."
+      },
+      "returns": "Código de saída, stdout, stderr, duração e sinalizadores de timeout ou truncamento (ExecResult).",
+      "route_reason": "Chamada JSON-RPC 2.0 'machine.exec' sobre o transporte do herdr-core, sem rota HTTP REST.",
+      "summary": "Executa um comando diretamente na máquina local ou remota sem abrir um terminal interativo. Atenção: roda processos reais no host alvo e nunca repete automaticamente.",
+      "when": "Use para comandos pontuais (como consultas de status ou scripts rápidos) capturando stdout, stderr e código de saída.",
+      "mcp_excluded_reason": "Execução arbitrária de comandos fora de terminal com shell/env fica fora do MCP por segurança."
+    },
+    "Machines.List": {
+      "example": "res, err := client.Machines.List(ctx)\nif err != nil {\n\treturn err\n}\nfmt.Println(len(res.Machines))",
+      "returns": "Lista de visões de máquinas com estado de conexão (MachineListResult).",
+      "route_reason": "Chamada JSON-RPC 2.0 'machine.list' sobre o transporte do herdr-core, sem rota HTTP REST.",
+      "summary": "Lista todas as máquinas remotas cadastradas no herdr-core e seu estado atual de conexão.",
+      "when": "Use para verificar quais máquinas estão disponíveis e conectadas antes de rodar comandos remotos."
+    },
+    "Machines.Remove": {
+      "example": "res, err := client.Machines.Remove(ctx, \"homologacao\")\nif err != nil {\n\treturn err\n}\nfmt.Println(res.Removed)",
+      "params": {
+        "machine": {
+          "description": "Nome ou identificador da máquina a remover.",
+          "example": "homologacao"
+        }
+      },
+      "returns": "Confirmação da remoção (RemoveResult).",
+      "route_reason": "Chamada JSON-RPC 2.0 'machine.rm' sobre o transporte do herdr-core, sem rota HTTP REST.",
+      "summary": "Remove o cadastro de uma máquina remota do herdr-core. Atenção: ação irreversível que desvincula a máquina do core. Nunca repete automaticamente.",
+      "when": "Use para limpar máquinas desativadas do registro.",
+      "mcp_excluded_reason": "Remover máquinas peer é operação administrativa destrutiva; fica fora do MCP."
+    },
+    "Machines.Rename": {
+      "example": "m, err := client.Machines.Rename(ctx, \"staging\", \"homologacao\")\nif err != nil {\n\treturn err\n}\nfmt.Println(m.Name)",
+      "params": {
+        "machine": {
+          "description": "Nome atual ou identificador da máquina.",
+          "example": "staging"
+        },
+        "newName": {
+          "description": "Novo nome desejado para a máquina.",
+          "example": "homologacao"
+        }
+      },
+      "returns": "Metadados atualizados da máquina (Machine).",
+      "route_reason": "Chamada JSON-RPC 2.0 'machine.rename' sobre o transporte do herdr-core, sem rota HTTP REST.",
+      "summary": "Renomeia uma máquina remota já cadastrada no herdr-core. Não repete automaticamente.",
+      "when": "Use para padronizar apelidos de máquinas sem perder o cadastro existente.",
+      "mcp_excluded_reason": "Renomear máquinas peer altera endereços de terminais; fica fora do MCP."
+    },
+    "NewClient": {
+      "example": "c, err := herdrcore.NewClient(\n\therdrcore.WithSocketPath(\"/tmp/herdr-teste.sock\"),\n\therdrcore.WithTimeout(10 * time.Second),\n)\nif err != nil {\n\treturn err\n}\nfmt.Println(c != nil)",
+      "returns": "Ponteiro para Client pronto para conectar, ou ErrConfig se alguma opção for inválida.",
+      "summary": "Cria um cliente do herdr-core configurado com as opções informadas, sem abrir conexão imediata.",
+      "when": "Use na inicialização da aplicação para configurar socket, SSH, hc connect, timeout e logger."
+    },
+    "NewClientFromEnv": {
+      "example": "c, err := herdrcore.NewClientFromEnv(herdrcore.WithTimeout(10 * time.Second))\nif err != nil {\n\treturn err\n}\nfmt.Println(c != nil)",
+      "returns": "Ponteiro para Client configurado, ou erro se alguma variável de ambiente for inválida.",
+      "summary": "Cria um cliente do herdr-core lendo variáveis de ambiente (como sessão e socket) combinadas com opções explícitas.",
+      "when": "Use em ferramentas CLI ou serviços que herdam a configuração de sessão do ambiente."
+    },
+    "NewSecret": {
+      "example": "sec := herdrcore.NewSecret(\"segredo-ficticio\")\nfmt.Println(sec)",
+      "returns": "Valor Secret protegido contra impressão acidental.",
+      "summary": "Encapsula um texto sensível em Secret para mascará-lo automaticamente em logs, fmt e JSON.",
+      "when": "Use sempre que manipular valores sensíveis enviados em ambiente ou parâmetros."
+    },
+    "ResolveSocketPath": {
+      "example": "sock, err := herdrcore.ResolveSocketPath(\"teste\")\nif err != nil {\n\treturn err\n}\nfmt.Println(sock)",
+      "params": {
+        "session": {
+          "description": "Nome da sessão do herdr-core (vazio usa DefaultSession).",
+          "example": "default"
+        }
+      },
+      "returns": "Caminho absoluto resolvido do socket Unix, ou ErrSocketPathTooLong se ultrapassar o limite do sistema.",
+      "summary": "Calcula o caminho do socket Unix do herdr-core para uma sessão sem tentar conectar a ele.",
+      "when": "Use para inspecionar ou exibir qual socket local será utilizado para uma sessão."
+    },
+    "Server.Restart": {
+      "example": "res, err := client.Server.Restart(ctx, &herdrcore.RestartOptions{})\nif err != nil {\n\treturn err\n}\nfmt.Println(res.Stopped)",
+      "returns": "Confirmação do pedido de reinício (StopResult).",
+      "route_reason": "Chamada JSON-RPC 2.0 'server.restart' sobre o transporte do herdr-core, sem rota HTTP REST.",
+      "summary": "Solicita o reinício do daemon herdr-core. Atenção: interrompe e reinicia o servidor em execução (afetando sessões ativas) e nunca repete automaticamente.",
+      "when": "Use apenas em manutenção planejada ou após atualização do binário do core.",
+      "mcp_excluded_reason": "Reiniciar o serviço herdr-core é operação administrativa do host; fica fora do MCP."
+    },
+    "Server.Status": {
+      "example": "st, err := client.Server.Status(ctx)\nif err != nil {\n\treturn err\n}\nfmt.Println(st.Version, st.Live)",
+      "returns": "Estado completo do servidor herdr-core (ServerStatus).",
+      "route_reason": "Chamada JSON-RPC 2.0 'server.status' sobre o transporte do herdr-core, sem rota HTTP REST.",
+      "summary": "Consulta o estado operacional do daemon herdr-core, incluindo PID, tempo de atividade, versão e contagem de terminais.",
+      "when": "Use para monitoramento de saúde ou para verificar quantos terminais ativos e encerrados existem no servidor."
+    },
+    "Server.Stop": {
+      "example": "res, err := client.Server.Stop(ctx)\nif err != nil {\n\treturn err\n}\nfmt.Println(res.Stopped)",
+      "returns": "Confirmação do encerramento (StopResult).",
+      "route_reason": "Chamada JSON-RPC 2.0 'server.stop' sobre o transporte do herdr-core, sem rota HTTP REST.",
+      "summary": "Solicita o encerramento completo do daemon herdr-core. Atenção: encerra o servidor e todos os terminais gerenciados por ele; nunca repete automaticamente.",
+      "when": "Use apenas para desligamento explícito do daemon em testes isolados ou manutenção.",
+      "mcp_excluded_reason": "Parar o processo do herdr-core derruba todos os terminais da máquina; fica fora do MCP."
+    },
+    "Templates.List": {
+      "example": "res, err := client.Templates.List(ctx)\nif err != nil {\n\treturn err\n}\nfmt.Println(len(res.Templates))",
+      "returns": "Lista de templates encontrados no core (TemplatesResult).",
+      "route_reason": "Chamada JSON-RPC 2.0 'templates.list' sobre o transporte do herdr-core, sem rota HTTP REST.",
+      "summary": "Lista os templates de terminal configurados no herdr-core, com nome, comando e descrição.",
+      "when": "Use para descobrir os templates disponíveis antes de criar terminais com Terminals.Run."
+    },
+    "Terminals.Attach": {
+      "example": "sess, err := client.Terminals.Attach(ctx, herdrcore.AttachParams{Terminal: \"t1\", Cols: 120, Rows: 40})\nif err != nil {\n\treturn err\n}\nfmt.Println(sess != nil)",
+      "returns": "Ponteiro para AttachSession para ler frames, enviar bytes e redimensionar a janela.",
+      "route_reason": "Sessão binária enquadrada 'terminal.attach' sobre o transporte do herdr-core, sem rota HTTP REST.",
+      "summary": "Abre uma sessão interativa binária (attach) conectada à tela ao vivo de um terminal, com controle de fluxo e redimensionamento.",
+      "when": "Use para acoplar um emulador de terminal ou consumidor ao vivo ao fluxo de entrada e saída do terminal.",
+      "mcp_excluded_reason": "Stream binário PTY de baixa latência (terminal.attach) não é adequado ao modelo de ferramentas MCP."
+    },
+    "Terminals.Get": {
+      "example": "term, err := client.Terminals.Get(ctx, \"t1\", nil)\nif err != nil {\n\treturn err\n}\nfmt.Println(term.Address, term.State)",
+      "params": {
+        "terminal": {
+          "description": "Endereço ou nome do terminal no herdr-core.",
+          "example": "t1"
+        }
+      },
+      "returns": "Metadados completos do terminal (Terminal).",
+      "route_reason": "Chamada JSON-RPC 2.0 'terminal.get' sobre o transporte do herdr-core, sem rota HTTP REST.",
+      "summary": "Consulta os detalhes completos de um terminal específico pelo endereço ou nome.",
+      "when": "Use para verificar PID, estado, status, etiquetas, diretório e processo em primeiro plano de um terminal."
+    },
+    "Terminals.Interrupt": {
+      "example": "prazo := 5 * time.Second\nres, err := client.Terminals.Interrupt(ctx, \"t1\", &herdrcore.InterruptOptions{Timeout: &prazo})\nif err != nil {\n\treturn err\n}\nfmt.Println(res.Outcome)",
+      "params": {
+        "terminal": {
+          "description": "Endereço ou nome do terminal a interromper.",
+          "example": "t1"
+        }
+      },
+      "returns": "Tecla enviada e desfecho observado da interrupção (InterruptResult).",
+      "route_reason": "Chamada JSON-RPC 2.0 'terminal.interrupt' sobre o transporte do herdr-core, sem rota HTTP REST.",
+      "summary": "Tenta interromper o trabalho em andamento em um terminal (enviando sinal/tecla de interrupção) e aguarda o desfecho. Não repete automaticamente.",
+      "when": "Use para cancelar um comando travado sem matar imediatamente o processo principal do terminal."
+    },
+    "Terminals.Keep": {
+      "example": "term, err := client.Terminals.Keep(ctx, \"t1\", true)\nif err != nil {\n\treturn err\n}\nfmt.Println(term.Address, term.Keep)",
+      "params": {
+        "keep": "Quando true, preserva o terminal após encerrar; quando false, libera o descarte normal.",
+        "terminal": {
+          "description": "Endereço ou nome do terminal.",
+          "example": "t1"
+        }
+      },
+      "returns": "Metadados atualizados do terminal (Terminal).",
+      "route_reason": "Chamada JSON-RPC 2.0 'terminal.keep' sobre o transporte do herdr-core, sem rota HTTP REST.",
+      "summary": "Marca ou desmarca um terminal para ser mantido após encerrar, evitando remoção automática. Não repete automaticamente.",
+      "when": "Use quando quiser preservar o histórico de um terminal mesmo depois que o processo terminar.",
+      "mcp_excluded_reason": "Política de recuperação automática do terminal pertence a quem administra o herdr-core; fica fora do MCP."
+    },
+    "Terminals.Keys": {
+      "example": "res, err := client.Terminals.Keys(ctx, \"t1\", []string{\"Enter\"}, nil)\nif err != nil {\n\treturn err\n}\nfmt.Println(res.Turn)",
+      "params": {
+        "keys": "Lista ordenada de nomes de teclas a enviar.",
+        "terminal": {
+          "description": "Endereço ou nome do terminal de destino.",
+          "example": "t1"
+        }
+      },
+      "returns": "Status atualizado e turno resultante do terminal (KeysResult).",
+      "route_reason": "Chamada JSON-RPC 2.0 'terminal.keys' sobre o transporte do herdr-core, sem rota HTTP REST.",
+      "summary": "Envia uma sequência de teclas especiais ou atalhos (como Enter, Escape ou Ctrl+C) para um terminal. Não repete automaticamente.",
+      "when": "Use para interagir com interfaces de terminal (TUIs), menus ou diálogos que exigem teclas de controle."
+    },
+    "Terminals.Kill": {
+      "example": "term, err := client.Terminals.Kill(ctx, \"t1\", nil)\nif err != nil {\n\treturn err\n}\nfmt.Println(term.Address, term.State)",
+      "params": {
+        "terminal": {
+          "description": "Endereço ou nome do terminal a encerrar.",
+          "example": "t1"
+        }
+      },
+      "returns": "Estado final do terminal após o encerramento (Terminal).",
+      "route_reason": "Chamada JSON-RPC 2.0 'terminal.kill' sobre o transporte do herdr-core, sem rota HTTP REST.",
+      "summary": "Encerra forçadamente o processo em execução em um terminal. Atenção: interrompe imediatamente o processo em andamento e nunca repete automaticamente.",
+      "when": "Use quando precisar finalizar um terminal que não respondeu à interrupção."
+    },
+    "Terminals.Label": {
+      "example": "term, err := client.Terminals.Label(ctx, \"t1\", map[string]string{\"papel\": \"build\"})\nif err != nil {\n\treturn err\n}\nfmt.Println(term.Address, len(term.Labels))",
+      "params": {
+        "labels": "Mapa de etiquetas chave-valor a gravar no terminal.",
+        "terminal": {
+          "description": "Endereço ou nome do terminal.",
+          "example": "t1"
+        }
+      },
+      "returns": "Metadados atualizados do terminal (Terminal).",
+      "route_reason": "Chamada JSON-RPC 2.0 'terminal.label' sobre o transporte do herdr-core, sem rota HTTP REST.",
+      "summary": "Define ou atualiza etiquetas chave-valor em um terminal para organização e filtros. Não repete automaticamente.",
+      "when": "Use para vincular metadados (como tarefa, projeto ou aba) ao terminal.",
+      "mcp_excluded_reason": "Alterar rótulos pode interferir no escopo de acesso por AllowedLabels; fica fora do MCP."
+    },
+    "Terminals.List": {
+      "example": "todos := true\nres, err := client.Terminals.List(ctx, &herdrcore.ListOptions{All: &todos})\nif err != nil {\n\treturn err\n}\nfmt.Println(len(res.Terminals))",
+      "returns": "Lista de terminais, máquinas e quantidade de finalizados ocultos (ListResult).",
+      "route_reason": "Chamada JSON-RPC 2.0 'terminal.list' sobre o transporte do herdr-core, sem rota HTTP REST.",
+      "summary": "Lista os terminais gerenciados pelo herdr-core, podendo incluir terminais finalizados e filtrar por etiquetas.",
+      "when": "Use para localizar endereços de terminais ativos, status e máquinas conectadas."
+    },
+    "Terminals.OpenUpload": {
+      "example": "up, err := client.Terminals.OpenUpload(ctx, \"t1\", \"pacote.bin\", 10, nil)\nif err != nil {\n\treturn err\n}\nfmt.Println(up != nil)",
+      "params": {
+        "name": {
+          "description": "Nome do arquivo no destino.",
+          "example": "pacote.tar.gz"
+        },
+        "terminal": {
+          "description": "Endereço ou nome do terminal de destino.",
+          "example": "t1"
+        },
+        "totalBytes": "Tamanho total esperado em bytes (0 quando desconhecido)."
+      },
+      "returns": "Ponteiro para Upload pronto para receber chamadas de envio de blocos e finalização.",
+      "route_reason": "Inicia transferência fragmentada JSON-RPC 'terminal.put_begin' sobre o transporte do herdr-core, sem rota HTTP REST.",
+      "summary": "Inicia uma transferência em partes para um terminal, devolvendo um *Upload para enviar blocos e finalizar ou abortar. Não repete automaticamente.",
+      "when": "Use quando quiser controle explícito sobre cada bloco enviado ou sobre cancelamento de arquivos maiores.",
+      "mcp_excluded_reason": "Upload binário em partes para terminais fica fora do MCP por envolver escrita arbitrária em disco."
+    },
+    "Terminals.Put": {
+      "example": "res, err := client.Terminals.Put(ctx, \"t1\", \"dados.json\", []byte(\"{}\"))\nif err != nil {\n\treturn err\n}\nfmt.Println(res.Path, res.Bytes)",
+      "params": {
+        "data": "Bytes completos do arquivo (limitado a MaxPutBytes).",
+        "name": {
+          "description": "Nome do arquivo a criar no destino.",
+          "example": "dados.json"
+        },
+        "terminal": {
+          "description": "Endereço ou nome do terminal de destino.",
+          "example": "t1"
+        }
+      },
+      "returns": "Caminho salvo no destino e quantidade de bytes gravados (PutResult).",
+      "route_reason": "Chamada JSON-RPC 2.0 'terminal.put' sobre o transporte do herdr-core, sem rota HTTP REST.",
+      "summary": "Envia um arquivo pequeno em memória diretamente para a pasta de arquivos recebidos de um terminal (até MaxPutBytes). Não repete automaticamente.",
+      "when": "Use para entregar rapidamente um anexo pequeno para um terminal ou agente.",
+      "mcp_excluded_reason": "Envio de arquivos para terminais envolve escrita arbitrária em disco; fica fora do MCP."
+    },
+    "Terminals.PutReader": {
+      "example": "res, err := client.Terminals.PutReader(ctx, \"t1\", \"arquivo.txt\", strings.NewReader(\"conteudo\"), nil)\nif err != nil {\n\treturn err\n}\nfmt.Println(res.Path, res.Bytes)",
+      "params": {
+        "name": {
+          "description": "Nome do arquivo no destino.",
+          "example": "arquivo.txt"
+        },
+        "r": "Leitor Go (io.Reader) com o conteúdo do arquivo.",
+        "terminal": {
+          "description": "Endereço ou nome do terminal de destino.",
+          "example": "t1"
+        }
+      },
+      "returns": "Caminho salvo no destino e total de bytes gravados (PutResult).",
+      "route_reason": "Executa transferência fragmentada JSON-RPC ('terminal.put_begin', 'put_chunk', 'put_finish') sobre o transporte do herdr-core.",
+      "summary": "Lê um io.Reader em blocos e envia o arquivo completo para um terminal usando o protocolo fragmentado. Não repete automaticamente.",
+      "when": "Use para enviar arquivos grandes ou streams sem carregar tudo em memória de uma vez.",
+      "mcp_excluded_reason": "Atalho de upload em streaming para terminais fica fora do MCP."
+    },
+    "Terminals.Read": {
+      "example": "linhas := uint64(80)\nres, err := client.Terminals.Read(ctx, \"t1\", &herdrcore.ReadOptions{Lines: &linhas})\nif err != nil {\n\treturn err\n}\nfmt.Println(res.How, len(res.Text))",
+      "params": {
+        "terminal": {
+          "description": "Endereço ou nome do terminal a ler.",
+          "example": "t1"
+        }
+      },
+      "returns": "Texto capturado, modo de leitura e indicador de completude (ReadResult).",
+      "route_reason": "Chamada JSON-RPC 2.0 'terminal.read' sobre o transporte do herdr-core, sem rota HTTP REST.",
+      "summary": "Lê o conteúdo atual da tela ou o histórico recente de linhas de um terminal.",
+      "when": "Use para inspecionar a saída de um terminal antes de enviar comandos ou responder a prompts."
+    },
+    "Terminals.Remove": {
+      "example": "res, err := client.Terminals.Remove(ctx, \"t1\", nil)\nif err != nil {\n\treturn err\n}\nfmt.Println(res.Removed)",
+      "params": {
+        "terminal": {
+          "description": "Endereço ou nome do terminal encerrado a remover.",
+          "example": "t1"
+        }
+      },
+      "returns": "Confirmação da remoção (RemoveResult).",
+      "route_reason": "Chamada JSON-RPC 2.0 'terminal.rm' sobre o transporte do herdr-core, sem rota HTTP REST.",
+      "summary": "Remove definitivamente um terminal finalizado do registro do herdr-core. Atenção: apaga o registro e histórico do terminal sem desfazer. Nunca repete automaticamente.",
+      "when": "Use para limpar terminais encerrados que não precisam mais ser consultados."
+    },
+    "Terminals.Run": {
+      "example": "nome := \"build\"\nres, err := client.Terminals.Run(ctx, &herdrcore.RunOptions{Name: &nome, Argv: []string{\"echo\", \"ok\"}})\nif err != nil {\n\treturn err\n}\nfmt.Println(res.Output)",
+      "returns": "Saída inicial e eventual resultado de espera do terminal iniciado (RunResult).",
+      "route_reason": "Chamada JSON-RPC 2.0 'terminal.run' sobre o transporte do herdr-core, sem rota HTTP REST.",
+      "summary": "Cria e inicia um novo terminal no herdr-core executando o comando ou linha informada. Atenção: inicia um processo real na máquina alvo e nunca repete automaticamente.",
+      "when": "Use para abrir um shell, agente ou processo interativo monitorado pelo herdr-core."
+    },
+    "Terminals.Send": {
+      "example": "cond := herdrcore.IdleOrWorking(\"idle\")\nres, err := client.Terminals.Send(ctx, \"t1\", \"echo ok\", &herdrcore.SendOptions{If: &cond})\nif err != nil {\n\treturn err\n}\nfmt.Println(res.Turn, res.Started)",
+      "params": {
+        "terminal": {
+          "description": "Endereço ou nome do terminal de destino.",
+          "example": "t1"
+        },
+        "text": {
+          "description": "Texto a enviar ao terminal.",
+          "example": "ls -la"
+        }
+      },
+      "returns": "Turno, status e eventual resultado de espera após o envio (SendResult).",
+      "route_reason": "Chamada JSON-RPC 2.0 'terminal.send' sobre o transporte do herdr-core, sem rota HTTP REST.",
+      "summary": "Envia texto para um terminal ativo, podendo condicionar o envio ao status atual ou aguardar resposta. Atenção: digita diretamente no processo em execução e nunca repete automaticamente.",
+      "when": "Use para mandar comandos ou instruções a um terminal ou agente em execução."
+    },
+    "Terminals.Wait": {
+      "example": "term, prazo := \"t1\", 10*time.Second\nres, err := client.Terminals.Wait(ctx, &herdrcore.WaitOptions{Terminal: &term, Timeout: &prazo})\nif err != nil {\n\treturn err\n}\nfmt.Println(res.Reason, res.Ended)",
+      "returns": "Motivo do retorno, status, código de saída e terminal observado (WaitResult).",
+      "route_reason": "Chamada JSON-RPC 2.0 'terminal.wait' sobre o transporte do herdr-core, sem rota HTTP REST.",
+      "summary": "Aguarda até que um terminal (ou seus filhos) mude de estado, produza saída, encerre ou atinja o tempo limite.",
+      "when": "Use para sincronizar automações sem fazer polling manual em loop.",
+      "mcp_excluded_reason": "Espera bloqueante sem teto de eventos; o MCP expõe herdr_watch_events com prazo e limite explícitos."
+    },
+    "Upload.Abort": {
+      "example": "up, err := client.Terminals.OpenUpload(ctx, \"t1\", \"arquivo.bin\", 12, nil)\nif err != nil {\n\treturn err\n}\ndefer up.Close()\nif err := up.Abort(ctx); err != nil {\n\treturn err\n}",
+      "returns": "Erro de transporte ou de protocolo se o cancelamento falhar.",
+      "route_reason": "Chamada JSON-RPC \"terminal.put_abort\" na conexão binária dedicada, sem rota HTTP REST.",
+      "summary": "Cancela a transferência em andamento no herdr-core (terminal.put_abort) e fecha a conexão dedicada descartando os blocos enviados.",
+      "when": "Chame quando a leitura da origem falhar no meio do envio e o arquivo não puder ser concluído.",
+      "mcp_excluded_reason": "Upload binário em partes (Upload) fica fora do MCP."
+    },
+    "Upload.Close": {
+      "example": "up, err := client.Terminals.OpenUpload(ctx, \"t1\", \"arquivo.bin\", 12, nil)\nif err != nil {\n\treturn err\n}\ndefer up.Close()\nif err := up.Close(); err != nil {\n\treturn err\n}",
+      "returns": "Erro eventual ao fechar a conexão.",
+      "route_reason": "Fecha a conexão binária dedicada da transferência local, sem rota HTTP REST.",
+      "summary": "Encerra a conexão dedicada da transferência imediatamente, fazendo o herdr-core descartar qualquer envio inacabado.",
+      "when": "Use em defer logo após OpenUpload para garantir limpeza de recursos em qualquer caminho de erro.",
+      "mcp_excluded_reason": "Upload binário em partes (Upload) fica fora do MCP."
+    },
+    "Upload.Finish": {
+      "example": "up, err := client.Terminals.OpenUpload(ctx, \"t1\", \"arquivo.bin\", 12, nil)\nif err != nil {\n\treturn err\n}\ndefer up.Close()\nif _, err := up.WriteChunk(ctx, []byte(\"conteudo-12b\")); err != nil {\n\treturn err\n}\nres, err := up.Finish(ctx)\nif err != nil {\n\treturn err\n}\nfmt.Println(res.Path, res.Bytes)",
+      "returns": "PutResult contendo o caminho final e o total de bytes gravados.",
+      "route_reason": "Chamada JSON-RPC \"terminal.put_finish\" na conexão binária dedicada, sem rota HTTP REST.",
+      "summary": "Conclui a transferência (terminal.put_finish) gravando o arquivo atomicamente ao lado do terminal e fechando a conexão dedicada. Não repete sozinha.",
+      "when": "Chame somente depois que todos os totalBytes declarados tiverem sido confirmados por WriteChunk.",
+      "mcp_excluded_reason": "Upload binário em partes (Upload) fica fora do MCP."
+    },
+    "Upload.Offset": {
+      "example": "up, err := client.Terminals.OpenUpload(ctx, \"t1\", \"arquivo.bin\", 12, nil)\nif err != nil {\n\treturn err\n}\ndefer up.Close()\nfmt.Println(up.Offset())",
+      "returns": "Inteiro uint64 com os bytes confirmados até o momento.",
+      "route_reason": "Leitura local do deslocamento confirmado em memória, sem chamada de rede.",
+      "summary": "Retorna o total acumulado de bytes brutos já confirmados pelo herdr-core nesta transferência.",
+      "when": "Acompanhe o progresso do envio ou verifique quantos bytes faltam antes de chamar Finish.",
+      "mcp_excluded_reason": "Upload binário em partes (Upload) fica fora do MCP."
+    },
+    "Upload.TransferID": {
+      "example": "up, err := client.Terminals.OpenUpload(ctx, \"t1\", \"arquivo.bin\", 12, nil)\nif err != nil {\n\treturn err\n}\ndefer up.Close()\nfmt.Println(up.TransferID())",
+      "returns": "String hexadecimal entre 16 e 64 caracteres.",
+      "route_reason": "Leitura local do identificador da sessão de upload, sem chamada de rede.",
+      "summary": "Devolve o identificador hexadecimal da transferência aceito pelo herdr-core.",
+      "when": "Registre ou correlacione o ID da transferência em logs de diagnóstico.",
+      "mcp_excluded_reason": "Upload binário em partes (Upload) fica fora do MCP."
+    },
+    "Upload.WriteChunk": {
+      "example": "up, err := client.Terminals.OpenUpload(ctx, \"t1\", \"arquivo.bin\", 12, nil)\nif err != nil {\n\treturn err\n}\ndefer up.Close()\nres, err := up.WriteChunk(ctx, []byte(\"conteudo-12b\"))\nif err != nil {\n\treturn err\n}\nfmt.Println(res.Bytes)",
+      "params": {
+        "data": "Bytes brutos do bloco atual (até MaxPutChunkBytes)."
+      },
+      "returns": "PutPieceResult com o novo total acumulado de bytes confirmados.",
+      "route_reason": "Chamada JSON-RPC \"terminal.put_chunk\" na conexão binária dedicada, sem rota HTTP REST.",
+      "summary": "Envia o próximo bloco de bytes do arquivo no deslocamento atual (terminal.put_chunk) sem expor os dados em logs e sem retry automático.",
+      "when": "Chame em sequência para transmitir arquivos grandes em blocos de até MaxPutChunkBytes.",
+      "mcp_excluded_reason": "Upload binário em partes (Upload) fica fora do MCP."
+    },
+    "WithAttachAutoCredit": {
+      "example": "opt := herdrcore.WithAttachAutoCredit(true)\nfmt.Println(opt != nil)",
+      "params": {
+        "enabled": "Quando true, envia frames de crédito automaticamente."
+      },
+      "returns": "AttachOption para passar em Terminals.Attach.",
+      "summary": "Controla se a sessão de attach devolve créditos de fluxo automaticamente ao servidor conforme o consumidor lê frames.",
+      "when": "Use em Terminals.Attach para desligar o crédito automático se sua aplicação controlar o backpressure manualmente."
+    },
+    "WithAttachCreditThreshold": {
+      "example": "opt := herdrcore.WithAttachCreditThreshold(65536)\nfmt.Println(opt != nil)",
+      "params": {
+        "bytes": "Quantidade de bytes consumidos que dispara devolução de crédito."
+      },
+      "returns": "AttachOption para passar em Terminals.Attach.",
+      "summary": "Define quantos bytes precisam ser lidos no attach antes de emitir um novo frame de crédito.",
+      "when": "Use em Terminals.Attach para ajustar a frequência de mensagens de controle de fluxo."
+    },
+    "WithAttachDetachTimeout": {
+      "example": "opt := herdrcore.WithAttachDetachTimeout(3 * time.Second)\nfmt.Println(opt != nil)",
+      "params": {
+        "d": "Duração positiva de espera durante o detach."
+      },
+      "returns": "AttachOption para passar em Terminals.Attach.",
+      "summary": "Define quanto tempo o encerramento da sessão de attach aguarda confirmação limpa antes de fechar a conexão.",
+      "when": "Use em Terminals.Attach para controlar o prazo máximo de desconexão."
+    },
+    "WithAttachFrameBuffer": {
+      "example": "opt := herdrcore.WithAttachFrameBuffer(128)\nfmt.Println(opt != nil)",
+      "params": {
+        "size": "Quantidade máxima de frames enfileirados em memória."
+      },
+      "returns": "AttachOption para passar em Terminals.Attach.",
+      "summary": "Define a capacidade do canal em memória que armazena frames recebidos na sessão de attach.",
+      "when": "Use em Terminals.Attach para ajustar o buffer conforme a taxa de saída do terminal."
+    },
+    "WithAttachMaxFrameBytes": {
+      "example": "opt := herdrcore.WithAttachMaxFrameBytes(1 << 20)\nfmt.Println(opt != nil)",
+      "params": {
+        "n": "Tamanho máximo positivo em bytes por frame."
+      },
+      "returns": "AttachOption para passar em Terminals.Attach.",
+      "summary": "Limita o tamanho máximo em bytes aceito por frame binário durante o attach.",
+      "when": "Use em Terminals.Attach para restringir o consumo de memória por frame."
+    },
+    "WithAutoHello": {
+      "example": "opt := herdrcore.WithAutoHello(false)\nfmt.Println(opt != nil)",
+      "params": {
+        "enabled": "Quando true, executa o handshake hello automaticamente ao conectar."
+      },
+      "returns": "Option para configurar NewClient ou NewClientFromEnv.",
+      "summary": "Define se o cliente executa automaticamente o handshake hello ao conectar pela primeira vez.",
+      "when": "Use em NewClient para desabilitar o hello automático caso queira chamar Client.Hello manualmente com opções próprias."
+    },
+    "WithAutoStart": {
+      "example": "opt := herdrcore.WithAutoStart(false)\nfmt.Println(opt != nil)",
+      "params": {
+        "allow": "Quando true, permite iniciar o herdr-core se não estiver rodando."
+      },
+      "returns": "Option para configurar NewClient ou NewClientFromEnv.",
+      "summary": "Autoriza ou bloqueia iniciar automaticamente o daemon herdr-core se nenhum processo estiver escutando no socket.",
+      "when": "Use em NewClient apenas quando sua aplicação tiver permissão explícita para subir um daemon local."
+    },
+    "WithCommand": {
+      "example": "opt := herdrcore.WithCommand(\"/usr/bin/env\", \"hc\", \"connect\")\nfmt.Println(opt != nil)",
+      "params": {
+        "args": "Argumentos passados ao executável de transporte.",
+        "program": "Caminho ou nome do executável a iniciar como transporte."
+      },
+      "returns": "Option para configurar NewClient ou NewClientFromEnv.",
+      "summary": "Configura um processo filho personalizado cujo stdin e stdout servem de transporte JSON-RPC para o cliente.",
+      "when": "Use para conectar por um túnel próprio ou binário ponte customizado."
+    },
+    "WithDialFunc": {
+      "example": "opt := herdrcore.WithDialFunc(func(ctx context.Context) (net.Conn, error) {\n\treturn (&net.Dialer{}).DialContext(ctx, \"unix\", \"/tmp/herdr-teste.sock\")\n})\nfmt.Println(opt != nil)",
+      "params": {
+        "fn": "Função que retorna uma net.Conn conectada ao servidor herdr-core."
+      },
+      "returns": "Option para configurar NewClient ou NewClientFromEnv.",
+      "summary": "Fornece uma função customizada que abre a conexão de transporte (net.Conn) do cliente.",
+      "when": "Use em testes com net.Pipe em memória ou sobre transportes personalizados."
+    },
+    "WithEnv": {
+      "example": "opt := herdrcore.WithEnv([]string{\"LANG=C.UTF-8\"})\nfmt.Println(opt != nil)",
+      "params": {
+        "env": "Lista de variáveis no formato CHAVE=VALOR."
+      },
+      "returns": "Option para configurar NewClient ou NewClientFromEnv.",
+      "summary": "Define o conjunto de variáveis de ambiente usado ao iniciar processos auxiliares de transporte.",
+      "when": "Use para isolar o ambiente de subprocossos SSH ou hc connect."
+    },
+    "WithEventBuffer": {
+      "example": "opt := herdrcore.WithEventBuffer(256)\nfmt.Println(opt != nil)",
+      "params": {
+        "size": "Quantidade de eventos mantidos em fila antes de acionar a política de estouro."
+      },
+      "returns": "SubscribeOption para passar em Events.Subscribe.",
+      "summary": "Define a capacidade do buffer de eventos em memória para Events.Subscribe.",
+      "when": "Use em Events.Subscribe quando houver picos de eventos e você quiser absorver rajadas."
+    },
+    "WithEventIdleTimeout": {
+      "example": "opt := herdrcore.WithEventIdleTimeout(60 * time.Second)\nfmt.Println(opt != nil)",
+      "params": {
+        "d": "Duração máxima de inatividade permitida."
+      },
+      "returns": "SubscribeOption para passar em Events.Subscribe.",
+      "summary": "Define quanto tempo Events.Subscribe aguarda sem receber nenhum evento antes de encerrar ou reconectar.",
+      "when": "Use em Events.Subscribe para detectar conexões silenciosamente mortas."
+    },
+    "WithHCConnect": {
+      "example": "opt := herdrcore.WithHCConnect(\"hc\")\nfmt.Println(opt != nil)",
+      "params": {
+        "hcPath": "Caminho do executável hc (vazio busca 'hc' no PATH)."
+      },
+      "returns": "Option para configurar NewClient ou NewClientFromEnv.",
+      "summary": "Configura o cliente para falar com o herdr-core usando o subcomando 'hc connect' pelo binário informado.",
+      "when": "Use no Windows ou quando quiser delegar a descoberta do core ao binário hc."
+    },
+    "WithLogger": {
+      "example": "opt := herdrcore.WithLogger(slog.Default())\nfmt.Println(opt != nil)",
+      "params": {
+        "logger": "Instância de *slog.Logger."
+      },
+      "returns": "Option para configurar NewClient ou NewClientFromEnv.",
+      "summary": "Configura um *slog.Logger para registrar eventos de depuração de transporte e chamadas JSON-RPC sem vazar segredos.",
+      "when": "Use para acompanhar reconexões, latência e erros de protocolo."
+    },
+    "WithMaxMessageBytes": {
+      "example": "opt := herdrcore.WithMaxMessageBytes(8 << 20)\nfmt.Println(opt != nil)",
+      "params": {
+        "n": "Limite máximo positivo em bytes."
+      },
+      "returns": "Option para configurar NewClient ou NewClientFromEnv.",
+      "summary": "Define o limite máximo de bytes por mensagem JSON-RPC aceita ou enviada pelo cliente.",
+      "when": "Use para proteger a aplicação contra mensagens excessivamente grandes."
+    },
+    "WithOnEventDropped": {
+      "example": "opt := herdrcore.WithOnEventDropped(func(ev herdrcore.Event) {\n\tfmt.Println(ev.Method)\n})\nfmt.Println(opt != nil)",
+      "params": {
+        "fn": "Função chamada com o Event descartado."
+      },
+      "returns": "SubscribeOption para passar em Events.Subscribe.",
+      "summary": "Registra um callback chamado sempre que um evento é descartado pela política de consumidor lento.",
+      "when": "Use em Events.Subscribe para contabilizar métricas ou alertar quando o consumidor não acompanha o ritmo."
+    },
+    "WithReconnect": {
+      "example": "opt := herdrcore.WithReconnect(true)\nfmt.Println(opt != nil)",
+      "params": {
+        "enabled": "Quando true, reconecta automaticamente usando backoff exponencial."
+      },
+      "returns": "SubscribeOption para passar em Events.Subscribe.",
+      "summary": "Habilita ou desabilita reconexão automática em Events.Subscribe quando a conexão cai.",
+      "when": "Use em Events.Subscribe para manter assinaturas longas vivas mesmo após quedas transitórias."
+    },
+    "WithReconnectBackoff": {
+      "example": "opt := herdrcore.WithReconnectBackoff(500*time.Millisecond, 10*time.Second)\nfmt.Println(opt != nil)",
+      "params": {
+        "initial": "Tempo de espera antes da primeira reconexão.",
+        "maxDelay": "Limite superior de espera entre tentativas consecutivas."
+      },
+      "returns": "SubscribeOption para passar em Events.Subscribe.",
+      "summary": "Ajusta os intervalos inicial e máximo de espera entre tentativas de reconexão em Events.Subscribe.",
+      "when": "Use junto com WithReconnect(true) para controlar a cadência de reconexão."
+    },
+    "WithSSH": {
+      "example": "opt := herdrcore.WithSSH(\"deploy@example.com\", herdrcore.WithSSHPort(2222))\nfmt.Println(opt != nil)",
+      "params": {
+        "opts": "Opções extras de SSH como porta, chave, known_hosts e sessão remota.",
+        "target": {
+          "description": "Destino SSH no formato usuario@host ou alias do ssh_config.",
+          "example": "deploy@servidor.example.com"
+        }
+      },
+      "returns": "Option para configurar NewClient ou NewClientFromEnv.",
+      "summary": "Configura o cliente para conectar a um herdr-core remoto através de SSH seguro.",
+      "when": "Use para controlar terminais, arquivos e comandos em outra máquina via SSH."
+    },
+    "WithSSHBinary": {
+      "example": "opt := herdrcore.WithSSHBinary(\"/usr/bin/ssh\")\nfmt.Println(opt != nil)",
+      "params": {
+        "path": "Caminho absoluto do binário ssh."
+      },
+      "returns": "SSHOption para passar em WithSSH.",
+      "summary": "Substitui o caminho do executável ssh usado pelo transporte WithSSH.",
+      "when": "Use quando o cliente OpenSSH estiver em um caminho fora do PATH padrão."
+    },
+    "WithSSHConnectTimeout": {
+      "example": "opt := herdrcore.WithSSHConnectTimeout(10 * time.Second)\nfmt.Println(opt != nil)",
+      "params": {
+        "d": "Duração positiva de timeout de conexão SSH."
+      },
+      "returns": "SSHOption para passar em WithSSH.",
+      "summary": "Define o tempo limite para estabelecer a conexão SSH inicial.",
+      "when": "Use em WithSSH para evitar bloqueio longo quando o servidor remoto estiver inacessível."
+    },
+    "WithSSHIdentityFile": {
+      "example": "opt := herdrcore.WithSSHIdentityFile(\"/tmp/chave-ficticia\")\nfmt.Println(opt != nil)",
+      "params": {
+        "path": "Caminho do arquivo de chave privada SSH."
+      },
+      "returns": "SSHOption para passar em WithSSH.",
+      "summary": "Especifica o caminho do arquivo de chave privada SSH usado na autenticação.",
+      "when": "Use em WithSSH quando precisar escolher uma chave específica em vez da padrão do agente SSH."
+    },
+    "WithSSHKnownHostsFile": {
+      "example": "opt := herdrcore.WithSSHKnownHostsFile(\"/tmp/known_hosts\")\nfmt.Println(opt != nil)",
+      "params": {
+        "path": "Caminho do arquivo known_hosts."
+      },
+      "returns": "SSHOption para passar em WithSSH.",
+      "summary": "Especifica o arquivo known_hosts usado para verificar a identidade do servidor SSH.",
+      "when": "Use em WithSSH para fixar a lista de hosts confiáveis em ambientes isolados."
+    },
+    "WithSSHPort": {
+      "example": "opt := herdrcore.WithSSHPort(2222)\nfmt.Println(opt != nil)",
+      "params": {
+        "port": {
+          "description": "Número da porta TCP entre 1 e 65535.",
+          "example": "2222"
+        }
+      },
+      "returns": "SSHOption para passar em WithSSH.",
+      "summary": "Define a porta TCP usada na conexão SSH remota.",
+      "when": "Use em WithSSH quando o servidor SSH escutar em uma porta diferente da 22."
+    },
+    "WithSSHRemoteHC": {
+      "example": "opt := herdrcore.WithSSHRemoteHC(\"/usr/local/bin/hc\")\nfmt.Println(opt != nil)",
+      "params": {
+        "name": "Caminho ou nome do executável hc na máquina remota."
+      },
+      "returns": "SSHOption para passar em WithSSH.",
+      "summary": "Define o nome ou caminho do binário hc executado na máquina remota via SSH.",
+      "when": "Use em WithSSH se o binário hc remoto não estiver no PATH padrão do shell não interativo."
+    },
+    "WithSSHSession": {
+      "example": "opt := herdrcore.WithSSHSession(\"prod\")\nfmt.Println(opt != nil)",
+      "params": {
+        "session": "Nome da sessão remota do herdr-core."
+      },
+      "returns": "SSHOption para passar em WithSSH.",
+      "summary": "Escolhe o nome da sessão do herdr-core na máquina remota conectada por SSH.",
+      "when": "Use em WithSSH quando o servidor remoto rodar uma sessão nomeada específica."
+    },
+    "WithSession": {
+      "example": "opt := herdrcore.WithSession(\"dev\")\nfmt.Println(opt != nil)",
+      "params": {
+        "session": "Nome da sessão local do herdr-core."
+      },
+      "returns": "Option para configurar NewClient ou NewClientFromEnv.",
+      "summary": "Define o nome da sessão local do herdr-core usada para resolver o caminho do socket Unix.",
+      "when": "Use quando precisar conectar a uma sessão nomeada diferente da padrão."
+    },
+    "WithSlowConsumerPolicy": {
+      "example": "opt := herdrcore.WithSlowConsumerPolicy(herdrcore.OverflowDropOldest)\nfmt.Println(opt != nil)",
+      "params": {
+        "policy": "Política de estouro (OverflowBlock, OverflowDropNewest ou OverflowDropOldest)."
+      },
+      "returns": "SubscribeOption para passar em Events.Subscribe.",
+      "summary": "Escolhe como Events.Subscribe reage quando o buffer de eventos enche (bloquear, descartar mais novo ou descartar mais antigo).",
+      "when": "Use em Events.Subscribe para evitar travar a conexão ou para priorizar eventos recentes."
+    },
+    "WithSocketPath": {
+      "example": "opt := herdrcore.WithSocketPath(\"/tmp/herdr-teste.sock\")\nfmt.Println(opt != nil)",
+      "params": {
+        "path": "Caminho completo do socket Unix."
+      },
+      "returns": "Option para configurar NewClient ou NewClientFromEnv.",
+      "summary": "Define explicitamente o caminho do socket Unix local ao qual o cliente se conectará.",
+      "when": "Use em testes ou quando o daemon herdr-core escutar em um caminho customizado."
+    },
+    "WithTimeout": {
+      "example": "opt := herdrcore.WithTimeout(15 * time.Second)\nfmt.Println(opt != nil)",
+      "params": {
+        "d": "Duração positiva do limite de tempo."
+      },
+      "returns": "Option para configurar NewClient ou NewClientFromEnv.",
+      "summary": "Define o tempo limite padrão para chamadas JSON-RPC feitas pelo cliente.",
+      "when": "Use para ajustar quanto tempo o cliente aguarda resposta antes de cancelar a chamada."
+    },
+    "WithVerifySocketOwner": {
+      "example": "opt := herdrcore.WithVerifySocketOwner(true)\nfmt.Println(opt != nil)",
+      "params": {
+        "verify": "Quando true, exige que o dono do socket corresponda ao usuário atual."
+      },
+      "returns": "Option para configurar NewClient ou NewClientFromEnv.",
+      "summary": "Habilita ou desabilita a verificação de que o socket Unix pertence ao mesmo usuário do processo atual.",
+      "when": "Use em ambientes compartilhados para manter a proteção padrão (true) ou ajustar em cenários controlados."
+    }
+  },
+  "types": {
+    "AttachCloseReason": {
+      "description": "Motivo estruturado informado pelo herdr-core ao fechar o canal da sessão de attach.",
+      "fields": {
+        "ExitCode": "Código de saída do processo quando terminou normalmente.",
+        "Raw": "Payload JSON bruto enviado no quadro CLOSE.",
+        "Reason": "Causa do encerramento ou perda do canal (como \"exited\", \"killed\", \"server_stop\", \"signaled\" ou \"size_control_lost\").",
+        "Signal": "Número do sinal que encerrou o processo, quando aplicável."
+      }
+    },
+    "AttachDisplayFacts": {
+      "description": "Metadados visuais do visualizador (cores, geometria de célula e tamanho preferido) enviados no quadro FACTS (tipo 5).",
+      "fields": {
+        "BG": "Cor padrão de fundo no formato hexadecimal \"#rrggbb\".",
+        "Cell": "Dimensões da célula de fonte em pixels como [largura, altura].",
+        "Cursor": "Cor do cursor no formato hexadecimal \"#rrggbb\".",
+        "FG": "Cor padrão de primeiro plano no formato hexadecimal \"#rrggbb\".",
+        "Size": "Grade preferida pelo visualizador, aplicada enquanto ele liderar o controle de tamanho."
+      }
+    },
+    "AttachFrame": {
+      "description": "Quadro ordenado recebido do herdr-core no canal binário da sessão de attach.",
+      "fields": {
+        "CloseReason": "Motivo decodificado do encerramento quando Kind é FrameClose.",
+        "Cols": "Largura da grade em colunas para quadros FrameResize e FrameSizeControl.",
+        "Data": "Bytes brutos da saída do terminal em FrameData (ou carga bruta em tipos desconhecidos).",
+        "Kind": "Tipo do quadro recebido (FrameData, FrameResize, FrameSizeControl, FrameClose ou tipo futuro).",
+        "Leads": "Indica se este visualizador lidera atualmente o controle de tamanho da grade.",
+        "Rows": "Altura da grade em linhas para quadros FrameResize e FrameSizeControl."
+      }
+    },
+    "AttachParams": {
+      "description": "Parâmetros de abertura de uma sessão interativa ao vivo (attach) em um terminal.",
+      "fields": {
+        "Caller": "Identificador opcional do terminal chamador.",
+        "Cols": "Largura inicial do terminal em colunas.",
+        "Display": "Preferências visuais de cores, célula e cursor do terminal cliente.",
+        "History": "Indica se o servidor deve enviar o histórico recente ao anexar.",
+        "Observe": "Quando true, conecta apenas em modo observação sem enviar entrada.",
+        "ResizeNotifications": "Habilita notificações de redimensionamento da janela.",
+        "Resumed": "Indica retomada de uma sessão de attach anterior.",
+        "Rows": "Altura inicial do terminal em linhas.",
+        "SizeControl": "Define se esta conexão pode controlar o tamanho do terminal.",
+        "Terminal": "Endereço ou nome do terminal ao qual conectar."
+      }
+    },
+    "ChildrenMode": {
+      "description": "Regra de espera aplicada aos terminais filhos em Terminals.Wait.",
+      "enum": {
+        "all": "Aguarda até que todos os terminais filhos atendam à condição.",
+        "any": "Retorna assim que qualquer terminal filho atender à condição."
+      }
+    },
+    "CoreInfo": {
+      "description": "Identificação da instância do daemon herdr-core conectada.",
+      "fields": {
+        "ID": "Identificador único da instância do core.",
+        "Name": "Nome da sessão ou instância do core."
+      }
+    },
+    "Display": {
+      "description": "Características visuais do terminal cliente informadas ao abrir ou anexar terminais.",
+      "fields": {
+        "BG": "Cor de fundo padrão (background).",
+        "Cell": "Dimensões da célula de caractere em pixels, quando conhecido.",
+        "Cursor": "Cor ou estilo do cursor.",
+        "FG": "Cor de texto padrão (foreground)."
+      }
+    },
+    "DocGetOptions": {
+      "description": "Opções para leitura de documento versionado.",
+      "fields": {
+        "On": "Nome da máquina remota onde buscar o documento; vazio consulta o core local."
+      }
+    },
+    "DocGetResult": {
+      "description": "Resultado da leitura de um documento versionado no herdr-core.",
+      "fields": {
+        "Value": "Conteúdo JSON bruto armazenado no documento.",
+        "Version": "Número de versão atual usado para controle otimista em Documents.Set."
+      }
+    },
+    "DocSetOptions": {
+      "description": "Opções para gravação de documento versionado.",
+      "fields": {
+        "On": "Nome da máquina remota onde gravar o documento; vazio grava no core local."
+      }
+    },
+    "DocSetResult": {
+      "description": "Confirmação da gravação de um documento versionado.",
+      "fields": {
+        "Version": "Nova versão atribuída ao documento após a gravação."
+      }
+    },
+    "ExecOptions": {
+      "description": "Opções para execução direta de comando sem terminal via Machines.Exec.",
+      "fields": {
+        "Cwd": "Diretório de trabalho inicial do processo.",
+        "Env": "Variáveis de ambiente extras aplicadas ao processo.",
+        "Input": "Dados enviados para a entrada padrão (stdin) do comando.",
+        "On": "Nome da máquina remota onde executar o comando; vazio executa localmente.",
+        "Timeout": "Tempo máximo de execução permitido antes de encerrar o comando."
+      }
+    },
+    "ExecResult": {
+      "description": "Resultado completo de um comando executado via Machines.Exec.",
+      "fields": {
+        "Code": "Código numérico de saída retornado pelo processo.",
+        "MS": "Tempo total de execução em milissegundos.",
+        "Signal": "Nome do sinal que encerrou o processo, quando finalizado por sinal.",
+        "Stderr": "Saída de erro capturada do comando.",
+        "Stdout": "Saída padrão capturada do comando.",
+        "TimedOut": "Indica se o comando foi encerrado por exceder o limite de tempo.",
+        "Truncated": "Indica se stdout ou stderr foi truncado por limite de tamanho."
+      }
+    },
+    "FileEdit": {
+      "description": "Uma substituição textual exata aplicada por Files.Edit.",
+      "fields": {
+        "New": "Novo texto que substituirá o trecho encontrado.",
+        "Old": "Trecho exato atual que deve existir no arquivo."
+      }
+    },
+    "FileEditOptions": {
+      "description": "Opções de contexto para edição de arquivo via Files.Edit.",
+      "fields": {
+        "Cwd": "Diretório base usado para resolver caminhos relativos.",
+        "On": "Nome da máquina remota alvo; vazio edita na máquina local."
+      }
+    },
+    "FileReadOptions": {
+      "description": "Opções de recorte e máquina alvo para leitura de arquivo via Files.Read.",
+      "fields": {
+        "Cwd": "Diretório base para resolver caminhos relativos.",
+        "Limit": "Quantidade máxima de linhas a devolver.",
+        "Offset": "Linha inicial (base 1) a partir da qual iniciar a leitura.",
+        "On": "Nome da máquina remota alvo; vazio lê na máquina local."
+      }
+    },
+    "FileReadResult": {
+      "description": "Trecho de arquivo de texto devolvido por Files.Read.",
+      "fields": {
+        "First": "Número da primeira linha incluída em Text.",
+        "Last": "Número da última linha incluída em Text.",
+        "Lines": "Total de linhas do arquivo completo.",
+        "Text": "Conteúdo textual das linhas lidas."
+      }
+    },
+    "FileResult": {
+      "description": "Confirmação devolvida por Files.Write e Files.Edit.",
+      "fields": {
+        "Bytes": "Quantidade de bytes gravados no arquivo.",
+        "Path": "Caminho efetivo do arquivo gravado ou editado."
+      }
+    },
+    "FileWriteOptions": {
+      "description": "Opções de contexto para gravação de arquivo via Files.Write.",
+      "fields": {
+        "Cwd": "Diretório base para resolver caminhos relativos.",
+        "On": "Nome da máquina remota alvo; vazio grava na máquina local."
+      }
+    },
+    "FirstMessage": {
+      "description": "Estado da entrega da primeira mensagem inicial enviada a um terminal.",
+      "fields": {
+        "Reason": "Motivo ou detalhe adicional sobre o envio inicial.",
+        "Sent": "Indica se a primeira mensagem já foi entregue.",
+        "Started": "Indica se o terminal iniciou o processamento da mensagem.",
+        "Turn": "Número do turno atribuído à primeira mensagem."
+      }
+    },
+    "Foreground": {
+      "description": "Processo atualmente em primeiro plano dentro de um terminal.",
+      "fields": {
+        "Argv": "Argumentos da linha de comando do processo em primeiro plano.",
+        "Cwd": "Diretório de trabalho atual do processo em primeiro plano.",
+        "Name": "Nome do executável em primeiro plano.",
+        "PID": "Identificador numérico do processo em primeiro plano."
+      }
+    },
+    "GetOptions": {
+      "description": "Opções para consulta de um terminal em Terminals.Get.",
+      "fields": {
+        "Caller": "Identificador opcional do terminal chamador."
+      }
+    },
+    "HelloOptions": {
+      "description": "Parâmetros enviados no handshake JSON-RPC 'hello' do herdr-core.",
+      "fields": {
+        "CallsYou": "Identificação amigável do cliente informada ao servidor.",
+        "Core": "Informações opcionais de identificação quando um core se conecta a outro.",
+        "Features": "Lista de recursos opcionais desejados pelo cliente.",
+        "Framed": "Solicita enquadramento binário na conexão.",
+        "Generation": "Geração do protocolo solicitada pelo cliente."
+      }
+    },
+    "HelloResult": {
+      "description": "Capacidades e metadados devolvidos pelo herdr-core no handshake 'hello'.",
+      "fields": {
+        "Core": "Identificação da instância do core.",
+        "Features": "Lista de recursos opcionais habilitados pelo servidor.",
+        "Framed": "Indica se o enquadramento binário foi negociado.",
+        "Generation": "Geração do protocolo ativa na conexão.",
+        "KeepsRunningAfterLogout": "Indica se o daemon permanece ativo após logout do usuário.",
+        "LoginSession": "Informações da sessão gráfica ou de login do sistema.",
+        "LogoutLingerUser": "Usuário configurado com linger para manter o daemon após logout.",
+        "Methods": "Lista de métodos JSON-RPC suportados por esta instância do core.",
+        "Version": "Versão do daemon herdr-core conectado."
+      }
+    },
+    "HolderInfo": {
+      "description": "Informações sobre um processo detentor (holder) de terminais no herdr-core.",
+      "fields": {
+        "Current": "Indica se este é o holder atual ativo.",
+        "Instance": "Identificador da instância do holder.",
+        "PID": "PID do processo holder.",
+        "Terminals": "Quantidade de terminais mantidos por este holder."
+      }
+    },
+    "IdleOrWorking": {
+      "description": "Condição de estado esperada antes de enviar texto em SendOptions.If.",
+      "enum": {
+        "idle": "Envia apenas quando o terminal estiver ocioso aguardando entrada.",
+        "working": "Envia apenas quando o terminal estiver trabalhando ativamente."
+      }
+    },
+    "InitialSize": {
+      "description": "Dimensões iniciais de grade de caracteres para um novo terminal.",
+      "fields": {
+        "Cols": "Número inicial de colunas.",
+        "Rows": "Número inicial de linhas."
+      }
+    },
+    "InterruptOptions": {
+      "description": "Opções para interromper o comando atual em um terminal.",
+      "fields": {
+        "Timeout": "Tempo máximo para aguardar o terminal parar após o sinal de interrupção."
+      }
+    },
+    "InterruptOutcome": {
+      "description": "Desfecho observado após enviar uma interrupção ao terminal.",
+      "enum": {
+        "exited": "O processo do terminal encerrou completamente.",
+        "still_working": "O terminal continuou trabalhando mesmo após a interrupção.",
+        "stopped": "A tarefa atual foi interrompida e o terminal voltou a ficar disponível.",
+        "unknown": "Não foi possível determinar o desfecho dentro do prazo."
+      }
+    },
+    "InterruptResult": {
+      "description": "Resultado devolvido por Terminals.Interrupt.",
+      "fields": {
+        "Key": "Tecla ou sinal efetivamente enviado para interromper.",
+        "Outcome": "Desfecho observado após a tentativa de interrupção."
+      }
+    },
+    "KeysOptions": {
+      "description": "Opções para envio de teclas em Terminals.Keys.",
+      "fields": {
+        "Caller": "Identificador opcional do terminal chamador."
+      }
+    },
+    "KeysResult": {
+      "description": "Resultado devolvido após enviar teclas em Terminals.Keys.",
+      "fields": {
+        "Status": "Estado reportado pelo terminal após processar as teclas.",
+        "Turn": "Número do turno após o envio das teclas."
+      }
+    },
+    "KillOptions": {
+      "description": "Opções para encerramento forçado em Terminals.Kill.",
+      "fields": {
+        "Caller": "Identificador opcional do terminal chamador."
+      }
+    },
+    "ListOptions": {
+      "description": "Filtros para listar terminais em Terminals.List.",
+      "fields": {
+        "All": "Quando true, inclui terminais já finalizados além dos ativos.",
+        "Labels": "Mapa de etiquetas que os terminais precisam possuir para aparecer na lista."
+      }
+    },
+    "ListResult": {
+      "description": "Resultado da listagem de terminais em Terminals.List.",
+      "fields": {
+        "HiddenFinished": "Quantidade de terminais encerrados ocultados quando All é false.",
+        "Machines": "Resumo das máquinas remotas conhecidas pelo core.",
+        "Terminals": "Lista de terminais encontrados conforme os filtros."
+      }
+    },
+    "LoginSession": {
+      "description": "Informações da sessão de login do sistema operacional onde o core roda.",
+      "fields": {
+        "GUI": "Indica se a sessão possui ambiente gráfico ativo.",
+        "ID": "Identificador da sessão de login no sistema.",
+        "User": "Nome do usuário dono da sessão."
+      }
+    },
+    "Machine": {
+      "description": "Cadastro de uma máquina remota gerenciada pelo herdr-core.",
+      "fields": {
+        "Host": "Nome de host resolvido da máquina remota.",
+        "ID": "Identificador único da máquina no core.",
+        "KeepsRunningAfterLogout": "Indica se o core remoto continua rodando após logout.",
+        "LogoutLingerUser": "Usuário com linger habilitado na máquina remota.",
+        "Name": "Nome amigável da máquina.",
+        "Session": "Nome da sessão do herdr-core na máquina remota.",
+        "Target": "Endereço de conexão (como usuario@host).",
+        "Temporary": "Indica se o cadastro é temporário.",
+        "Version": "Versão do herdr-core instalada na máquina remota.",
+        "Via": "Meio ou transporte usado para alcançar a máquina."
+      }
+    },
+    "MachineAddOptions": {
+      "description": "Dados para cadastrar uma nova máquina remota em Machines.Add.",
+      "fields": {
+        "Name": "Nome amigável único para referenciar a máquina.",
+        "Session": "Nome opcional da sessão remota do herdr-core.",
+        "Target": "Destino de conexão (como usuario@host).",
+        "Temporary": "Quando true, registra a máquina apenas temporariamente.",
+        "Via": "Transporte usado para conexão (como ssh)."
+      }
+    },
+    "MachineListResult": {
+      "description": "Lista de máquinas remotas retornada por Machines.List.",
+      "fields": {
+        "Machines": "Visões de todas as máquinas cadastradas com estado de conexão."
+      }
+    },
+    "MachineState": {
+      "description": "Estado atual de conectividade de uma máquina remota no herdr-core.",
+      "enum": {
+        "connected": "Conectada e pronta para receber comandos.",
+        "connecting": "Estabelecendo conexão no momento.",
+        "needs_login": "Aguardando autenticação manual ou login interativo.",
+        "unreachable": "Inacessível pela rede ou com falha de transporte."
+      }
+    },
+    "MachineView": {
+      "description": "Visão detalhada de uma máquina remota com estado ao vivo de conexão.",
+      "fields": {
+        "Host": "Hostname reportado pela máquina.",
+        "ID": "Identificador único da máquina.",
+        "KeepsRunningAfterLogout": "Indica se o daemon remoto persiste após logout.",
+        "LogoutLingerUser": "Usuário com linger ativo na máquina remota.",
+        "Name": "Nome amigável da máquina.",
+        "Session": "Sessão do herdr-core na máquina remota.",
+        "SinceMS": "Timestamp em milissegundos de quando entrou no estado atual.",
+        "State": "Estado atual de conectividade da máquina.",
+        "Target": "Endereço de destino configurado.",
+        "Temporary": "Indica se o cadastro é temporário.",
+        "Version": "Versão do herdr-core remoto.",
+        "Via": "Transporte usado na conexão.",
+        "Why": "Motivo textual quando a máquina não está conectada."
+      }
+    },
+    "OverflowPolicy": {
+      "description": "Política aplicada quando o buffer de eventos de Events.Subscribe fica cheio.",
+      "enum": {
+        "OverflowBlock": "Aguarda espaço no buffer sem descartar eventos.",
+        "OverflowDropNewest": "Descarta o novo evento que chegou com o buffer cheio.",
+        "OverflowDropOldest": "Descarta o evento mais antigo da fila para abrir espaço ao mais recente."
+      }
+    },
+    "PutPieceResult": {
+      "description": "Confirmação devolvida por Upload.WriteChunk após gravar um bloco do arquivo.",
+      "fields": {
+        "Bytes": "Total acumulado de bytes brutos já confirmados pelo herdr-core nesta transferência."
+      }
+    },
+    "PutReaderOptions": {
+      "description": "Opções para envio fragmentado de arquivo via Terminals.PutReader.",
+      "fields": {
+        "ChunkSize": "Tamanho em bytes de cada bloco enviado (padrão DefaultPutChunkBytes).",
+        "Size": "Tamanho total conhecido em bytes para validação no destino.",
+        "TransferID": "Identificador opcional da transferência."
+      }
+    },
+    "PutResult": {
+      "description": "Confirmação de entrega de arquivo em um terminal via Put ou PutReader.",
+      "fields": {
+        "Bytes": "Quantidade total de bytes gravados.",
+        "Path": "Caminho do arquivo gravado no host do terminal."
+      }
+    },
+    "ReadHow": {
+      "description": "Origem do texto devolvido por Terminals.Read.",
+      "enum": {
+        "history": "Texto obtido exclusivamente do histórico de rolagem.",
+        "screen": "Texto capturado da grade atual da tela.",
+        "stitched": "Combinação do histórico recente com a tela atual."
+      }
+    },
+    "ReadOptions": {
+      "description": "Parâmetros para leitura de tela ou histórico em Terminals.Read.",
+      "fields": {
+        "Caller": "Identificador opcional do terminal chamador.",
+        "Lines": "Quantidade aproximada de linhas recentes desejadas."
+      }
+    },
+    "ReadResult": {
+      "description": "Texto e metadados de captura retornados por Terminals.Read.",
+      "fields": {
+        "Complete": "Indica se todo o conteúdo solicitado coube na leitura.",
+        "How": "Origem usada para montar o texto (tela, histórico ou combinado).",
+        "Text": "Conteúdo textual lido do terminal.",
+        "Why": "Explicação adicional quando Complete é false."
+      }
+    },
+    "RemoveOptions": {
+      "description": "Opções para remover um terminal finalizado em Terminals.Remove.",
+      "fields": {
+        "Caller": "Identificador opcional do terminal chamador."
+      }
+    },
+    "RemoveResult": {
+      "description": "Confirmação de remoção de terminal ou máquina.",
+      "fields": {
+        "Removed": "Indica se o recurso foi removido com sucesso."
+      }
+    },
+    "RestartOptions": {
+      "description": "Opções para reiniciar o daemon herdr-core via Server.Restart.",
+      "fields": {
+        "Environment": "Variáveis de ambiente opcionais aplicadas ao processo reiniciado."
+      }
+    },
+    "RunOptions": {
+      "description": "Configuração completa para criar e iniciar um terminal via Terminals.Run.",
+      "fields": {
+        "Argv": "Lista de argumentos do processo (executável e parâmetros).",
+        "Caller": "Identificador opcional do terminal chamador.",
+        "Cwd": "Diretório de trabalho inicial do terminal.",
+        "DieWithParent": "Encerra este terminal se o terminal pai finalizar.",
+        "Display": "Preferências visuais de cores e cursor.",
+        "Env": "Mapa de variáveis de ambiente extras.",
+        "Keep": "Mantém o registro do terminal após encerrar.",
+        "Labels": "Etiquetas chave-valor iniciais do terminal.",
+        "Line": "Linha de comando textual executada via shell quando Argv não é usado.",
+        "Name": "Nome amigável opcional do terminal.",
+        "NoNotify": "Suprime notificações automáticas de eventos para este terminal.",
+        "NoParent": "Evita associar automaticamente um terminal pai.",
+        "On": "Nome da máquina remota onde abrir o terminal; vazio abre localmente.",
+        "OutliveParent": "Mantém este terminal vivo mesmo se o terminal pai encerrar.",
+        "Parent": "Endereço do terminal pai para vínculo hierárquico.",
+        "RemoveOnExit": "Remove automaticamente o registro quando o terminal terminar.",
+        "Size": "Dimensões iniciais em colunas e linhas.",
+        "Timeout": "Tempo máximo de espera quando Wait está configurado.",
+        "Wait": "Aguarda um evento inicial antes de retornar de Run."
+      }
+    },
+    "RunResult": {
+      "description": "Resultado devolvido por Terminals.Run ao iniciar um terminal.",
+      "fields": {
+        "Output": "Saída textual inicial capturada, quando aplicável.",
+        "Wait": "Resultado da espera inicial quando RunOptions.Wait foi solicitado."
+      }
+    },
+    "ScreenQuality": {
+      "description": "Precisão da captura da tela do terminal.",
+      "enum": {
+        "exact": "Captura exata da grade do emulador.",
+        "inexact": "Captura aproximada ou reconstruída."
+      }
+    },
+    "Secret": {
+      "description": "Contêiner seguro para textos sensíveis que sempre imprime [REDACTED] em logs, fmt e JSON."
+    },
+    "SendOptions": {
+      "description": "Opções para envio de texto a um terminal via Terminals.Send.",
+      "fields": {
+        "Caller": "Identificador opcional do terminal chamador.",
+        "Force": "Força o envio mesmo quando o terminal indica estado bloqueado.",
+        "If": "Exige que o terminal esteja ocioso ou trabalhando antes de enviar.",
+        "Timeout": "Tempo máximo de espera quando Wait está ativo.",
+        "Wait": "Aguarda resposta ou mudança de estado após enviar."
+      }
+    },
+    "SendResult": {
+      "description": "Resultado devolvido por Terminals.Send.",
+      "fields": {
+        "Started": "Indica se o terminal começou a processar o texto enviado.",
+        "Status": "Estado reportado pelo terminal após o envio.",
+        "Turn": "Número do turno gerado pelo envio.",
+        "Wait": "Resultado da espera quando SendOptions.Wait foi solicitado."
+      }
+    },
+    "ServerStatus": {
+      "description": "Diagnóstico operacional do daemon herdr-core retornado por Server.Status.",
+      "fields": {
+        "Core": "Identificação da instância do core.",
+        "Finished": "Quantidade de terminais já encerrados mantidos em memória.",
+        "Holder": "Informações do holder atual.",
+        "Holders": "Lista de todos os holders registrados.",
+        "InstalledBy": "Origem ou método de instalação reportado pelo core.",
+        "KeepsRunningAfterLogout": "Indica se o daemon continua rodando após logout.",
+        "Live": "Quantidade de terminais atualmente em execução.",
+        "LogoutLingerUser": "Usuário configurado com linger para o daemon.",
+        "PID": "PID do processo principal do servidor.",
+        "UptimeMS": "Tempo de atividade do daemon em milissegundos.",
+        "Version": "Versão do binário herdr-core em execução."
+      }
+    },
+    "Status": {
+      "description": "Estado estruturado reportado por um programa ou agente dentro de um terminal.",
+      "fields": {
+        "App": "Nome do aplicativo ou agente que reportou o status.",
+        "Kind": "Tipo de pendência quando o estado está bloqueado (autenticação, permissão ou pergunta).",
+        "Msg": "Mensagem detalhada do estado atual.",
+        "Progress": "Indicador numérico ou textual de progresso, quando disponível.",
+        "State": "Estado principal (trabalhando, ocioso, bloqueado, concluído ou erro).",
+        "Title": "Título curto resumindo a atividade atual."
+      }
+    },
+    "StatusKind": {
+      "description": "Motivo pelo qual um terminal ou agente aguarda interação humana.",
+      "enum": {
+        "auth": "Aguardando autenticação ou login.",
+        "permission": "Aguardando aprovação de permissão para executar uma ação.",
+        "question": "Aguardando resposta a uma pergunta feita ao usuário."
+      }
+    },
+    "StatusState": {
+      "description": "Ciclo de trabalho reportado por um terminal ou agente.",
+      "enum": {
+        "blocked": "Parado aguardando entrada ou aprovação externa.",
+        "done": "Tarefa concluída com sucesso.",
+        "error": "Tarefa interrompida por erro.",
+        "idle": "Ocioso e pronto para receber nova instrução.",
+        "working": "Executando trabalho ativamente."
+      }
+    },
+    "StopResult": {
+      "description": "Confirmação retornada por Server.Stop e Server.Restart.",
+      "fields": {
+        "Stopped": "Indica se o daemon aceitou o pedido de parada ou reinício."
+      }
+    },
+    "SubscribeParams": {
+      "description": "Filtros aplicados à assinatura de eventos em Events.Subscribe.",
+      "fields": {
+        "ChildrenOf": "Recebe eventos dos terminais filhos do endereço informado.",
+        "Docs": "Lista de nomes de documentos monitorados para alterações.",
+        "Labels": "Filtra eventos apenas de terminais que possuam estas etiquetas.",
+        "Terminal": "Restringe eventos a um terminal específico."
+      }
+    },
+    "TemplateInfo": {
+      "description": "Definição de um template de terminal cadastrado no herdr-core.",
+      "fields": {
+        "Command": "Comando configurado pelo template.",
+        "Description": "Resumo da finalidade do template.",
+        "Error": "Mensagem de erro caso o template tenha falha de carregamento.",
+        "Name": "Nome único do template."
+      }
+    },
+    "TemplatesResult": {
+      "description": "Lista de templates retornada por Templates.List.",
+      "fields": {
+        "Templates": "Templates configurados no daemon herdr-core."
+      }
+    },
+    "Terminal": {
+      "description": "Estado completo de um terminal gerenciado pelo herdr-core.",
+      "fields": {
+        "Address": "Endereço curto único do terminal (por exemplo, t1).",
+        "Argv": "Argumentos usados para iniciar o terminal.",
+        "Cols": "Largura atual do terminal em colunas.",
+        "CreatedMS": "Instante de criação do terminal em milissegundos.",
+        "Cwd": "Diretório de trabalho do terminal.",
+        "DieWithParent": "Indica se o terminal encerra junto com o pai.",
+        "ExitCode": "Código numérico de saída do processo, quando encerrado.",
+        "FinishedMS": "Instante de encerramento em milissegundos, quando finalizado.",
+        "FirstMessage": "Estado da entrega da primeira mensagem enviada ao terminal.",
+        "Foreground": "Dados do processo atualmente em primeiro plano.",
+        "Identity": "Identificação do aplicativo ou agente reconhecido no terminal.",
+        "Keep": "Indica se o terminal é preservado após terminar.",
+        "Labels": "Etiquetas chave-valor associadas ao terminal.",
+        "Name": "Nome amigável atribuído ao terminal.",
+        "Notify": "Configuração de notificações do terminal.",
+        "PID": "PID do processo principal do terminal.",
+        "Parent": "Endereço do terminal pai, quando existe.",
+        "PasteGapMS": "Intervalo em milissegundos usado ao colar texto no terminal.",
+        "Reason": "Motivo do encerramento quando o terminal já terminou.",
+        "Records": "Indica se o terminal grava histórico estruturado de eventos.",
+        "RemoveOnExit": "Indica se o terminal é removido automaticamente ao sair.",
+        "Reported": "Metadados adicionais reportados pelo processo.",
+        "Rows": "Altura atual do terminal em linhas.",
+        "Screen": "Qualidade da captura de tela disponível para este terminal.",
+        "Signal": "Sinal que encerrou o processo, quando finalizado por sinal.",
+        "State": "Indica se o terminal está ativo (live) ou encerrado (finished).",
+        "Status": "Estado estruturado reportado pelo agente ou aplicativo.",
+        "StatusMS": "Instante da última atualização de status em milissegundos.",
+        "Stop": "Sequência ou estratégia configurada para interromper o processo.",
+        "Submit": "Sequência configurada para submeter texto enviado ao terminal.",
+        "Template": "Nome do template usado para criar o terminal, se houver.",
+        "Title": "Título atual da janela ou aba reportado pelo processo.",
+        "Turn": "Contador de turnos de interação no terminal."
+      }
+    },
+    "TerminalReason": {
+      "description": "Motivo pelo qual um terminal deixou de estar ativo.",
+      "enum": {
+        "exited": "O processo terminou normalmente retornando um código de saída.",
+        "holder_lost": "O processo holder responsável pelo terminal foi perdido.",
+        "host_shutdown": "A máquina hospedeira foi desligada ou reiniciada.",
+        "killed": "O terminal foi encerrado explicitamente por Terminals.Kill.",
+        "server_stop": "O daemon herdr-core foi parado.",
+        "signaled": "O processo foi encerrado por um sinal do sistema operacional.",
+        "spawn_pending": "O processo ainda aguardava inicialização.",
+        "stopped_by_restart": "O terminal foi encerrado devido a um reinício do servidor."
+      }
+    },
+    "TerminalState": {
+      "description": "Ciclo de vida principal de um terminal no herdr-core.",
+      "enum": {
+        "finished": "Terminal encerrado, disponível apenas para leitura de histórico.",
+        "live": "Terminal ativo e em execução."
+      }
+    },
+    "UploadOptions": {
+      "description": "Opções para iniciar uma transferência fragmentada via Terminals.OpenUpload.",
+      "fields": {
+        "TransferID": "Identificador opcional para rastrear a transferência."
+      }
+    },
+    "WaitOptions": {
+      "description": "Condições de espera configuradas em Terminals.Wait.",
+      "fields": {
+        "Caller": "Identificador opcional do terminal chamador.",
+        "Children": "Modo de espera sobre terminais filhos (any ou all).",
+        "Output": "Aguarda até surgir nova saída no terminal.",
+        "Terminal": "Endereço ou nome do terminal monitorado.",
+        "Timeout": "Tempo máximo de espera antes de retornar com motivo timeout."
+      }
+    },
+    "WaitReason": {
+      "description": "Motivo pelo qual Terminals.Wait retornou ao chamador.",
+      "enum": {
+        "children": "A condição definida para os terminais filhos foi atingida.",
+        "exit": "O terminal monitorado encerrou.",
+        "message": "Uma nova mensagem ou turno chegou.",
+        "not_started": "O terminal monitorado ainda não iniciou trabalho.",
+        "output": "Nova saída foi produzida no terminal.",
+        "running": "O terminal passou para o estado em execução.",
+        "status": "O status estruturado do terminal mudou.",
+        "timeout": "O tempo limite configurado expirou antes de outro evento."
+      }
+    },
+    "WaitResult": {
+      "description": "Resultado devolvido por Terminals.Wait descrevendo o evento que encerrou a espera.",
+      "fields": {
+        "Children": "Resumo de estado dos terminais filhos, quando monitorados.",
+        "Ended": "Indica se o terminal já foi encerrado.",
+        "ExitCode": "Código de saída quando o terminal terminou.",
+        "From": "Origem do evento ou mensagem observada.",
+        "Reason": "Motivo pelo qual a espera terminou.",
+        "Signal": "Sinal de encerramento quando finalizado por sinal.",
+        "Status": "Estado estruturado atual do terminal.",
+        "Terminal": "Endereço do terminal relacionado ao evento.",
+        "Turn": "Número do turno atual no retorno."
+      }
+    }
+  }
+}

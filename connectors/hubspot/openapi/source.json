@@ -1,0 +1,30 @@
+{
+  "spec_url": "https://raw.githubusercontent.com/HubSpot/HubSpot-public-api-spec-collection/93455bc0131abe179e1c28d58963567406887e6e/PublicApiSpecs/CRM/Objects/Rollouts/424/v3/objects.json",
+  "repository": "https://github.com/HubSpot/HubSpot-public-api-spec-collection",
+  "commit": "93455bc0131abe179e1c28d58963567406887e6e",
+  "extra_specs": [
+    "openapi/specs/crm-contacts-v3.json",
+    "openapi/specs/crm-pipelines-v3.json",
+    "openapi/specs/crm-owners-v3.json",
+    "openapi/specs/crm-properties-v3.json",
+    "openapi/specs/files-v3.json",
+    "openapi/specs/oauth-v1.json",
+    "openapi/specs/webhooks-v3.json"
+  ],
+  "reference_specs": [
+    "openapi/specs/crm-associations-v4.json",
+    "openapi/specs/crm-associations-schema-v4.json"
+  ],
+  "overrides": "openapi/overrides.json",
+  "docs_urls": [
+    "https://developers.hubspot.com/docs/api-reference/overview",
+    "https://developers.hubspot.com/docs/api/private-apps",
+    "https://developers.hubspot.com/docs/api/oauth-quickstart-guide",
+    "https://developers.hubspot.com/docs/api/webhooks"
+  ],
+  "format": "json",
+  "last_sync": "2027-01-01T00:00:00Z",
+  "sha256": "9bdc858c65939bb9b5f604becd9b198afc42663f1449747db8b61c9ec29e6022",
+  "api_version": "v3+v4+v1",
+  "etag": ""
+}

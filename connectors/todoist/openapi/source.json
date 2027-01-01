@@ -1,0 +1,18 @@
+{
+  "spec_url": "https://developer.todoist.com/openapi.json",
+  "docs_urls": [
+    "https://developer.todoist.com/api/v1/introduction.md",
+    "https://developer.todoist.com/api/v1/authorization.md",
+    "https://developer.todoist.com/api/v1/sync/overview.md",
+    "https://developer.todoist.com/api/v1/webhooks.md",
+    "https://developer.todoist.com/api/v1/pagination.md",
+    "https://developer.todoist.com/api/v1/request-limits.md",
+    "https://developer.todoist.com/api/v1/uploads.md",
+    "https://developer.todoist.com/api/v1/due-dates.md"
+  ],
+  "format": "json",
+  "last_sync": "2027-01-01T07:33:36Z",
+  "sha256": "415daa1f39692608910303f7c733a793fb2ef2a3a9df47aa49c64f8aafacbab8",
+  "api_version": "1",
+  "etag": ""
+}
