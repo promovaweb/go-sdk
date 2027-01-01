@@ -31,6 +31,7 @@ Skill única do monorepo multi-módulo `github.com/promovaweb/go-sdk`. Carregue 
 | Connector Eduzz (113 operações, OAuth e 70 eventos de webhook) | [references/connectors/eduzz.md](references/connectors/eduzz.md) |
 | Connector Herdr Core (terminais, eventos e tela ao vivo) | [references/connectors/herdr.md](references/connectors/herdr.md) |
 | Connectors Composio (base v3.1 + 17 serviços + 18 módulos MCP) | [references/connectors/composio.md](references/connectors/composio.md) |
+| CLI `gosdk` (`catalog`, `spec`, `scaffold`, `check`) | [references/gosdk.md](references/gosdk.md) |
 
 ## Arquitetura multi-módulo e isolamento
 

@@ -53,8 +53,9 @@ O **Promovaweb Go SDK** reúne blocos independentes, testados 100% offline e pro
 | **Connector Hotmart (`connectors/hotmart` + `/mcp`)** | 55 operações da API Hotmart Developers, OAuth 2.0, Webhooks v2 e servidor MCP. | Client stdlib pura + MCP isolado |
 | **10 Connectors Diretos (`connectors/{clickup,chatwoot,mautic,n8n,supabase,brevo,hubspot,todoist,eduzz,herdr}`)** | ClickUp (211 ops), Chatwoot (163 ops), Mautic (363 rotas), n8n (227 ops), Supabase (176 ops), Brevo (326 ops), HubSpot (53 ops), Todoist (126 ops), Eduzz (113 ops) e Herdr Core. | 100% stdlib pura (zero deps) |
 | **Suíte Composio (`connectors/composio` + 17 serviços + `/mcp`)** | Base Composio v3.1 + Discord, Facebook, Gmail, Google (Calendar, Docs, Drive, Meet, Sheets, Tasks), Instagram, LinkedIn, Meta Ads, Notion, Slack, TikTok, YouTube e Zoom — todos com módulo `/mcp`. | Client stdlib pura + MCP isolado |
+| **CLI `gosdk` (`cmd/gosdk`)** | Catálogo de módulos (`catalog`), validação de isolamento (`check`), scaffold de novos connectors/módulos (`scaffold`) e gestão `sdk-spec` (`spec`). | Biblioteca padrão do Go (zero deps) |
 
-> **Próximas etapas do ecossistema:** CLI `gosdk`, exemplos multi-connector e módulos de domínio reutilizáveis.
+👉 **[Documentação completa (`docs/`)](docs/README.md)** · **[Catálogo de Connectors (`docs/connectors.md`)](docs/connectors.md)** · **[Exemplos práticos (`examples/`)](examples/)**
 
 ---
 

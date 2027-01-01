@@ -7,6 +7,14 @@ e este projeto adere ao [Versionamento Semântico](https://semver.org/lang/pt-BR
 
 ## [Unreleased]
 
+## [0.6.0] - 2027-01-01
+
+### Added
+- `cmd/gosdk/v0.6.0`: CLI `gosdk` em biblioteca padrão pura com `catalog`, `spec` (`list`, `new`, `status`, `check`), `scaffold` e `check`.
+- `docs/`: documentação completa em português (`docs/README.md`, `docs/architecture.md`, `docs/connectors.md` com catálogo dos 31 connectors e 21 módulos MCP).
+- `examples/v0.6.0`: exemplos práticos testados offline (`examples/super-mcp` multi-connector e `examples/http-tenant` fail-closed).
+- Referência `skills/go-sdk/references/gosdk.md` adicionada na skill única `go-sdk`.
+
 ## [0.5.0] - 2027-01-01
 
 ### Added
