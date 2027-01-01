@@ -1,0 +1,2626 @@
+{
+  "schema_version": 1,
+  "sdk": {
+    "name": "hotmart-sdk-go",
+    "title": "Hotmart SDK para Go",
+    "description": "SDK da Promovaweb para você integrar a Hotmart no seu sistema desenvolvido em Go.",
+    "install": "go get github.com/promovaweb/hotmart-sdk-go@latest"
+  },
+  "common_params": {
+    "ctx": "Contexto Go que controla cancelamento e tempo limite da chamada HTTP.",
+    "opts.MaxResults": {
+      "description": "Quantidade máxima de itens devolvidos por página. Se ficar em zero, a Hotmart usa o padrão do endpoint.",
+      "example": "50"
+    },
+    "opts.PageToken": "Token de cursor devolvido em PageInfo.NextPageToken na chamada anterior para buscar a próxima página.",
+    "opts.Select": {
+      "description": "Lista separada por vírgulas com os nomes dos campos que a Hotmart deve devolver (Custom Response), reduzindo o tamanho da resposta.",
+      "example": "product,buyer,purchase"
+    },
+    "Select": {
+      "description": "Lista separada por vírgulas com os nomes dos campos que a Hotmart deve devolver (Custom Response), reduzindo o tamanho da resposta.",
+      "example": "product,buyer,purchase"
+    },
+    "opts.ProductID": {
+      "description": "Identificador numérico do produto na Hotmart usado para restringir os resultados.",
+      "example": "1234567"
+    },
+    "opts.StartDate": "Início do intervalo de datas em UTC, enviado como timestamp Unix em milissegundos (passar valor em segundos retorna ErrSecondsTimestamp).",
+    "opts.EndDate": "Fim do intervalo de datas em UTC, enviado como timestamp Unix em milissegundos (passar valor em segundos retorna ErrSecondsTimestamp).",
+    "opts.SalesSource": "Código de origem da venda (parâmetro src) usado para filtrar campanhas ou canais.",
+    "opts.Transaction": {
+      "description": "Código único da transação na Hotmart para localizar uma venda específica.",
+      "example": "HP17715690036014"
+    },
+    "opts.BuyerName": {
+      "description": "Nome do comprador usado para filtrar resultados.",
+      "example": "Maria Silva"
+    },
+    "opts.BuyerEmail": {
+      "description": "E-mail do comprador usado para filtrar resultados.",
+      "format": "email",
+      "example": "maria@example.com"
+    },
+    "opts.TransactionStatus": "Status da transação usado como filtro (por exemplo, APPROVED, COMPLETE ou REFUNDED).",
+    "opts.PaymentType": "Meio de pagamento usado como filtro (por exemplo, PIX, CREDIT_CARD ou BILLET).",
+    "opts.OfferCode": {
+      "description": "Código da oferta do produto usado como filtro.",
+      "example": "abc123xy"
+    },
+    "opts.CommissionAs": "Papel da sua conta na comissão da venda (PRODUCER, COPRODUCER ou AFFILIATE).",
+    "opts.SubscriberCode": {
+      "description": "Código único do assinante na Hotmart.",
+      "example": "SUB123456"
+    },
+    "opts.Subdomain": {
+      "description": "Subdomínio da área de membros no Hotmart Club (obrigatório).",
+      "example": "minhaescola"
+    }
+  },
+  "common_errors": [
+    {
+      "name": "ErrBadRequest",
+      "description": "A Hotmart recusou os dados enviados (HTTP 400). Confira campos obrigatórios, formatos de data em milissegundos e códigos de produto ou oferta antes de tentar novamente."
+    },
+    {
+      "name": "ErrUnauthorized",
+      "description": "Token de acesso ausente, expirado ou de ambiente incorreto (HTTP 401). Verifique se as credenciais correspondem ao ambiente escolhido (produção ou sandbox) e renove o token."
+    },
+    {
+      "name": "ErrForbidden",
+      "description": "A credencial autenticada não tem permissão para esta operação (HTTP 403). Revise os escopos no painel Hotmart Developers ou confirme se a conta é parceira autorizada."
+    },
+    {
+      "name": "ErrNotFound",
+      "description": "O recurso informado não foi encontrado na conta (HTTP 404). Confirme se o código de transação, assinante, produto, cupom ou evento existe no ambiente atual."
+    },
+    {
+      "name": "ErrRateLimited",
+      "description": "Limite de requisições da Hotmart atingido (HTTP 429). Aguarde o intervalo indicado em APIError.RetryAfter antes de fazer novas chamadas."
+    },
+    {
+      "name": "ErrServer",
+      "description": "Falha interna ou indisponibilidade temporária da Hotmart (HTTP 5xx). Em leituras, o SDK repete conforme a política de retry; em consultas pesadas com 502, reduza a janela de datas."
+    },
+    {
+      "name": "ErrWriteResponseUnreadable",
+      "description": "A Hotmart aceitou a operação de escrita com status 2xx, mas o corpo da resposta não pôde ser lido. Não repita a chamada automaticamente; consulte o estado atual do recurso antes de agir."
+    }
+  ],
+  "services": {
+    "Accounts": "Consultas GraphQL sobre dados da conta autenticada na Hotmart.",
+    "Club": "Consulta de módulos, aulas, alunos e progresso de estudo na área de membros Hotmart Club.",
+    "Coupons": "Criação, listagem e remoção de cupons de desconto para produtos que não sejam assinatura.",
+    "Negotiate": "Geração de boleto ou Pix para negociação de parcelas em atraso de assinaturas.",
+    "PaymentLinks": "Gestão de links de pagamento, ofertas e planos adicionais, além de cobranças diretas usando token de pagamento.",
+    "PhysicalProducts": "Cadastro e atualização de produtos físicos, variações, credenciais de parceiro, webhooks e rastreio logístico para parceiros autorizados.",
+    "Products": "Listagem de produtos, consulta de ofertas e planos e controle do envio de e-mails transacionais.",
+    "Sales": "Consulta de histórico, resumo, participantes, comissões e composição de preço das vendas, além de reembolso e emissão de segunda via de boleto.",
+    "Subscriptions": "Consulta de assinaturas, transações e compras, cancelamento, reativação, troca de dia de cobrança e troca de plano.",
+    "Tickets": "Consulta de informações de eventos presenciais ou online e listagem de participantes com ingresso.",
+    "User": "Consulta ao perfil básico do usuário autenticado na Hotmart."
+  },
+  "entries": {
+    "APIKeyHeader": {
+      "summary": "Cria um autenticador que envia uma chave de API em um cabeçalho HTTP específico.",
+      "when": "Use ao integrar com endpoints ou proxies que exigem autenticação por cabeçalho de API key.",
+      "params": {
+        "key": "Chave secreta encapsulada em Secret para evitar exposição em logs.",
+        "name": {
+          "description": "Nome do cabeçalho HTTP onde a chave será enviada.",
+          "example": "X-API-Key"
+        }
+      },
+      "returns": "Autenticador pronto para passar em WithAuth.",
+      "example": "auth := hotmart.APIKeyHeader(\"X-API-Key\", hotmart.NewSecret(\"chave-ficticia\"))\n_ = auth"
+    },
+    "APIKeyQuery": {
+      "summary": "Cria um autenticador que envia uma chave de API como parâmetro na query string da URL.",
+      "when": "Use apenas quando um endpoint exigir a chave diretamente na URL.",
+      "params": {
+        "key": "Chave secreta encapsulada em Secret.",
+        "name": {
+          "description": "Nome do parâmetro de query que receberá a chave.",
+          "example": "api_key"
+        }
+      },
+      "returns": "Autenticador pronto para passar em WithAuth.",
+      "example": "auth := hotmart.APIKeyQuery(\"api_key\", hotmart.NewSecret(\"chave-ficticia\"))\n_ = auth"
+    },
+    "BasicAuth": {
+      "summary": "Cria um autenticador HTTP Basic usando usuário e senha.",
+      "when": "Use quando precisar enviar cabeçalho Authorization no formato Basic.",
+      "params": {
+        "pass": "Senha ou segredo encapsulado em Secret.",
+        "user": {
+          "description": "Nome de usuário ou identificador enviado no cabeçalho Basic.",
+          "example": "usuario_integracao"
+        }
+      },
+      "returns": "Autenticador pronto para passar em WithAuth.",
+      "example": "auth := hotmart.BasicAuth(\"usuario-teste\", hotmart.NewSecret(\"senha-ficticia\"))\n_ = auth"
+    },
+    "BearerAuth": {
+      "summary": "Cria um autenticador que envia um token Bearer fixo no cabeçalho Authorization.",
+      "when": "Use quando você já obteve o access_token da Hotmart por conta própria e quer reutilizá-lo no cliente.",
+      "params": {
+        "token": "Token de acesso OAuth 2.0 encapsulado em Secret."
+      },
+      "returns": "Autenticador pronto para passar em WithAuth.",
+      "example": "auth := hotmart.BearerAuth(hotmart.NewSecret(\"token-ficticio\"))\n_ = auth"
+    },
+    "ClientCredentials": {
+      "summary": "Cria uma fonte de tokens OAuth 2.0 no formato client_credentials da Hotmart, com cache em memória e renovação única para chamadas simultâneas.",
+      "when": "Use na configuração padrão de autenticação servidor para servidor com Client ID e Client Secret da Hotmart.",
+      "params": {
+        "cfg.Basic": "Credencial Basic em Base64 gerada no painel Hotmart. Se omitida, o SDK calcula automaticamente a partir de ClientID e ClientSecret.",
+        "cfg.ClientID": {
+          "description": "Identificador do aplicativo OAuth criado no painel Hotmart Developers (obrigatório).",
+          "example": "00000000-0000-0000-0000-000000000000"
+        },
+        "cfg.ClientSecret": "Segredo do aplicativo OAuth encapsulado em Secret (obrigatório).",
+        "cfg.ExpirySkew": {
+          "description": "Antecedência com que o token em cache é renovado antes de vencer. Padrão de 30 segundos.",
+          "default": "30s"
+        },
+        "cfg.HTTPClient": "Cliente HTTP opcional usado para chamar o endpoint de token. O SDK clona o cliente e bloqueia redirecionamentos para não vazar credenciais.",
+        "cfg.MaxResponseBytes": {
+          "description": "Tamanho máximo em bytes aceito na resposta do endpoint de token. Padrão de 1 MiB.",
+          "default": "1048576"
+        },
+        "cfg.Now": "Função opcional para fornecer o relógio atual, útil em testes automatizados.",
+        "cfg.Timeout": {
+          "description": "Tempo máximo de espera pela resposta do endpoint de token. Padrão de 30 segundos.",
+          "default": "30s"
+        },
+        "cfg.TokenURL": {
+          "description": "URL do endpoint OAuth de token. Quando vazia, usa DefaultTokenURL.",
+          "default": "https://api-sec-vlc.hotmart.com/security/oauth/token"
+        }
+      },
+      "returns": "Fonte de tokens segura para uso concorrente, pronta para passar em TokenAuth.",
+      "errors": [
+        {
+          "name": "Erro de configuração",
+          "description": "Retornado quando ClientID ou ClientSecret está vazio, TokenURL é inválida ou valores de tempo e tamanho são negativos. Corrija os campos de ClientCredentialsConfig."
+        }
+      ],
+      "example": "src, err := hotmart.ClientCredentials(hotmart.ClientCredentialsConfig{\n\tClientID:     \"client-id-ficticio\",\n\tClientSecret: hotmart.NewSecret(\"client-secret-ficticio\"),\n})\nif err != nil {\n\treturn err\n}\n_ = src"
+    },
+    "DecimalFromCents": {
+      "summary": "Converte um valor inteiro em centavos para Decimal com duas casas decimais sem erro de ponto flutuante.",
+      "when": "Use quando seu sistema armazena valores monetários em centavos e precisa enviá-los à Hotmart.",
+      "params": {
+        "cents": {
+          "description": "Valor inteiro em centavos (pode ser negativo).",
+          "example": "19990"
+        }
+      },
+      "returns": "Valor Decimal formatado com duas casas decimais (por exemplo, 199.90).",
+      "example": "valor := hotmart.DecimalFromCents(19990)\n_ = valor"
+    },
+    "DefaultRetryPolicy": {
+      "summary": "Devolve a política padrão de novas tentativas para requisições somente leitura: até 3 tentativas com espera exponencial entre 200ms e 5s.",
+      "when": "Use como base para ajustar a política de retry ou restaurar o comportamento padrão em WithRetry.",
+      "returns": "RetryPolicy configurada com 3 tentativas máximas, espera inicial de 200ms e espera máxima de 5s.",
+      "example": "policy := hotmart.DefaultRetryPolicy()\n_ = policy"
+    },
+    "EpochMillisFromUnixMilli": {
+      "summary": "Cria um EpochMillis a partir de um número inteiro em milissegundos desde o Unix Epoch em UTC.",
+      "when": "Use quando você já possui um timestamp em milissegundos e precisa preenchê-lo em filtros ou requisições.",
+      "params": {
+        "ms": {
+          "description": "Timestamp Unix em milissegundos.",
+          "example": "1735689600000"
+        }
+      },
+      "returns": "Valor EpochMillis normalizado em UTC.",
+      "example": "ts := hotmart.EpochMillisFromUnixMilli(1735689600000)\n_ = ts"
+    },
+    "NewClient": {
+      "summary": "Cria um cliente da API Hotmart pronto para uso concorrente, configurado com as opções informadas.",
+      "when": "Use para instanciar o cliente no início da aplicação com autenticação e opções explícitas.",
+      "params": {
+        "opts": "Lista opcional de funções Option para configurar ambiente, autenticação, timeout, retry, cabeçalhos e logger."
+      },
+      "returns": "Ponteiro para Client pronto para uso em goroutines simultâneas, ou erro se alguma opção for inválida.",
+      "errors": [
+        {
+          "name": "Erro de configuração",
+          "description": "Retornado quando alguma Option é nil ou recebe valor inválido (como URL sem HTTPS fora de localhost). Revise as opções passadas a NewClient."
+        }
+      ],
+      "example": "c, err := hotmart.NewClient(\n\thotmart.WithSandbox(),\n\thotmart.WithAuth(hotmart.BearerAuth(hotmart.NewSecret(\"token-ficticio\"))),\n)\nif err != nil {\n\treturn err\n}\n_ = c"
+    },
+    "NewClientFromEnv": {
+      "summary": "Cria um cliente da API Hotmart lendo credenciais e ajustes das variáveis de ambiente HOTMART_*.",
+      "when": "Use em servidores, workers ou CLIs que recebem HOTMART_CLIENT_ID e HOTMART_CLIENT_SECRET (ou HOTMART_ACCESS_TOKEN) pelo ambiente.",
+      "params": {
+        "opts": "Opções extras que sobrescrevem os valores lidos das variáveis de ambiente."
+      },
+      "returns": "Ponteiro para Client autenticado, ou erro se faltar credencial ou houver variável malformada.",
+      "errors": [
+        {
+          "name": "ErrMissingCredentials",
+          "description": "Nenhuma credencial foi encontrada nas variáveis de ambiente nem via WithAuth. Defina HOTMART_CLIENT_ID e HOTMART_CLIENT_SECRET, ou HOTMART_ACCESS_TOKEN."
+        }
+      ],
+      "example": "c, err := hotmart.NewClientFromEnv(hotmart.WithTimeout(15 * time.Second))\nif err != nil {\n\treturn err\n}\n_ = c"
+    },
+    "NewDecimal": {
+      "summary": "Valida um texto numérico e o converte em Decimal exato.",
+      "when": "Use ao receber valores monetários ou percentuais em texto de formulários ou bancos de dados.",
+      "params": {
+        "s": {
+          "description": "Número em formato texto usando ponto como separador decimal.",
+          "example": "149.90"
+        }
+      },
+      "returns": "Valor Decimal validado, ou erro se o texto não for um número JSON válido.",
+      "errors": [
+        {
+          "name": "Erro de formato",
+          "description": "Retornado quando o texto está vazio ou contém caracteres inválidos. Envie apenas dígitos, sinal opcional e ponto decimal."
+        }
+      ],
+      "example": "d, err := hotmart.NewDecimal(\"149.90\")\nif err != nil {\n\treturn err\n}\n_ = d"
+    },
+    "NewEpochMillis": {
+      "summary": "Converte um time.Time do Go em EpochMillis normalizado para UTC com precisão de milissegundos.",
+      "when": "Use ao preencher filtros de data ou campos de requisição a partir de datas Go.",
+      "params": {
+        "t": "Instante de data e hora em Go. Um valor zero produz um EpochMillis vazio."
+      },
+      "returns": "Valor EpochMillis em UTC.",
+      "example": "ts := hotmart.NewEpochMillis(time.Date(2026, 1, 15, 0, 0, 0, 0, time.UTC))\n_ = ts"
+    },
+    "NewSecret": {
+      "summary": "Protege uma string sensível dentro do tipo Secret, ocultando seu valor em logs, fmt e JSON.",
+      "when": "Use sempre que for passar ClientSecret, Basic, access_token, Hottok ou payment_token ao SDK.",
+      "params": {
+        "value": "Texto sensível a proteger contra vazamento acidental."
+      },
+      "returns": "Valor Secret pronto para passar às funções de autenticação e webhooks.",
+      "example": "sec := hotmart.NewSecret(\"segredo-ficticio\")\n_ = sec"
+    },
+    "NoRetry": {
+      "summary": "Devolve uma política de retry que executa apenas uma tentativa, sem repetir em caso de falha.",
+      "when": "Use em WithRetry quando quiser controlar novas tentativas fora do SDK ou falhar imediatamente.",
+      "returns": "RetryPolicy com MaxAttempts igual a 1.",
+      "example": "policy := hotmart.NoRetry()\n_ = policy"
+    },
+    "ParseEnvironment": {
+      "summary": "Converte uma string (como 'production' ou 'sandbox') em um valor Environment válido.",
+      "when": "Use ao ler o ambiente desejado de arquivos de configuração ou flags de linha de comando.",
+      "params": {
+        "raw": {
+          "description": "Nome do ambiente (maiúsculas, minúsculas e espaços nas pontas são ignorados).",
+          "example": "sandbox"
+        }
+      },
+      "returns": "Valor Environment validado, ou erro se o texto não for 'production' nem 'sandbox'.",
+      "errors": [
+        {
+          "name": "Erro de ambiente",
+          "description": "Retornado quando o valor não corresponde a production nem sandbox. Ajuste a configuração para um dos dois valores aceitos."
+        }
+      ],
+      "example": "env, err := hotmart.ParseEnvironment(\"sandbox\")\nif err != nil {\n\treturn err\n}\n_ = env"
+    },
+    "ParseWebhook": {
+      "summary": "Valida o cabeçalho X-HOTMART-HOTTOK em tempo constante, verifica o limite de tamanho e decodifica o JSON do webhook v2.0.0.",
+      "when": "Use quando você já leu os bytes do corpo da requisição HTTP e quer validar e decodificar o evento recebido.",
+      "params": {
+        "header": "Cabeçalhos HTTP da requisição recebida (precisa conter X-HOTMART-HOTTOK).",
+        "hottok": "Token Hottok configurado na sua conta Hotmart, encapsulado em Secret.",
+        "opts": "Opções para alterar o nome do cabeçalho esperado ou o limite máximo do corpo.",
+        "payload": "Corpo bruto em bytes da requisição enviada pela Hotmart."
+      },
+      "returns": "Envelope WebhookEvent com metadados e Data bruto pronto para decodificação tipada.",
+      "errors": [
+        {
+          "name": "ErrInvalidWebhookToken",
+          "description": "O cabeçalho X-HOTMART-HOTTOK está ausente ou não confere com o Hottok configurado. Rejeite a requisição com HTTP 401."
+        },
+        {
+          "name": "ErrWebhookPayloadTooLarge",
+          "description": "O corpo excedeu o limite configurado (padrão 1 MiB). Rejeite a requisição com HTTP 413 ou ajuste WithWebhookMaxBytes se necessário."
+        }
+      ],
+      "example": "ev, err := hotmart.ParseWebhook([]byte(\"{}\"), r.Header, hotmart.NewSecret(\"hottok-ficticio\"))\nif err != nil {\n\treturn err\n}\n_ = ev"
+    },
+    "ParseWebhookRequest": {
+      "summary": "Lê uma *http.Request recebida da Hotmart, valida o cabeçalho X-HOTMART-HOTTOK com limite de bytes e decodifica o evento de webhook v2.0.0.",
+      "when": "Use diretamente dentro do seu handler HTTP que recebe notificações da Hotmart. Atenção: a Hotmart não assina o corpo com HMAC; valide sempre o Hottok e deduplicar por ev.ID.",
+      "params": {
+        "hottok": "Token Hottok da conta Hotmart encapsulado em Secret.",
+        "opts": "Opções para alterar o nome do cabeçalho esperado ou o limite máximo do corpo.",
+        "r": "Requisição HTTP recebida pelo seu servidor."
+      },
+      "returns": "Envelope WebhookEvent decodificado e validado.",
+      "errors": [
+        {
+          "name": "ErrInvalidWebhookToken",
+          "description": "O cabeçalho X-HOTMART-HOTTOK está ausente ou inválido. Responda HTTP 401 e não processe o evento."
+        },
+        {
+          "name": "ErrWebhookPayloadTooLarge",
+          "description": "O corpo da requisição ultrapassou o limite de tamanho. Responda HTTP 413."
+        }
+      ],
+      "example": "ev, err := hotmart.ParseWebhookRequest(r, hotmart.NewSecret(\"hottok-ficticio\"))\nif err != nil {\n\treturn err\n}\n_ = ev"
+    },
+    "TokenAuth": {
+      "summary": "Cria um autenticador que pede o token Bearer a uma TokenSource a cada chamada e invalida o cache se receber HTTP 401.",
+      "when": "Use junto com ClientCredentials para autenticação OAuth 2.0 automática com renovação transparente.",
+      "params": {
+        "source": "Fonte de tokens que implementa TokenSource (normalmente criada com ClientCredentials)."
+      },
+      "returns": "Autenticador pronto para passar em WithAuth.",
+      "example": "src, err := hotmart.ClientCredentials(hotmart.ClientCredentialsConfig{\n\tClientID:     \"client-id-ficticio\",\n\tClientSecret: hotmart.NewSecret(\"client-secret-ficticio\"),\n})\nif err != nil {\n\treturn err\n}\nauth := hotmart.TokenAuth(src)\n_ = auth"
+    },
+    "VerifyWebhook": {
+      "summary": "Verifica apenas se o cabeçalho X-HOTMART-HOTTOK confere com o Hottok esperado em tempo constante, sem decodificar o corpo.",
+      "when": "Use em middlewares ou antes de encaminhar o corpo bruto do webhook para uma fila.",
+      "params": {
+        "header": "Cabeçalhos HTTP recebidos na requisição do webhook.",
+        "hottok": "Token Hottok da conta Hotmart encapsulado em Secret.",
+        "opts": "Opções para customizar o nome do cabeçalho verificado."
+      },
+      "returns": "Nil quando o token é válido, ou ErrInvalidWebhookToken quando ausente ou divergente.",
+      "errors": [
+        {
+          "name": "ErrInvalidWebhookToken",
+          "description": "O token enviado pela requisição não corresponde ao Hottok da conta. Rejeite a chamada."
+        }
+      ],
+      "example": "if err := hotmart.VerifyWebhook(r.Header, hotmart.NewSecret(\"hottok-ficticio\")); err != nil {\n\treturn err\n}"
+    },
+    "WithAuth": {
+      "summary": "Define o autenticador usado em todas as requisições enviadas pelo cliente.",
+      "when": "Use ao criar o cliente com NewClient para informar TokenAuth, BearerAuth ou outro autenticador.",
+      "params": {
+        "auth": "Implementação de Authenticator (não pode ser nil)."
+      },
+      "returns": "Option para configurar NewClient ou NewClientFromEnv.",
+      "example": "opt := hotmart.WithAuth(hotmart.BearerAuth(hotmart.NewSecret(\"token-ficticio\")))\n_ = opt"
+    },
+    "WithBaseURL": {
+      "summary": "Sobrescreve a URL base da API Hotmart. Aceita apenas HTTPS, exceto em endereços locais de loopback para testes.",
+      "when": "Use em testes com servidor local falso ou ao rotear chamadas por um proxy HTTPS próprio.",
+      "params": {
+        "rawURL": {
+          "description": "URL base sem credenciais, query string ou fragmento.",
+          "example": "https://developers.hotmart.com"
+        }
+      },
+      "returns": "Option para configurar NewClient ou NewClientFromEnv.",
+      "example": "opt := hotmart.WithBaseURL(\"https://sandbox.hotmart.com\")\n_ = opt"
+    },
+    "WithEnvironment": {
+      "summary": "Escolhe o ambiente de destino da API Hotmart (Production ou Sandbox). Produção é o padrão.",
+      "when": "Use para apontar o cliente para o ambiente Sandbox da Hotmart com credenciais de Sandbox.",
+      "params": {
+        "env": "Ambiente desejado (Production ou Sandbox)."
+      },
+      "returns": "Option para configurar NewClient ou NewClientFromEnv.",
+      "example": "opt := hotmart.WithEnvironment(hotmart.Sandbox)\n_ = opt"
+    },
+    "WithHTTPClient": {
+      "summary": "Define um *http.Client base para o SDK clonar, preservando Transport e Jar sem alterar o cliente original.",
+      "when": "Use quando precisar configurar proxy, transporte TLS customizado ou pool de conexões.",
+      "params": {
+        "hc": "Cliente HTTP base do Go (não pode ser nil). O timeout e o bloqueio de redirects continuam controlados pelo SDK."
+      },
+      "returns": "Option para configurar NewClient ou NewClientFromEnv.",
+      "example": "opt := hotmart.WithHTTPClient(&http.Client{})\n_ = opt"
+    },
+    "WithHeader": {
+      "summary": "Adiciona um cabeçalho HTTP padrão enviado em todas as requisições do cliente.",
+      "when": "Use para enviar cabeçalhos extras de rastreamento ou integração. Não aceita Authorization, Host nem Content-Length.",
+      "params": {
+        "name": {
+          "description": "Nome válido de cabeçalho HTTP.",
+          "example": "X-Correlation-ID"
+        },
+        "value": {
+          "description": "Valor do cabeçalho sem caracteres de controle.",
+          "example": "meu-sistema-v1"
+        }
+      },
+      "returns": "Option para configurar NewClient ou NewClientFromEnv.",
+      "example": "opt := hotmart.WithHeader(\"X-Correlation-ID\", \"req-001\")\n_ = opt"
+    },
+    "WithLogger": {
+      "summary": "Configura um *slog.Logger para registrar resumos em nível Debug das requisições, sem vazar cabeçalhos, corpos ou query strings.",
+      "when": "Use para diagnosticar latência, status HTTP e novas tentativas sem expor segredos.",
+      "params": {
+        "logger": "Instância de *slog.Logger (não pode ser nil)."
+      },
+      "returns": "Option para configurar NewClient ou NewClientFromEnv.",
+      "example": "opt := hotmart.WithLogger(slog.Default())\n_ = opt"
+    },
+    "WithMaxResponseBytes": {
+      "summary": "Define o limite máximo de bytes lidos de qualquer resposta HTTP da API antes de falhar com ErrResponseTooLarge.",
+      "when": "Use para ajustar o limite padrão de 10 MiB em ambientes com memória restrita ou respostas muito grandes.",
+      "params": {
+        "n": {
+          "description": "Limite máximo em bytes (deve ser maior que zero).",
+          "default": "10485760",
+          "example": "5242880"
+        }
+      },
+      "returns": "Option para configurar NewClient ou NewClientFromEnv.",
+      "example": "opt := hotmart.WithMaxResponseBytes(5 << 20)\n_ = opt"
+    },
+    "WithRetry": {
+      "summary": "Configura a política de novas tentativas automáticas para falhas temporárias em chamadas somente leitura (GET, HEAD e OPTIONS).",
+      "when": "Use para ajustar quantidade de tentativas ou intervalos de espera. Operações de escrita nunca se repetem sozinhas.",
+      "params": {
+        "policy.MaxAttempts": {
+          "description": "Número total de tentativas, incluindo a primeira. Valor 1 desliga novas tentativas.",
+          "min": "1",
+          "default": "3"
+        },
+        "policy.MaxDelay": {
+          "description": "Tempo máximo de espera por tentativa, inclusive ao respeitar Retry-After.",
+          "default": "5s"
+        },
+        "policy.MinDelay": {
+          "description": "Tempo base de espera usado no backoff exponencial entre tentativas.",
+          "default": "200ms"
+        }
+      },
+      "returns": "Option para configurar NewClient ou NewClientFromEnv.",
+      "example": "opt := hotmart.WithRetry(hotmart.DefaultRetryPolicy())\n_ = opt"
+    },
+    "WithSandbox": {
+      "summary": "Atalho que configura o cliente para o ambiente Sandbox da Hotmart (equivalente a WithEnvironment(Sandbox)).",
+      "when": "Use durante desenvolvimento e testes com credenciais criadas especificamente para Sandbox.",
+      "returns": "Option para configurar NewClient ou NewClientFromEnv.",
+      "example": "opt := hotmart.WithSandbox()\n_ = opt"
+    },
+    "WithSelect": {
+      "summary": "Define uma lista padrão de campos para o parâmetro select (Custom Response) aplicada às requisições que não informarem select próprio.",
+      "when": "Use para reduzir o volume de dados trafegados quando sua aplicação sempre usa o mesmo subconjunto de campos.",
+      "params": {
+        "fields": "Um ou mais nomes de campos aceitos pelo recurso consultado."
+      },
+      "returns": "Option para configurar NewClient ou NewClientFromEnv.",
+      "example": "opt := hotmart.WithSelect(\"product\", \"buyer\")\n_ = opt"
+    },
+    "WithTimeout": {
+      "summary": "Define o tempo limite por tentativa HTTP, cobrindo envio da requisição e leitura completa da resposta.",
+      "when": "Use para aumentar ou reduzir o limite padrão de 30 segundos conforme a necessidade da operação.",
+      "params": {
+        "d": {
+          "description": "Duração positiva do limite de tempo por tentativa.",
+          "default": "30s",
+          "example": "15s"
+        }
+      },
+      "returns": "Option para configurar NewClient ou NewClientFromEnv.",
+      "example": "opt := hotmart.WithTimeout(20 * time.Second)\n_ = opt"
+    },
+    "WithUserAgent": {
+      "summary": "Substitui o cabeçalho User-Agent padrão enviado pelo SDK ('hotmart-go/<versão>').",
+      "when": "Use para identificar sua aplicação nos registros de acesso.",
+      "params": {
+        "ua": {
+          "description": "Texto válido para o cabeçalho User-Agent.",
+          "example": "minha-loja/1.0.0"
+        }
+      },
+      "returns": "Option para configurar NewClient ou NewClientFromEnv.",
+      "example": "opt := hotmart.WithUserAgent(\"minha-app/1.0\")\n_ = opt"
+    },
+    "WithWebhookHeader": {
+      "summary": "Altera o nome do cabeçalho HTTP lido para validar o token Hottok em VerifyWebhook, ParseWebhook e ParseWebhookRequest.",
+      "when": "Use apenas se um proxy interno encaminhar o Hottok em um cabeçalho diferente de X-HOTMART-HOTTOK.",
+      "params": {
+        "name": {
+          "description": "Nome do cabeçalho HTTP que contém o Hottok.",
+          "default": "X-HOTMART-HOTTOK"
+        }
+      },
+      "returns": "WebhookOption para passar às funções de validação de webhook.",
+      "example": "opt := hotmart.WithWebhookHeader(\"X-HOTMART-HOTTOK\")\n_ = opt"
+    },
+    "WithWebhookMaxBytes": {
+      "summary": "Altera o tamanho máximo permitido para o corpo do webhook em ParseWebhook e ParseWebhookRequest.",
+      "when": "Use quando precisar aceitar corpos maiores ou restringir ainda mais o padrão de 1 MiB.",
+      "params": {
+        "n": {
+          "description": "Tamanho máximo em bytes (valores menores ou iguais a zero são ignorados).",
+          "default": "1048576"
+        }
+      },
+      "returns": "WebhookOption para passar às funções de leitura de webhook.",
+      "example": "opt := hotmart.WithWebhookMaxBytes(2 << 20)\n_ = opt"
+    },
+    "Accounts.Info": {
+      "summary": "Executa uma consulta GraphQL sobre dados da conta autenticada na Hotmart. Como usa POST, não faz novas tentativas automáticas.",
+      "when": "Use quando precisar consultar informações da conta expostas pelo endpoint GraphQL da Hotmart.",
+      "http_method": "POST",
+      "http_path": "/accounts/api/v1/info",
+      "params": {
+        "req.Query": {
+          "description": "Consulta GraphQL em texto (obrigatória).",
+          "example": "{ account { id name } }"
+        },
+        "req.Variables": "Mapa opcional de variáveis usadas pela consulta GraphQL."
+      },
+      "returns": "Resposta GraphQL contendo os campos brutos Data e Errors, além dos metadados HTTP.",
+      "example": "out, _, err := client.Accounts.Info(ctx, hotmart.AccountInfoGraphQLRequest{\n\tQuery: \"{ account { id name } }\",\n})\nif err != nil {\n\treturn err\n}\n_ = out",
+      "mcp_excluded_reason": "Endpoint GraphQL livre excluído do MCP para impedir consultas arbitrárias sem escopo fixo."
+    },
+    "Club.Modules": {
+      "summary": "Lista os módulos cadastrados em uma área de membros do Hotmart Club.",
+      "when": "Use para exibir a estrutura de módulos de um curso ou localizar o identificador de um módulo antes de listar suas páginas.",
+      "http_method": "GET",
+      "http_path": "/club/api/v1/modules",
+      "params": {
+        "opts.IsExtra": "Quando informado, filtra apenas módulos extras (true) ou apenas módulos principais (false)."
+      },
+      "returns": "Lista de módulos do Hotmart Club com resumo de suas páginas e metadados HTTP.",
+      "example": "mods, _, err := client.Club.Modules(ctx, hotmart.ClubModulesOptions{\n\tSubdomain: \"minhaescola\",\n})\nif err != nil {\n\treturn err\n}\n_ = mods"
+    },
+    "Club.Pages": {
+      "summary": "Lista as páginas e aulas de um módulo do Hotmart Club usando o endpoint atual v2.",
+      "when": "Use preferencialmente no lugar de PagesV1 para consultar aulas, mídia, média de avaliações, comentários e configuração de liberação (drip).",
+      "http_method": "GET",
+      "http_path": "/club/api/v2/modules/{module_id}/pages",
+      "params": {
+        "moduleID": {
+          "description": "Identificador único do módulo no Hotmart Club.",
+          "example": "mod_abc123"
+        },
+        "opts.ProductID": {
+          "description": "Identificador numérico do produto associado ao Club (obrigatório na v2).",
+          "example": "1234567"
+        }
+      },
+      "returns": "Lista de páginas do módulo no formato v2 e metadados HTTP.",
+      "example": "pages, _, err := client.Club.Pages(ctx, \"mod-123\", hotmart.ClubPagesOptions{\n\tSubdomain: \"minhaescola\",\n\tProductID: 1234567,\n})\nif err != nil {\n\treturn err\n}\n_ = pages"
+    },
+    "Club.PagesV1": {
+      "summary": "Lista as páginas de um módulo do Hotmart Club usando o endpoint legado v1.",
+      "when": "Use apenas para compatibilidade com integrações antigas; a própria Hotmart recomenda migrar para Club.Pages (v2).",
+      "http_method": "GET",
+      "http_path": "/club/api/v1/modules/{module_id}/pages",
+      "params": {
+        "moduleID": {
+          "description": "Identificador único do módulo no Hotmart Club.",
+          "example": "mod_abc123"
+        }
+      },
+      "returns": "Lista de páginas do módulo no formato v1 e metadados HTTP.",
+      "example": "pages, _, err := client.Club.PagesV1(ctx, \"mod-123\", hotmart.ClubPagesV1Options{\n\tSubdomain: \"minhaescola\",\n})\nif err != nil {\n\treturn err\n}\n_ = pages"
+    },
+    "Club.Users": {
+      "summary": "Lista uma página de alunos matriculados em um subdomínio do Hotmart Club, com filtro opcional por e-mail.",
+      "when": "Use para consultar matrículas, status, engajamento e resumo de progresso página por página.",
+      "http_method": "GET",
+      "http_path": "/club/api/v1/users",
+      "params": {
+        "opts.Email": {
+          "description": "E-mail do aluno para filtrar um cadastro específico.",
+          "format": "email",
+          "example": "aluno@example.com"
+        }
+      },
+      "returns": "Página de alunos (Page[ClubUser]) com cursor para a próxima página e metadados HTTP.",
+      "example": "page, _, err := client.Club.Users(ctx, hotmart.ClubUsersOptions{\n\tSubdomain: \"minhaescola\",\n\tEmail:     \"aluno@example.com\",\n})\nif err != nil {\n\treturn err\n}\n_ = page"
+    },
+    "Club.AllUsers": {
+      "summary": "Percorre automaticamente todas as páginas de alunos matriculados em um subdomínio do Hotmart Club.",
+      "when": "Use quando precisar ler toda a base de alunos sem controlar o PageToken manualmente.",
+      "params": {
+        "opts.Email": {
+          "description": "E-mail do aluno para filtrar a busca.",
+          "format": "email",
+          "example": "aluno@example.com"
+        }
+      },
+      "returns": "Iterador Go (iter.Seq2) que entrega um aluno por vez até o fim ou até ocorrer erro.",
+      "example": "for user, err := range client.Club.AllUsers(ctx, hotmart.ClubUsersOptions{Subdomain: \"minhaescola\"}) {\n\tif err != nil {\n\t\treturn err\n\t}\n\t_ = user\n}",
+      "route_reason": "Iterador local que percorre todas as páginas chamando Club.Users repetidamente.",
+      "mcp_excluded_reason": "Iterador Go de paginação automática; no MCP a listagem usa hotmart_list_club_users com cursor limitado."
+    },
+    "Club.UserLessons": {
+      "summary": "Consulta o progresso detalhado de um aluno por aula em uma área de membros do Hotmart Club.",
+      "when": "Use para saber quais aulas o aluno já concluiu e em qual data cada conclusão aconteceu.",
+      "http_method": "GET",
+      "http_path": "/club/api/v1/users/{user_id}/lessons",
+      "params": {
+        "userID": {
+          "description": "Identificador único do aluno no Hotmart Club (obtido em Club.Users).",
+          "example": "usr_987654"
+        }
+      },
+      "returns": "Lista de aulas com indicador e data de conclusão, além dos metadados HTTP.",
+      "example": "res, _, err := client.Club.UserLessons(ctx, \"usr-123\", hotmart.ClubUserLessonsOptions{\n\tSubdomain: \"minhaescola\",\n})\nif err != nil {\n\treturn err\n}\n_ = res"
+    },
+    "Coupons.Create": {
+      "summary": "Cria um novo cupom de desconto para um produto. A Hotmart não aceita criação de cupons para produtos de assinatura. Não repete automaticamente em caso de falha.",
+      "when": "Use para gerar códigos promocionais por campanha, afiliado ou oferta específica.",
+      "http_method": "POST",
+      "http_path": "/products/api/v1/product/{product_id}/coupon",
+      "params": {
+        "productID": {
+          "description": "Identificador numérico do produto onde o cupom será criado.",
+          "example": "1234567"
+        },
+        "req.Affiliate": "Identificador do afiliado para restringir o uso do cupom apenas às vendas dele.",
+        "req.Code": {
+          "description": "Código do cupom que o comprador digitará no checkout (obrigatório).",
+          "example": "PROMO20"
+        },
+        "req.Discount": {
+          "description": "Percentual de desconto em formato decimal exato (por exemplo, 0.20 para 20%, obrigatório).",
+          "example": "0.20"
+        },
+        "req.EndDate": "Data e hora de término da validade do cupom em milissegundos UTC.",
+        "req.OfferIDs": "Lista de códigos de oferta em que o cupom poderá ser aplicado.",
+        "req.StartDate": "Data e hora de início da validade do cupom em milissegundos UTC."
+      },
+      "returns": "Cupom recém-criado com seu identificador numérico e status, além dos metadados HTTP.",
+      "example": "coupon, _, err := client.Coupons.Create(ctx, 1234567, hotmart.CreateCouponRequest{\n\tCode:     \"PROMO20\",\n\tDiscount: hotmart.Decimal(\"0.20\"),\n})\nif err != nil {\n\treturn err\n}\n_ = coupon"
+    },
+    "Coupons.List": {
+      "summary": "Lista uma página de cupons cadastrados em um produto, com filtro opcional pelo código do cupom.",
+      "when": "Use para conferir cupons ativos, expirados ou localizar o ID de um cupom antes de removê-lo.",
+      "http_method": "GET",
+      "http_path": "/products/api/v1/coupon/product/{product_id}",
+      "params": {
+        "opts.Code": {
+          "description": "Código exato do cupom para filtrar a listagem.",
+          "example": "PROMO20"
+        },
+        "productID": {
+          "description": "Identificador numérico do produto.",
+          "example": "1234567"
+        }
+      },
+      "returns": "Página de cupons (Page[Coupon]) e metadados HTTP.",
+      "example": "page, _, err := client.Coupons.List(ctx, 1234567, hotmart.CouponsListOptions{\n\tCode: \"PROMO20\",\n})\nif err != nil {\n\treturn err\n}\n_ = page"
+    },
+    "Coupons.All": {
+      "summary": "Percorre automaticamente todas as páginas de cupons cadastrados em um produto.",
+      "when": "Use quando precisar listar todos os cupons de um produto sem controlar paginação manualmente.",
+      "params": {
+        "opts.Code": {
+          "description": "Código do cupom para filtrar a iteração.",
+          "example": "PROMO20"
+        },
+        "productID": {
+          "description": "Identificador numérico do produto.",
+          "example": "1234567"
+        }
+      },
+      "returns": "Iterador Go (iter.Seq2) que entrega um cupom por vez.",
+      "example": "for c, err := range client.Coupons.All(ctx, 1234567, hotmart.CouponsListOptions{}) {\n\tif err != nil {\n\t\treturn err\n\t}\n\t_ = c\n}",
+      "route_reason": "Iterador local que percorre todas as páginas chamando Coupons.List repetidamente.",
+      "mcp_excluded_reason": "Iterador Go de paginação automática; no MCP a listagem usa hotmart_list_coupons com cursor limitado."
+    },
+    "Coupons.Delete": {
+      "summary": "Remove permanentemente um cupom de desconto. Esta ação não pode ser desfeita e nunca é repetida automaticamente pelo SDK.",
+      "when": "Use para encerrar e excluir definitivamente um cupom que não deve mais ser utilizado.",
+      "http_method": "DELETE",
+      "http_path": "/products/api/v1/coupon/{coupon_id}",
+      "params": {
+        "couponID": {
+          "description": "Identificador numérico do cupom a excluir (obtido em Coupons.List).",
+          "example": "98765"
+        }
+      },
+      "returns": "Metadados da resposta HTTP confirmando a exclusão.",
+      "example": "if _, err := client.Coupons.Delete(ctx, 98765); err != nil {\n\treturn err\n}"
+    },
+    "Negotiate.Generate": {
+      "summary": "Gera um boleto ou Pix para negociar parcelas em atraso de uma assinatura. Atenção: cria um instrumento financeiro de cobrança e nunca é repetida automaticamente pelo SDK.",
+      "when": "Use em fluxos de recuperação de inadimplência para oferecer pagamento via boleto ou Pix com desconto opcional.",
+      "http_method": "POST",
+      "http_path": "/payments/api/v1/installments/negotiate",
+      "params": {
+        "req.Discount.Type": {
+          "description": "Tipo de desconto aplicado ao acordo (por exemplo, PERCENTAGE ou FIXED).",
+          "example": "PERCENTAGE"
+        },
+        "req.Discount.Value": {
+          "description": "Valor exato do desconto em formato Decimal.",
+          "example": "10.00"
+        },
+        "req.PaymentType": {
+          "description": "Meio de pagamento a emitir para o acordo, como BILLET ou PIX (obrigatório).",
+          "example": "PIX"
+        },
+        "req.Recurrencies": "Lista com os números das recorrências em atraso que entrarão na negociação (obrigatório).",
+        "req.SubscriptionID": {
+          "description": "Identificador numérico da assinatura com parcelas em atraso (obrigatório).",
+          "example": "554433"
+        }
+      },
+      "returns": "Dados do boleto ou Pix gerado (código da transação, linha digitável, QR Code, vencimento e valor negociado) e metadados HTTP.",
+      "example": "res, _, err := client.Negotiate.Generate(ctx, hotmart.NegotiateRequest{\n\tSubscriptionID: 554433,\n\tRecurrencies:   []int{3, 4},\n\tPaymentType:    hotmart.PaymentTypePix,\n})\nif err != nil {\n\treturn err\n}\n_ = res"
+    },
+    "PaymentLinks.List": {
+      "summary": "Lista uma página de links de pagamento da conta, com filtros opcionais por produto e status.",
+      "when": "Use para consultar os links de checkout existentes e obter o payment_link_ucode.",
+      "http_method": "GET",
+      "http_path": "/payments/api/v1/link",
+      "params": {
+        "opts.Status": "Status do link de pagamento usado para filtrar os resultados."
+      },
+      "returns": "Página de links de pagamento (Page[PaymentLink]) e metadados HTTP.",
+      "example": "page, _, err := client.PaymentLinks.List(ctx, hotmart.PaymentLinksListOptions{\n\tProductID: 1234567,\n})\nif err != nil {\n\treturn err\n}\n_ = page"
+    },
+    "PaymentLinks.All": {
+      "summary": "Percorre automaticamente todas as páginas de links de pagamento da conta.",
+      "when": "Use quando quiser listar todos os links sem gerenciar paginação manualmente.",
+      "params": {
+        "opts.Status": "Status do link de pagamento usado como filtro."
+      },
+      "returns": "Iterador Go (iter.Seq2) que entrega um link de pagamento por vez.",
+      "example": "for link, err := range client.PaymentLinks.All(ctx, hotmart.PaymentLinksListOptions{}) {\n\tif err != nil {\n\t\treturn err\n\t}\n\t_ = link\n}",
+      "route_reason": "Iterador local que percorre todas as páginas chamando PaymentLinks.List repetidamente.",
+      "mcp_excluded_reason": "Iterador Go de paginação automática; no MCP a listagem usa hotmart_list_payment_links com cursor limitado."
+    },
+    "PaymentLinks.Create": {
+      "summary": "Cria um novo link de pagamento público na Hotmart. Atenção: cria um link de cobrança financeira e nunca é repetida automaticamente pelo SDK.",
+      "when": "Use para gerar um checkout sob demanda com preço, meios de pagamento e limite de parcelas.",
+      "http_method": "POST",
+      "http_path": "/payments/api/v1/link",
+      "params": {
+        "req.Description": "Descrição opcional apresentada no checkout.",
+        "req.MaxInstallments": {
+          "description": "Número máximo de parcelas permitido no cartão de crédito.",
+          "example": "12"
+        },
+        "req.Name": {
+          "description": "Nome exibido para o link de pagamento (obrigatório).",
+          "example": "Consultoria Individual"
+        },
+        "req.PaymentTypes": "Meios de pagamento habilitados no link (por exemplo, PIX e CREDIT_CARD).",
+        "req.Price.CurrencyCode": {
+          "description": "Código ISO 4217 da moeda, como BRL ou USD.",
+          "example": "BRL"
+        },
+        "req.Price.Value": {
+          "description": "Valor exato da cobrança em formato Decimal (obrigatório).",
+          "example": "297.00"
+        }
+      },
+      "returns": "Link de pagamento criado com UCode e URL pública de checkout, além dos metadados HTTP.",
+      "example": "link, _, err := client.PaymentLinks.Create(ctx, hotmart.CreatePaymentLinkRequest{\n\tName:  \"Consultoria\",\n\tPrice: hotmart.Money{Value: hotmart.Decimal(\"297.00\"), CurrencyCode: \"BRL\"},\n})\nif err != nil {\n\treturn err\n}\n_ = link"
+    },
+    "PaymentLinks.CreateOffer": {
+      "summary": "Cria uma oferta adicional vinculada a um link de pagamento existente. Atenção: cria uma oferta cobrável e nunca é repetida automaticamente pelo SDK.",
+      "when": "Use para disponibilizar condições de preço ou meios de pagamento alternativos sobre o mesmo link.",
+      "http_method": "POST",
+      "http_path": "/payments/api/v1/link/{payment_link_ucode}/offer",
+      "params": {
+        "paymentLinkUCode": {
+          "description": "Código único (UCode) do link de pagamento de destino.",
+          "example": "pl_abc123"
+        },
+        "req.Description": "Descrição opcional da oferta.",
+        "req.Name": {
+          "description": "Nome de exibição da nova oferta (obrigatório).",
+          "example": "Oferta Especial"
+        },
+        "req.PaymentTypes": "Meios de pagamento aceitos nesta oferta.",
+        "req.Price.CurrencyCode": {
+          "description": "Código ISO 4217 da moeda, como BRL ou USD.",
+          "example": "BRL"
+        },
+        "req.Price.Value": {
+          "description": "Valor exato da oferta em formato Decimal (obrigatório).",
+          "example": "197.00"
+        }
+      },
+      "returns": "Oferta criada com código, URL de checkout e preço, além dos metadados HTTP.",
+      "example": "offer, _, err := client.PaymentLinks.CreateOffer(ctx, \"pl-abc123\", hotmart.CreatePaymentLinkOfferRequest{\n\tName:  \"Oferta Especial\",\n\tPrice: hotmart.Money{Value: hotmart.Decimal(\"197.00\"), CurrencyCode: \"BRL\"},\n})\nif err != nil {\n\treturn err\n}\n_ = offer"
+    },
+    "PaymentLinks.CreatePlan": {
+      "summary": "Cria um plano de assinatura adicional vinculado a um link de pagamento existente. Atenção: cria um plano de cobrança recorrente e nunca é repetida automaticamente pelo SDK.",
+      "when": "Use para oferecer cobrança recorrente (mensal, anual etc.) em um link de pagamento.",
+      "http_method": "POST",
+      "http_path": "/payments/api/v1/link/{payment_link_ucode}/plan",
+      "params": {
+        "paymentLinkUCode": {
+          "description": "Código único (UCode) do link de pagamento.",
+          "example": "pl_abc123"
+        },
+        "req.Description": "Descrição opcional do plano.",
+        "req.MaxChargeCycles": "Quantidade máxima de ciclos de cobrança antes de encerrar o plano.",
+        "req.Name": {
+          "description": "Nome do plano de assinatura (obrigatório).",
+          "example": "Plano Mensal"
+        },
+        "req.Periodicity": {
+          "description": "Periodicidade da cobrança, como MONTHLY ou YEARLY (obrigatório).",
+          "example": "MONTHLY"
+        },
+        "req.Price.CurrencyCode": {
+          "description": "Código ISO 4217 da moeda.",
+          "example": "BRL"
+        },
+        "req.Price.Value": {
+          "description": "Valor recorrente exato em formato Decimal (obrigatório).",
+          "example": "49.90"
+        },
+        "req.TrialPeriod": "Duração opcional do período gratuito de teste em dias."
+      },
+      "returns": "Plano criado com código, URL de checkout, periodicidade e preço, além dos metadados HTTP.",
+      "example": "plan, _, err := client.PaymentLinks.CreatePlan(ctx, \"pl-abc123\", hotmart.CreatePaymentLinkPlanRequest{\n\tName:        \"Plano Mensal\",\n\tPeriodicity: \"MONTHLY\",\n\tPrice:       hotmart.Money{Value: hotmart.Decimal(\"49.90\"), CurrencyCode: \"BRL\"},\n})\nif err != nil {\n\treturn err\n}\n_ = plan"
+    },
+    "PaymentLinks.ChargeByValue": {
+      "summary": "Cobra imediatamente um cliente por valor livre usando um token de pagamento salvo. Atenção: movimenta dinheiro na hora, não pode ser desfeita automaticamente (exige reembolso) e nunca é repetida pelo SDK.",
+      "when": "Use para cobrar um valor específico de um comprador que já autorizou tokenização de pagamento.",
+      "http_method": "POST",
+      "http_path": "/payments/api/v1/link/token/charge/value",
+      "params": {
+        "req.BuyerEmail": {
+          "description": "E-mail opcional do comprador.",
+          "format": "email",
+          "example": "maria@example.com"
+        },
+        "req.Installments": "Quantidade opcional de parcelas da cobrança.",
+        "req.Price.CurrencyCode": {
+          "description": "Código ISO 4217 da moeda.",
+          "example": "BRL"
+        },
+        "req.Price.Value": {
+          "description": "Valor exato a cobrar do cliente em formato Decimal (obrigatório).",
+          "example": "99.90"
+        },
+        "req.ProductID": {
+          "description": "Identificador numérico do produto associado à cobrança (obrigatório).",
+          "example": "1234567"
+        }
+      },
+      "returns": "Resultado da cobrança com código da transação, status e valor cobrado, além dos metadados HTTP.",
+      "example": "res, _, err := client.PaymentLinks.ChargeByValue(ctx, hotmart.ChargeByValueRequest{\n\tPaymentToken: hotmart.NewSecret(\"paytok-ficticio\"),\n\tProductID:    1234567,\n\tPrice:        hotmart.Money{Value: hotmart.Decimal(\"99.90\"), CurrencyCode: \"BRL\"},\n\tBuyerEmail:   \"maria@example.com\",\n})\nif err != nil {\n\treturn err\n}\n_ = res",
+      "mcp_excluded_reason": "Exige token de pagamento salvo (segredo de cartão) como argumento, que nunca deve passar pela conversa com IA."
+    },
+    "PaymentLinks.ChargeByOffer": {
+      "summary": "Cobra imediatamente um cliente pelo preço de uma oferta usando um token de pagamento salvo. Atenção: movimenta dinheiro na hora, não pode ser desfeita automaticamente (exige reembolso) e nunca é repetida pelo SDK.",
+      "when": "Use para cobrar uma oferta cadastrada de um comprador que já possui token de pagamento autorizado.",
+      "http_method": "POST",
+      "http_path": "/payments/api/v1/link/token/charge/offer",
+      "params": {
+        "req.BuyerEmail": {
+          "description": "E-mail opcional do comprador.",
+          "format": "email",
+          "example": "maria@example.com"
+        },
+        "req.Installments": "Quantidade opcional de parcelas da cobrança.",
+        "req.OfferCode": {
+          "description": "Código da oferta que define o valor e as condições da cobrança (obrigatório).",
+          "example": "abc123xy"
+        }
+      },
+      "returns": "Resultado da cobrança com código da transação, status e valor cobrado, além dos metadados HTTP.",
+      "example": "res, _, err := client.PaymentLinks.ChargeByOffer(ctx, hotmart.ChargeByOfferRequest{\n\tPaymentToken: hotmart.NewSecret(\"paytok-ficticio\"),\n\tOfferCode:    \"abc123xy\",\n\tBuyerEmail:   \"maria@example.com\",\n})\nif err != nil {\n\treturn err\n}\n_ = res",
+      "mcp_excluded_reason": "Exige token de pagamento salvo (segredo de cartão) como argumento, que nunca deve passar pela conversa com IA."
+    },
+    "PhysicalProducts.CreateV1": {
+      "summary": "Cadastra um produto físico simples pela API v1 (restrito a parceiros autorizados da Hotmart). Não repete automaticamente em falha.",
+      "when": "Use em integrações de parceiros logísticos para cadastrar um produto físico sem grade de variações.",
+      "http_method": "POST",
+      "http_path": "/physicalproducts/api/v1/product",
+      "params": {
+        "req.Category": "Categoria opcional do produto.",
+        "req.Description": "Descrição opcional do produto.",
+        "req.Dimensions.HeightCM": "Altura da embalagem em centímetros.",
+        "req.Dimensions.LengthCM": "Comprimento da embalagem em centímetros.",
+        "req.Dimensions.WidthCM": "Largura da embalagem em centímetros.",
+        "req.Name": {
+          "description": "Nome do produto físico (obrigatório).",
+          "example": "Livro Impresso Go na Prática"
+        },
+        "req.Price.CurrencyCode": {
+          "description": "Código ISO 4217 da moeda.",
+          "example": "BRL"
+        },
+        "req.Price.Value": {
+          "description": "Preço unitário exato em formato Decimal (obrigatório).",
+          "example": "89.90"
+        },
+        "req.SKU": {
+          "description": "Código SKU do produto no estoque.",
+          "example": "LIVRO-GO-001"
+        },
+        "req.WeightGrams": {
+          "description": "Peso opcional da embalagem em gramas.",
+          "example": "450"
+        }
+      },
+      "returns": "Produto físico criado com ProductUCode, ProductID e status, além dos metadados HTTP.",
+      "example": "prod, _, err := client.PhysicalProducts.CreateV1(ctx, hotmart.PhysicalProductV1Request{\n\tName:  \"Livro Impresso\",\n\tSKU:   \"LIVRO-001\",\n\tPrice: hotmart.Money{Value: hotmart.Decimal(\"89.90\"), CurrencyCode: \"BRL\"},\n})\nif err != nil {\n\treturn err\n}\n_ = prod",
+      "mcp_excluded_reason": "API de parceiros de logística e fulfillment de produtos físicos, fora do escopo operacional do produtor no MCP."
+    },
+    "PhysicalProducts.CreateV2": {
+      "summary": "Cadastra um produto físico com lista de variações de SKU pela API v2 (restrito a parceiros autorizados). Não repete automaticamente em falha.",
+      "when": "Use quando o produto físico tiver variações como cor, tamanho ou edição.",
+      "http_method": "POST",
+      "http_path": "/physicalproducts/api/v2/product",
+      "params": {
+        "req.Category": "Categoria opcional do produto.",
+        "req.Description": "Descrição opcional do produto.",
+        "req.Name": {
+          "description": "Nome do produto físico (obrigatório).",
+          "example": "Camiseta Oficial"
+        },
+        "req.Variants.Attributes": "Objeto JSON livre com atributos personalizados da variação (como cor e tamanho).",
+        "req.Variants.Name": {
+          "description": "Nome de exibição da variação.",
+          "example": "Preta tamanho M"
+        },
+        "req.Variants.Price.CurrencyCode": {
+          "description": "Código ISO 4217 da moeda da variação.",
+          "example": "BRL"
+        },
+        "req.Variants.Price.Value": {
+          "description": "Preço exato da variação em Decimal.",
+          "example": "79.90"
+        },
+        "req.Variants.SKU": {
+          "description": "Código SKU único de cada variação.",
+          "example": "CAM-PRETA-M"
+        },
+        "req.Variants.Stock": "Quantidade disponível em estoque para a variação."
+      },
+      "returns": "Produto físico criado com ProductUCode, ProductID e status, além dos metadados HTTP.",
+      "example": "prod, _, err := client.PhysicalProducts.CreateV2(ctx, hotmart.PhysicalProductV2Request{\n\tName: \"Camiseta\",\n\tVariants: []hotmart.PhysicalProductVariant{\n\t\t{SKU: \"CAM-M\", Name: \"Tamanho M\", Price: hotmart.Money{Value: hotmart.Decimal(\"79.90\"), CurrencyCode: \"BRL\"}},\n\t},\n})\nif err != nil {\n\treturn err\n}\n_ = prod",
+      "mcp_excluded_reason": "API de parceiros de logística e fulfillment de produtos físicos, fora do escopo operacional do produtor no MCP."
+    },
+    "PhysicalProducts.CreateBatch": {
+      "summary": "Cadastra vários produtos físicos com variações em uma única chamada (restrito a parceiros autorizados). Devolve listas separadas de sucessos e falhas e não repete automaticamente.",
+      "when": "Use para sincronizar catálogos de produtos físicos em lote.",
+      "http_method": "POST",
+      "http_path": "/physicalproducts/api/v1/batch/product",
+      "params": {
+        "req.Products.Category": "Categoria opcional de cada produto.",
+        "req.Products.Description": "Descrição opcional de cada produto.",
+        "req.Products.Name": "Nome de cada produto físico do lote.",
+        "req.Products.Variants.Attributes": "Atributos livres da variação em JSON bruto.",
+        "req.Products.Variants.Name": "Nome de exibição da variação.",
+        "req.Products.Variants.Price.CurrencyCode": "Código ISO 4217 da moeda da variação.",
+        "req.Products.Variants.Price.Value": "Preço exato da variação em Decimal.",
+        "req.Products.Variants.SKU": "Código SKU de cada variação do produto.",
+        "req.Products.Variants.Stock": "Quantidade disponível em estoque para a variação."
+      },
+      "returns": "Resultado do lote com Succeeded e Failed separados por item, além dos metadados HTTP.",
+      "example": "batch, _, err := client.PhysicalProducts.CreateBatch(ctx, hotmart.PhysicalProductBatchRequest{\n\tProducts: []hotmart.PhysicalProductV2Request{\n\t\t{\n\t\t\tName: \"Camiseta\",\n\t\t\tVariants: []hotmart.PhysicalProductVariant{\n\t\t\t\t{SKU: \"CAM-M\", Name: \"Tamanho M\", Price: hotmart.Money{Value: hotmart.Decimal(\"79.90\"), CurrencyCode: \"BRL\"}},\n\t\t\t},\n\t\t},\n\t},\n})\nif err != nil {\n\treturn err\n}\n_ = batch",
+      "mcp_excluded_reason": "API de parceiros de logística e fulfillment de produtos físicos, fora do escopo operacional do produtor no MCP."
+    },
+    "PhysicalProducts.Update": {
+      "summary": "Atualiza dados básicos de um produto físico já cadastrado. Não repete automaticamente em falha.",
+      "when": "Use para alterar nome, descrição, categoria ou preço de um produto físico existente.",
+      "http_method": "PUT",
+      "http_path": "/physicalproducts/api/v1/product/{product_ucode}",
+      "params": {
+        "productUCode": {
+          "description": "Código único (UCode) do produto físico a atualizar.",
+          "example": "pp_abc123"
+        },
+        "req.Category": "Nova categoria do produto físico, quando desejar alterar.",
+        "req.Description": "Nova descrição do produto físico, quando desejar alterar.",
+        "req.Name": "Novo nome do produto físico, quando desejar alterar.",
+        "req.Price.CurrencyCode": "Código ISO 4217 da moeda do novo preço.",
+        "req.Price.Value": "Novo preço exato em Decimal, quando desejar alterar."
+      },
+      "returns": "Produto físico atualizado e metadados HTTP.",
+      "example": "nome := \"Livro Edicao Revisada\"\nprod, _, err := client.PhysicalProducts.Update(ctx, \"pp-abc123\", hotmart.PhysicalProductUpdateRequest{\n\tName: &nome,\n})\nif err != nil {\n\treturn err\n}\n_ = prod",
+      "mcp_excluded_reason": "API de parceiros de logística e fulfillment de produtos físicos, fora do escopo operacional do produtor no MCP."
+    },
+    "PhysicalProducts.UpdateStatus": {
+      "summary": "Altera o status de venda de um produto físico (por exemplo, ACTIVE ou PAUSED). Não repete automaticamente.",
+      "when": "Use para ativar ou pausar a comercialização de um produto físico.",
+      "http_method": "PUT",
+      "http_path": "/physicalproducts/api/v1/product/{product_ucode}/status",
+      "params": {
+        "productUCode": {
+          "description": "Código único (UCode) do produto físico.",
+          "example": "pp_abc123"
+        },
+        "req.Status": {
+          "description": "Novo status de venda do produto físico (obrigatório).",
+          "example": "PAUSED"
+        }
+      },
+      "returns": "Confirmação com ProductUCode e status atualizado, além dos metadados HTTP.",
+      "example": "res, _, err := client.PhysicalProducts.UpdateStatus(ctx, \"pp-abc123\", hotmart.PhysicalProductStatusRequest{\n\tStatus: \"PAUSED\",\n})\nif err != nil {\n\treturn err\n}\n_ = res",
+      "mcp_excluded_reason": "API de parceiros de logística e fulfillment de produtos físicos, fora do escopo operacional do produtor no MCP."
+    },
+    "PhysicalProducts.UpdateVariants": {
+      "summary": "Atualiza as variações de SKU, preço e estoque de um produto físico. Exige slice não-nil (passe slice vazio apenas se quiser limpar explicitamente). Não repete automaticamente.",
+      "when": "Use para sincronizar alterações de estoque ou preço das variações de um produto físico.",
+      "http_method": "PATCH",
+      "http_path": "/physicalproducts/api/v1/product/{product_ucode}/variants",
+      "params": {
+        "productUCode": {
+          "description": "Código único (UCode) do produto físico.",
+          "example": "pp_abc123"
+        },
+        "req.Variants.Attributes": "Atributos livres da variação em JSON bruto.",
+        "req.Variants.Name": "Nome de exibição da variação.",
+        "req.Variants.Price.CurrencyCode": "Código ISO 4217 da moeda.",
+        "req.Variants.Price.Value": "Preço exato da variação em Decimal.",
+        "req.Variants.SKU": "Código SKU da variação.",
+        "req.Variants.Stock": "Quantidade atual em estoque da variação."
+      },
+      "returns": "Produto físico atualizado e metadados HTTP.",
+      "example": "prod, _, err := client.PhysicalProducts.UpdateVariants(ctx, \"pp-abc123\", hotmart.PhysicalProductVariantsRequest{\n\tVariants: []hotmart.PhysicalProductVariant{\n\t\t{SKU: \"CAM-G\", Name: \"Tamanho G\", Price: hotmart.Money{Value: hotmart.Decimal(\"79.90\"), CurrencyCode: \"BRL\"}},\n\t},\n})\nif err != nil {\n\treturn err\n}\n_ = prod",
+      "mcp_excluded_reason": "API de parceiros de logística e fulfillment de produtos físicos, fora do escopo operacional do produtor no MCP."
+    },
+    "PhysicalProducts.CreateCredential": {
+      "summary": "Cadastra uma credencial OAuth de parceiro para integração de produtos físicos. O ClientSecret é protegido por Secret e redigido em erros. Não repete automaticamente.",
+      "when": "Use ao registrar a autenticação de um parceiro logístico autorizado na Hotmart.",
+      "http_method": "POST",
+      "http_path": "/physicalproducts/api/v1/credentials",
+      "params": {
+        "req.ClientID": {
+          "description": "Identificador OAuth do parceiro (obrigatório).",
+          "example": "partner-client-01"
+        },
+        "req.TokenURL": "URL opcional de emissão de token do parceiro."
+      },
+      "returns": "Credencial registrada com ClientID e status, além dos metadados HTTP.",
+      "example": "cred, _, err := client.PhysicalProducts.CreateCredential(ctx, hotmart.PartnerCredentialRequest{\n\tClientID:     \"parceiro-01\",\n\tClientSecret: hotmart.NewSecret(\"segredo-parceiro-ficticio\"),\n})\nif err != nil {\n\treturn err\n}\n_ = cred",
+      "mcp_excluded_reason": "Administração de credenciais OAuth de parceiros de logística excluída do MCP por segurança."
+    },
+    "PhysicalProducts.UpdateCredential": {
+      "summary": "Atualiza uma credencial OAuth de parceiro existente. Não repete automaticamente.",
+      "when": "Use ao rotacionar segredo ou alterar a URL de token de um parceiro.",
+      "http_method": "PUT",
+      "http_path": "/physicalproducts/api/v1/credentials/{client_id}",
+      "params": {
+        "clientID": {
+          "description": "Identificador do parceiro na rota da API.",
+          "example": "partner-client-01"
+        },
+        "req.ClientID": {
+          "description": "Identificador OAuth do parceiro no corpo da requisição (obrigatório).",
+          "example": "partner-client-01"
+        },
+        "req.TokenURL": "URL opcional de emissão de token do parceiro."
+      },
+      "returns": "Credencial atualizada com ClientID e status, além dos metadados HTTP.",
+      "example": "cred, _, err := client.PhysicalProducts.UpdateCredential(ctx, \"parceiro-01\", hotmart.PartnerCredentialRequest{\n\tClientID:     \"parceiro-01\",\n\tClientSecret: hotmart.NewSecret(\"novo-segredo-ficticio\"),\n})\nif err != nil {\n\treturn err\n}\n_ = cred",
+      "mcp_excluded_reason": "Administração de credenciais OAuth de parceiros de logística excluída do MCP por segurança."
+    },
+    "PhysicalProducts.DeleteCredential": {
+      "summary": "Remove permanentemente uma credencial OAuth de parceiro. Atenção: não pode ser desfeita e interrompe autenticações que dependam desta credencial. Nunca repete automaticamente.",
+      "when": "Use ao revogar o acesso de uma credencial de parceiro que não será mais utilizada.",
+      "http_method": "DELETE",
+      "http_path": "/physicalproducts/api/v1/credentials/{client_id}",
+      "params": {
+        "clientID": {
+          "description": "Identificador da credencial de parceiro a remover.",
+          "example": "partner-client-01"
+        }
+      },
+      "returns": "Metadados da resposta HTTP confirmando a remoção.",
+      "example": "if _, err := client.PhysicalProducts.DeleteCredential(ctx, \"parceiro-01\"); err != nil {\n\treturn err\n}",
+      "mcp_excluded_reason": "Administração de credenciais OAuth de parceiros de logística excluída do MCP por segurança."
+    },
+    "PhysicalProducts.CreateWebhook": {
+      "summary": "Registra um webhook para eventos de produtos físicos. O Hottok opcional é protegido por Secret e redigido em erros. Não repete automaticamente.",
+      "when": "Use para receber notificações automáticas de pedidos e logística no servidor do parceiro.",
+      "http_method": "POST",
+      "http_path": "/physicalproducts/api/v1/webhook",
+      "params": {
+        "req.Events": "Lista com os nomes dos eventos assinados pelo webhook (obrigatório).",
+        "req.URL": {
+          "description": "URL HTTPS de destino que receberá os eventos (obrigatório).",
+          "example": "https://parceiro.example.com/webhooks/hotmart"
+        }
+      },
+      "returns": "Webhook cadastrado com WebhookID, URL, eventos e status, além dos metadados HTTP.",
+      "example": "wh, _, err := client.PhysicalProducts.CreateWebhook(ctx, hotmart.PhysicalWebhookRequest{\n\tURL:    \"https://example.com/webhooks/hotmart\",\n\tEvents: []string{\"ORDER_FULFILLMENT\"},\n})\nif err != nil {\n\treturn err\n}\n_ = wh",
+      "mcp_excluded_reason": "Administração de webhooks de parceiros de logística excluída do MCP por segurança."
+    },
+    "PhysicalProducts.UpdateWebhook": {
+      "summary": "Atualiza a URL, os eventos ou o token de um webhook de produtos físicos existente. Não repete automaticamente.",
+      "when": "Use ao mudar o endereço receptor ou a lista de eventos de um webhook já criado.",
+      "http_method": "PUT",
+      "http_path": "/physicalproducts/api/v1/webhook/{webhook_id}",
+      "params": {
+        "req.Events": "Lista atualizada de eventos assinados (não pode ser nil).",
+        "req.URL": {
+          "description": "Nova URL HTTPS de destino (obrigatório).",
+          "example": "https://parceiro.example.com/webhooks/hotmart-v2"
+        },
+        "webhookID": {
+          "description": "Identificador do webhook a atualizar.",
+          "example": "wh_12345"
+        }
+      },
+      "returns": "Webhook atualizado e metadados HTTP.",
+      "example": "wh, _, err := client.PhysicalProducts.UpdateWebhook(ctx, \"wh-123\", hotmart.PhysicalWebhookRequest{\n\tURL:    \"https://example.com/webhooks/hotmart-v2\",\n\tEvents: []string{\"ORDER_FULFILLMENT\"},\n})\nif err != nil {\n\treturn err\n}\n_ = wh",
+      "mcp_excluded_reason": "Administração de webhooks de parceiros de logística excluída do MCP por segurança."
+    },
+    "PhysicalProducts.DeleteWebhook": {
+      "summary": "Remove permanentemente um webhook de produtos físicos. Atenção: não pode ser desfeita e interrompe o recebimento de eventos nesse endereço. Nunca repete automaticamente.",
+      "when": "Use para desativar e apagar uma assinatura de webhook que não deve mais receber chamadas.",
+      "http_method": "DELETE",
+      "http_path": "/physicalproducts/api/v1/webhook/{webhook_id}",
+      "params": {
+        "webhookID": {
+          "description": "Identificador do webhook a excluir.",
+          "example": "wh_12345"
+        }
+      },
+      "returns": "Metadados da resposta HTTP confirmando a exclusão.",
+      "example": "if _, err := client.PhysicalProducts.DeleteWebhook(ctx, \"wh-123\"); err != nil {\n\treturn err\n}",
+      "mcp_excluded_reason": "Administração de webhooks de parceiros de logística excluída do MCP por segurança."
+    },
+    "PhysicalProducts.UpdateShipmentStatus": {
+      "summary": "Envia uma atualização de status logístico do envio de um pedido físico. Não repete automaticamente.",
+      "when": "Use para informar à Hotmart mudanças de etapa da entrega (como separado, enviado ou entregue).",
+      "http_method": "POST",
+      "http_path": "/physicalproducts/api/v1/shipments/status",
+      "params": {
+        "req.Description": "Observação opcional legível sobre a atualização do envio.",
+        "req.OccurredAt": "Data e hora em que a mudança de status ocorreu, em milissegundos UTC.",
+        "req.Status": {
+          "description": "Novo status logístico do envio (obrigatório).",
+          "example": "SHIPPED"
+        },
+        "req.Transaction": {
+          "description": "Código da transação na Hotmart vinculada ao pedido (obrigatório).",
+          "example": "HP17715690036014"
+        }
+      },
+      "returns": "Confirmação com transação e status registrado, além dos metadados HTTP.",
+      "example": "res, _, err := client.PhysicalProducts.UpdateShipmentStatus(ctx, hotmart.ShipmentStatusRequest{\n\tTransaction: \"HP17715690036014\",\n\tStatus:      \"SHIPPED\",\n})\nif err != nil {\n\treturn err\n}\n_ = res",
+      "mcp_excluded_reason": "API de status de envio para parceiros de logística, fora do escopo do produtor no MCP."
+    },
+    "PhysicalProducts.SendShipmentTracking": {
+      "summary": "Envia código de rastreio, transportadora e eventos de movimentação de um pedido físico. Não repete automaticamente.",
+      "when": "Use para publicar o código de rastreamento e o histórico de checkpoints da transportadora para o pedido.",
+      "http_method": "POST",
+      "http_path": "/physicalproducts/api/v1/shipments/tracking",
+      "params": {
+        "req.Carrier": {
+          "description": "Nome opcional da transportadora.",
+          "example": "Correios"
+        },
+        "req.Events.Description": "Descrição opcional do evento de rastreio.",
+        "req.Events.Location": "Cidade ou unidade onde o evento ocorreu.",
+        "req.Events.OccurredAt": "Data e hora do evento de rastreio em milissegundos UTC.",
+        "req.Events.Status": "Status de cada evento de rastreio informado.",
+        "req.TrackingCode": {
+          "description": "Código de rastreio da encomenda (obrigatório).",
+          "example": "BR123456789BR"
+        },
+        "req.TrackingURL": {
+          "description": "Link opcional de acompanhamento na transportadora.",
+          "example": "https://rastreamento.example.com/BR123456789BR"
+        },
+        "req.Transaction": {
+          "description": "Código da transação na Hotmart (obrigatório).",
+          "example": "HP17715690036014"
+        }
+      },
+      "returns": "Confirmação com transação, código de rastreio e status, além dos metadados HTTP.",
+      "example": "res, _, err := client.PhysicalProducts.SendShipmentTracking(ctx, hotmart.ShipmentTrackingRequest{\n\tTransaction:  \"HP17715690036014\",\n\tCarrier:      \"Correios\",\n\tTrackingCode: \"BR123456789BR\",\n})\nif err != nil {\n\treturn err\n}\n_ = res",
+      "mcp_excluded_reason": "API de rastreamento de entregas para parceiros de logística, fora do escopo do produtor no MCP."
+    },
+    "Products.List": {
+      "summary": "Lista uma página de produtos cadastrados na conta Hotmart, com filtros por ID, status e formato.",
+      "when": "Use para descobrir IDs, UCodes, status e formatos dos produtos da conta.",
+      "http_method": "GET",
+      "http_path": "/products/api/v1/products",
+      "params": {
+        "opts.Format": {
+          "description": "Formato do produto usado como filtro (por exemplo, ONLINE_COURSE ou EBOOK).",
+          "example": "ONLINE_COURSE"
+        },
+        "opts.ID": {
+          "description": "Identificador numérico do produto para filtrar um item específico.",
+          "example": "1234567"
+        },
+        "opts.Status": "Status do produto usado como filtro (por exemplo, ACTIVE, DRAFT ou PAUSED)."
+      },
+      "returns": "Página de produtos (Page[Product]) e metadados HTTP.",
+      "example": "page, _, err := client.Products.List(ctx, hotmart.ProductsListOptions{\n\tStatus: hotmart.ProductStatusActive,\n})\nif err != nil {\n\treturn err\n}\n_ = page"
+    },
+    "Products.All": {
+      "summary": "Percorre automaticamente todas as páginas de produtos da conta.",
+      "when": "Use quando precisar varrer todos os produtos sem controlar PageToken manualmente.",
+      "params": {
+        "opts.Format": "Formato do produto usado como filtro.",
+        "opts.ID": "Identificador numérico do produto para filtrar.",
+        "opts.Status": "Status do produto usado como filtro."
+      },
+      "returns": "Iterador Go (iter.Seq2) que entrega um produto por vez.",
+      "example": "for prod, err := range client.Products.All(ctx, hotmart.ProductsListOptions{}) {\n\tif err != nil {\n\t\treturn err\n\t}\n\t_ = prod\n}",
+      "route_reason": "Iterador local que percorre todas as páginas chamando Products.List repetidamente.",
+      "mcp_excluded_reason": "Iterador Go de paginação automática; no MCP a listagem usa hotmart_list_products com cursor limitado."
+    },
+    "Products.Offers": {
+      "summary": "Lista uma página de ofertas configuradas para um produto específico pelo UCode.",
+      "when": "Use para consultar códigos de oferta, preços, modo de pagamento e oferta principal de um produto.",
+      "http_method": "GET",
+      "http_path": "/products/api/v1/products/{ucode}/offers",
+      "params": {
+        "ucode": {
+          "description": "Código único (UCode) do produto na Hotmart.",
+          "example": "00000000-0000-0000-0000-000000000001"
+        }
+      },
+      "returns": "Página de ofertas (Page[ProductOffer]) e metadados HTTP.",
+      "example": "page, _, err := client.Products.Offers(ctx, \"ucode-produto-01\", hotmart.ListOptions{})\nif err != nil {\n\treturn err\n}\n_ = page"
+    },
+    "Products.Plans": {
+      "summary": "Lista uma página de planos de assinatura configurados para um produto específico pelo UCode.",
+      "when": "Use para consultar periodicidade, período de teste, ciclos máximos e preço dos planos do produto.",
+      "http_method": "GET",
+      "http_path": "/products/api/v1/products/{ucode}/plans",
+      "params": {
+        "ucode": {
+          "description": "Código único (UCode) do produto na Hotmart.",
+          "example": "00000000-0000-0000-0000-000000000001"
+        }
+      },
+      "returns": "Página de planos (Page[ProductPlan]) e metadados HTTP.",
+      "example": "page, _, err := client.Products.Plans(ctx, \"ucode-produto-01\", hotmart.ListOptions{})\nif err != nil {\n\treturn err\n}\n_ = page"
+    },
+    "Products.UpdateConfiguration": {
+      "summary": "Bloqueia ou libera o envio de e-mails transacionais da Hotmart para os compradores de um produto. Atenção: afeta diretamente a comunicação enviada ao cliente final e nunca repete automaticamente.",
+      "when": "Use quando sua empresa enviar os próprios e-mails transacionais e quiser desligar (ou religar) os disparos automáticos da Hotmart para o produto.",
+      "http_method": "PUT",
+      "http_path": "/products/api/v1/product/configuration/{product_id}",
+      "params": {
+        "productID": {
+          "description": "Identificador numérico do produto a configurar.",
+          "example": "1234567"
+        },
+        "req.BlockTransactionalEmails": "Quando true, bloqueia o envio de e-mails transacionais da Hotmart; quando false, mantém ou reativa o envio. Campo obrigatório (não pode ser nil)."
+      },
+      "returns": "Configuração aplicada com ProductID e estado do bloqueio, além dos metadados HTTP.",
+      "example": "bloquear := true\ncfg, _, err := client.Products.UpdateConfiguration(ctx, 1234567, hotmart.ProductConfigurationRequest{\n\tBlockTransactionalEmails: &bloquear,\n})\nif err != nil {\n\treturn err\n}\n_ = cfg"
+    },
+    "Sales.History": {
+      "summary": "Consulta uma página do histórico de vendas da conta com filtros por período, produto, comprador, status e meio de pagamento. Consultas amplas sem janela curta de datas podem receber HTTP 502 por limite de 30 segundos do banco da Hotmart.",
+      "when": "Use para conciliar vendas, consultar status de pagamento ou auditar pedidos em uma janela de datas definida.",
+      "http_method": "GET",
+      "http_path": "/payments/api/v1/sales/history",
+      "returns": "Página de vendas (Page[SalesHistoryItem]) e metadados HTTP.",
+      "example": "page, _, err := client.Sales.History(ctx, hotmart.SalesHistoryOptions{\n\tTransactionStatus: hotmart.TransactionStatusApproved,\n})\nif err != nil {\n\treturn err\n}\n_ = page"
+    },
+    "Sales.AllHistory": {
+      "summary": "Percorre automaticamente todas as páginas do histórico de vendas que atendem aos filtros informados.",
+      "when": "Use para exportar ou sincronizar um período completo de vendas sem controlar PageToken manualmente.",
+      "returns": "Iterador Go (iter.Seq2) que entrega uma venda por vez.",
+      "example": "for item, err := range client.Sales.AllHistory(ctx, hotmart.SalesHistoryOptions{}) {\n\tif err != nil {\n\t\treturn err\n\t}\n\t_ = item\n}",
+      "route_reason": "Iterador local que percorre todas as páginas chamando Sales.History repetidamente.",
+      "mcp_excluded_reason": "Iterador Go de paginação automática; no MCP a listagem usa hotmart_list_sales com cursor limitado."
+    },
+    "Sales.Summary": {
+      "summary": "Retorna o resumo consolidado de quantidade e valor total das vendas agrupado por moeda.",
+      "when": "Use em painéis financeiros e relatórios rápidos de faturamento por período ou produto.",
+      "http_method": "GET",
+      "http_path": "/payments/api/v1/sales/summary",
+      "params": {
+        "opts.AffiliateName": {
+          "description": "Nome do afiliado usado para filtrar o resumo.",
+          "example": "João Parceiro"
+        }
+      },
+      "returns": "Página de totais agrupados por moeda (Page[SalesSummaryItem]) e metadados HTTP.",
+      "example": "page, _, err := client.Sales.Summary(ctx, hotmart.SalesSummaryOptions{\n\tProductID: 1234567,\n})\nif err != nil {\n\treturn err\n}\n_ = page"
+    },
+    "Sales.Users": {
+      "summary": "Lista os participantes (comprador, produtor, afiliado) envolvidos nas vendas, incluindo documentos e endereço quando disponíveis.",
+      "when": "Use quando precisar de CPF/CNPJ, telefone ou endereço do comprador para emissão de nota fiscal ou envio.",
+      "http_method": "GET",
+      "http_path": "/payments/api/v1/sales/users",
+      "returns": "Página de transações com seus participantes (Page[SalesUsersItem]) e metadados HTTP.",
+      "example": "page, _, err := client.Sales.Users(ctx, hotmart.SalesUsersOptions{\n\tTransaction: \"HP17715690036014\",\n})\nif err != nil {\n\treturn err\n}\n_ = page"
+    },
+    "Sales.Commissions": {
+      "summary": "Lista as divisões de comissão de cada venda entre produtor, coprodutor e afiliados.",
+      "when": "Use para conferência contábil, fechamento de comissões e taxa de câmbio de repasse.",
+      "http_method": "GET",
+      "http_path": "/payments/api/v1/sales/commissions",
+      "returns": "Página de comissões por transação (Page[SalesCommissionsItem]) e metadados HTTP.",
+      "example": "page, _, err := client.Sales.Commissions(ctx, hotmart.SalesCommissionsOptions{\n\tTransaction: \"HP17715690036014\",\n})\nif err != nil {\n\treturn err\n}\n_ = page"
+    },
+    "Sales.PriceDetails": {
+      "summary": "Detalha a composição financeira de cada venda: preço base, valor total, impostos (VAT), taxa da Hotmart, cupom aplicado e câmbio.",
+      "when": "Use para reconciliação financeira detalhada de taxas, descontos e tributos.",
+      "http_method": "GET",
+      "http_path": "/payments/api/v1/sales/price/details",
+      "returns": "Página com o detalhamento de preço por transação (Page[SalesPriceDetailsItem]) e metadados HTTP.",
+      "example": "page, _, err := client.Sales.PriceDetails(ctx, hotmart.SalesPriceDetailsOptions{\n\tTransaction: \"HP17715690036014\",\n})\nif err != nil {\n\treturn err\n}\n_ = page"
+    },
+    "Sales.Refund": {
+      "summary": "Solicita o reembolso total de uma venda. Atenção: movimenta dinheiro, avisa o comprador final e não pode ser desfeita. O SDK nunca repete esta chamada automaticamente.",
+      "when": "Use quando o comprador pedir devolução ou quando precisar estornar uma transação aprovada.",
+      "http_method": "PUT",
+      "http_path": "/payments/api/v1/sales/{transaction_code}/refund",
+      "params": {
+        "transactionCode": {
+          "description": "Código único da transação na Hotmart a ser reembolsada.",
+          "example": "HP17715690036014"
+        }
+      },
+      "returns": "Confirmação com o código da transação e o novo status, além dos metadados HTTP.",
+      "errors": [
+        {
+          "name": "ErrWriteResponseUnreadable",
+          "description": "A Hotmart respondeu 2xx (aceitou o pedido de reembolso), mas não foi possível ler o corpo. Consulte Sales.History antes de tentar novamente para evitar duplicidade."
+        }
+      ],
+      "example": "res, _, err := client.Sales.Refund(ctx, \"HP17715690036014\")\nif err != nil {\n\treturn err\n}\n_ = res"
+    },
+    "Sales.GenerateBillet": {
+      "summary": "Gera uma nova via de boleto bancário para uma venda, permitindo opcionalmente definir novo vencimento. Atenção: cria um título de pagamento e nunca repete automaticamente.",
+      "when": "Use quando o boleto original venceu ou o comprador pediu uma segunda via.",
+      "http_method": "PUT",
+      "http_path": "/payments/api/v1/sales/{transaction}/billet",
+      "params": {
+        "req.DueDate": "Nova data de vencimento opcional em milissegundos UTC.",
+        "transaction": {
+          "description": "Código único da transação na Hotmart.",
+          "example": "HP17715690036014"
+        }
+      },
+      "returns": "Dados do novo boleto (link, código de barras e vencimento) e metadados HTTP.",
+      "example": "res, _, err := client.Sales.GenerateBillet(ctx, \"HP17715690036014\", hotmart.GenerateBilletRequest{})\nif err != nil {\n\treturn err\n}\n_ = res"
+    },
+    "Subscriptions.List": {
+      "summary": "Lista uma página de assinaturas com filtros por produto, plano, status, período de adesão, cancelamento ou próxima cobrança.",
+      "when": "Use para consultar assinantes ativos, atrasados ou cancelados e localizar o subscriber_code.",
+      "http_method": "GET",
+      "http_path": "/payments/api/v1/subscriptions",
+      "params": {
+        "opts.AccessionDate": "Início do período de adesão em milissegundos UTC.",
+        "opts.CancelationDate": "Início do período de cancelamento em milissegundos UTC.",
+        "opts.DateNextCharge": "Início do período da próxima cobrança prevista em milissegundos UTC.",
+        "opts.EndAccessionDate": "Fim do período de adesão em milissegundos UTC.",
+        "opts.EndCancelationDate": "Fim do período de cancelamento em milissegundos UTC.",
+        "opts.EndDateNextCharge": "Fim do período da próxima cobrança prevista em milissegundos UTC.",
+        "opts.Plan": {
+          "description": "Nome do plano usado como filtro.",
+          "example": "Plano Anual"
+        },
+        "opts.PlanID": {
+          "description": "Identificador numérico do plano.",
+          "example": "998877"
+        },
+        "opts.Status": "Status da assinatura usado como filtro (por exemplo, ACTIVE ou DELAYED).",
+        "opts.SubscriberEmail": {
+          "description": "E-mail do assinante usado como filtro.",
+          "format": "email",
+          "example": "assinante@example.com"
+        },
+        "opts.Trial": "Quando informado, filtra assinaturas em período de teste (true) ou fora dele (false)."
+      },
+      "returns": "Página de assinaturas (Page[SubscriptionItem]) e metadados HTTP.",
+      "example": "page, _, err := client.Subscriptions.List(ctx, hotmart.SubscriptionsListOptions{\n\tStatus: hotmart.SubscriptionStatusActive,\n})\nif err != nil {\n\treturn err\n}\n_ = page"
+    },
+    "Subscriptions.All": {
+      "summary": "Percorre automaticamente todas as páginas de assinaturas que atendem aos filtros informados.",
+      "when": "Use para sincronizar toda a base de assinaturas sem gerenciar PageToken manualmente.",
+      "params": {
+        "opts.AccessionDate": "Início do período de adesão em milissegundos UTC.",
+        "opts.CancelationDate": "Início do período de cancelamento em milissegundos UTC.",
+        "opts.DateNextCharge": "Início do período da próxima cobrança prevista em milissegundos UTC.",
+        "opts.EndAccessionDate": "Fim do período de adesão em milissegundos UTC.",
+        "opts.EndCancelationDate": "Fim do período de cancelamento em milissegundos UTC.",
+        "opts.EndDateNextCharge": "Fim do período da próxima cobrança prevista em milissegundos UTC.",
+        "opts.Plan": "Nome do plano usado como filtro.",
+        "opts.PlanID": "Identificador numérico do plano.",
+        "opts.Status": "Status da assinatura usado como filtro.",
+        "opts.SubscriberEmail": {
+          "description": "E-mail do assinante usado como filtro.",
+          "format": "email"
+        },
+        "opts.Trial": "Quando informado, filtra assinaturas em período de teste (true) ou fora dele (false)."
+      },
+      "returns": "Iterador Go (iter.Seq2) que entrega uma assinatura por vez.",
+      "example": "for sub, err := range client.Subscriptions.All(ctx, hotmart.SubscriptionsListOptions{}) {\n\tif err != nil {\n\t\treturn err\n\t}\n\t_ = sub\n}",
+      "route_reason": "Iterador local que percorre todas as páginas chamando Subscriptions.List repetidamente.",
+      "mcp_excluded_reason": "Iterador Go de paginação automática; no MCP a listagem usa hotmart_list_subscriptions com cursor limitado."
+    },
+    "Subscriptions.Summary": {
+      "summary": "Retorna uma página com o resumo das assinaturas, tempo de permanência e dados da última recorrência.",
+      "when": "Use para acompanhar retenção e saúde das recorrências sem precisar consultar cada assinatura individualmente.",
+      "http_method": "GET",
+      "http_path": "/payments/api/v1/subscriptions/summary",
+      "params": {
+        "opts.AccessionDate": "Início do período de adesão em milissegundos UTC.",
+        "opts.DateNextCharge": "Início do período da próxima cobrança em milissegundos UTC.",
+        "opts.EndAccessionDate": "Fim do período de adesão em milissegundos UTC.",
+        "opts.EndDateNextCharge": "Fim do período da próxima cobrança em milissegundos UTC."
+      },
+      "returns": "Página de resumos de assinatura (Page[SubscriptionSummaryItem]) e metadados HTTP.",
+      "example": "page, _, err := client.Subscriptions.Summary(ctx, hotmart.SubscriptionsSummaryOptions{\n\tProductID: 1234567,\n})\nif err != nil {\n\treturn err\n}\n_ = page"
+    },
+    "Subscriptions.Transactions": {
+      "summary": "Lista as transações de cobrança recorrente das assinaturas, com filtros por data, status da recorrência e meio de pagamento.",
+      "when": "Use para auditar cobranças aprovadas, recusadas ou atrasadas de ciclos recorrentes.",
+      "http_method": "GET",
+      "http_path": "/payments/api/v1/subscriptions/transactions",
+      "params": {
+        "opts.BillingType": "Tipo de cobrança da recorrência usado como filtro.",
+        "opts.EndTransactionDate": "Fim do período da transação em milissegundos UTC.",
+        "opts.PurchasePaymentType": "Meio de pagamento da cobrança recorrente usado como filtro.",
+        "opts.RecurrencyStatus": "Status da recorrência usado como filtro.",
+        "opts.TransactionDate": "Início do período da transação em milissegundos UTC."
+      },
+      "returns": "Página de transações de assinatura (Page[SubscriptionTransactionItem]) e metadados HTTP.",
+      "example": "page, _, err := client.Subscriptions.Transactions(ctx, hotmart.SubscriptionTransactionsOptions{\n\tSubscriberCode: \"SUB123456\",\n})\nif err != nil {\n\treturn err\n}\n_ = page"
+    },
+    "Subscriptions.Purchases": {
+      "summary": "Lista todas as compras e cobranças históricas de um único assinante.",
+      "when": "Use para ver todo o histórico de pagamentos de um subscriber_code específico.",
+      "http_method": "GET",
+      "http_path": "/payments/api/v1/subscriptions/{subscriber_code}/purchases",
+      "params": {
+        "subscriberCode": {
+          "description": "Código único do assinante na Hotmart.",
+          "example": "SUB123456"
+        }
+      },
+      "returns": "Lista completa de cobranças do assinante e metadados HTTP.",
+      "example": "items, _, err := client.Subscriptions.Purchases(ctx, \"SUB123456\")\nif err != nil {\n\treturn err\n}\n_ = items"
+    },
+    "Subscriptions.Cancel": {
+      "summary": "Cancela uma assinatura individual. Atenção: interrompe cobranças futuras e pode enviar e-mail de aviso ao assinante conforme SendMail. O SDK nunca repete esta chamada automaticamente.",
+      "when": "Use quando o cliente ou a operação solicitar o encerramento da recorrência.",
+      "http_method": "POST",
+      "http_path": "/payments/api/v1/subscriptions/{subscriber_code}/cancel",
+      "params": {
+        "req.SendMail": "Define se a Hotmart deve enviar e-mail avisando o assinante sobre o cancelamento. Omita para manter o padrão da Hotmart.",
+        "subscriberCode": {
+          "description": "Código único do assinante cuja assinatura será cancelada.",
+          "example": "SUB123456"
+        }
+      },
+      "returns": "Estado atualizado da assinatura após o cancelamento e metadados HTTP.",
+      "example": "enviarEmail := true\nres, _, err := client.Subscriptions.Cancel(ctx, \"SUB123456\", hotmart.CancelSubscriptionRequest{\n\tSendMail: &enviarEmail,\n})\nif err != nil {\n\treturn err\n}\n_ = res"
+    },
+    "Subscriptions.CancelBatch": {
+      "summary": "Cancela várias assinaturas em lote, separando sucessos e falhas por item. Atenção: interrompe cobranças futuras e pode avisar os assinantes por e-mail. Nunca repete automaticamente.",
+      "when": "Use para cancelar múltiplos assinantes em uma única chamada.",
+      "http_method": "POST",
+      "http_path": "/payments/api/v1/subscriptions/cancel",
+      "params": {
+        "req.SendMail": "Define se a Hotmart deve enviar e-mail aos assinantes sobre o cancelamento.",
+        "req.SubscriberCodes": "Lista não vazia de códigos de assinantes a cancelar."
+      },
+      "returns": "Resultado do lote com listas separadas de assinaturas canceladas e com falha, além dos metadados HTTP.",
+      "example": "enviarEmail := false\nres, _, err := client.Subscriptions.CancelBatch(ctx, hotmart.CancelSubscriptionsBatchRequest{\n\tSubscriberCodes: []string{\"SUB123456\"},\n\tSendMail:        &enviarEmail,\n})\nif err != nil {\n\treturn err\n}\n_ = res"
+    },
+    "Subscriptions.Reactivate": {
+      "summary": "Solicita a reativação de uma assinatura cancelada ou atrasada. Atenção: pode cobrar o assinante imediatamente (se Charge for true) e envia e-mail ao cliente final com link de pagamento. Nunca repete automaticamente.",
+      "when": "Use para retomar uma assinatura existente. O campo Charge é obrigatório (true ou false) para evitar cobrança imediata sem intenção.",
+      "http_method": "POST",
+      "http_path": "/payments/api/v1/subscriptions/{subscriber_code}/reactivate",
+      "params": {
+        "req.Charge": "Obrigatório (não pode ser nil): true gera cobrança imediata na reativação; false reativa sem cobrar no ato.",
+        "subscriberCode": {
+          "description": "Código único do assinante a reativar.",
+          "example": "SUB123456"
+        }
+      },
+      "returns": "Estado atualizado da assinatura e metadados HTTP.",
+      "example": "cobrar := false\nres, _, err := client.Subscriptions.Reactivate(ctx, \"SUB123456\", hotmart.ReactivateSubscriptionRequest{\n\tCharge: &cobrar,\n})\nif err != nil {\n\treturn err\n}\n_ = res"
+    },
+    "Subscriptions.ReactivateBatch": {
+      "summary": "Solicita a reativação de várias assinaturas em lote. Atenção: pode cobrar imediatamente (se Charge for true) e envia e-mails aos assinantes. Nunca repete automaticamente.",
+      "when": "Use para reativar vários assinantes de uma vez, sempre definindo Charge explicitamente.",
+      "http_method": "POST",
+      "http_path": "/payments/api/v1/subscriptions/reactivate",
+      "params": {
+        "req.Charge": "Obrigatório (não pode ser nil): true cobra imediatamente na reativação; false reativa sem cobrar no ato.",
+        "req.SubscriberCodes": "Lista não vazia de códigos de assinantes a reativar."
+      },
+      "returns": "Resultado do lote com sucessos e falhas por assinante, além dos metadados HTTP.",
+      "example": "cobrar := false\nres, _, err := client.Subscriptions.ReactivateBatch(ctx, hotmart.ReactivateSubscriptionsBatchRequest{\n\tSubscriberCodes: []string{\"SUB123456\"},\n\tCharge:          &cobrar,\n})\nif err != nil {\n\treturn err\n}\n_ = res"
+    },
+    "Subscriptions.ChangeDueDay": {
+      "summary": "Altera o dia do mês em que a assinatura é cobrada. Atenção: modifica o calendário financeiro recorrente do cliente e nunca repete automaticamente.",
+      "when": "Use quando o assinante pedir para mudar o dia de vencimento da mensalidade.",
+      "http_method": "PATCH",
+      "http_path": "/payments/api/v1/subscriptions/{subscriber_code}",
+      "params": {
+        "req.DueDay": {
+          "description": "Novo dia do mês para cobrança, entre 1 e 31 (obrigatório).",
+          "min": "1",
+          "max": "31",
+          "example": "15"
+        },
+        "subscriberCode": {
+          "description": "Código único do assinante.",
+          "example": "SUB123456"
+        }
+      },
+      "returns": "Novo dia de cobrança e nova data prevista da próxima cobrança, além dos metadados HTTP.",
+      "example": "res, _, err := client.Subscriptions.ChangeDueDay(ctx, \"SUB123456\", hotmart.ChangeDueDayRequest{\n\tDueDay: 15,\n})\nif err != nil {\n\treturn err\n}\n_ = res"
+    },
+    "Subscriptions.ListSwitchPlans": {
+      "summary": "Lista os planos de destino elegíveis para troca de plano de um assinante específico.",
+      "when": "Use antes de chamar SwitchPlan para obter o OfferKey válido do plano de destino.",
+      "http_method": "GET",
+      "http_path": "/payments/api/v1/subscriptions/switch-plan/plans",
+      "params": {
+        "opts.ProductID": {
+          "description": "Identificador numérico do produto da assinatura (obrigatório).",
+          "example": "1234567"
+        },
+        "opts.SubscriberCode": {
+          "description": "Código único do assinante (obrigatório).",
+          "example": "SUB123456"
+        }
+      },
+      "returns": "Lista de planos elegíveis com OfferKey, periodicidade e preço, além dos metadados HTTP.",
+      "example": "plans, _, err := client.Subscriptions.ListSwitchPlans(ctx, hotmart.SwitchPlanListOptions{\n\tProductID:      1234567,\n\tSubscriberCode: \"SUB123456\",\n})\nif err != nil {\n\treturn err\n}\n_ = plans"
+    },
+    "Subscriptions.SwitchPlan": {
+      "summary": "Migra um assinante para outro plano elegível. Atenção: altera valor e regras da cobrança recorrente do cliente e nunca repete automaticamente.",
+      "when": "Use para realizar upgrade ou downgrade de plano após obter o OfferKey em ListSwitchPlans.",
+      "http_method": "POST",
+      "http_path": "/payments/api/v1/subscriptions/switch-plan",
+      "params": {
+        "req.OfferKey": {
+          "description": "Chave da oferta do plano de destino obtida em ListSwitchPlans (obrigatório).",
+          "example": "offer_anual_2027"
+        },
+        "req.SubscriberCode": {
+          "description": "Código único do assinante que trocará de plano (obrigatório).",
+          "example": "SUB123456"
+        }
+      },
+      "returns": "Confirmação da troca com assinante, nova OfferKey e status atualizado, além dos metadados HTTP.",
+      "example": "res, _, err := client.Subscriptions.SwitchPlan(ctx, hotmart.SwitchPlanRequest{\n\tSubscriberCode: \"SUB123456\",\n\tOfferKey:       \"offer_anual_2027\",\n})\nif err != nil {\n\treturn err\n}\n_ = res"
+    },
+    "Tickets.EventInfo": {
+      "summary": "Consulta os dados gerais de um evento na Hotmart, incluindo datas, local, lotes e tipos de ingresso.",
+      "when": "Use para carregar a estrutura do evento antes de listar ou filtrar participantes.",
+      "http_method": "GET",
+      "http_path": "/events/api/v1/{event_id}/info",
+      "params": {
+        "eventID": {
+          "description": "Identificador numérico do evento na Hotmart.",
+          "example": "456789"
+        }
+      },
+      "returns": "Metadados do evento (EventInfo) com lotes e tipos de ingresso, além dos metadados HTTP.",
+      "example": "info, _, err := client.Tickets.EventInfo(ctx, 456789)\nif err != nil {\n\treturn err\n}\n_ = info"
+    },
+    "Tickets.Participants": {
+      "summary": "Lista uma página de participantes com ingresso de um evento, com filtros por e-mail, status, tipo, lote ou e-ticket.",
+      "when": "Use para credenciamento, conferência de check-in ou exportação paginada de inscritos.",
+      "http_method": "GET",
+      "http_path": "/events/api/v1/{event_id}/participants",
+      "params": {
+        "eventID": {
+          "description": "Identificador numérico do evento.",
+          "example": "456789"
+        },
+        "opts.ETicket": {
+          "description": "Código exato do e-ticket para localizar um participante.",
+          "example": "ETK-998877"
+        },
+        "opts.LotID": "Identificador do lote de ingressos usado como filtro.",
+        "opts.ParticipantEmail": {
+          "description": "E-mail do participante (titular do ingresso) usado como filtro.",
+          "format": "email"
+        },
+        "opts.TicketStatus": "Status do ingresso usado como filtro.",
+        "opts.TicketType": "Tipo ou categoria de ingresso usado como filtro."
+      },
+      "returns": "Página de participantes (Page[EventParticipant]) e metadados HTTP.",
+      "example": "page, _, err := client.Tickets.Participants(ctx, 456789, hotmart.EventParticipantsOptions{})\nif err != nil {\n\treturn err\n}\n_ = page"
+    },
+    "Tickets.AllParticipants": {
+      "summary": "Percorre automaticamente todas as páginas de participantes de um evento.",
+      "when": "Use para carregar toda a lista de inscritos de um evento sem gerenciar PageToken manualmente.",
+      "params": {
+        "eventID": {
+          "description": "Identificador numérico do evento.",
+          "example": "456789"
+        },
+        "opts.ETicket": "Código do e-ticket usado como filtro.",
+        "opts.LotID": "Identificador do lote usado como filtro.",
+        "opts.ParticipantEmail": {
+          "description": "E-mail do participante usado como filtro.",
+          "format": "email"
+        },
+        "opts.TicketStatus": "Status do ingresso usado como filtro.",
+        "opts.TicketType": "Tipo de ingresso usado como filtro."
+      },
+      "returns": "Iterador Go (iter.Seq2) que entrega um participante por vez.",
+      "example": "for p, err := range client.Tickets.AllParticipants(ctx, 456789, hotmart.EventParticipantsOptions{}) {\n\tif err != nil {\n\t\treturn err\n\t}\n\t_ = p\n}",
+      "route_reason": "Iterador local que percorre todas as páginas chamando Tickets.Participants repetidamente.",
+      "mcp_excluded_reason": "Iterador Go de paginação automática; no MCP a listagem usa hotmart_list_event_participants com cursor limitado."
+    },
+    "User.Me": {
+      "summary": "Retorna o perfil básico do usuário autenticado na Hotmart.",
+      "when": "Use para validar que o token está ativo e identificar a conta conectada.",
+      "http_method": "GET",
+      "http_path": "/user/api/v1/me",
+      "returns": "Perfil do usuário autenticado (UserProfile) e metadados HTTP.",
+      "example": "me, _, err := client.User.Me(ctx)\nif err != nil {\n\treturn err\n}\n_ = me"
+    }
+  },
+  "types": {
+    "AccountInfoGraphQLRequest": {
+      "description": "Corpo de uma consulta GraphQL enviada para o endpoint de conta da Hotmart.",
+      "fields": {
+        "Query": "Documento da consulta GraphQL em texto.",
+        "Variables": "Mapa opcional de variáveis substituídas na consulta GraphQL."
+      }
+    },
+    "AccountInfoGraphQLResponse": {
+      "description": "Resposta bruta de uma consulta GraphQL da conta Hotmart, preservando a estrutura dinâmica pedida.",
+      "fields": {
+        "Data": "Objeto JSON bruto com os dados retornados conforme os campos pedidos na consulta.",
+        "Errors": "Lista de erros GraphQL devolvidos pela API junto à resposta, quando houver."
+      }
+    },
+    "CancelSubscriptionRequest": {
+      "description": "Configuração para cancelar uma assinatura individual.",
+      "fields": {
+        "SendMail": "Indica se a Hotmart deve enviar e-mail de aviso ao assinante. Quando nil, usa o padrão da plataforma."
+      }
+    },
+    "CancelSubscriptionsBatchRequest": {
+      "description": "Configuração para cancelar várias assinaturas em lote.",
+      "fields": {
+        "SubscriberCodes": "Lista com os códigos dos assinantes que serão cancelados.",
+        "SendMail": "Indica se a Hotmart deve avisar os assinantes por e-mail sobre o cancelamento."
+      }
+    },
+    "ChangeDueDayRequest": {
+      "description": "Pedido de alteração do dia mensal de cobrança de uma assinatura.",
+      "fields": {
+        "DueDay": "Novo dia do mês para vencimento da cobrança recorrente (entre 1 e 31)."
+      }
+    },
+    "ChangeDueDayResponse": {
+      "description": "Confirmação da troca de dia de cobrança de uma assinatura.",
+      "fields": {
+        "SubscriberCode": "Código único do assinante alterado.",
+        "DueDay": "Novo dia do mês configurado para cobrança.",
+        "DateNextCharge": "Nova data prevista da próxima cobrança em milissegundos UTC."
+      }
+    },
+    "ChargeByOfferRequest": {
+      "description": "Dados para cobrar um cliente por código de oferta usando token de pagamento.",
+      "fields": {
+        "OfferCode": "Código da oferta a ser cobrada.",
+        "Installments": "Número opcional de parcelas no cartão.",
+        "BuyerEmail": "E-mail opcional do comprador associado à cobrança."
+      }
+    },
+    "ChargeByValueRequest": {
+      "description": "Dados para cobrar um cliente por valor livre usando token de pagamento.",
+      "fields": {
+        "ProductID": "Identificador numérico do produto vinculado à cobrança.",
+        "Price": "Valor monetário exato e moeda da cobrança.",
+        "Installments": "Número opcional de parcelas no cartão.",
+        "BuyerEmail": "E-mail opcional do comprador associado à cobrança."
+      }
+    },
+    "ClientCredentialsConfig": {
+      "description": "Configuração da autenticação OAuth 2.0 client_credentials da Hotmart.",
+      "fields": {
+        "TokenURL": "Endereço do endpoint de emissão de token (padrão DefaultTokenURL).",
+        "ClientID": "Identificador do aplicativo OAuth criado no painel Hotmart Developers.",
+        "ClientSecret": "Segredo do aplicativo OAuth protegido em Secret.",
+        "Basic": "Credencial Basic em Base64 opcional; se omitida, é calculada automaticamente.",
+        "HTTPClient": "Cliente HTTP opcional clonado para as chamadas ao endpoint de token.",
+        "Timeout": "Tempo limite de cada requisição ao endpoint de token (padrão 30s).",
+        "ExpirySkew": "Margem de antecedência para renovar o token antes do vencimento (padrão 30s).",
+        "MaxResponseBytes": "Tamanho máximo aceito na resposta do endpoint de token (padrão 1 MiB).",
+        "Now": "Função opcional de relógio usada para testar expiração de tokens."
+      }
+    },
+    "ClubLessonProgress": {
+      "description": "Situação de conclusão de uma aula específica por um aluno no Hotmart Club.",
+      "fields": {
+        "PageID": "Identificador único da página ou aula no Club.",
+        "PageName": "Título da aula exibido ao aluno.",
+        "ModuleName": "Nome do módulo ao qual a aula pertence.",
+        "IsModuleExtra": "Indica se o módulo pai é um módulo extra.",
+        "IsCompleted": "Indica se o aluno marcou a aula como concluída.",
+        "CompletedDate": "Data e hora em que a aula foi concluída em milissegundos UTC."
+      }
+    },
+    "ClubModule": {
+      "description": "Módulo de conteúdo de uma área de membros do Hotmart Club.",
+      "fields": {
+        "ModuleID": "Identificador único do módulo.",
+        "Name": "Título do módulo exibido aos alunos.",
+        "Sequence": "Ordem numérica de exibição do módulo no curso.",
+        "IsExtra": "Indica se é um módulo extra.",
+        "IsExtraPaid": "Indica se é um módulo extra vendido separadamente.",
+        "IsPublic": "Indica se o módulo tem visibilidade pública.",
+        "Pages": "Lista resumida das páginas e aulas dentro do módulo."
+      }
+    },
+    "ClubModulesOptions": {
+      "description": "Filtros para listar módulos do Hotmart Club.",
+      "fields": {
+        "Subdomain": "Subdomínio da área de membros no Hotmart Club.",
+        "IsExtra": "Filtro opcional para trazer apenas módulos extras ou apenas principais.",
+        "Select": "Lista opcional de campos separados por vírgula para Custom Response."
+      }
+    },
+    "ClubPageSummary": {
+      "description": "Resumo de uma página ou aula dentro de um módulo do Hotmart Club.",
+      "fields": {
+        "PageID": "Identificador único da página.",
+        "Name": "Título da página ou aula.",
+        "Type": "Tipo da página (por exemplo, CONTENT ou QUIZ).",
+        "Published": "Indica se a página está publicada para os alunos."
+      }
+    },
+    "ClubPageV1": {
+      "description": "Página de um módulo retornada pelo endpoint legado v1 do Hotmart Club.",
+      "fields": {
+        "PageID": "Identificador único da página.",
+        "Name": "Título da página ou aula.",
+        "Type": "Tipo da página.",
+        "PageOrder": "Posição de exibição da página dentro do módulo.",
+        "Published": "Indica se a página está publicada."
+      }
+    },
+    "ClubPageV2": {
+      "description": "Página de um módulo retornada pelo endpoint atual v2 do Hotmart Club.",
+      "fields": {
+        "PageID": "Identificador único da página.",
+        "Name": "Título da página ou aula.",
+        "Type": "Tipo da página.",
+        "PageOrder": "Posição de exibição da página dentro do módulo.",
+        "Published": "Indica se a página está publicada.",
+        "HasMedia": "Indica se a página possui arquivos de vídeo, áudio ou anexos.",
+        "RatesAverage": "Nota média atribuída pelos alunos em formato Decimal exato.",
+        "TotalComments": "Quantidade total de comentários registrados na página.",
+        "DripConfig": "Configuração bruta de liberação agendada da aula (formato varia conforme a regra de turma)."
+      }
+    },
+    "ClubPagesOptions": {
+      "description": "Parâmetros para listar páginas de um módulo pela API v2 do Hotmart Club.",
+      "fields": {
+        "Subdomain": "Subdomínio da área de membros no Hotmart Club.",
+        "ProductID": "Identificador numérico do produto vinculado ao Club.",
+        "Select": "Lista opcional de campos para Custom Response."
+      }
+    },
+    "ClubPagesV1Options": {
+      "description": "Parâmetros para listar páginas de um módulo pela API v1 legada do Hotmart Club.",
+      "fields": {
+        "Subdomain": "Subdomínio da área de membros no Hotmart Club.",
+        "Select": "Lista opcional de campos para Custom Response."
+      }
+    },
+    "ClubUserLessonsOptions": {
+      "description": "Parâmetros para consultar o progresso de aulas de um aluno no Hotmart Club.",
+      "fields": {
+        "Subdomain": "Subdomínio da área de membros no Hotmart Club.",
+        "Select": "Lista opcional de campos para Custom Response."
+      }
+    },
+    "ClubUserLessonsResponse": {
+      "description": "Resposta com a lista de progresso por aula de um aluno no Hotmart Club.",
+      "fields": {
+        "Lessons": "Lista de aulas com o status e a data de conclusão do aluno."
+      }
+    },
+    "ClubUsersOptions": {
+      "description": "Filtros e paginação para listar alunos do Hotmart Club.",
+      "fields": {
+        "Subdomain": "Subdomínio da área de membros no Hotmart Club.",
+        "Email": "E-mail opcional para buscar um aluno específico."
+      }
+    },
+    "CommissionRole": {
+      "description": "Papel exercido por um participante na divisão de comissões de uma venda.",
+      "enum": {
+        "AFFILIATE": "Afiliado que indicou a venda.",
+        "COPRODUCER": "Coprodutor com participação configurada no produto.",
+        "PRODUCER": "Produtor principal dono do produto."
+      }
+    },
+    "Coupon": {
+      "description": "Cupom de desconto cadastrado para um produto na Hotmart.",
+      "fields": {
+        "ID": "Identificador numérico do cupom.",
+        "CouponCode": "Código digitado pelo comprador no checkout.",
+        "Active": "Indica se o cupom está ativo no momento.",
+        "Status": "Situação atual do cupom (por exemplo, VALID ou EXPIRED).",
+        "Discount": "Taxa de desconto em formato Decimal exato.",
+        "StartDate": "Data e hora de início da validade em milissegundos UTC.",
+        "EndDate": "Data e hora de expiração em milissegundos UTC.",
+        "TimeZone": "Objeto JSON bruto de fuso horário retornado pela Hotmart.",
+        "Affiliate": "Identificador do afiliado ao qual o cupom está restrito, quando houver."
+      }
+    },
+    "CouponsListOptions": {
+      "description": "Filtros e paginação para listar cupons de um produto.",
+      "fields": {
+        "Code": "Código do cupom usado para filtrar a busca."
+      }
+    },
+    "CreateCouponRequest": {
+      "description": "Dados para criar um novo cupom de desconto em um produto.",
+      "fields": {
+        "Code": "Código do cupom usado no checkout.",
+        "Discount": "Percentual de desconto em formato Decimal (por exemplo, 0.20 para 20%).",
+        "StartDate": "Data e hora opcional de início da validade em milissegundos UTC.",
+        "EndDate": "Data e hora opcional de término da validade em milissegundos UTC.",
+        "Affiliate": "Identificador opcional do afiliado autorizado a usar o cupom.",
+        "OfferIDs": "Lista opcional de ofertas específicas em que o cupom é aceito."
+      }
+    },
+    "CreatePaymentLinkOfferRequest": {
+      "description": "Dados para criar uma oferta adicional em um link de pagamento.",
+      "fields": {
+        "Name": "Nome de exibição da oferta.",
+        "Description": "Descrição opcional apresentada ao comprador.",
+        "Price": "Valor monetário e moeda da oferta.",
+        "PaymentTypes": "Lista de meios de pagamento permitidos na oferta."
+      }
+    },
+    "CreatePaymentLinkPlanRequest": {
+      "description": "Dados para criar um plano recorrente adicional em um link de pagamento.",
+      "fields": {
+        "Name": "Nome do plano de assinatura.",
+        "Description": "Descrição opcional apresentada no checkout.",
+        "Periodicity": "Frequência da cobrança recorrente (como MONTHLY ou YEARLY).",
+        "Price": "Valor monetário e moeda de cada ciclo.",
+        "MaxChargeCycles": "Limite opcional de ciclos de cobrança.",
+        "TrialPeriod": "Quantidade opcional de dias gratuitos antes da primeira cobrança."
+      }
+    },
+    "CreatePaymentLinkRequest": {
+      "description": "Dados para criar um novo link de pagamento público na Hotmart.",
+      "fields": {
+        "Name": "Nome de exibição do link de pagamento.",
+        "Description": "Descrição opcional exibida no checkout.",
+        "Price": "Valor monetário e moeda da cobrança.",
+        "PaymentTypes": "Meios de pagamento habilitados no link.",
+        "MaxInstallments": "Quantidade máxima de parcelas permitida no cartão de crédito."
+      }
+    },
+    "Environment": {
+      "description": "Ambiente de execução da API Hotmart. Produção e Sandbox exigem credenciais separadas.",
+      "enum": {
+        "production": "Ambiente oficial de produção (https://developers.hotmart.com).",
+        "sandbox": "Ambiente de testes Sandbox (https://sandbox.hotmart.com)."
+      }
+    },
+    "EpochMillis": {
+      "description": "Data e hora em UTC serializada como inteiro Unix em milissegundos, padrão adotado pela API da Hotmart."
+    },
+    "EventInfo": {
+      "description": "Informações gerais de um evento cadastrado na Hotmart.",
+      "fields": {
+        "ID": "Identificador numérico do evento.",
+        "Name": "Nome público do evento.",
+        "StartDate": "Data e hora de início do evento em milissegundos UTC.",
+        "EndDate": "Data e hora de encerramento do evento em milissegundos UTC.",
+        "Location": "Local ou endereço de realização do evento.",
+        "Lots": "Lista de lotes de ingressos configurados.",
+        "TicketTypes": "Lista de categorias de ingressos disponíveis."
+      }
+    },
+    "EventLot": {
+      "description": "Lote de ingressos configurado em um evento da Hotmart.",
+      "fields": {
+        "ID": "Identificador do lote de ingressos.",
+        "Name": "Nome de exibição do lote."
+      }
+    },
+    "EventParticipantsOptions": {
+      "description": "Filtros e paginação para listar participantes de um evento.",
+      "fields": {
+        "BuyerEmail": "Filtra pelo e-mail de quem comprou o ingresso.",
+        "ParticipantEmail": "Filtra pelo e-mail de quem vai participar do evento.",
+        "TicketStatus": "Filtra pelo status atual do ingresso.",
+        "TicketType": "Filtra pela categoria do ingresso.",
+        "LotID": "Filtra pelo identificador do lote.",
+        "ETicket": "Filtra pelo código exato do e-ticket."
+      }
+    },
+    "EventTicketType": {
+      "description": "Categoria ou tipo de ingresso configurado em um evento.",
+      "fields": {
+        "ID": "Identificador do tipo de ingresso.",
+        "Name": "Nome da categoria do ingresso."
+      }
+    },
+    "GenerateBilletRequest": {
+      "description": "Parâmetros opcionais para emitir nova via de boleto de uma transação.",
+      "fields": {
+        "DueDate": "Nova data de vencimento desejada em milissegundos UTC."
+      }
+    },
+    "GenerateBilletResponse": {
+      "description": "Dados do boleto bancário gerado para a transação.",
+      "fields": {
+        "Transaction": "Código da transação na Hotmart.",
+        "BilletURL": "Endereço web para abrir ou imprimir o boleto.",
+        "BilletBarcode": "Linha digitável ou código de barras para pagamento.",
+        "DueDate": "Data de vencimento do boleto em milissegundos UTC."
+      }
+    },
+    "ListOptions": {
+      "description": "Opções comuns de paginação por cursor e seleção de campos nas listagens da Hotmart.",
+      "fields": {
+        "MaxResults": "Quantidade máxima de registros por página.",
+        "PageToken": "Cursor opaco retornado pela página anterior para avançar na listagem.",
+        "Select": "Lista separada por vírgulas dos campos desejados (Custom Response)."
+      }
+    },
+    "Money": {
+      "description": "Quantia monetária com precisão decimal exata e código da moeda.",
+      "fields": {
+        "Value": "Valor monetário em Decimal exato, sem arredondamento de ponto flutuante.",
+        "CurrencyCode": "Código ISO 4217 da moeda (por exemplo, BRL ou USD)."
+      }
+    },
+    "NegotiateDiscount": {
+      "description": "Desconto opcional aplicado na negociação de parcelas em atraso.",
+      "fields": {
+        "Type": "Tipo de desconto (por exemplo, PERCENTAGE ou FIXED).",
+        "Value": "Valor numérico exato do desconto em Decimal."
+      }
+    },
+    "NegotiateRequest": {
+      "description": "Pedido de emissão de boleto ou Pix para negociar recorrências vencidas de uma assinatura.",
+      "fields": {
+        "SubscriptionID": "Identificador numérico da assinatura em atraso.",
+        "Recurrencies": "Lista dos números das parcelas vencidas incluídas no acordo.",
+        "PaymentType": "Meio de pagamento a gerar (BILLET ou PIX).",
+        "Discount": "Desconto opcional concedido sobre o total negociado."
+      }
+    },
+    "NegotiateResponse": {
+      "description": "Instrumento de pagamento gerado para a negociação de parcelas em atraso.",
+      "fields": {
+        "Transaction": "Código da transação gerada na Hotmart.",
+        "PaymentType": "Meio de pagamento emitido (BILLET ou PIX).",
+        "BilletURL": "URL para visualizar ou imprimir o boleto, quando o meio for BILLET.",
+        "BilletBarcode": "Código de barras do boleto, quando o meio for BILLET.",
+        "PixQRCode": "Conteúdo ou imagem do QR Code Pix, quando o meio for PIX.",
+        "PixCode": "Código Pix Copia e Cola, quando o meio for PIX.",
+        "ExpirationDate": "Data e hora de vencimento do boleto ou Pix em milissegundos UTC.",
+        "Amount": "Valor total final negociado após eventuais descontos."
+      }
+    },
+    "Page": {
+      "description": "Envelope genérico de uma página de resultados devolvida pelos endpoints de listagem da Hotmart.",
+      "fields": {
+        "Items": "Registros retornados nesta página.",
+        "PageInfo": "Metadados de paginação, incluindo o cursor da próxima página."
+      }
+    },
+    "PageInfo": {
+      "description": "Metadados de paginação por cursor retornados pela API Hotmart.",
+      "fields": {
+        "TotalResults": "Total de registros encontrados, quando informado pelo endpoint.",
+        "NextPageToken": "Cursor para buscar a próxima página; fica vazio na última página.",
+        "PrevPageToken": "Cursor para voltar à página anterior, quando disponível.",
+        "ResultsPerPage": "Quantidade de registros retornados nesta página."
+      }
+    },
+    "PartnerCredentialRequest": {
+      "description": "Dados para criar ou atualizar uma credencial OAuth de parceiro de produtos físicos.",
+      "fields": {
+        "ClientID": "Identificador OAuth do parceiro.",
+        "TokenURL": "Endereço opcional de emissão de token do parceiro."
+      }
+    },
+    "PartnerCredentialResponse": {
+      "description": "Resposta do cadastro ou atualização de uma credencial de parceiro.",
+      "fields": {
+        "ClientID": "Identificador OAuth do parceiro.",
+        "Status": "Situação atual da credencial registrada."
+      }
+    },
+    "PaymentLink": {
+      "description": "Link de pagamento público cadastrado na conta Hotmart.",
+      "fields": {
+        "UCode": "Código único identificador do link de pagamento.",
+        "Name": "Nome de exibição do link.",
+        "Description": "Descrição apresentada no checkout.",
+        "Status": "Situação atual do link de pagamento.",
+        "URL": "Endereço público de checkout para compartilhar com o cliente.",
+        "ProductID": "Identificador numérico do produto associado.",
+        "Price": "Preço configurado no link de pagamento.",
+        "CreationDate": "Data e hora de criação do link em milissegundos UTC."
+      }
+    },
+    "PaymentLinkOfferResponse": {
+      "description": "Oferta adicional criada em um link de pagamento.",
+      "fields": {
+        "OfferCode": "Código gerado para a oferta.",
+        "Name": "Nome de exibição da oferta.",
+        "URL": "Endereço de checkout da oferta.",
+        "Price": "Valor configurado na oferta."
+      }
+    },
+    "PaymentLinkPlanResponse": {
+      "description": "Plano recorrente adicional criado em um link de pagamento.",
+      "fields": {
+        "PlanCode": "Código gerado para o plano.",
+        "Name": "Nome de exibição do plano.",
+        "URL": "Endereço de checkout do plano.",
+        "Periodicity": "Periodicidade das cobranças recorrentes.",
+        "Price": "Valor recorrente do plano."
+      }
+    },
+    "PaymentLinksListOptions": {
+      "description": "Filtros e paginação para listar links de pagamento.",
+      "fields": {
+        "ProductID": "Filtra links vinculados a um produto específico.",
+        "Status": "Filtra links pelo status atual."
+      }
+    },
+    "PaymentType": {
+      "description": "Meio de pagamento utilizado em vendas, assinaturas ou links de pagamento da Hotmart.",
+      "enum": {
+        "APPLE_PAY": "Pagamento via Apple Pay.",
+        "BILLET": "Pagamento por boleto bancário.",
+        "CREDIT_CARD": "Pagamento com cartão de crédito.",
+        "GOOGLE_PAY": "Pagamento via Google Pay.",
+        "PAYPAL": "Pagamento via conta PayPal.",
+        "PIX": "Pagamento instantâneo via Pix."
+      }
+    },
+    "PhysicalDimensions": {
+      "description": "Dimensões físicas da embalagem do produto em centímetros.",
+      "fields": {
+        "HeightCM": "Altura da embalagem em centímetros.",
+        "WidthCM": "Largura da embalagem em centímetros.",
+        "LengthCM": "Comprimento da embalagem em centímetros."
+      }
+    },
+    "PhysicalProductBatchItem": {
+      "description": "Resultado individual de um item dentro do cadastro em lote de produtos físicos.",
+      "fields": {
+        "ProductUCode": "Código único do produto criado quando o item tem sucesso.",
+        "SKU": "Código SKU correspondente ao item enviado.",
+        "Status": "Situação final do processamento do item.",
+        "Error": "Motivo da falha quando o item não pôde ser criado."
+      }
+    },
+    "PhysicalProductBatchRequest": {
+      "description": "Pedido de cadastro em lote de produtos físicos com variações.",
+      "fields": {
+        "Products": "Lista de produtos físicos a cadastrar na chamada em lote."
+      }
+    },
+    "PhysicalProductBatchResponse": {
+      "description": "Resultado de um cadastro em lote de produtos físicos, separando itens criados e recusados.",
+      "fields": {
+        "Succeeded": "Lista de itens cadastrados com sucesso.",
+        "Failed": "Lista de itens que falharam com o respectivo motivo de erro."
+      }
+    },
+    "PhysicalProductResponse": {
+      "description": "Dados retornados ao criar ou atualizar um produto físico.",
+      "fields": {
+        "ProductUCode": "Código único do produto físico na Hotmart.",
+        "ProductID": "Identificador numérico do produto físico.",
+        "Name": "Nome do produto físico.",
+        "Status": "Situação atual do produto físico."
+      }
+    },
+    "PhysicalProductStatusRequest": {
+      "description": "Pedido de alteração do status de venda de um produto físico.",
+      "fields": {
+        "Status": "Novo status de venda desejado (como ACTIVE ou PAUSED)."
+      }
+    },
+    "PhysicalProductStatusResponse": {
+      "description": "Confirmação do novo status de venda de um produto físico.",
+      "fields": {
+        "ProductUCode": "Código único do produto físico.",
+        "Status": "Status de venda gravado na Hotmart."
+      }
+    },
+    "PhysicalProductUpdateRequest": {
+      "description": "Campos opcionais para atualizar um produto físico existente.",
+      "fields": {
+        "Name": "Novo nome do produto físico.",
+        "Description": "Nova descrição do produto físico.",
+        "Category": "Nova categoria do produto físico.",
+        "Price": "Novo preço unitário do produto físico."
+      }
+    },
+    "PhysicalProductV1Request": {
+      "description": "Dados para cadastrar um produto físico simples na API v1.",
+      "fields": {
+        "Name": "Nome de exibição do produto físico.",
+        "Description": "Descrição opcional do produto.",
+        "Category": "Categoria opcional do produto.",
+        "SKU": "Código SKU opcional no estoque.",
+        "Price": "Preço unitário e moeda do produto.",
+        "WeightGrams": "Peso opcional da embalagem em gramas.",
+        "Dimensions": "Dimensões opcionais da embalagem em centímetros."
+      }
+    },
+    "PhysicalProductV2Request": {
+      "description": "Dados para cadastrar um produto físico com variações na API v2.",
+      "fields": {
+        "Name": "Nome de exibição do produto físico.",
+        "Description": "Descrição opcional do produto.",
+        "Category": "Categoria opcional do produto.",
+        "Variants": "Lista de variações de SKU do produto."
+      }
+    },
+    "PhysicalProductVariant": {
+      "description": "Variação individual de SKU de um produto físico.",
+      "fields": {
+        "SKU": "Código SKU exclusivo da variação.",
+        "Name": "Nome descritivo da variação.",
+        "Price": "Preço unitário e moeda da variação.",
+        "Stock": "Quantidade disponível em estoque.",
+        "Attributes": "Objeto JSON livre com atributos específicos da variação (cor, tamanho etc.)."
+      }
+    },
+    "PhysicalProductVariantsRequest": {
+      "description": "Pedido de atualização das variações de um produto físico.",
+      "fields": {
+        "Variants": "Lista completa de variações a gravar no produto."
+      }
+    },
+    "PhysicalWebhookRequest": {
+      "description": "Configuração para criar ou atualizar um webhook de produtos físicos.",
+      "fields": {
+        "URL": "Endereço HTTPS que receberá as notificações.",
+        "Events": "Lista de eventos assinados pelo webhook."
+      }
+    },
+    "PhysicalWebhookResponse": {
+      "description": "Dados de um webhook de produtos físicos registrado na Hotmart.",
+      "fields": {
+        "WebhookID": "Identificador único do webhook.",
+        "URL": "Endereço HTTPS configurado para entrega.",
+        "Events": "Lista de eventos assinados.",
+        "Status": "Situação atual do webhook."
+      }
+    },
+    "ProductConfigurationRequest": {
+      "description": "Pedido de atualização das configurações de e-mail transacional de um produto.",
+      "fields": {
+        "BlockTransactionalEmails": "Define se os e-mails transacionais automáticos da Hotmart ficam bloqueados (true) ou ativos (false)."
+      }
+    },
+    "ProductConfigurationResponse": {
+      "description": "Confirmação da configuração de e-mails transacionais de um produto.",
+      "fields": {
+        "ProductID": "Identificador numérico do produto configurado.",
+        "BlockTransactionalEmails": "Indica se os e-mails transacionais da Hotmart estão bloqueados para o produto."
+      }
+    },
+    "ProductStatus": {
+      "description": "Situação cadastral de um produto na Hotmart.",
+      "enum": {
+        "ACTIVE": "Produto ativo e disponível conforme configuração.",
+        "CHANGES_PENDING_ON_PRODUCT": "Produto com alterações pendentes de aprovação.",
+        "DELETED": "Produto excluído.",
+        "DRAFT": "Produto em rascunho, ainda não publicado.",
+        "IN_REVIEW": "Produto em análise pela Hotmart.",
+        "NOT_APPROVED": "Produto reprovado na revisão.",
+        "PAUSED": "Produto pausado temporariamente."
+      }
+    },
+    "ProductsListOptions": {
+      "description": "Filtros e paginação para listar produtos da conta.",
+      "fields": {
+        "ID": "Filtra por um identificador numérico de produto.",
+        "Status": "Filtra pela situação cadastral do produto.",
+        "Format": "Filtra pelo formato do produto (como ONLINE_COURSE ou EBOOK)."
+      }
+    },
+    "ReactivateSubscriptionRequest": {
+      "description": "Pedido de reativação de uma assinatura individual.",
+      "fields": {
+        "Charge": "Define obrigatoriamente se haverá cobrança imediata (true) ou apenas reativação sem cobrança no ato (false)."
+      }
+    },
+    "ReactivateSubscriptionsBatchRequest": {
+      "description": "Pedido de reativação de várias assinaturas em lote.",
+      "fields": {
+        "SubscriberCodes": "Lista com os códigos dos assinantes a reativar.",
+        "Charge": "Define obrigatoriamente se haverá cobrança imediata (true) ou não (false)."
+      }
+    },
+    "RefundResponse": {
+      "description": "Resposta da solicitação de reembolso de uma venda.",
+      "fields": {
+        "Transaction": "Código da transação reembolsada.",
+        "Status": "Novo status da transação após o pedido de reembolso."
+      }
+    },
+    "RetryPolicy": {
+      "description": "Política de novas tentativas automáticas para requisições somente leitura em caso de falha temporária.",
+      "fields": {
+        "MaxAttempts": "Quantidade total de tentativas, contando a chamada inicial. Valor 1 desativa retries.",
+        "MinDelay": "Intervalo base usado para o cálculo de espera exponencial.",
+        "MaxDelay": "Intervalo máximo de espera por tentativa, inclusive para Retry-After."
+      }
+    },
+    "SalesCommissionsOptions": {
+      "description": "Filtros e paginação para consultar comissões de vendas.",
+      "fields": {
+        "ProductID": "Filtra por identificador numérico do produto.",
+        "StartDate": "Início do intervalo de datas em milissegundos UTC.",
+        "EndDate": "Fim do intervalo de datas em milissegundos UTC.",
+        "Transaction": "Filtra por código único da transação.",
+        "CommissionAs": "Filtra pelo papel da conta na comissão.",
+        "TransactionStatus": "Filtra pelo status da transação."
+      }
+    },
+    "SalesHistoryOptions": {
+      "description": "Filtros e paginação para consultar o histórico de vendas.",
+      "fields": {
+        "ProductID": "Filtra por identificador numérico do produto.",
+        "StartDate": "Início do intervalo de datas em milissegundos UTC.",
+        "EndDate": "Fim do intervalo de datas em milissegundos UTC.",
+        "SalesSource": "Filtra pelo parâmetro de rastreamento src.",
+        "Transaction": "Filtra pelo código único da transação.",
+        "BuyerName": "Filtra pelo nome do comprador.",
+        "BuyerEmail": "Filtra pelo e-mail do comprador.",
+        "TransactionStatus": "Filtra pelo status da transação.",
+        "PaymentType": "Filtra pelo meio de pagamento.",
+        "OfferCode": "Filtra pelo código da oferta.",
+        "CommissionAs": "Filtra pelo papel na comissão."
+      }
+    },
+    "SalesPriceDetailsOptions": {
+      "description": "Filtros e paginação para consultar a composição de preços, taxas e impostos das vendas.",
+      "fields": {
+        "ProductID": "Filtra por identificador numérico do produto.",
+        "StartDate": "Início do intervalo de datas em milissegundos UTC.",
+        "EndDate": "Fim do intervalo de datas em milissegundos UTC.",
+        "Transaction": "Filtra por código da transação.",
+        "PaymentType": "Filtra pelo meio de pagamento.",
+        "TransactionStatus": "Filtra pelo status da transação."
+      }
+    },
+    "SalesSummaryOptions": {
+      "description": "Filtros e paginação para consultar o resumo de vendas por moeda.",
+      "fields": {
+        "ProductID": "Filtra por identificador numérico do produto.",
+        "StartDate": "Início do intervalo de datas em milissegundos UTC.",
+        "EndDate": "Fim do intervalo de datas em milissegundos UTC.",
+        "SalesSource": "Filtra pelo parâmetro de rastreamento src.",
+        "Transaction": "Filtra por código da transação.",
+        "AffiliateName": "Filtra pelo nome do afiliado.",
+        "PaymentType": "Filtra pelo meio de pagamento.",
+        "OfferCode": "Filtra pelo código da oferta.",
+        "TransactionStatus": "Filtra pelo status da transação."
+      }
+    },
+    "SalesUsersOptions": {
+      "description": "Filtros e paginação para listar participantes das vendas.",
+      "fields": {
+        "ProductID": "Filtra por identificador numérico do produto.",
+        "StartDate": "Início do intervalo de datas em milissegundos UTC.",
+        "EndDate": "Fim do intervalo de datas em milissegundos UTC.",
+        "SalesSource": "Filtra pelo parâmetro de rastreamento src.",
+        "Transaction": "Filtra por código da transação.",
+        "BuyerEmail": "Filtra pelo e-mail do comprador.",
+        "BuyerName": "Filtra pelo nome do comprador.",
+        "CommissionAs": "Filtra pelo papel na comissão.",
+        "TransactionStatus": "Filtra pelo status da transação."
+      }
+    },
+    "Secret": {
+      "description": "Contêiner seguro para credenciais e tokens sensíveis, que se mascara automaticamente em logs, fmt e JSON."
+    },
+    "ShipmentStatusRequest": {
+      "description": "Dados para registrar uma mudança de status logístico de pedido físico.",
+      "fields": {
+        "Transaction": "Código da transação na Hotmart.",
+        "Status": "Novo status logístico do envio.",
+        "OccurredAt": "Data e hora opcional da mudança de status em milissegundos UTC.",
+        "Description": "Observação opcional sobre o andamento da entrega."
+      }
+    },
+    "ShipmentStatusResponse": {
+      "description": "Confirmação do registro de status logístico de um pedido físico.",
+      "fields": {
+        "Transaction": "Código da transação na Hotmart.",
+        "Status": "Status logístico confirmado pela API."
+      }
+    },
+    "ShipmentTrackingEvent": {
+      "description": "Um evento individual no histórico de rastreio de uma transportadora.",
+      "fields": {
+        "Status": "Situação registrada neste ponto do trajeto.",
+        "Description": "Descrição opcional do evento de rastreio.",
+        "Location": "Local ou unidade da transportadora onde ocorreu o evento.",
+        "OccurredAt": "Data e hora do evento em milissegundos UTC."
+      }
+    },
+    "ShipmentTrackingRequest": {
+      "description": "Dados de código de rastreio e checkpoints enviados para um pedido físico.",
+      "fields": {
+        "Transaction": "Código da transação na Hotmart.",
+        "Carrier": "Nome opcional da transportadora.",
+        "TrackingCode": "Código de rastreio da encomenda.",
+        "TrackingURL": "Endereço opcional para acompanhar a entrega na transportadora.",
+        "Events": "Lista opcional de eventos de rastreio já ocorridos."
+      }
+    },
+    "ShipmentTrackingResponse": {
+      "description": "Confirmação do envio de rastreamento de um pedido físico.",
+      "fields": {
+        "Transaction": "Código da transação na Hotmart.",
+        "TrackingCode": "Código de rastreio registrado.",
+        "Status": "Situação da atualização de rastreio."
+      }
+    },
+    "SubscriptionBatchFailure": {
+      "description": "Detalhe de um assinante que falhou em uma operação em lote de cancelamento ou reativação.",
+      "fields": {
+        "SubscriberCode": "Código do assinante que falhou.",
+        "Error": "Código de erro devolvido para este item.",
+        "Message": "Explicação do motivo pelo qual o item falhou."
+      }
+    },
+    "SubscriptionBatchResponse": {
+      "description": "Resultado de cancelamento ou reativação de assinaturas em lote.",
+      "fields": {
+        "SuccessSubscriptions": "Assinaturas processadas com sucesso.",
+        "FailSubscriptions": "Assinaturas que falharam com o respectivo erro."
+      }
+    },
+    "SubscriptionBatchSuccess": {
+      "description": "Detalhe de um assinante processado com sucesso em uma operação em lote.",
+      "fields": {
+        "SubscriberCode": "Código do assinante processado.",
+        "Status": "Novo status da assinatura após a operação."
+      }
+    },
+    "SubscriptionPurchase": {
+      "description": "Uma cobrança ou compra individual no histórico de um assinante.",
+      "fields": {
+        "Transaction": "Código da transação na Hotmart.",
+        "ApprovedDate": "Data e hora de aprovação do pagamento em milissegundos UTC.",
+        "PaymentEngine": "Nome do processador de pagamento utilizado.",
+        "Status": "Status da transação.",
+        "Price": "Valor e moeda da cobrança.",
+        "PaymentType": "Meio de pagamento utilizado.",
+        "PaymentMethod": "Código detalhado do método de pagamento.",
+        "RecurrencyNumber": "Número sequencial do ciclo de recorrência.",
+        "UnderWarranty": "Indica se a cobrança ainda está dentro do prazo de garantia.",
+        "PurchaseSubscription": "Indica se a compra faz parte de uma assinatura."
+      }
+    },
+    "SubscriptionShopper": {
+      "description": "Dados de contato do comprador devolvidos em alterações de status de assinatura.",
+      "fields": {
+        "Email": "Endereço de e-mail do assinante.",
+        "Phone": "Número de telefone do assinante."
+      }
+    },
+    "SubscriptionStatus": {
+      "description": "Status de uma assinatura na Hotmart. Mantém tanto as grafias da API REST (com dois L e SELLER) quanto as dos Webhooks v2 (com um L e VENDOR).",
+      "enum": {
+        "ACTIVE": "Assinatura ativa com cobranças em dia.",
+        "CANCELED_BY_ADMIN": "Assinatura cancelada por administrador (grafia de Webhook v2).",
+        "CANCELED_BY_CUSTOMER": "Assinatura cancelada pelo cliente (grafia de Webhook v2).",
+        "CANCELED_BY_VENDOR": "Assinatura cancelada pelo vendedor (grafia de Webhook v2).",
+        "CANCELLED_BY_ADMIN": "Assinatura cancelada por administrador (grafia da API REST).",
+        "CANCELLED_BY_CUSTOMER": "Assinatura cancelada pelo cliente (grafia da API REST).",
+        "CANCELLED_BY_SELLER": "Assinatura cancelada pelo vendedor (grafia da API REST).",
+        "DELAYED": "Assinatura com pagamento em atraso.",
+        "INACTIVE": "Assinatura inativa.",
+        "OVERDUE": "Assinatura vencida por falta de pagamento.",
+        "STARTED": "Assinatura iniciada, aguardando confirmação do primeiro pagamento."
+      }
+    },
+    "SubscriptionStatusResponse": {
+      "description": "Estado detalhado da assinatura devolvido após cancelamento ou reativação.",
+      "fields": {
+        "Status": "Novo status da assinatura.",
+        "SubscriberCode": "Código único do assinante.",
+        "CreationDate": "Data e hora de criação da assinatura em milissegundos UTC.",
+        "CurrentRecurrency": "Número do ciclo de recorrência atual.",
+        "DateLastRecurrency": "Data da última recorrência processada em milissegundos UTC.",
+        "DateNextCharge": "Data prevista da próxima cobrança em milissegundos UTC.",
+        "DueDay": "Dia do mês configurado para cobrança.",
+        "TrialPeriod": "Duração do período de teste em dias.",
+        "IntervalTypeBetweenCharges": "Unidade do intervalo entre cobranças (como DAY ou MONTH).",
+        "IntervalBetweenCharges": "Quantidade de unidades entre cada cobrança.",
+        "MaxChargeCycles": "Número máximo de ciclos configurados no plano.",
+        "ActivationDate": "Data e hora de ativação da assinatura em milissegundos UTC.",
+        "Shopper": "E-mail e telefone de contato do assinante.",
+        "FailSubscriptions": "Eventuais falhas por item devolvidas na resposta.",
+        "SuccessSubscriptions": "Eventuais sucessos por item devolvidos na resposta."
+      }
+    },
+    "SubscriptionTransactionsOptions": {
+      "description": "Filtros e paginação para listar transações recorrentes de assinaturas.",
+      "fields": {
+        "ProductID": "Filtra por identificador numérico do produto.",
+        "SubscriberCode": "Filtra pelo código do assinante.",
+        "TransactionDate": "Início do intervalo da transação em milissegundos UTC.",
+        "EndTransactionDate": "Fim do intervalo da transação em milissegundos UTC.",
+        "TransactionStatus": "Filtra pelo status da transação.",
+        "BillingType": "Filtra pelo tipo de cobrança.",
+        "RecurrencyStatus": "Filtra pelo status da recorrência.",
+        "PurchasePaymentType": "Filtra pelo meio de pagamento.",
+        "OfferCode": "Filtra pelo código da oferta."
+      }
+    },
+    "SubscriptionsListOptions": {
+      "description": "Filtros e paginação para listar assinaturas da conta.",
+      "fields": {
+        "ProductID": "Filtra por identificador numérico do produto.",
+        "Plan": "Filtra pelo nome do plano.",
+        "PlanID": "Filtra pelo identificador numérico do plano.",
+        "AccessionDate": "Início do período de adesão em milissegundos UTC.",
+        "EndAccessionDate": "Fim do período de adesão em milissegundos UTC.",
+        "Status": "Filtra pelo status da assinatura.",
+        "SubscriberCode": "Filtra pelo código do assinante.",
+        "SubscriberEmail": "Filtra pelo e-mail do assinante.",
+        "Transaction": "Filtra pelo código da transação.",
+        "Trial": "Filtra assinaturas em período de teste (true) ou fora dele (false).",
+        "CancelationDate": "Início do período de cancelamento em milissegundos UTC.",
+        "EndCancelationDate": "Fim do período de cancelamento em milissegundos UTC.",
+        "DateNextCharge": "Início do período da próxima cobrança em milissegundos UTC.",
+        "EndDateNextCharge": "Fim do período da próxima cobrança em milissegundos UTC."
+      }
+    },
+    "SubscriptionsSummaryOptions": {
+      "description": "Filtros e paginação para listar resumos de assinaturas.",
+      "fields": {
+        "ProductID": "Filtra por identificador numérico do produto.",
+        "SubscriberCode": "Filtra pelo código do assinante.",
+        "AccessionDate": "Início do período de adesão em milissegundos UTC.",
+        "EndAccessionDate": "Fim do período de adesão em milissegundos UTC.",
+        "DateNextCharge": "Início do período da próxima cobrança em milissegundos UTC.",
+        "EndDateNextCharge": "Fim do período da próxima cobrança em milissegundos UTC."
+      }
+    },
+    "SwitchPlanListOptions": {
+      "description": "Parâmetros para consultar planos elegíveis para troca de plano de um assinante.",
+      "fields": {
+        "ProductID": "Identificador numérico do produto da assinatura.",
+        "SubscriberCode": "Código único do assinante.",
+        "Select": "Lista opcional de campos para Custom Response."
+      }
+    },
+    "SwitchPlanListResponse": {
+      "description": "Lista de planos elegíveis retornada antes de efetivar uma troca de plano.",
+      "fields": {
+        "Plans": "Opções de plano disponíveis para migrar o assinante."
+      }
+    },
+    "SwitchPlanOption": {
+      "description": "Um plano elegível para o qual o assinante pode migrar.",
+      "fields": {
+        "Name": "Nome do plano de destino.",
+        "OfferKey": "Chave da oferta necessária para enviar em SwitchPlan.",
+        "RecurrencyPeriod": "Período entre cobranças em dias.",
+        "Price": "Preço recorrente do plano de destino."
+      }
+    },
+    "SwitchPlanRequest": {
+      "description": "Dados para trocar o plano de um assinante.",
+      "fields": {
+        "SubscriberCode": "Código único do assinante.",
+        "OfferKey": "Chave da oferta do novo plano obtida em ListSwitchPlans."
+      }
+    },
+    "SwitchPlanResponse": {
+      "description": "Confirmação da troca de plano de um assinante.",
+      "fields": {
+        "SubscriberCode": "Código único do assinante.",
+        "OfferKey": "Chave da oferta do novo plano aplicado.",
+        "Status": "Status da assinatura após a troca."
+      }
+    },
+    "TokenChargeResponse": {
+      "description": "Resultado de uma cobrança imediata executada com token de pagamento.",
+      "fields": {
+        "Transaction": "Código da transação criada na Hotmart.",
+        "Status": "Status resultante da transação.",
+        "Price": "Valor monetário e moeda cobrados."
+      }
+    },
+    "TransactionStatus": {
+      "description": "Status de uma venda ou transação na Hotmart, preservando inclusive grafias específicas da API REST e dos Webhooks.",
+      "enum": {
+        "APPROVED": "Pagamento aprovado.",
+        "BLOCKED": "Transação bloqueada por segurança ou regra da plataforma.",
+        "CANCELED": "Transação cancelada (grafia de Webhook v2).",
+        "CANCELLED": "Transação cancelada (grafia da API REST).",
+        "CHARGEBACK": "Comprador contestou a cobrança junto à operadora do cartão.",
+        "COMPLETE": "Venda concluída após o prazo de garantia.",
+        "EXPIRED": "Prazo de pagamento expirado sem quitação.",
+        "NO_FUNDS": "Transação recusada por saldo ou limite insuficiente.",
+        "OVERDUE": "Pagamento vencido e ainda não quitado.",
+        "PARTIALLY_REFUNDED": "Venda reembolsada parcialmente.",
+        "PRE_ORDER": "Pedido em pré-venda.",
+        "PRINTED_BILLET": "Boleto emitido e impresso pelo comprador.",
+        "PROCESSING_TRANSACTION": "Transação ainda em processamento pela operadora.",
+        "PROTEST": "Pagamento em disputa ou protesto.",
+        "REFUNDED": "Valor devolvido integralmente ao comprador.",
+        "STARTED": "Checkout iniciado pelo comprador.",
+        "UNDER_ANALISYS": "Transação em análise de segurança (grafia oficial retornada pela API REST da Hotmart).",
+        "WAITING_PAYMENT": "Aguardando confirmação do pagamento."
+      }
+    },
+    "UserProfile": {
+      "description": "Perfil básico do usuário autenticado na Hotmart.",
+      "fields": {
+        "ID": "Identificador numérico do usuário.",
+        "UCode": "Código único (UCode) do usuário na Hotmart.",
+        "Name": "Nome completo do usuário.",
+        "Email": "Endereço de e-mail principal do usuário.",
+        "Locale": "Idioma e região configurados na conta.",
+        "Timezone": "Fuso horário configurado na conta.",
+        "PictureURL": "Endereço da foto de perfil, quando disponível."
+      }
+    },
+    "WebhookEvent": {
+      "description": "Envelope verificado de um evento Hotmart Webhook v2.0.0. Use o campo ID para evitar processar a mesma entrega duas vezes.",
+      "fields": {
+        "ID": "Identificador único UUID v4 da entrega do evento, usado para deduplicação.",
+        "CreationDate": "Data e hora de criação do evento pela Hotmart em milissegundos UTC.",
+        "Event": "Tipo do evento notificado pela Hotmart.",
+        "Version": "Versão do esquema do webhook (por exemplo, 2.0.0).",
+        "Data": "Payload JSON bruto específico do evento, decodificável pelos métodos auxiliares do WebhookEvent."
+      }
+    },
+    "WebhookEventType": {
+      "description": "Tipos de eventos documentados do Hotmart Webhook v2.0.0.",
+      "enum": {
+        "CLUB_FIRST_ACCESS": "Primeiro acesso de um aluno à área de membros Hotmart Club.",
+        "CLUB_MODULE_COMPLETED": "Conclusão de um módulo por um aluno no Hotmart Club.",
+        "ORDER_FULFILLMENT": "Evento de expedição e logística de pedido de produto físico.",
+        "PURCHASE_APPROVED": "Compra aprovada.",
+        "PURCHASE_BILLET_PRINTED": "Boleto gerado ou impresso pelo comprador.",
+        "PURCHASE_CANCELED": "Compra cancelada.",
+        "PURCHASE_CHARGEBACK": "Contestação de pagamento (chargeback) registrada.",
+        "PURCHASE_COMPLETE": "Compra concluída após o período de garantia.",
+        "PURCHASE_DELAYED": "Pagamento em atraso.",
+        "PURCHASE_EXPIRED": "Pagamento expirado sem confirmação.",
+        "PURCHASE_OUT_OF_SHOPPING_CART": "Comprador abandonou o checkout antes de concluir a compra.",
+        "PURCHASE_PROTEST": "Pagamento entrou em disputa ou protesto.",
+        "PURCHASE_REFUNDED": "Compra reembolsada ao comprador.",
+        "SUBSCRIPTION_CANCELLATION": "Assinatura cancelada.",
+        "SWITCH_PLAN": "Assinante concluiu troca de plano.",
+        "UPDATE_SUBSCRIPTION_CHARGE_DATE": "Dia de cobrança da assinatura foi alterado."
+      }
+    }
+  },
+  "constants": {
+    "DefaultMaxWebhookBytes": "Tamanho máximo padrão aceito no corpo de um webhook da Hotmart (1 MiB).",
+    "DefaultTokenURL": "Endereço oficial do endpoint OAuth 2.0 da Hotmart para emitir access_token (usado em produção e sandbox).",
+    "DefaultWebhookHeader": "Nome padrão do cabeçalho HTTP onde a Hotmart envia o token compartilhado Hottok (X-HOTMART-HOTTOK)."
+  },
+  "errors": {
+    "ErrBadRequest": "A Hotmart recusou os dados enviados (HTTP 400). Confira campos obrigatórios, datas em milissegundos e códigos enviados.",
+    "ErrConflict": "Conflito de estado na Hotmart (HTTP 409). Verifique se o recurso já existe ou mudou antes de tentar de novo.",
+    "ErrForbidden": "A credencial autenticada não tem permissão para esta operação (HTTP 403). Revise os escopos no painel Hotmart Developers.",
+    "ErrInvalidWebhookToken": "O cabeçalho X-HOTMART-HOTTOK está ausente ou não confere com o Hottok configurado. Rejeite a entrega com HTTP 401.",
+    "ErrMissingCredentials": "Nenhuma credencial foi encontrada nas variáveis de ambiente nem em WithAuth. Configure HOTMART_CLIENT_ID e HOTMART_CLIENT_SECRET ou HOTMART_ACCESS_TOKEN.",
+    "ErrNotFound": "O recurso informado não foi encontrado na conta (HTTP 404). Confirme os códigos no ambiente atual.",
+    "ErrRateLimited": "Limite de requisições da Hotmart atingido (HTTP 429). Aguarde o intervalo indicado em APIError.RetryAfter.",
+    "ErrResponseTooLarge": "A resposta HTTP ultrapassou o limite configurado em WithMaxResponseBytes. Reduza os filtros ou aumente o limite.",
+    "ErrSecondsTimestamp": "Um filtro de data recebeu timestamp em Unix segundos em vez de milissegundos. Converta o valor para milissegundos UTC.",
+    "ErrServer": "Falha temporária ou interna na API da Hotmart (HTTP 5xx). Em consultas pesadas com 502, reduza a janela de datas.",
+    "ErrUnauthorized": "Token ausente, expirado ou de ambiente errado (HTTP 401). Confira se as credenciais pertencem ao ambiente selecionado.",
+    "ErrWebhookPayloadTooLarge": "O corpo recebido no webhook excedeu o limite configurado em WithWebhookMaxBytes. Responda HTTP 413.",
+    "ErrWriteResponseUnreadable": "A Hotmart aceitou a escrita com status 2xx, mas o corpo não pôde ser lido. Consulte o estado do recurso antes de repetir."
+  }
+}

@@ -7,6 +7,15 @@ e este projeto adere ao [Versionamento Semântico](https://semver.org/lang/pt-BR
 
 ## [Unreleased]
 
+## [0.3.0] - 2027-01-01
+
+### Added
+- Novo `README.md` amigável focado em benefícios e recursos + guia completo [COMECE-COM-AGENTE.md](COMECE-COM-AGENTE.md).
+- `connectors/asaas/v0.3.0` e `connectors/asaas/mcp/v0.3.0`: SDK Asaas v3 em stdlib pura (224 operações) + módulo MCP sobre `go-sdk/mcp`.
+- `connectors/orkesio/v0.3.0` e `connectors/orkesio/mcp/v0.3.0`: SDK da API nova da Orkesio em stdlib pura (156 operações) + módulo MCP sobre `go-sdk/mcp`.
+- `connectors/hotmart/v0.3.0` e `connectors/hotmart/mcp/v0.3.0`: SDK Hotmart Developers em stdlib pura (55 operações) + módulo MCP sobre `go-sdk/mcp`.
+- Referências sob demanda na skill `skills/go-sdk/references/connectors/{asaas,orkesio,hotmart}.md`.
+
 ## [0.2.0] - 2027-01-01
 
 ### Added

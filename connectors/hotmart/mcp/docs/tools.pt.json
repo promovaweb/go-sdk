@@ -1,0 +1,1275 @@
+{
+  "common_params": {
+    "account": {
+      "description": "Apelido da conta Hotmart cadastrada para o usuário autenticado; obrigatório quando há mais de uma conta.",
+      "example": "principal"
+    },
+    "commission_as": {
+      "description": "Papel de comissão na venda.",
+      "enum_descriptions": {
+        "AFFILIATE": "Afiliado que indicou a compra",
+        "COPRODUCER": "Coprodutor com participação na venda",
+        "PRODUCER": "Produtor principal do produto"
+      },
+      "example": "PRODUCER"
+    },
+    "currency": {
+      "description": "Código ISO da moeda da cobrança (por exemplo, BRL ou USD).",
+      "example": "BRL"
+    },
+    "end_date": {
+      "description": "Data final do recorte no formato AAAA-MM-DD (fuso America/Sao_Paulo).",
+      "example": "2027-01-31"
+    },
+    "max_results": {
+      "description": "Quantidade máxima de itens retornados por página (entre 1 e 100; padrão 20).",
+      "example": "20"
+    },
+    "page_token": {
+      "description": "Cursor de paginação devolvido em next_cursor na chamada anterior.",
+      "example": "eyJwYWdlIjoyfQ=="
+    },
+    "payment_type": {
+      "description": "Meio de pagamento utilizado na compra.",
+      "enum_descriptions": {
+        "APPLE_PAY": "Carteira Apple Pay",
+        "BILLET": "Boleto bancário",
+        "CREDIT_CARD": "Cartão de crédito",
+        "GOOGLE_PAY": "Carteira Google Pay",
+        "PAYPAL": "Conta PayPal",
+        "PIX": "Pagamento instantâneo via Pix"
+      },
+      "example": "PIX"
+    },
+    "product_id": {
+      "description": "Identificador numérico do produto na Hotmart.",
+      "example": "123456"
+    },
+    "start_date": {
+      "description": "Data inicial do recorte no formato AAAA-MM-DD (fuso America/Sao_Paulo).",
+      "example": "2027-01-01"
+    },
+    "subdomain": {
+      "description": "Subdomínio da área de membros no Hotmart Club (sem https://).",
+      "example": "minhaescola"
+    },
+    "subscriber_code": {
+      "description": "Código identificador do assinante na Hotmart.",
+      "example": "SUB12345"
+    },
+    "transaction": {
+      "description": "Código da transação de venda na Hotmart.",
+      "example": "HP1234567890"
+    },
+    "transaction_status": {
+      "description": "Situação da transação na Hotmart.",
+      "enum_descriptions": {
+        "APPROVED": "Compra aprovada",
+        "BLOCKED": "Transação bloqueada",
+        "CANCELED": "Compra cancelada (grafia alternativa da API)",
+        "CANCELLED": "Compra cancelada",
+        "CHARGEBACK": "Contestação de pagamento (chargeback)",
+        "COMPLETE": "Compra concluída e prazo de garantia encerrado",
+        "EXPIRED": "Pedido expirado sem pagamento",
+        "NO_FUNDS": "Saldo insuficiente na tentativa de cobrança",
+        "OVERDUE": "Pagamento em atraso",
+        "PARTIALLY_REFUNDED": "Reembolso parcial",
+        "PRE_ORDER": "Pré-venda registrada",
+        "PRINTED_BILLET": "Boleto emitido aguardando pagamento",
+        "PROCESSING_TRANSACTION": "Transação em processamento",
+        "PROTEST": "Disputa ou protesto em aberto",
+        "REFUNDED": "Compra reembolsada",
+        "STARTED": "Checkout iniciado",
+        "UNDER_ANALISYS": "Compra em análise",
+        "WAITING_PAYMENT": "Aguardando confirmação do pagamento"
+      },
+      "example": "APPROVED"
+    },
+    "value": {
+      "description": "Valor monetário decimal positivo com até duas casas decimais.",
+      "example": "197.00"
+    }
+  },
+  "description": "Servidor MCP da Hotmart para consultar vendas, comissões, assinaturas, produtos, cupons, links de pagamento, alunos no Hotmart Club e eventos, com escrita e operações financeiras protegidas por confirmação.",
+  "groups": {
+    "accounts": {
+      "description": "Consulta as contas Hotmart configuradas para o usuário e o perfil autenticado.",
+      "enable": "Ligado no perfil padrão."
+    },
+    "club": {
+      "description": "Consulta módulos, páginas, alunos e progresso aula a aula no Hotmart Club.",
+      "enable": "sdkmcp.WithGroups(\"club\")"
+    },
+    "coupons": {
+      "description": "Lista, cria e exclui cupons de desconto de produtos que não sejam assinatura.",
+      "enable": "sdkmcp.WithGroups(\"coupons\")"
+    },
+    "money": {
+      "description": "Grupo isolado para ações que movem dinheiro ou geram cobranças: reembolso, emissão de boleto, negociação de parcelas e reativação de assinaturas com escolha explícita de cobrança.",
+      "enable": "hotmartmcp.WithMoney() + sdkmcp.AllowWrite() + sdkmcp.WithGroups(\"money\")"
+    },
+    "payment_links": {
+      "description": "Lista e cria links de pagamento, ofertas adicionais e planos recorrentes vinculados a links.",
+      "enable": "sdkmcp.WithGroups(\"payment_links\")"
+    },
+    "products": {
+      "description": "Lista produtos, ofertas e planos, e altera o bloqueio de emails transacionais de um produto.",
+      "enable": "sdkmcp.WithGroups(\"products\")"
+    },
+    "sales": {
+      "description": "Consulta resumo de vendas, histórico, reembolsos, detalhes de transação, participantes, preços e comissões.",
+      "enable": "sdkmcp.WithGroups(\"sales\")"
+    },
+    "subscription_cancel": {
+      "description": "Grupo isolado para cancelar assinaturas individualmente ou em lote, informando se o assinante receberá email.",
+      "enable": "hotmartmcp.WithSubscriptionCancel() + sdkmcp.AllowWrite() + sdkmcp.WithGroups(\"subscription_cancel\")"
+    },
+    "subscriptions": {
+      "description": "Consulta assinaturas, resumos, compras, transações e planos elegíveis, além de alterar vencimento e trocar plano.",
+      "enable": "sdkmcp.WithGroups(\"subscriptions\")"
+    },
+    "tickets": {
+      "description": "Consulta informações de eventos presenciais ou online e a lista de participantes com ingressos.",
+      "enable": "sdkmcp.WithGroups(\"tickets\")"
+    }
+  },
+  "tools": {
+    "hotmart_cancel_subscription": {
+      "confirmation_example": "Environment: sandbox | Account: principal\nCancel subscription\nTarget: subscriber SUB1 (\"Maria Silva\", plan=\"Mensal\", status=ACTIVE)\nSend cancellation email to subscriber: true",
+      "description": "Cancela uma assinatura individual informando explicitamente na confirmação se o assinante receberá email. Pertence ao grupo isolado subscription_cancel.",
+      "example_prompt": "cancele a assinatura SUB12345 enviando email de confirmação",
+      "methods": [
+        "Subscriptions.Cancel"
+      ],
+      "params": {
+        "send_mail": {
+          "description": "Define se a Hotmart envia email de cancelamento ao assinante (true ou false).",
+          "example": "true"
+        }
+      },
+      "returns": {
+        "description": "Código do assinante e situação cancelada retornada pela Hotmart.",
+        "fields": [
+          {
+            "description": "Situação final da assinatura após o cancelamento.",
+            "name": "status",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    "hotmart_cancel_subscriptions_batch": {
+      "confirmation_example": "Environment: sandbox | Account: principal\nBATCH CANCEL SUBSCRIPTIONS (2 subscribers)\n- subscriber SUB1 (\"Maria Silva\", plan=\"Mensal\", status=ACTIVE)\n- subscriber SUB2 (\"Maria Silva\", plan=\"Mensal\", status=ACTIVE)\nSend cancellation email to subscribers: false",
+      "description": "Cancela até 20 assinaturas distintas em lote informando nome, plano, status e se cada assinante receberá email na prévia. Exige bulk_write e grupo isolado subscription_cancel.",
+      "example_prompt": "cancele em lote as assinaturas SUB1 e SUB2 sem enviar email",
+      "methods": [
+        "Subscriptions.CancelBatch"
+      ],
+      "params": {
+        "send_mail": {
+          "description": "Define se a Hotmart envia email de cancelamento para cada assinante.",
+          "example": "false"
+        },
+        "subscriber_codes": {
+          "description": "Lista com 1 a 20 códigos distintos de assinantes a cancelar.",
+          "example": "[\"SUB1\",\"SUB2\"]"
+        }
+      },
+      "returns": {
+        "description": "Resultado separado por assinante entre sucessos e falhas.",
+        "fields": [
+          {
+            "description": "Assinaturas canceladas com sucesso.",
+            "name": "success_subscriptions",
+            "type": "array"
+          },
+          {
+            "description": "Assinaturas que não puderam ser canceladas, com o motivo.",
+            "name": "fail_subscriptions",
+            "type": "array"
+          }
+        ]
+      }
+    },
+    "hotmart_change_subscription_due_day": {
+      "confirmation_example": "Environment: sandbox | Account: principal\nChange subscription due day\nTarget: subscriber SUB1 (\"Maria Silva\", plan=\"Mensal\", status=ACTIVE)\nNew due day: 15\nCustomer email notification: controlled by Hotmart billing rules.",
+      "description": "Altera o dia mensal de vencimento (1 a 31) de uma assinatura existente mediante confirmação humana.",
+      "errors": [
+        {
+          "code": "uncertain_outcome",
+          "description": "Quando a rede falhar ou a Hotmart devolver 5xx após o envio; confira com hotmart_list_subscriptions antes de repetir."
+        }
+      ],
+      "example_prompt": "mude o dia de vencimento do assinante SUB12345 para o dia 15",
+      "methods": [
+        "Subscriptions.ChangeDueDay"
+      ],
+      "params": {
+        "due_day": {
+          "description": "Novo dia do mês para cobrança da assinatura (entre 1 e 31).",
+          "example": "15"
+        }
+      },
+      "returns": {
+        "description": "Confirmação do novo dia de vencimento e da próxima data de cobrança.",
+        "fields": [
+          {
+            "description": "Dia de vencimento gravado.",
+            "name": "due_day",
+            "type": "integer"
+          },
+          {
+            "description": "Próxima data prevista de cobrança em São Paulo.",
+            "name": "date_next_charge",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    "hotmart_create_coupon": {
+      "confirmation_example": "Environment: sandbox | Account: principal\nCreate discount coupon\nProduct: \"Curso Go\" (id=101, status=ACTIVE)\nCode: PROMO20\nDiscount rate: 0.20\nStart date (São Paulo): 2027-01-01\nEnd date (São Paulo): 2027-01-31\nCustomer email notification: none (no buyer is emailed).",
+      "description": "Cria um cupom de desconto para um produto que não seja de assinatura, com prévia e confirmação humana.",
+      "example_prompt": "crie o cupom PROMO20 com 20% de desconto no produto 123456",
+      "methods": [
+        "Coupons.Create"
+      ],
+      "params": {
+        "affiliate": {
+          "description": "Identificador opcional do afiliado ao qual o cupom ficará restrito.",
+          "example": "aff_123"
+        },
+        "code": {
+          "description": "Código textual que o cliente digitará no checkout.",
+          "example": "PROMO20"
+        },
+        "discount": {
+          "description": "Fração decimal do desconto (por exemplo, 0.20 representa 20%).",
+          "example": "0.20"
+        },
+        "offer_ids": {
+          "description": "Lista opcional de códigos de ofertas onde o cupom será aceito.",
+          "example": "[\"of_1\"]"
+        }
+      },
+      "returns": {
+        "description": "Dados do cupom recém-criado, com identificador numérico e status ativo.",
+        "fields": [
+          {
+            "description": "Identificador numérico do cupom criado.",
+            "name": "id",
+            "type": "integer"
+          },
+          {
+            "description": "Código do cupom criado.",
+            "name": "code",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    "hotmart_create_payment_link": {
+      "confirmation_example": "Environment: sandbox | Account: principal\nCreate payment link\nName: \"Mentoria VIP\"\nPrice: BRL 197.00\nPayment types: PIX\nMax installments: 6\nCustomer email notification: none (only generates a link).",
+      "description": "Cria um novo link de pagamento avulso com nome, valor, moeda e meios de pagamento aceitos.",
+      "example_prompt": "crie um link de pagamento de R$ 197,00 chamado Mentoria Individual",
+      "methods": [
+        "PaymentLinks.Create"
+      ],
+      "params": {
+        "description": {
+          "description": "Texto descritivo opcional exibido ao comprador.",
+          "example": "Sessão de 1 hora"
+        },
+        "max_installments": {
+          "description": "Número máximo opcional de parcelas no cartão de crédito.",
+          "example": "12"
+        },
+        "name": {
+          "description": "Título exibido no checkout do link de pagamento.",
+          "example": "Mentoria Individual"
+        },
+        "payment_types": {
+          "description": "Lista opcional de meios aceitos (CREDIT_CARD, PIX, BILLET).",
+          "example": "[\"PIX\",\"CREDIT_CARD\"]"
+        }
+      },
+      "returns": {
+        "description": "Link criado com ucode e endereço público do checkout.",
+        "fields": [
+          {
+            "description": "Identificador único do link criado.",
+            "name": "ucode",
+            "type": "string"
+          },
+          {
+            "description": "URL do checkout pronta para compartilhamento.",
+            "name": "url",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    "hotmart_create_payment_link_offer": {
+      "confirmation_example": "Environment: sandbox | Account: principal\nCreate additional payment link offer\nPayment link UCode: pl_abc\nName: \"Oferta Flash\"\nPrice: BRL 147.00\nCustomer email notification: none.",
+      "description": "Adiciona uma nova oferta de pagamento avulso a um link de pagamento existente.",
+      "example_prompt": "adicione uma oferta promocional de R$ 147,00 ao link pl_abc",
+      "methods": [
+        "PaymentLinks.CreateOffer"
+      ],
+      "params": {
+        "description": {
+          "description": "Descrição opcional da oferta.",
+          "example": "Válida até sexta"
+        },
+        "name": {
+          "description": "Nome da nova oferta.",
+          "example": "Oferta Relâmpago"
+        },
+        "payment_link_ucode": {
+          "description": "Código ucode do link de pagamento pai.",
+          "example": "pl_abc"
+        }
+      },
+      "returns": {
+        "description": "Código da oferta criada e endereço do checkout.",
+        "fields": [
+          {
+            "description": "Código gerado para a oferta.",
+            "name": "offer_code",
+            "type": "string"
+          },
+          {
+            "description": "Endereço do checkout desta oferta.",
+            "name": "url",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    "hotmart_create_payment_link_plan": {
+      "confirmation_example": "Environment: sandbox | Account: principal\nCreate recurring payment link plan\nPayment link UCode: pl_abc\nName: \"Plano Mensal\"\nPeriodicity: MONTHLY\nPrice: BRL 99.00\nTrial days: 7\nCustomer email notification: none.",
+      "description": "Adiciona um plano recorrente a um link de pagamento existente.",
+      "example_prompt": "crie um plano mensal de R$ 99,00 no link pl_abc",
+      "methods": [
+        "PaymentLinks.CreatePlan"
+      ],
+      "params": {
+        "name": {
+          "description": "Nome do plano recorrente.",
+          "example": "Plano Mensal"
+        },
+        "payment_link_ucode": {
+          "description": "Código ucode do link de pagamento pai.",
+          "example": "pl_abc"
+        },
+        "periodicity": {
+          "description": "Periodicidade de cobrança (como MONTHLY ou YEARLY).",
+          "example": "MONTHLY"
+        },
+        "trial_period": {
+          "description": "Dias opcionais de período gratuito inicial.",
+          "example": "7"
+        }
+      },
+      "returns": {
+        "description": "Código do plano criado, periodicidade e endereço do checkout.",
+        "fields": [
+          {
+            "description": "Código gerado para o plano.",
+            "name": "plan_code",
+            "type": "string"
+          },
+          {
+            "description": "Endereço do checkout do plano.",
+            "name": "url",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    "hotmart_delete_coupon": {
+      "confirmation_example": "Environment: sandbox | Account: principal\nPermanently delete coupon\nCoupon ID: 90\nCustomer email notification: none.",
+      "description": "Exclui permanentemente um cupom de desconto pelo coupon_id. Exige permissão delete e confirmação humana.",
+      "example_prompt": "exclua o cupom 9988 da Hotmart",
+      "methods": [
+        "Coupons.Delete"
+      ],
+      "params": {
+        "coupon_id": {
+          "description": "Identificador numérico do cupom a excluir.",
+          "example": "9988"
+        }
+      },
+      "returns": {
+        "description": "Confirmação de exclusão do cupom.",
+        "fields": [
+          {
+            "description": "Verdadeiro quando a exclusão foi concluída.",
+            "name": "deleted",
+            "type": "boolean"
+          }
+        ]
+      }
+    },
+    "hotmart_generate_billet": {
+      "confirmation_example": "Environment: sandbox | Account: principal\nGenerate bank slip (boleto)\nTarget: transaction HP_BILLET1 (product=\"Curso Go\", buyer=\"Maria Silva\", amount=BRL 197.00, status=WAITING_PAYMENT)\nDue date (São Paulo): 2027-02-10\nCustomer email notification: Hotmart may notify the buyer with the new billet.",
+      "description": "Gera uma nova via de boleto bancário para uma transação, podendo definir nova data de vencimento em São Paulo. Pertence ao grupo isolado money.",
+      "example_prompt": "gere um novo boleto para a venda HP1234567890 vencendo em 2027-02-10",
+      "methods": [
+        "Sales.GenerateBillet"
+      ],
+      "params": {
+        "due_date": {
+          "description": "Nova data opcional de vencimento do boleto no formato AAAA-MM-DD (fuso de São Paulo).",
+          "example": "2027-02-10"
+        }
+      },
+      "returns": {
+        "description": "Endereço do boleto, linha digitável e data de vencimento.",
+        "fields": [
+          {
+            "description": "URL sanitizada para visualizar o boleto.",
+            "name": "billet_url",
+            "type": "string"
+          },
+          {
+            "description": "Linha digitável para pagamento.",
+            "name": "billet_barcode",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    "hotmart_get_event_info": {
+      "description": "Consulta nome, datas em São Paulo, local, lotes e tipos de ingresso de um evento da Hotmart.",
+      "example_prompt": "mostre os dados e lotes do evento 77001",
+      "methods": [
+        "Tickets.EventInfo"
+      ],
+      "params": {
+        "event_id": {
+          "description": "Identificador numérico do evento na Hotmart.",
+          "example": "77001"
+        }
+      },
+      "returns": {
+        "description": "Metadados completos do evento, lotes e tipos de ingresso.",
+        "fields": [
+          {
+            "description": "Nome do evento marcado como conteúdo externo.",
+            "name": "name",
+            "type": "object"
+          },
+          {
+            "description": "Lotes de ingressos configurados.",
+            "name": "lots",
+            "type": "array"
+          }
+        ]
+      }
+    },
+    "hotmart_get_profile": {
+      "description": "Consulta o perfil do usuário autenticado na conta Hotmart selecionada, com nome marcado como conteúdo externo e email mascarado.",
+      "errors": [
+        {
+          "code": "upstream_unauthorized",
+          "description": "Quando as credenciais OAuth ou o token Bearer da conta estiverem inválidos ou expirados."
+        }
+      ],
+      "example_prompt": "qual conta da Hotmart está autenticada agora?",
+      "methods": [
+        "User.Me"
+      ],
+      "returns": {
+        "description": "Ambiente, apelido da conta e dados básicos do perfil autenticado.",
+        "fields": [
+          {
+            "description": "Ambiente da conta consultada (sandbox ou production).",
+            "name": "environment",
+            "type": "string"
+          },
+          {
+            "description": "Identificador, ucode, nome, email mascarado, idioma e fuso horário.",
+            "name": "profile",
+            "type": "object"
+          }
+        ]
+      }
+    },
+    "hotmart_get_sale_details": {
+      "description": "Reúne os dados completos de uma venda pelo código da transação: status, produto, participantes com documento e contato mascarados, detalhamento de taxas e divisão de comissões.",
+      "errors": [
+        {
+          "code": "not_found",
+          "description": "Quando nenhuma venda com o código informado for encontrada na conta."
+        }
+      ],
+      "example_prompt": "mostre os detalhes da venda HP1234567890",
+      "methods": [
+        "Sales.History",
+        "Sales.Users",
+        "Sales.PriceDetails",
+        "Sales.Commissions"
+      ],
+      "returns": {
+        "description": "Visão consolidada da venda com comprador, participantes mascarados, taxas e comissões.",
+        "fields": [
+          {
+            "description": "Código da transação consultada.",
+            "name": "transaction",
+            "type": "string"
+          },
+          {
+            "description": "Situação atual da venda.",
+            "name": "status",
+            "type": "string"
+          },
+          {
+            "description": "Participantes da venda com CPF/CNPJ, email e telefone mascarados.",
+            "name": "participants",
+            "type": "array"
+          },
+          {
+            "description": "Valor base, total cobrado e taxa da plataforma.",
+            "name": "price_details",
+            "type": "object"
+          },
+          {
+            "description": "Divisão de comissões por papel e moeda.",
+            "name": "commissions",
+            "type": "array"
+          }
+        ]
+      }
+    },
+    "hotmart_get_student_progress": {
+      "description": "Consulta o progresso detalhado aula a aula de um aluno específico em um subdomínio do Hotmart Club.",
+      "example_prompt": "quantas aulas o aluno usr_42 já concluiu no Club minhaescola?",
+      "methods": [
+        "Club.UserLessons"
+      ],
+      "params": {
+        "user_id": {
+          "description": "Identificador do aluno devolvido por hotmart_list_club_users.",
+          "example": "usr_42"
+        }
+      },
+      "returns": {
+        "description": "Contagem de aulas concluídas sobre o total e lista detalhada por aula.",
+        "fields": [
+          {
+            "description": "Quantidade de aulas marcadas como concluídas.",
+            "name": "completed",
+            "type": "integer"
+          },
+          {
+            "description": "Quantidade total de aulas listadas para o aluno.",
+            "name": "total",
+            "type": "integer"
+          },
+          {
+            "description": "Aulas com módulo, nome, status de conclusão e data em São Paulo.",
+            "name": "items",
+            "type": "array"
+          }
+        ]
+      }
+    },
+    "hotmart_get_subscription_purchases": {
+      "description": "Mostra o histórico completo de ciclos e pagamentos de um assinante pelo subscriber_code.",
+      "example_prompt": "quais cobranças o assinante SUB12345 já pagou?",
+      "methods": [
+        "Subscriptions.Purchases"
+      ],
+      "returns": {
+        "description": "Lista cronológica de compras e recorrências vinculadas ao assinante.",
+        "fields": [
+          {
+            "description": "Pagamentos recorrentes com transação, ciclo, data de aprovação e valor.",
+            "name": "items",
+            "type": "array"
+          }
+        ]
+      }
+    },
+    "hotmart_list_accounts": {
+      "description": "Lista os apelidos, descrições e ambientes (sandbox ou production) das contas Hotmart configuradas para o usuário atual, sem expor credenciais.",
+      "example_prompt": "quais contas da Hotmart estão conectadas aqui?",
+      "returns": {
+        "description": "Objeto com a lista ordenada de contas disponíveis para o usuário autenticado.",
+        "fields": [
+          {
+            "description": "Contas cadastradas com alias, label e environment.",
+            "name": "accounts",
+            "type": "array"
+          }
+        ]
+      }
+    },
+    "hotmart_list_club_modules": {
+      "description": "Lista os módulos publicados em um subdomínio do Hotmart Club, com filtro opcional para módulos extras.",
+      "example_prompt": "quais módulos existem no Club minhaescola?",
+      "methods": [
+        "Club.Modules"
+      ],
+      "params": {
+        "is_extra": {
+          "description": "Filtra apenas módulos extras (true) ou apenas módulos principais (false).",
+          "example": "false"
+        }
+      },
+      "returns": {
+        "description": "Lista de módulos com identificador, ordem e contagem de páginas.",
+        "fields": [
+          {
+            "description": "Módulos cadastrados no subdomínio.",
+            "name": "items",
+            "type": "array"
+          }
+        ]
+      }
+    },
+    "hotmart_list_club_pages": {
+      "description": "Lista as páginas e aulas dentro de um módulo do Hotmart Club usando a API v2 (padrão) ou v1.",
+      "example_prompt": "liste as aulas do módulo mod_1 no Club minhaescola",
+      "methods": [
+        "Club.Pages",
+        "Club.PagesV1"
+      ],
+      "params": {
+        "api_version": {
+          "description": "Versão da rota do Hotmart Club a consultar.",
+          "enum_descriptions": {
+            "v1": "Rota legada v1 do Hotmart Club",
+            "v2": "Rota v2 mais recente, com contagem de comentários e mídia"
+          },
+          "example": "v2"
+        },
+        "module_id": {
+          "description": "Identificador do módulo obtido em hotmart_list_club_modules.",
+          "example": "mod_1"
+        }
+      },
+      "returns": {
+        "description": "Lista de aulas e páginas do módulo selecionado.",
+        "fields": [
+          {
+            "description": "Páginas com identificador, nome, tipo e status de publicação.",
+            "name": "items",
+            "type": "array"
+          }
+        ]
+      }
+    },
+    "hotmart_list_club_users": {
+      "description": "Lista alunos matriculados em um subdomínio do Hotmart Club com email mascarado, total de acessos e percentual concluído.",
+      "example_prompt": "liste os alunos cadastrados no Club minhaescola",
+      "methods": [
+        "Club.Users"
+      ],
+      "params": {
+        "email": {
+          "description": "Email do aluno para filtrar a busca no Club.",
+          "example": "aluno@exemplo.com"
+        }
+      },
+      "returns": {
+        "description": "Página de alunos do Club com identificador user_id e progresso geral.",
+        "fields": [
+          {
+            "description": "Alunos com user_id, nome, email mascarado e percentual concluído.",
+            "name": "items",
+            "type": "array"
+          }
+        ]
+      }
+    },
+    "hotmart_list_commissions": {
+      "description": "Lista as comissões de vendas com soma exata da página agrupada por moeda, filtrando por período, produto, transação, papel ou situação.",
+      "example_prompt": "qual foi minha comissão como produtor nesta semana?",
+      "methods": [
+        "Sales.Commissions"
+      ],
+      "returns": {
+        "description": "Comissões da página atual, soma exata em page_totals e aviso quando houver mais páginas.",
+        "fields": [
+          {
+            "description": "Transações e valores de comissão por participante.",
+            "name": "items",
+            "type": "array"
+          },
+          {
+            "description": "Total exato por moeda apenas dos itens desta página.",
+            "name": "page_totals",
+            "type": "array"
+          },
+          {
+            "description": "Falso quando ainda existem mais páginas além desta.",
+            "name": "complete",
+            "type": "boolean"
+          }
+        ]
+      }
+    },
+    "hotmart_list_coupons": {
+      "description": "Lista os cupons de desconto cadastrados para um produto específico, com filtro opcional pelo código do cupom.",
+      "example_prompt": "quais cupons existem no produto 123456?",
+      "methods": [
+        "Coupons.List"
+      ],
+      "params": {
+        "code": {
+          "description": "Código exato do cupom para filtrar a listagem.",
+          "example": "PROMO20"
+        }
+      },
+      "returns": {
+        "description": "Lista de cupons com status, taxa de desconto e janela de validade em São Paulo.",
+        "fields": [
+          {
+            "description": "Cupons encontrados com id, código, desconto e vigência.",
+            "name": "items",
+            "type": "array"
+          }
+        ]
+      }
+    },
+    "hotmart_list_event_participants": {
+      "description": "Lista os participantes de um evento com status do ingresso e emails de participante e comprador mascarados.",
+      "example_prompt": "liste os participantes confirmados do evento 77001",
+      "methods": [
+        "Tickets.Participants"
+      ],
+      "params": {
+        "event_id": {
+          "description": "Identificador numérico do evento na Hotmart.",
+          "example": "77001"
+        },
+        "ticket_status": {
+          "description": "Situação do ingresso para filtrar a listagem.",
+          "example": "CONFIRMED"
+        }
+      },
+      "returns": {
+        "description": "Página de participantes com e-ticket, lote, tipo de ingresso e emails mascarados.",
+        "fields": [
+          {
+            "description": "Participantes encontrados para o evento.",
+            "name": "items",
+            "type": "array"
+          }
+        ]
+      }
+    },
+    "hotmart_list_payment_links": {
+      "description": "Lista links de pagamento cadastrados na conta, com filtro opcional por produto ou status.",
+      "example_prompt": "quais links de pagamento estão ativos na Hotmart?",
+      "methods": [
+        "PaymentLinks.List"
+      ],
+      "params": {
+        "status": {
+          "description": "Situação do link de pagamento para filtrar.",
+          "example": "ACTIVE"
+        }
+      },
+      "returns": {
+        "description": "Página de links de pagamento com URL sanitizada e preço.",
+        "fields": [
+          {
+            "description": "Links de pagamento com ucode, nome, URL e valor.",
+            "name": "items",
+            "type": "array"
+          }
+        ]
+      }
+    },
+    "hotmart_list_product_offers": {
+      "description": "Lista as ofertas configuradas para um produto identificado pelo seu ucode.",
+      "example_prompt": "quais ofertas existem no produto prod-ucode-1?",
+      "methods": [
+        "Products.Offers"
+      ],
+      "params": {
+        "ucode": {
+          "description": "Código único (ucode) do produto obtido em hotmart_list_products.",
+          "example": "prod-ucode-1"
+        }
+      },
+      "returns": {
+        "description": "Página de ofertas do produto com preço, modo de pagamento e código.",
+        "fields": [
+          {
+            "description": "Ofertas do produto.",
+            "name": "items",
+            "type": "array"
+          }
+        ]
+      }
+    },
+    "hotmart_list_product_plans": {
+      "description": "Lista os planos de assinatura configurados para um produto identificado pelo seu ucode.",
+      "example_prompt": "quais planos recorrentes existem no produto prod-ucode-1?",
+      "methods": [
+        "Products.Plans"
+      ],
+      "params": {
+        "ucode": {
+          "description": "Código único (ucode) do produto obtido em hotmart_list_products.",
+          "example": "prod-ucode-1"
+        }
+      },
+      "returns": {
+        "description": "Página de planos recorrentes com periodicidade, período de teste e valor.",
+        "fields": [
+          {
+            "description": "Planos configurados para o produto.",
+            "name": "items",
+            "type": "array"
+          }
+        ]
+      }
+    },
+    "hotmart_list_products": {
+      "description": "Lista os produtos da conta Hotmart com identificador, ucode, nome, situação, formato e indicação de assinatura.",
+      "example_prompt": "quais produtos estão ativos na minha conta Hotmart?",
+      "methods": [
+        "Products.List"
+      ],
+      "params": {
+        "format": {
+          "description": "Formato do produto (como ONLINE_COURSE ou EBOOK).",
+          "example": "ONLINE_COURSE"
+        },
+        "status": {
+          "description": "Situação do produto (como ACTIVE, DRAFT ou PAUSED).",
+          "example": "ACTIVE"
+        }
+      },
+      "returns": {
+        "description": "Página de produtos da conta com identificadores para usar nas demais ferramentas.",
+        "fields": [
+          {
+            "description": "Produtos com id, ucode, nome, status e formato.",
+            "name": "items",
+            "type": "array"
+          }
+        ]
+      }
+    },
+    "hotmart_list_sale_price_details": {
+      "description": "Lista o detalhamento de preço base, total cobrado e taxas da Hotmart para vendas filtradas por produto, transação ou período.",
+      "example_prompt": "quanto a Hotmart cobrou de taxa na venda HP1234567890?",
+      "methods": [
+        "Sales.PriceDetails"
+      ],
+      "returns": {
+        "description": "Página de detalhamento financeiro das transações.",
+        "fields": [
+          {
+            "description": "Itens com valor base, total, taxa e moeda.",
+            "name": "items",
+            "type": "array"
+          }
+        ]
+      }
+    },
+    "hotmart_list_sale_users": {
+      "description": "Lista participantes (compradores, produtores e afiliados) das vendas com email, telefone e CPF/CNPJ mascarados.",
+      "example_prompt": "quem participou da venda HP1234567890?",
+      "methods": [
+        "Sales.Users"
+      ],
+      "params": {
+        "buyer_email": {
+          "description": "Email do comprador para filtrar as vendas.",
+          "example": "cliente@exemplo.com"
+        }
+      },
+      "returns": {
+        "description": "Página de transações com os participantes mascarados.",
+        "fields": [
+          {
+            "description": "Transações e lista de participantes com papel e dados mascarados.",
+            "name": "items",
+            "type": "array"
+          }
+        ]
+      }
+    },
+    "hotmart_list_sales": {
+      "description": "Lista o histórico de vendas com filtros por período, produto, situação (como REFUNDED para ver quem pediu reembolso), email do comprador, meio de pagamento ou código da transação.",
+      "example_prompt": "quem pediu reembolso nos últimos 15 dias?",
+      "methods": [
+        "Sales.History"
+      ],
+      "params": {
+        "buyer_email": {
+          "description": "Email do comprador usado como filtro exato na consulta.",
+          "example": "cliente@exemplo.com"
+        }
+      },
+      "returns": {
+        "description": "Página de vendas com nomes marcados como não confiáveis, email mascarado e cursor para a próxima página.",
+        "fields": [
+          {
+            "description": "Vendas encontradas com código da transação, status, datas em São Paulo, produto, comprador e valor.",
+            "name": "items",
+            "type": "array"
+          },
+          {
+            "description": "Informa se existem mais páginas para continuar a consulta.",
+            "name": "has_more",
+            "type": "boolean"
+          },
+          {
+            "description": "Token para buscar a próxima página em page_token.",
+            "name": "next_cursor",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    "hotmart_list_subscription_transactions": {
+      "description": "Lista as transações de cobrança vinculadas a assinaturas, filtrando por produto, assinante ou situação.",
+      "example_prompt": "liste as cobranças pendentes do assinante SUB12345",
+      "methods": [
+        "Subscriptions.Transactions"
+      ],
+      "returns": {
+        "description": "Página de transações recorrentes de assinaturas.",
+        "fields": [
+          {
+            "description": "Transações com ciclo de recorrência, status e valor.",
+            "name": "items",
+            "type": "array"
+          }
+        ]
+      }
+    },
+    "hotmart_list_subscriptions": {
+      "description": "Lista assinaturas filtrando por situação (ativas, atrasadas, vencidas ou canceladas), produto, plano, código do assinante, email ou período de adesão.",
+      "example_prompt": "quais assinaturas estão atrasadas no meu curso?",
+      "methods": [
+        "Subscriptions.List"
+      ],
+      "params": {
+        "plan": {
+          "description": "Nome exato do plano de assinatura para filtrar.",
+          "example": "Plano Anual"
+        },
+        "status": {
+          "description": "Situação da assinatura na Hotmart.",
+          "enum_descriptions": {
+            "ACTIVE": "Assinatura ativa e em dia",
+            "CANCELED_BY_ADMIN": "Cancelada pela administração (grafia alternativa da API)",
+            "CANCELED_BY_CUSTOMER": "Cancelada pelo assinante (grafia alternativa da API)",
+            "CANCELED_BY_VENDOR": "Cancelada pelo vendedor (grafia alternativa da API)",
+            "CANCELLED_BY_ADMIN": "Cancelada pela administração da Hotmart",
+            "CANCELLED_BY_CUSTOMER": "Cancelada pelo assinante",
+            "CANCELLED_BY_SELLER": "Cancelada pelo vendedor",
+            "DELAYED": "Assinatura com cobrança atrasada",
+            "INACTIVE": "Assinatura inativa",
+            "OVERDUE": "Assinatura vencida em inadimplência",
+            "STARTED": "Assinatura iniciada aguardando confirmação"
+          },
+          "example": "DELAYED"
+        },
+        "subscriber_email": {
+          "description": "Email do assinante usado como filtro de busca.",
+          "example": "assinante@exemplo.com"
+        }
+      },
+      "returns": {
+        "description": "Página de assinaturas com dados de plano, próxima cobrança em São Paulo e email mascarado.",
+        "fields": [
+          {
+            "description": "Assinaturas encontradas com código, status, produto, plano e valor.",
+            "name": "items",
+            "type": "array"
+          },
+          {
+            "description": "Indica se há próxima página disponível.",
+            "name": "has_more",
+            "type": "boolean"
+          }
+        ]
+      }
+    },
+    "hotmart_list_switch_plans": {
+      "description": "Lista os planos de destino elegíveis para trocar a assinatura de um assinante em determinado produto.",
+      "example_prompt": "para quais planos o assinante SUB12345 pode migrar?",
+      "methods": [
+        "Subscriptions.ListSwitchPlans"
+      ],
+      "returns": {
+        "description": "Lista de planos elegíveis com offer_key pronta para troca.",
+        "fields": [
+          {
+            "description": "Planos disponíveis com nome, offer_key, periodicidade e preço.",
+            "name": "plans",
+            "type": "array"
+          }
+        ]
+      }
+    },
+    "hotmart_negotiate_installments": {
+      "confirmation_example": "Environment: sandbox | Account: principal\nNegotiate overdue subscription installments\nTarget: subscription #501 / subscriber SUB501 (\"Carlos Souza\", plan=\"Mensal\", status=DELAYED)\nSubscription ID: 501\nRecurrencies: [2 3]\nPayment type: PIX\nDiscount type: PERCENTAGE\nDiscount value: 10.00\nCustomer email notification: generates a new payment instrument for the subscriber.",
+      "description": "Gera boleto ou Pix para negociar parcelas atrasadas de uma assinatura, com desconto opcional. Pertence ao grupo isolado money.",
+      "example_prompt": "negocie as parcelas 2 e 3 da assinatura 55001 via Pix",
+      "methods": [
+        "Negotiate.Generate"
+      ],
+      "params": {
+        "discount_type": {
+          "description": "Tipo opcional de desconto na negociação (PERCENTAGE ou FIXED).",
+          "example": "PERCENTAGE"
+        },
+        "discount_value": {
+          "description": "Valor decimal opcional do desconto aplicado.",
+          "example": "10.00"
+        },
+        "payment_type": {
+          "description": "Meio de pagamento gerado para quitação das parcelas negociadas.",
+          "enum_descriptions": {
+            "BILLET": "Gera boleto bancário para pagamento",
+            "PIX": "Gera código Pix copia e cola"
+          },
+          "example": "PIX"
+        },
+        "recurrencies": {
+          "description": "Lista com os números das recorrências atrasadas que entram na negociação.",
+          "example": "[2, 3]"
+        },
+        "subscription_id": {
+          "description": "Identificador numérico da assinatura com parcelas em atraso.",
+          "example": "55001"
+        }
+      },
+      "returns": {
+        "description": "Dados da cobrança negociada (boleto ou Pix), valor total e vencimento.",
+        "fields": [
+          {
+            "description": "Código da transação gerada na negociação.",
+            "name": "transaction",
+            "type": "string"
+          },
+          {
+            "description": "Valor total negociado.",
+            "name": "amount",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    "hotmart_reactivate_subscription": {
+      "confirmation_example": "Environment: sandbox | Account: principal\nReactivate subscription\nTarget: subscriber SUB_CANCEL1 (\"Maria Silva\", plan=\"Mensal\", status=CANCELLED_BY_SELLER)\nImmediate charge: true\nImmediate charge amount: BRL 99.00\nCustomer email notification: YES, Hotmart emails the subscriber with reactivation details.",
+      "description": "Reativa uma assinatura cancelada ou atrasada exigindo escolha explícita de cobrança imediata (charge). Envia email ao assinante; pertence ao grupo isolado money.",
+      "example_prompt": "reative a assinatura SUB12345 sem cobrar agora",
+      "methods": [
+        "Subscriptions.Reactivate"
+      ],
+      "params": {
+        "charge": {
+          "description": "Obrigatório: true dispara cobrança imediata ao reativar; false apenas envia o link de reativação sem cobrar na hora.",
+          "example": "false"
+        }
+      },
+      "returns": {
+        "description": "Código do assinante e situação atualizada da assinatura.",
+        "fields": [
+          {
+            "description": "Situação retornada após a reativação.",
+            "name": "status",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    "hotmart_reactivate_subscriptions_batch": {
+      "confirmation_example": "Environment: sandbox | Account: principal\nBATCH REACTIVATE SUBSCRIPTIONS (2 subscribers)\n- subscriber SUB_CANCEL1 (\"Maria Silva\", plan=\"Mensal\", status=CANCELLED_BY_SELLER) | charge: BRL 99.00\n- subscriber SUB_CANCEL2 (\"Maria Silva\", plan=\"Mensal\", status=CANCELLED_BY_SELLER) | charge: BRL 99.00\nImmediate charge: true\nTotal immediate charge by currency: BRL 198.00\nCustomer email notification: YES, Hotmart emails each reactivated subscriber.",
+      "description": "Reativa até 20 assinaturas distintas em lote com escolha explícita de cobrança imediata (mostrando o valor individual e total por moeda na prévia quando charge=true). Exige bulk_write, grupo isolado money e confirmação humana.",
+      "example_prompt": "reative em lote as assinaturas SUB1 e SUB2 sem cobrança imediata",
+      "methods": [
+        "Subscriptions.ReactivateBatch"
+      ],
+      "params": {
+        "charge": {
+          "description": "Obrigatório: define se a reativação em lote dispara cobrança imediata.",
+          "example": "false"
+        },
+        "subscriber_codes": {
+          "description": "Lista com 1 a 20 códigos distintos de assinantes a reativar.",
+          "example": "[\"SUB1\",\"SUB2\"]"
+        }
+      },
+      "returns": {
+        "description": "Resultado separado por assinante entre sucessos e falhas.",
+        "fields": [
+          {
+            "description": "Assinaturas reativadas com sucesso.",
+            "name": "success_subscriptions",
+            "type": "array"
+          },
+          {
+            "description": "Assinaturas que falharam com motivo individual.",
+            "name": "fail_subscriptions",
+            "type": "array"
+          }
+        ]
+      }
+    },
+    "hotmart_refund_sale": {
+      "confirmation_example": "Environment: sandbox | Account: principal\nREFUND SALE (money out)\nTarget: transaction HP100 (product=\"Curso Go\", buyer=\"Maria Silva\", amount=BRL 197.00, status=APPROVED)\nCustomer email notification: YES, Hotmart will email the buyer about the refund.",
+      "description": "Solicita o reembolso de uma venda na Hotmart. Devolve dinheiro ao comprador e envia email de confirmação; exige grupo isolado money e confirmação humana.",
+      "errors": [
+        {
+          "code": "uncertain_outcome",
+          "description": "Em falha de rede, prazo ou 5xx após o envio; confira com hotmart_get_sale_details antes de repetir."
+        }
+      ],
+      "example_prompt": "reembolse a venda HP1234567890",
+      "methods": [
+        "Sales.Refund"
+      ],
+      "params": {
+        "transaction_code": {
+          "description": "Código da transação a reembolsar.",
+          "example": "HP1234567890"
+        }
+      },
+      "returns": {
+        "description": "Transação e situação atualizada após o pedido de reembolso.",
+        "fields": [
+          {
+            "description": "Código da transação reembolsada.",
+            "name": "transaction",
+            "type": "string"
+          },
+          {
+            "description": "Novo status retornado pela Hotmart.",
+            "name": "status",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    "hotmart_sales_summary": {
+      "description": "Soma vendas aprovadas e concluídas em um período no fuso de São Paulo (últimos 30 dias por padrão, completando quando só uma data é informada) e separa reembolsos e chargebacks para não inflar a receita.",
+      "example_prompt": "quanto eu vendi neste mês na Hotmart?",
+      "methods": [
+        "Sales.Summary"
+      ],
+      "params": {
+        "offer_code": {
+          "description": "Código da oferta específica para filtrar o resumo.",
+          "example": "of_promo2027"
+        }
+      },
+      "returns": {
+        "description": "Totais exatos por moeda sem erro de ponto flutuante, quantidade de vendas e indicador de completude da paginação.",
+        "fields": [
+          {
+            "description": "Total de vendas contabilizadas nas páginas lidas.",
+            "name": "total_items",
+            "type": "integer"
+          },
+          {
+            "description": "Lista com moeda e valor total exato somado.",
+            "name": "totals",
+            "type": "array"
+          },
+          {
+            "description": "Indica se todas as páginas do período foram somadas antes do teto.",
+            "name": "complete",
+            "type": "boolean"
+          }
+        ]
+      }
+    },
+    "hotmart_subscription_summary": {
+      "description": "Resume as assinaturas contando totais agrupados por situação (ativas, atrasadas, vencidas e canceladas) em até 10 páginas, com amostra de itens e aviso quando o recorte excede o limite.",
+      "example_prompt": "quantas assinaturas ativas, atrasadas e canceladas tenho no produto 123456?",
+      "methods": [
+        "Subscriptions.Summary"
+      ],
+      "returns": {
+        "description": "Contagem agrupada por status, total analisado, indicação de complete e amostra de assinaturas.",
+        "fields": [
+          {
+            "description": "Mapa com a quantidade de assinaturas em cada situação.",
+            "name": "counts_by_status",
+            "type": "object"
+          },
+          {
+            "description": "Total de assinaturas contabilizadas nas páginas lidas.",
+            "name": "total_subscriptions",
+            "type": "integer"
+          },
+          {
+            "description": "Verdadeiro quando todas as páginas foram contabilizadas.",
+            "name": "complete",
+            "type": "boolean"
+          },
+          {
+            "description": "Amostra de assinaturas com última recorrência e status.",
+            "name": "items",
+            "type": "array"
+          }
+        ]
+      }
+    },
+    "hotmart_switch_subscription_plan": {
+      "confirmation_example": "Environment: sandbox | Account: principal\nSwitch subscription plan\nTarget: subscriber SUB1 (\"Maria Silva\", plan=\"Mensal\", status=ACTIVE)\nDestination offer_key: of_annual\nCustomer email notification: Hotmart notifies the subscriber about the plan change.",
+      "description": "Troca o plano de uma assinatura para outro offer_key elegível mediante confirmação humana.",
+      "example_prompt": "troque o assinante SUB12345 para a oferta of_anual",
+      "methods": [
+        "Subscriptions.SwitchPlan"
+      ],
+      "params": {
+        "offer_key": {
+          "description": "Chave da oferta de destino obtida em hotmart_list_switch_plans.",
+          "example": "of_anual"
+        }
+      },
+      "returns": {
+        "description": "Novo offer_key e situação atualizada da assinatura.",
+        "fields": [
+          {
+            "description": "Chave do novo plano aplicado.",
+            "name": "offer_key",
+            "type": "string"
+          },
+          {
+            "description": "Situação da assinatura após a troca.",
+            "name": "status",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    "hotmart_update_product_email_config": {
+      "confirmation_example": "Environment: sandbox | Account: principal\nUpdate product transactional email setting\nProduct: \"Curso Go\" (id=101, status=ACTIVE)\nBlock transactional emails to buyers: true",
+      "description": "Ativa ou bloqueia o envio automático de emails transacionais da Hotmart para compradores de um produto.",
+      "example_prompt": "bloqueie os emails transacionais do produto 123456",
+      "methods": [
+        "Products.UpdateConfiguration"
+      ],
+      "params": {
+        "block_transactional_emails": {
+          "description": "Define true para bloquear os emails transacionais da Hotmart ou false para mantê-los ativos.",
+          "example": "true"
+        }
+      },
+      "returns": {
+        "description": "Confirmação da configuração de email salva para o produto.",
+        "fields": [
+          {
+            "description": "Estado final do bloqueio de emails transacionais.",
+            "name": "block_transactional_emails",
+            "type": "boolean"
+          }
+        ]
+      }
+    }
+  }
+}

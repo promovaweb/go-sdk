@@ -1,0 +1,7414 @@
+{
+  "openapi": "3.1.0",
+  "x-unofficial": true,
+  "info": {
+    "title": "Hotmart Developers API (Unofficial Contract)",
+    "version": "1.0.0",
+    "description": "Unofficial machine-readable contract for the Hotmart Developers API, derived from the official documentation at https://developers.hotmart.com/docs/pt-BR/. Hotmart does not publish an official OpenAPI specification."
+  },
+  "servers": [
+    {
+      "url": "https://developers.hotmart.com",
+      "description": "Production API"
+    },
+    {
+      "url": "https://sandbox.hotmart.com",
+      "description": "Sandbox API"
+    }
+  ],
+  "paths": {
+    "/payments/api/v1/sales/history": {
+      "get": {
+        "operationId": "getSalesHistory",
+        "tags": [
+          "Sales"
+        ],
+        "summary": "Get sales history",
+        "externalDocs": {
+          "url": "https://developers.hotmart.com/docs/pt-BR/v1/sales/sales-history/"
+        },
+        "parameters": [
+          {
+            "name": "max_results",
+            "in": "query",
+            "required": false,
+            "description": "Maximum number of results per page.",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "page_token",
+            "in": "query",
+            "required": false,
+            "description": "Opaque cursor for pagination.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "select",
+            "in": "query",
+            "required": false,
+            "description": "Comma-separated list of fields to include in response.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "product_id",
+            "in": "query",
+            "required": false,
+            "description": "",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "start_date",
+            "in": "query",
+            "required": false,
+            "description": "",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "end_date",
+            "in": "query",
+            "required": false,
+            "description": "",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "sales_source",
+            "in": "query",
+            "required": false,
+            "description": "",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "transaction",
+            "in": "query",
+            "required": false,
+            "description": "",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "buyer_name",
+            "in": "query",
+            "required": false,
+            "description": "",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "buyer_email",
+            "in": "query",
+            "required": false,
+            "description": "",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "transaction_status",
+            "in": "query",
+            "required": false,
+            "description": "",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "payment_type",
+            "in": "query",
+            "required": false,
+            "description": "",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "offer_code",
+            "in": "query",
+            "required": false,
+            "description": "",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "commission_as",
+            "in": "query",
+            "required": false,
+            "description": "",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SalesHistoryPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HotmartError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HotmartError"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HotmartError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/payments/api/v1/sales/summary": {
+      "get": {
+        "operationId": "getSalesSummary",
+        "tags": [
+          "Sales"
+        ],
+        "summary": "Get sales summary",
+        "externalDocs": {
+          "url": "https://developers.hotmart.com/docs/pt-BR/v1/sales/sales-summary/"
+        },
+        "parameters": [
+          {
+            "name": "max_results",
+            "in": "query",
+            "required": false,
+            "description": "Maximum number of results per page.",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "page_token",
+            "in": "query",
+            "required": false,
+            "description": "Opaque cursor for pagination.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "select",
+            "in": "query",
+            "required": false,
+            "description": "Comma-separated list of fields to include in response.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "product_id",
+            "in": "query",
+            "required": false,
+            "description": "",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "start_date",
+            "in": "query",
+            "required": false,
+            "description": "",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "end_date",
+            "in": "query",
+            "required": false,
+            "description": "",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "sales_source",
+            "in": "query",
+            "required": false,
+            "description": "",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "transaction",
+            "in": "query",
+            "required": false,
+            "description": "",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "affiliate_name",
+            "in": "query",
+            "required": false,
+            "description": "",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "payment_type",
+            "in": "query",
+            "required": false,
+            "description": "",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "offer_code",
+            "in": "query",
+            "required": false,
+            "description": "",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "transaction_status",
+            "in": "query",
+            "required": false,
+            "description": "",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SalesSummaryPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HotmartError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HotmartError"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HotmartError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/payments/api/v1/sales/users": {
+      "get": {
+        "operationId": "getSalesUsers",
+        "tags": [
+          "Sales"
+        ],
+        "summary": "Get sales participants",
+        "externalDocs": {
+          "url": "https://developers.hotmart.com/docs/pt-BR/v1/sales/sales-users/"
+        },
+        "parameters": [
+          {
+            "name": "max_results",
+            "in": "query",
+            "required": false,
+            "description": "Maximum number of results per page.",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "page_token",
+            "in": "query",
+            "required": false,
+            "description": "Opaque cursor for pagination.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "select",
+            "in": "query",
+            "required": false,
+            "description": "Comma-separated list of fields to include in response.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "product_id",
+            "in": "query",
+            "required": false,
+            "description": "",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "start_date",
+            "in": "query",
+            "required": false,
+            "description": "",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "end_date",
+            "in": "query",
+            "required": false,
+            "description": "",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "sales_source",
+            "in": "query",
+            "required": false,
+            "description": "",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "transaction",
+            "in": "query",
+            "required": false,
+            "description": "",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "buyer_email",
+            "in": "query",
+            "required": false,
+            "description": "",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "buyer_name",
+            "in": "query",
+            "required": false,
+            "description": "",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "commission_as",
+            "in": "query",
+            "required": false,
+            "description": "",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "transaction_status",
+            "in": "query",
+            "required": false,
+            "description": "",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SalesUsersPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HotmartError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HotmartError"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HotmartError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/payments/api/v1/sales/commissions": {
+      "get": {
+        "operationId": "getSalesCommissions",
+        "tags": [
+          "Sales"
+        ],
+        "summary": "Get sales commissions",
+        "externalDocs": {
+          "url": "https://developers.hotmart.com/docs/pt-BR/v1/sales/sales-commissions/"
+        },
+        "parameters": [
+          {
+            "name": "max_results",
+            "in": "query",
+            "required": false,
+            "description": "Maximum number of results per page.",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "page_token",
+            "in": "query",
+            "required": false,
+            "description": "Opaque cursor for pagination.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "select",
+            "in": "query",
+            "required": false,
+            "description": "Comma-separated list of fields to include in response.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "product_id",
+            "in": "query",
+            "required": false,
+            "description": "",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "start_date",
+            "in": "query",
+            "required": false,
+            "description": "",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "end_date",
+            "in": "query",
+            "required": false,
+            "description": "",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "transaction",
+            "in": "query",
+            "required": false,
+            "description": "",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "commission_as",
+            "in": "query",
+            "required": false,
+            "description": "",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "transaction_status",
+            "in": "query",
+            "required": false,
+            "description": "",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SalesCommissionsPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HotmartError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HotmartError"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HotmartError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/payments/api/v1/sales/price/details": {
+      "get": {
+        "operationId": "getSalesPriceDetails",
+        "tags": [
+          "Sales"
+        ],
+        "summary": "Get sales price details",
+        "externalDocs": {
+          "url": "https://developers.hotmart.com/docs/pt-BR/v1/sales/sales-price-details/"
+        },
+        "parameters": [
+          {
+            "name": "max_results",
+            "in": "query",
+            "required": false,
+            "description": "Maximum number of results per page.",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "page_token",
+            "in": "query",
+            "required": false,
+            "description": "Opaque cursor for pagination.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "select",
+            "in": "query",
+            "required": false,
+            "description": "Comma-separated list of fields to include in response.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "product_id",
+            "in": "query",
+            "required": false,
+            "description": "",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "start_date",
+            "in": "query",
+            "required": false,
+            "description": "",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "end_date",
+            "in": "query",
+            "required": false,
+            "description": "",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "transaction",
+            "in": "query",
+            "required": false,
+            "description": "",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "payment_type",
+            "in": "query",
+            "required": false,
+            "description": "",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "transaction_status",
+            "in": "query",
+            "required": false,
+            "description": "",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SalesPriceDetailsPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HotmartError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HotmartError"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HotmartError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/payments/api/v1/sales/{transaction_code}/refund": {
+      "put": {
+        "operationId": "refundSale",
+        "tags": [
+          "Sales"
+        ],
+        "summary": "Request a sale refund",
+        "externalDocs": {
+          "url": "https://developers.hotmart.com/docs/pt-BR/v1/sales/sales-refund/"
+        },
+        "parameters": [
+          {
+            "name": "transaction_code",
+            "in": "path",
+            "required": true,
+            "description": "",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "select",
+            "in": "query",
+            "required": false,
+            "description": "Comma-separated list of fields to include in response.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RefundResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HotmartError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HotmartError"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HotmartError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/payments/api/v1/sales/{transaction}/billet": {
+      "put": {
+        "operationId": "generateSaleBillet",
+        "tags": [
+          "Sales"
+        ],
+        "summary": "Generate a new billet for a transaction",
+        "externalDocs": {
+          "url": "https://developers.hotmart.com/docs/pt-BR/v1/sales/sales-billet/"
+        },
+        "parameters": [
+          {
+            "name": "transaction",
+            "in": "path",
+            "required": true,
+            "description": "",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "select",
+            "in": "query",
+            "required": false,
+            "description": "Comma-separated list of fields to include in response.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GenerateBilletRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GenerateBilletResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HotmartError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HotmartError"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HotmartError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/payments/api/v1/subscriptions": {
+      "get": {
+        "operationId": "listSubscriptions",
+        "tags": [
+          "Subscriptions"
+        ],
+        "summary": "List subscriptions",
+        "externalDocs": {
+          "url": "https://developers.hotmart.com/docs/pt-BR/v1/subscription/get-subscribers/"
+        },
+        "parameters": [
+          {
+            "name": "max_results",
+            "in": "query",
+            "required": false,
+            "description": "Maximum number of results per page.",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "page_token",
+            "in": "query",
+            "required": false,
+            "description": "Opaque cursor for pagination.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "select",
+            "in": "query",
+            "required": false,
+            "description": "Comma-separated list of fields to include in response.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "product_id",
+            "in": "query",
+            "required": false,
+            "description": "",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "plan",
+            "in": "query",
+            "required": false,
+            "description": "",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "plan_id",
+            "in": "query",
+            "required": false,
+            "description": "",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "accession_date",
+            "in": "query",
+            "required": false,
+            "description": "",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "end_accession_date",
+            "in": "query",
+            "required": false,
+            "description": "",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "description": "",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "subscriber_code",
+            "in": "query",
+            "required": false,
+            "description": "",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "subscriber_email",
+            "in": "query",
+            "required": false,
+            "description": "",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "transaction",
+            "in": "query",
+            "required": false,
+            "description": "",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "trial",
+            "in": "query",
+            "required": false,
+            "description": "",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "cancelation_date",
+            "in": "query",
+            "required": false,
+            "description": "",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "end_cancelation_date",
+            "in": "query",
+            "required": false,
+            "description": "",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "date_next_charge",
+            "in": "query",
+            "required": false,
+            "description": "",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "end_date_next_charge",
+            "in": "query",
+            "required": false,
+            "description": "",
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SubscriptionsPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HotmartError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HotmartError"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HotmartError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/payments/api/v1/subscriptions/summary": {
+      "get": {
+        "operationId": "getSubscriptionsSummary",
+        "tags": [
+          "Subscriptions"
+        ],
+        "summary": "Get subscriptions summary",
+        "externalDocs": {
+          "url": "https://developers.hotmart.com/docs/pt-BR/v1/subscription/get-subscription-summary/"
+        },
+        "parameters": [
+          {
+            "name": "max_results",
+            "in": "query",
+            "required": false,
+            "description": "Maximum number of results per page.",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "page_token",
+            "in": "query",
+            "required": false,
+            "description": "Opaque cursor for pagination.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "select",
+            "in": "query",
+            "required": false,
+            "description": "Comma-separated list of fields to include in response.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "product_id",
+            "in": "query",
+            "required": false,
+            "description": "",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "subscriber_code",
+            "in": "query",
+            "required": false,
+            "description": "",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "accession_date",
+            "in": "query",
+            "required": false,
+            "description": "",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "end_accession_date",
+            "in": "query",
+            "required": false,
+            "description": "",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "date_next_charge",
+            "in": "query",
+            "required": false,
+            "description": "",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "end_date_next_charge",
+            "in": "query",
+            "required": false,
+            "description": "",
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SubscriptionsSummaryPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HotmartError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HotmartError"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HotmartError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/payments/api/v1/subscriptions/transactions": {
+      "get": {
+        "operationId": "getSubscriptionsTransactions",
+        "tags": [
+          "Subscriptions"
+        ],
+        "summary": "Get subscription transactions",
+        "externalDocs": {
+          "url": "https://developers.hotmart.com/docs/pt-BR/v1/subscription/get-subscription-transactions/"
+        },
+        "parameters": [
+          {
+            "name": "max_results",
+            "in": "query",
+            "required": false,
+            "description": "Maximum number of results per page.",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "page_token",
+            "in": "query",
+            "required": false,
+            "description": "Opaque cursor for pagination.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "select",
+            "in": "query",
+            "required": false,
+            "description": "Comma-separated list of fields to include in response.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "product_id",
+            "in": "query",
+            "required": false,
+            "description": "",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "subscriber_code",
+            "in": "query",
+            "required": false,
+            "description": "",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "transaction_date",
+            "in": "query",
+            "required": false,
+            "description": "",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "end_transaction_date",
+            "in": "query",
+            "required": false,
+            "description": "",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "transaction_status",
+            "in": "query",
+            "required": false,
+            "description": "",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "billing_type",
+            "in": "query",
+            "required": false,
+            "description": "",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "recurrency_status",
+            "in": "query",
+            "required": false,
+            "description": "",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "purchase_payment_type",
+            "in": "query",
+            "required": false,
+            "description": "",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "offer_code",
+            "in": "query",
+            "required": false,
+            "description": "",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SubscriptionTransactionsPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HotmartError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HotmartError"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HotmartError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/payments/api/v1/subscriptions/{subscriber_code}/purchases": {
+      "get": {
+        "operationId": "getSubscriptionPurchases",
+        "tags": [
+          "Subscriptions"
+        ],
+        "summary": "Get purchases for a subscriber",
+        "externalDocs": {
+          "url": "https://developers.hotmart.com/docs/pt-BR/v1/subscription/get-subscription-purchases/"
+        },
+        "parameters": [
+          {
+            "name": "subscriber_code",
+            "in": "path",
+            "required": true,
+            "description": "",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "select",
+            "in": "query",
+            "required": false,
+            "description": "Comma-separated list of fields to include in response.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SubscriptionPurchasesList"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HotmartError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HotmartError"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HotmartError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/payments/api/v1/subscriptions/{subscriber_code}/cancel": {
+      "post": {
+        "operationId": "cancelSubscription",
+        "tags": [
+          "Subscriptions"
+        ],
+        "summary": "Cancel a subscription",
+        "externalDocs": {
+          "url": "https://developers.hotmart.com/docs/pt-BR/v1/subscription/cancel-subscription/"
+        },
+        "parameters": [
+          {
+            "name": "subscriber_code",
+            "in": "path",
+            "required": true,
+            "description": "",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "select",
+            "in": "query",
+            "required": false,
+            "description": "Comma-separated list of fields to include in response.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CancelSubscriptionRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SubscriptionStatusResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HotmartError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HotmartError"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HotmartError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/payments/api/v1/subscriptions/cancel": {
+      "post": {
+        "operationId": "cancelSubscriptionsBatch",
+        "tags": [
+          "Subscriptions"
+        ],
+        "summary": "Cancel a list of subscriptions",
+        "externalDocs": {
+          "url": "https://developers.hotmart.com/docs/pt-BR/v1/subscription/cancel-subscriptions/"
+        },
+        "parameters": [
+          {
+            "name": "select",
+            "in": "query",
+            "required": false,
+            "description": "Comma-separated list of fields to include in response.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CancelSubscriptionsBatchRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SubscriptionBatchResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HotmartError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HotmartError"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HotmartError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/payments/api/v1/subscriptions/{subscriber_code}/reactivate": {
+      "post": {
+        "operationId": "reactivateSubscription",
+        "tags": [
+          "Subscriptions"
+        ],
+        "summary": "Reactivate a subscription",
+        "externalDocs": {
+          "url": "https://developers.hotmart.com/docs/pt-BR/v1/subscription/reactivate-subscription/"
+        },
+        "parameters": [
+          {
+            "name": "subscriber_code",
+            "in": "path",
+            "required": true,
+            "description": "",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "select",
+            "in": "query",
+            "required": false,
+            "description": "Comma-separated list of fields to include in response.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReactivateSubscriptionRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SubscriptionStatusResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HotmartError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HotmartError"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HotmartError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/payments/api/v1/subscriptions/reactivate": {
+      "post": {
+        "operationId": "reactivateSubscriptionsBatch",
+        "tags": [
+          "Subscriptions"
+        ],
+        "summary": "Reactivate a list of subscriptions",
+        "externalDocs": {
+          "url": "https://developers.hotmart.com/docs/pt-BR/v1/subscription/reactivate-subscriptions/"
+        },
+        "parameters": [
+          {
+            "name": "select",
+            "in": "query",
+            "required": false,
+            "description": "Comma-separated list of fields to include in response.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReactivateSubscriptionsBatchRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SubscriptionBatchResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HotmartError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HotmartError"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HotmartError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/payments/api/v1/subscriptions/{subscriber_code}": {
+      "patch": {
+        "operationId": "changeSubscriptionDueDay",
+        "tags": [
+          "Subscriptions"
+        ],
+        "summary": "Change subscription billing due day",
+        "externalDocs": {
+          "url": "https://developers.hotmart.com/docs/pt-BR/v1/subscription/change-due-day/"
+        },
+        "parameters": [
+          {
+            "name": "subscriber_code",
+            "in": "path",
+            "required": true,
+            "description": "",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "select",
+            "in": "query",
+            "required": false,
+            "description": "Comma-separated list of fields to include in response.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChangeDueDayRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChangeDueDayResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HotmartError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HotmartError"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HotmartError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/payments/api/v1/subscriptions/switch-plan/plans": {
+      "get": {
+        "operationId": "listSwitchPlanOptions",
+        "tags": [
+          "Subscriptions"
+        ],
+        "summary": "List eligible plans for plan switching",
+        "externalDocs": {
+          "url": "https://developers.hotmart.com/docs/pt-BR/v1/subscription/switch-plan-get-plans/"
+        },
+        "parameters": [
+          {
+            "name": "select",
+            "in": "query",
+            "required": false,
+            "description": "Comma-separated list of fields to include in response.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "product_id",
+            "in": "query",
+            "required": true,
+            "description": "",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "subscriber_code",
+            "in": "query",
+            "required": true,
+            "description": "",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SwitchPlanListResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HotmartError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HotmartError"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HotmartError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/payments/api/v1/subscriptions/switch-plan": {
+      "post": {
+        "operationId": "switchSubscriptionPlan",
+        "tags": [
+          "Subscriptions"
+        ],
+        "summary": "Switch a subscriber plan",
+        "externalDocs": {
+          "url": "https://developers.hotmart.com/docs/pt-BR/v1/subscription/switch-plan/"
+        },
+        "parameters": [
+          {
+            "name": "select",
+            "in": "query",
+            "required": false,
+            "description": "Comma-separated list of fields to include in response.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SwitchPlanRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SwitchPlanResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HotmartError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HotmartError"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HotmartError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/payments/api/v1/installments/negotiate": {
+      "post": {
+        "operationId": "generateNegotiation",
+        "tags": [
+          "Negotiate"
+        ],
+        "summary": "Generate billet or Pix for overdue installments",
+        "externalDocs": {
+          "url": "https://developers.hotmart.com/docs/pt-BR/v1/negotiate/generate-negotiation/"
+        },
+        "parameters": [
+          {
+            "name": "select",
+            "in": "query",
+            "required": false,
+            "description": "Comma-separated list of fields to include in response.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NegotiateRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NegotiateResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HotmartError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HotmartError"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HotmartError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/payments/api/v1/link": {
+      "get": {
+        "operationId": "listPaymentLinks",
+        "tags": [
+          "PaymentLinks"
+        ],
+        "summary": "List payment links",
+        "externalDocs": {
+          "url": "https://developers.hotmart.com/docs/pt-BR/v1/payment-link/get-pl/"
+        },
+        "parameters": [
+          {
+            "name": "max_results",
+            "in": "query",
+            "required": false,
+            "description": "Maximum number of results per page.",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "page_token",
+            "in": "query",
+            "required": false,
+            "description": "Opaque cursor for pagination.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "select",
+            "in": "query",
+            "required": false,
+            "description": "Comma-separated list of fields to include in response.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "product_id",
+            "in": "query",
+            "required": false,
+            "description": "",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "description": "",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaymentLinksPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HotmartError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HotmartError"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HotmartError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "createPaymentLink",
+        "tags": [
+          "PaymentLinks"
+        ],
+        "summary": "Create a payment link",
+        "externalDocs": {
+          "url": "https://developers.hotmart.com/docs/pt-BR/v1/payment-link/create-pl/"
+        },
+        "parameters": [
+          {
+            "name": "select",
+            "in": "query",
+            "required": false,
+            "description": "Comma-separated list of fields to include in response.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreatePaymentLinkRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaymentLink"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HotmartError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HotmartError"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HotmartError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/payments/api/v1/link/{payment_link_ucode}/offer": {
+      "post": {
+        "operationId": "createPaymentLinkOffer",
+        "tags": [
+          "PaymentLinks"
+        ],
+        "summary": "Create an additional offer on a payment link",
+        "externalDocs": {
+          "url": "https://developers.hotmart.com/docs/pt-BR/v1/payment-link/create-additional-offer/"
+        },
+        "parameters": [
+          {
+            "name": "payment_link_ucode",
+            "in": "path",
+            "required": true,
+            "description": "",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "select",
+            "in": "query",
+            "required": false,
+            "description": "Comma-separated list of fields to include in response.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreatePaymentLinkOfferRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaymentLinkOfferResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HotmartError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HotmartError"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HotmartError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/payments/api/v1/link/{payment_link_ucode}/plan": {
+      "post": {
+        "operationId": "createPaymentLinkPlan",
+        "tags": [
+          "PaymentLinks"
+        ],
+        "summary": "Create an additional subscription plan on a payment link",
+        "externalDocs": {
+          "url": "https://developers.hotmart.com/docs/pt-BR/v1/payment-link/create-additional-plan/"
+        },
+        "parameters": [
+          {
+            "name": "payment_link_ucode",
+            "in": "path",
+            "required": true,
+            "description": "",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "select",
+            "in": "query",
+            "required": false,
+            "description": "Comma-separated list of fields to include in response.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreatePaymentLinkPlanRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaymentLinkPlanResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HotmartError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HotmartError"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HotmartError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/payments/api/v1/link/token/charge/value": {
+      "post": {
+        "operationId": "chargeByValue",
+        "tags": [
+          "PaymentLinks"
+        ],
+        "summary": "Charge a customer by value using a payment token",
+        "externalDocs": {
+          "url": "https://developers.hotmart.com/docs/pt-BR/v1/payment-link/charge-by-value/"
+        },
+        "parameters": [
+          {
+            "name": "select",
+            "in": "query",
+            "required": false,
+            "description": "Comma-separated list of fields to include in response.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChargeByValueRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TokenChargeResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HotmartError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HotmartError"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HotmartError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/payments/api/v1/link/token/charge/offer": {
+      "post": {
+        "operationId": "chargeByOffer",
+        "tags": [
+          "PaymentLinks"
+        ],
+        "summary": "Charge a customer by offer using a payment token",
+        "externalDocs": {
+          "url": "https://developers.hotmart.com/docs/pt-BR/v1/payment-link/charge-by-offer/"
+        },
+        "parameters": [
+          {
+            "name": "select",
+            "in": "query",
+            "required": false,
+            "description": "Comma-separated list of fields to include in response.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChargeByOfferRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TokenChargeResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HotmartError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HotmartError"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HotmartError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/products/api/v1/products": {
+      "get": {
+        "operationId": "listProducts",
+        "tags": [
+          "Products"
+        ],
+        "summary": "List products",
+        "externalDocs": {
+          "url": "https://developers.hotmart.com/docs/pt-BR/v1/product/product-list/"
+        },
+        "parameters": [
+          {
+            "name": "max_results",
+            "in": "query",
+            "required": false,
+            "description": "Maximum number of results per page.",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "page_token",
+            "in": "query",
+            "required": false,
+            "description": "Opaque cursor for pagination.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "select",
+            "in": "query",
+            "required": false,
+            "description": "Comma-separated list of fields to include in response.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "in": "query",
+            "required": false,
+            "description": "",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "description": "",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "format",
+            "in": "query",
+            "required": false,
+            "description": "",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProductsPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HotmartError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HotmartError"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HotmartError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/products/api/v1/products/{ucode}/offers": {
+      "get": {
+        "operationId": "listProductOffers",
+        "tags": [
+          "Products"
+        ],
+        "summary": "List offers for a product",
+        "externalDocs": {
+          "url": "https://developers.hotmart.com/docs/pt-BR/v1/product/product-offers/"
+        },
+        "parameters": [
+          {
+            "name": "ucode",
+            "in": "path",
+            "required": true,
+            "description": "",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "max_results",
+            "in": "query",
+            "required": false,
+            "description": "Maximum number of results per page.",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "page_token",
+            "in": "query",
+            "required": false,
+            "description": "Opaque cursor for pagination.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "select",
+            "in": "query",
+            "required": false,
+            "description": "Comma-separated list of fields to include in response.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProductOffersPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HotmartError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HotmartError"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HotmartError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/products/api/v1/products/{ucode}/plans": {
+      "get": {
+        "operationId": "listProductPlans",
+        "tags": [
+          "Products"
+        ],
+        "summary": "List subscription plans for a product",
+        "externalDocs": {
+          "url": "https://developers.hotmart.com/docs/pt-BR/v1/product/product-plans/"
+        },
+        "parameters": [
+          {
+            "name": "ucode",
+            "in": "path",
+            "required": true,
+            "description": "",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "max_results",
+            "in": "query",
+            "required": false,
+            "description": "Maximum number of results per page.",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "page_token",
+            "in": "query",
+            "required": false,
+            "description": "Opaque cursor for pagination.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "select",
+            "in": "query",
+            "required": false,
+            "description": "Comma-separated list of fields to include in response.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProductPlansPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HotmartError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HotmartError"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HotmartError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/products/api/v1/product/configuration/{product_id}": {
+      "put": {
+        "operationId": "updateProductConfiguration",
+        "tags": [
+          "Products"
+        ],
+        "summary": "Update product email configuration",
+        "externalDocs": {
+          "url": "https://developers.hotmart.com/docs/pt-BR/v1/product/product-configuration/"
+        },
+        "parameters": [
+          {
+            "name": "product_id",
+            "in": "path",
+            "required": true,
+            "description": "",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "select",
+            "in": "query",
+            "required": false,
+            "description": "Comma-separated list of fields to include in response.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProductConfigurationRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProductConfigurationResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HotmartError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HotmartError"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HotmartError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/products/api/v1/product/{product_id}/coupon": {
+      "post": {
+        "operationId": "createCoupon",
+        "tags": [
+          "Coupons"
+        ],
+        "summary": "Create a discount coupon",
+        "externalDocs": {
+          "url": "https://developers.hotmart.com/docs/pt-BR/v1/coupon/coupon-post-coupon/"
+        },
+        "parameters": [
+          {
+            "name": "product_id",
+            "in": "path",
+            "required": true,
+            "description": "",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "select",
+            "in": "query",
+            "required": false,
+            "description": "Comma-separated list of fields to include in response.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateCouponRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Coupon"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HotmartError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HotmartError"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HotmartError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/products/api/v1/coupon/product/{product_id}": {
+      "get": {
+        "operationId": "listCoupons",
+        "tags": [
+          "Coupons"
+        ],
+        "summary": "List coupons for a product",
+        "externalDocs": {
+          "url": "https://developers.hotmart.com/docs/pt-BR/v1/coupon/coupon-get-coupon/"
+        },
+        "parameters": [
+          {
+            "name": "product_id",
+            "in": "path",
+            "required": true,
+            "description": "",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "max_results",
+            "in": "query",
+            "required": false,
+            "description": "Maximum number of results per page.",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "page_token",
+            "in": "query",
+            "required": false,
+            "description": "Opaque cursor for pagination.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "select",
+            "in": "query",
+            "required": false,
+            "description": "Comma-separated list of fields to include in response.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "code",
+            "in": "query",
+            "required": false,
+            "description": "",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CouponsPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HotmartError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HotmartError"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HotmartError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/products/api/v1/coupon/{coupon_id}": {
+      "delete": {
+        "operationId": "deleteCoupon",
+        "tags": [
+          "Coupons"
+        ],
+        "summary": "Delete a coupon",
+        "externalDocs": {
+          "url": "https://developers.hotmart.com/docs/pt-BR/v1/coupon/coupon-delete-coupon/"
+        },
+        "parameters": [
+          {
+            "name": "coupon_id",
+            "in": "path",
+            "required": true,
+            "description": "",
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Coupon deleted."
+          },
+          "400": {
+            "description": "Bad request.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HotmartError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HotmartError"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HotmartError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/club/api/v1/modules": {
+      "get": {
+        "operationId": "listClubModules",
+        "tags": [
+          "Club"
+        ],
+        "summary": "List Club modules",
+        "externalDocs": {
+          "url": "https://developers.hotmart.com/docs/pt-BR/v1/club/get-modules-club/"
+        },
+        "parameters": [
+          {
+            "name": "select",
+            "in": "query",
+            "required": false,
+            "description": "Comma-separated list of fields to include in response.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "subdomain",
+            "in": "query",
+            "required": true,
+            "description": "",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "is_extra",
+            "in": "query",
+            "required": false,
+            "description": "",
+            "schema": {
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClubModulesList"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HotmartError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HotmartError"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HotmartError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/club/api/v2/modules/{module_id}/pages": {
+      "get": {
+        "operationId": "listClubModulePagesV2",
+        "tags": [
+          "Club"
+        ],
+        "summary": "List Club module pages (v2)",
+        "externalDocs": {
+          "url": "https://developers.hotmart.com/docs/pt-BR/v2/club/get-pages-club/"
+        },
+        "parameters": [
+          {
+            "name": "module_id",
+            "in": "path",
+            "required": true,
+            "description": "",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "select",
+            "in": "query",
+            "required": false,
+            "description": "Comma-separated list of fields to include in response.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "subdomain",
+            "in": "query",
+            "required": true,
+            "description": "",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "product_id",
+            "in": "query",
+            "required": true,
+            "description": "",
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClubPagesV2List"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HotmartError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HotmartError"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HotmartError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/club/api/v1/modules/{module_id}/pages": {
+      "get": {
+        "operationId": "listClubModulePagesV1",
+        "tags": [
+          "Club"
+        ],
+        "summary": "List Club module pages (v1, legacy)",
+        "externalDocs": {
+          "url": "https://developers.hotmart.com/docs/pt-BR/v1/club/get-pages-club/"
+        },
+        "parameters": [
+          {
+            "name": "module_id",
+            "in": "path",
+            "required": true,
+            "description": "",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "select",
+            "in": "query",
+            "required": false,
+            "description": "Comma-separated list of fields to include in response.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "subdomain",
+            "in": "query",
+            "required": true,
+            "description": "",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClubPagesV1List"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HotmartError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HotmartError"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HotmartError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/club/api/v1/users": {
+      "get": {
+        "operationId": "listClubUsers",
+        "tags": [
+          "Club"
+        ],
+        "summary": "List Club students",
+        "externalDocs": {
+          "url": "https://developers.hotmart.com/docs/pt-BR/v1/club/get-users-club/"
+        },
+        "parameters": [
+          {
+            "name": "max_results",
+            "in": "query",
+            "required": false,
+            "description": "Maximum number of results per page.",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "page_token",
+            "in": "query",
+            "required": false,
+            "description": "Opaque cursor for pagination.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "select",
+            "in": "query",
+            "required": false,
+            "description": "Comma-separated list of fields to include in response.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "subdomain",
+            "in": "query",
+            "required": true,
+            "description": "",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "email",
+            "in": "query",
+            "required": false,
+            "description": "",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClubUsersPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HotmartError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HotmartError"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HotmartError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/club/api/v1/users/{user_id}/lessons": {
+      "get": {
+        "operationId": "getClubUserLessons",
+        "tags": [
+          "Club"
+        ],
+        "summary": "Get student lesson progress",
+        "externalDocs": {
+          "url": "https://developers.hotmart.com/docs/pt-BR/v1/club/get-lessons-club/"
+        },
+        "parameters": [
+          {
+            "name": "user_id",
+            "in": "path",
+            "required": true,
+            "description": "",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "select",
+            "in": "query",
+            "required": false,
+            "description": "Comma-separated list of fields to include in response.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "subdomain",
+            "in": "query",
+            "required": true,
+            "description": "",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClubUserLessonsResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HotmartError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HotmartError"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HotmartError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/events/api/v1/{event_id}/info": {
+      "get": {
+        "operationId": "getEventInfo",
+        "tags": [
+          "Tickets"
+        ],
+        "summary": "Get event information",
+        "externalDocs": {
+          "url": "https://developers.hotmart.com/docs/pt-BR/v1/tickets/get-info-tickets/"
+        },
+        "parameters": [
+          {
+            "name": "event_id",
+            "in": "path",
+            "required": true,
+            "description": "",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "select",
+            "in": "query",
+            "required": false,
+            "description": "Comma-separated list of fields to include in response.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EventInfo"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HotmartError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HotmartError"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HotmartError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/events/api/v1/{event_id}/participants": {
+      "get": {
+        "operationId": "listEventParticipants",
+        "tags": [
+          "Tickets"
+        ],
+        "summary": "List event participants and tickets",
+        "externalDocs": {
+          "url": "https://developers.hotmart.com/docs/pt-BR/v1/tickets/get-participants-tickets/"
+        },
+        "parameters": [
+          {
+            "name": "event_id",
+            "in": "path",
+            "required": true,
+            "description": "",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "max_results",
+            "in": "query",
+            "required": false,
+            "description": "Maximum number of results per page.",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "page_token",
+            "in": "query",
+            "required": false,
+            "description": "Opaque cursor for pagination.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "select",
+            "in": "query",
+            "required": false,
+            "description": "Comma-separated list of fields to include in response.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "buyer_email",
+            "in": "query",
+            "required": false,
+            "description": "",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "participant_email",
+            "in": "query",
+            "required": false,
+            "description": "",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "ticket_status",
+            "in": "query",
+            "required": false,
+            "description": "",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "ticket_type",
+            "in": "query",
+            "required": false,
+            "description": "",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "lot_id",
+            "in": "query",
+            "required": false,
+            "description": "",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "eticket",
+            "in": "query",
+            "required": false,
+            "description": "",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EventParticipantsPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HotmartError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HotmartError"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HotmartError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/user/api/v1/me": {
+      "get": {
+        "operationId": "getUserMe",
+        "tags": [
+          "User"
+        ],
+        "summary": "Get authenticated user profile",
+        "externalDocs": {
+          "url": "https://developers.hotmart.com/docs/pt-BR/v1/user/get-user-me/"
+        },
+        "parameters": [
+          {
+            "name": "select",
+            "in": "query",
+            "required": false,
+            "description": "Comma-separated list of fields to include in response.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserProfile"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HotmartError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HotmartError"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HotmartError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/accounts/api/v1/info": {
+      "post": {
+        "operationId": "queryAccountInfo",
+        "tags": [
+          "Accounts"
+        ],
+        "summary": "Query account info via GraphQL",
+        "externalDocs": {
+          "url": "https://developers.hotmart.com/docs/pt-BR/v1/account/get-account-info/"
+        },
+        "parameters": [
+          {
+            "name": "select",
+            "in": "query",
+            "required": false,
+            "description": "Comma-separated list of fields to include in response.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AccountInfoGraphQLRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccountInfoGraphQLResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HotmartError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HotmartError"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HotmartError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/physicalproducts/api/v1/product": {
+      "post": {
+        "operationId": "createPhysicalProductV1",
+        "tags": [
+          "PhysicalProducts"
+        ],
+        "summary": "Create a physical product (v1)",
+        "externalDocs": {
+          "url": "https://developers.hotmart.com/docs/pt-BR/v1/physical-product/pp-product-create/"
+        },
+        "parameters": [
+          {
+            "name": "select",
+            "in": "query",
+            "required": false,
+            "description": "Comma-separated list of fields to include in response.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PhysicalProductV1Request"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PhysicalProductResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HotmartError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HotmartError"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HotmartError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/physicalproducts/api/v2/product": {
+      "post": {
+        "operationId": "createPhysicalProductV2",
+        "tags": [
+          "PhysicalProducts"
+        ],
+        "summary": "Create a physical product with variants (v2)",
+        "externalDocs": {
+          "url": "https://developers.hotmart.com/docs/pt-BR/v2/physical-product/pp-product-create/"
+        },
+        "parameters": [
+          {
+            "name": "select",
+            "in": "query",
+            "required": false,
+            "description": "Comma-separated list of fields to include in response.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PhysicalProductV2Request"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PhysicalProductResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HotmartError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HotmartError"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HotmartError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/physicalproducts/api/v1/batch/product": {
+      "post": {
+        "operationId": "createPhysicalProductsBatch",
+        "tags": [
+          "PhysicalProducts"
+        ],
+        "summary": "Create physical products in batch",
+        "externalDocs": {
+          "url": "https://developers.hotmart.com/docs/pt-BR/v1/physical-product/batch-product-create/"
+        },
+        "parameters": [
+          {
+            "name": "select",
+            "in": "query",
+            "required": false,
+            "description": "Comma-separated list of fields to include in response.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PhysicalProductBatchRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PhysicalProductBatchResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HotmartError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HotmartError"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HotmartError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/physicalproducts/api/v1/product/{product_ucode}": {
+      "put": {
+        "operationId": "updatePhysicalProduct",
+        "tags": [
+          "PhysicalProducts"
+        ],
+        "summary": "Update a physical product",
+        "externalDocs": {
+          "url": "https://developers.hotmart.com/docs/pt-BR/v1/physical-product/pp-product-update/"
+        },
+        "parameters": [
+          {
+            "name": "product_ucode",
+            "in": "path",
+            "required": true,
+            "description": "",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "select",
+            "in": "query",
+            "required": false,
+            "description": "Comma-separated list of fields to include in response.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PhysicalProductUpdateRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PhysicalProductResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HotmartError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HotmartError"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HotmartError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/physicalproducts/api/v1/product/{product_ucode}/status": {
+      "put": {
+        "operationId": "updatePhysicalProductStatus",
+        "tags": [
+          "PhysicalProducts"
+        ],
+        "summary": "Update physical product sales status",
+        "externalDocs": {
+          "url": "https://developers.hotmart.com/docs/pt-BR/v1/physical-product/pp-product-sales-update/"
+        },
+        "parameters": [
+          {
+            "name": "product_ucode",
+            "in": "path",
+            "required": true,
+            "description": "",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "select",
+            "in": "query",
+            "required": false,
+            "description": "Comma-separated list of fields to include in response.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PhysicalProductStatusRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PhysicalProductStatusResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HotmartError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HotmartError"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HotmartError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/physicalproducts/api/v1/product/{product_ucode}/variants": {
+      "patch": {
+        "operationId": "updatePhysicalProductVariants",
+        "tags": [
+          "PhysicalProducts"
+        ],
+        "summary": "Update physical product variants",
+        "externalDocs": {
+          "url": "https://developers.hotmart.com/docs/pt-BR/v1/physical-product/pp-product-variants-update/"
+        },
+        "parameters": [
+          {
+            "name": "product_ucode",
+            "in": "path",
+            "required": true,
+            "description": "",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "select",
+            "in": "query",
+            "required": false,
+            "description": "Comma-separated list of fields to include in response.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PhysicalProductVariantsRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PhysicalProductResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HotmartError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HotmartError"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HotmartError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/physicalproducts/api/v1/credentials": {
+      "post": {
+        "operationId": "createPartnerCredential",
+        "tags": [
+          "PhysicalProducts"
+        ],
+        "summary": "Register partner credential",
+        "externalDocs": {
+          "url": "https://developers.hotmart.com/docs/pt-BR/v1/physical-product/pp-credential-create/"
+        },
+        "parameters": [
+          {
+            "name": "select",
+            "in": "query",
+            "required": false,
+            "description": "Comma-separated list of fields to include in response.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PartnerCredentialRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PartnerCredentialResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HotmartError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HotmartError"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HotmartError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/physicalproducts/api/v1/credentials/{client_id}": {
+      "put": {
+        "operationId": "updatePartnerCredential",
+        "tags": [
+          "PhysicalProducts"
+        ],
+        "summary": "Update partner credential",
+        "externalDocs": {
+          "url": "https://developers.hotmart.com/docs/pt-BR/v1/physical-product/pp-credential-update/"
+        },
+        "parameters": [
+          {
+            "name": "client_id",
+            "in": "path",
+            "required": true,
+            "description": "",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "select",
+            "in": "query",
+            "required": false,
+            "description": "Comma-separated list of fields to include in response.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PartnerCredentialRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PartnerCredentialResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HotmartError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HotmartError"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HotmartError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "operationId": "deletePartnerCredential",
+        "tags": [
+          "PhysicalProducts"
+        ],
+        "summary": "Delete partner credential",
+        "externalDocs": {
+          "url": "https://developers.hotmart.com/docs/pt-BR/v1/physical-product/pp-credential-delete/"
+        },
+        "parameters": [
+          {
+            "name": "client_id",
+            "in": "path",
+            "required": true,
+            "description": "",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Credential deleted."
+          },
+          "400": {
+            "description": "Bad request.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HotmartError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HotmartError"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HotmartError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/physicalproducts/api/v1/webhook": {
+      "post": {
+        "operationId": "createPhysicalProductWebhook",
+        "tags": [
+          "PhysicalProducts"
+        ],
+        "summary": "Create physical product webhook",
+        "externalDocs": {
+          "url": "https://developers.hotmart.com/docs/pt-BR/v1/physical-product/pp-webhook-create/"
+        },
+        "parameters": [
+          {
+            "name": "select",
+            "in": "query",
+            "required": false,
+            "description": "Comma-separated list of fields to include in response.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PhysicalWebhookRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PhysicalWebhookResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HotmartError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HotmartError"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HotmartError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/physicalproducts/api/v1/webhook/{webhook_id}": {
+      "put": {
+        "operationId": "updatePhysicalProductWebhook",
+        "tags": [
+          "PhysicalProducts"
+        ],
+        "summary": "Update physical product webhook",
+        "externalDocs": {
+          "url": "https://developers.hotmart.com/docs/pt-BR/v1/physical-product/pp-webhook-update/"
+        },
+        "parameters": [
+          {
+            "name": "webhook_id",
+            "in": "path",
+            "required": true,
+            "description": "",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "select",
+            "in": "query",
+            "required": false,
+            "description": "Comma-separated list of fields to include in response.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PhysicalWebhookRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PhysicalWebhookResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HotmartError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HotmartError"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HotmartError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "operationId": "deletePhysicalProductWebhook",
+        "tags": [
+          "PhysicalProducts"
+        ],
+        "summary": "Delete physical product webhook",
+        "externalDocs": {
+          "url": "https://developers.hotmart.com/docs/pt-BR/v1/physical-product/pp-webhook-delete/"
+        },
+        "parameters": [
+          {
+            "name": "webhook_id",
+            "in": "path",
+            "required": true,
+            "description": "",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Webhook deleted."
+          },
+          "400": {
+            "description": "Bad request.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HotmartError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HotmartError"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HotmartError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/physicalproducts/api/v1/shipments/status": {
+      "post": {
+        "operationId": "updateShipmentStatus",
+        "tags": [
+          "PhysicalProducts"
+        ],
+        "summary": "Send new shipment logistics status",
+        "externalDocs": {
+          "url": "https://developers.hotmart.com/docs/pt-BR/v1/physical-product/sp-shipment-status/"
+        },
+        "parameters": [
+          {
+            "name": "select",
+            "in": "query",
+            "required": false,
+            "description": "Comma-separated list of fields to include in response.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ShipmentStatusRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShipmentStatusResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HotmartError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HotmartError"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HotmartError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/physicalproducts/api/v1/shipments/tracking": {
+      "post": {
+        "operationId": "sendShipmentTracking",
+        "tags": [
+          "PhysicalProducts"
+        ],
+        "summary": "Send shipment tracking events",
+        "externalDocs": {
+          "url": "https://developers.hotmart.com/docs/pt-BR/v1/physical-product/sp-shipment-tracking/"
+        },
+        "parameters": [
+          {
+            "name": "select",
+            "in": "query",
+            "required": false,
+            "description": "Comma-separated list of fields to include in response.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ShipmentTrackingRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShipmentTrackingResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HotmartError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HotmartError"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HotmartError"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "HotmartError": {
+        "type": "object",
+        "properties": {
+          "error": {
+            "type": "string"
+          },
+          "error_description": {
+            "type": "string"
+          },
+          "error_uri": {
+            "type": "string"
+          }
+        }
+      },
+      "PageInfo": {
+        "type": "object",
+        "properties": {
+          "total_results": {
+            "type": "integer"
+          },
+          "next_page_token": {
+            "type": "string"
+          },
+          "prev_page_token": {
+            "type": "string"
+          },
+          "results_per_page": {
+            "type": "integer"
+          }
+        }
+      },
+      "Money": {
+        "type": "object",
+        "properties": {
+          "value": {
+            "type": "number"
+          },
+          "currency_code": {
+            "type": "string"
+          }
+        }
+      },
+      "SaleProductRef": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer"
+          },
+          "name": {
+            "type": "string"
+          }
+        }
+      },
+      "SaleBuyer": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "ucode": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string"
+          }
+        }
+      },
+      "SaleProducer": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "ucode": {
+            "type": "string"
+          }
+        }
+      },
+      "SalePayment": {
+        "type": "object",
+        "properties": {
+          "method": {
+            "type": "string"
+          },
+          "installments_number": {
+            "type": "integer"
+          },
+          "type": {
+            "type": "string"
+          }
+        }
+      },
+      "SaleOffer": {
+        "type": "object",
+        "properties": {
+          "payment_mode": {
+            "type": "string"
+          },
+          "code": {
+            "type": "string"
+          }
+        }
+      },
+      "SaleTracking": {
+        "type": "object",
+        "properties": {
+          "source_sck": {
+            "type": "string"
+          },
+          "source": {
+            "type": "string"
+          },
+          "external_code": {
+            "type": "string"
+          }
+        }
+      },
+      "SalePurchase": {
+        "type": "object",
+        "properties": {
+          "transaction": {
+            "type": "string"
+          },
+          "order_date": {
+            "type": "integer"
+          },
+          "approved_date": {
+            "type": "integer"
+          },
+          "status": {
+            "type": "string"
+          },
+          "recurrency_number": {
+            "type": "integer"
+          },
+          "is_subscription": {
+            "type": "boolean"
+          },
+          "commission_as": {
+            "type": "string"
+          },
+          "price": {
+            "$ref": "#/components/schemas/Money"
+          },
+          "payment": {
+            "$ref": "#/components/schemas/SalePayment"
+          },
+          "tracking": {
+            "$ref": "#/components/schemas/SaleTracking"
+          },
+          "warranty_expire_date": {
+            "type": "integer"
+          },
+          "offer": {
+            "$ref": "#/components/schemas/SaleOffer"
+          },
+          "hotmart_fee": {
+            "$ref": "#/components/schemas/HotmartFee"
+          }
+        }
+      },
+      "HotmartFee": {
+        "type": "object",
+        "properties": {
+          "total": {
+            "type": "number"
+          },
+          "fixed": {
+            "type": "number"
+          },
+          "currency_code": {
+            "type": "string"
+          },
+          "base": {
+            "type": "number"
+          },
+          "percentage": {
+            "type": "number"
+          }
+        }
+      },
+      "SalesHistoryItem": {
+        "type": "object",
+        "properties": {
+          "product": {
+            "$ref": "#/components/schemas/SaleProductRef"
+          },
+          "buyer": {
+            "$ref": "#/components/schemas/SaleBuyer"
+          },
+          "producer": {
+            "$ref": "#/components/schemas/SaleProducer"
+          },
+          "purchase": {
+            "$ref": "#/components/schemas/SalePurchase"
+          }
+        }
+      },
+      "SalesHistoryPage": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SalesHistoryItem"
+            }
+          },
+          "page_info": {
+            "$ref": "#/components/schemas/PageInfo"
+          }
+        }
+      },
+      "SalesSummaryItem": {
+        "type": "object",
+        "properties": {
+          "total_items": {
+            "type": "integer"
+          },
+          "total_value": {
+            "$ref": "#/components/schemas/Money"
+          }
+        }
+      },
+      "SalesSummaryPage": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SalesSummaryItem"
+            }
+          },
+          "page_info": {
+            "$ref": "#/components/schemas/PageInfo"
+          }
+        }
+      },
+      "SaleUserInfo": {
+        "type": "object",
+        "properties": {
+          "ucode": {
+            "type": "string"
+          },
+          "locale": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "trade_name": {
+            "type": "string"
+          },
+          "cellphone": {
+            "type": "string"
+          },
+          "phone": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string"
+          },
+          "documents": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/UserDocument"
+            }
+          },
+          "address": {
+            "$ref": "#/components/schemas/UserAddress"
+          }
+        }
+      },
+      "UserDocument": {
+        "type": "object",
+        "properties": {
+          "value": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string"
+          }
+        }
+      },
+      "UserAddress": {
+        "type": "object",
+        "properties": {
+          "city": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string"
+          },
+          "country": {
+            "type": "string"
+          },
+          "zip_code": {
+            "type": "string"
+          },
+          "address": {
+            "type": "string"
+          },
+          "number": {
+            "type": "string"
+          },
+          "complement": {
+            "type": "string"
+          },
+          "neighborhood": {
+            "type": "string"
+          }
+        }
+      },
+      "SaleParticipant": {
+        "type": "object",
+        "properties": {
+          "role": {
+            "type": "string"
+          },
+          "user": {
+            "$ref": "#/components/schemas/SaleUserInfo"
+          }
+        }
+      },
+      "SalesUsersItem": {
+        "type": "object",
+        "properties": {
+          "transaction": {
+            "type": "string"
+          },
+          "product": {
+            "$ref": "#/components/schemas/SaleProductRef"
+          },
+          "users": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SaleParticipant"
+            }
+          }
+        }
+      },
+      "SalesUsersPage": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SalesUsersItem"
+            }
+          },
+          "page_info": {
+            "$ref": "#/components/schemas/PageInfo"
+          }
+        }
+      },
+      "CommissionEntry": {
+        "type": "object",
+        "properties": {
+          "commission": {
+            "$ref": "#/components/schemas/Money"
+          },
+          "source": {
+            "type": "string"
+          },
+          "user": {
+            "$ref": "#/components/schemas/SaleProducer"
+          }
+        }
+      },
+      "SalesCommissionsItem": {
+        "type": "object",
+        "properties": {
+          "transaction": {
+            "type": "string"
+          },
+          "product": {
+            "$ref": "#/components/schemas/SaleProductRef"
+          },
+          "exchange_rate_currency_payout": {
+            "type": "number"
+          },
+          "commissions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CommissionEntry"
+            }
+          }
+        }
+      },
+      "SalesCommissionsPage": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SalesCommissionsItem"
+            }
+          },
+          "page_info": {
+            "$ref": "#/components/schemas/PageInfo"
+          }
+        }
+      },
+      "SalesPriceDetailsItem": {
+        "type": "object",
+        "properties": {
+          "transaction": {
+            "type": "string"
+          },
+          "product": {
+            "$ref": "#/components/schemas/SaleProductRef"
+          },
+          "base": {
+            "$ref": "#/components/schemas/Money"
+          },
+          "total": {
+            "$ref": "#/components/schemas/Money"
+          },
+          "vat": {
+            "$ref": "#/components/schemas/Money"
+          },
+          "fee": {
+            "$ref": "#/components/schemas/Money"
+          },
+          "coupon": {
+            "$ref": "#/components/schemas/SaleCouponInfo"
+          },
+          "real_conversion_rate": {
+            "type": "number"
+          }
+        }
+      },
+      "SaleCouponInfo": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string"
+          },
+          "code": {
+            "type": "string"
+          },
+          "value": {
+            "type": "number"
+          }
+        }
+      },
+      "SalesPriceDetailsPage": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SalesPriceDetailsItem"
+            }
+          },
+          "page_info": {
+            "$ref": "#/components/schemas/PageInfo"
+          }
+        }
+      },
+      "RefundResponse": {
+        "type": "object",
+        "properties": {
+          "transaction": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          }
+        }
+      },
+      "GenerateBilletRequest": {
+        "type": "object",
+        "properties": {
+          "due_date": {
+            "type": "integer"
+          }
+        }
+      },
+      "GenerateBilletResponse": {
+        "type": "object",
+        "properties": {
+          "transaction": {
+            "type": "string"
+          },
+          "billet_url": {
+            "type": "string"
+          },
+          "billet_barcode": {
+            "type": "string"
+          },
+          "due_date": {
+            "type": "integer"
+          }
+        }
+      },
+      "SubscriptionPlan": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer"
+          },
+          "name": {
+            "type": "string"
+          },
+          "recurrency_period": {
+            "type": "integer"
+          },
+          "max_charge_cycles": {
+            "type": "integer"
+          },
+          "offer_code": {
+            "type": "string"
+          }
+        }
+      },
+      "SubscriptionSubscriber": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string"
+          },
+          "ucode": {
+            "type": "string"
+          }
+        }
+      },
+      "SubscriptionItem": {
+        "type": "object",
+        "properties": {
+          "subscriber_code": {
+            "type": "string"
+          },
+          "subscription_id": {
+            "type": "integer"
+          },
+          "status": {
+            "type": "string"
+          },
+          "accession_date": {
+            "type": "integer"
+          },
+          "end_accession_date": {
+            "type": "integer"
+          },
+          "request_date": {
+            "type": "integer"
+          },
+          "date_next_charge": {
+            "type": "integer"
+          },
+          "trial": {
+            "type": "boolean"
+          },
+          "plan": {
+            "$ref": "#/components/schemas/SubscriptionPlan"
+          },
+          "product": {
+            "$ref": "#/components/schemas/SaleProductRef"
+          },
+          "price": {
+            "$ref": "#/components/schemas/Money"
+          },
+          "subscriber": {
+            "$ref": "#/components/schemas/SubscriptionSubscriber"
+          }
+        }
+      },
+      "SubscriptionsPage": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SubscriptionItem"
+            }
+          },
+          "page_info": {
+            "$ref": "#/components/schemas/PageInfo"
+          }
+        }
+      },
+      "SubscriptionSummaryItem": {
+        "type": "object",
+        "properties": {
+          "subscriber_code": {
+            "type": "string"
+          },
+          "subscription_id": {
+            "type": "integer"
+          },
+          "status": {
+            "type": "string"
+          },
+          "accession_date": {
+            "type": "integer"
+          },
+          "date_next_charge": {
+            "type": "integer"
+          },
+          "lifetime": {
+            "type": "integer"
+          },
+          "plan_name": {
+            "type": "string"
+          },
+          "product_name": {
+            "type": "string"
+          },
+          "product_id": {
+            "type": "integer"
+          },
+          "subscriber": {
+            "$ref": "#/components/schemas/SubscriptionSubscriber"
+          },
+          "last_recurrency": {
+            "$ref": "#/components/schemas/SubscriptionRecurrency"
+          }
+        }
+      },
+      "SubscriptionRecurrency": {
+        "type": "object",
+        "properties": {
+          "number": {
+            "type": "integer"
+          },
+          "request_date": {
+            "type": "integer"
+          },
+          "transaction_number": {
+            "type": "string"
+          },
+          "billing_type": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          }
+        }
+      },
+      "SubscriptionsSummaryPage": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SubscriptionSummaryItem"
+            }
+          },
+          "page_info": {
+            "$ref": "#/components/schemas/PageInfo"
+          }
+        }
+      },
+      "SubscriptionTransactionItem": {
+        "type": "object",
+        "properties": {
+          "transaction": {
+            "type": "string"
+          },
+          "subscriber_code": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "recurrency_status": {
+            "type": "string"
+          },
+          "billing_type": {
+            "type": "string"
+          },
+          "payment_type": {
+            "type": "string"
+          },
+          "order_date": {
+            "type": "integer"
+          },
+          "approved_date": {
+            "type": "integer"
+          },
+          "product": {
+            "$ref": "#/components/schemas/SaleProductRef"
+          },
+          "plan": {
+            "$ref": "#/components/schemas/SubscriptionPlan"
+          },
+          "price": {
+            "$ref": "#/components/schemas/Money"
+          },
+          "buyer": {
+            "$ref": "#/components/schemas/SaleBuyer"
+          }
+        }
+      },
+      "SubscriptionTransactionsPage": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SubscriptionTransactionItem"
+            }
+          },
+          "page_info": {
+            "$ref": "#/components/schemas/PageInfo"
+          }
+        }
+      },
+      "SubscriptionPurchase": {
+        "type": "object",
+        "properties": {
+          "transaction": {
+            "type": "string"
+          },
+          "approved_date": {
+            "type": "integer"
+          },
+          "payment_engine": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "price": {
+            "$ref": "#/components/schemas/Money"
+          },
+          "payment_type": {
+            "type": "string"
+          },
+          "payment_method": {
+            "type": "string"
+          },
+          "recurrency_number": {
+            "type": "integer"
+          },
+          "under_warranty": {
+            "type": "boolean"
+          },
+          "purchase_subscription": {
+            "type": "boolean"
+          }
+        }
+      },
+      "SubscriptionPurchasesList": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/SubscriptionPurchase"
+        }
+      },
+      "CancelSubscriptionRequest": {
+        "type": "object",
+        "properties": {
+          "send_mail": {
+            "type": "boolean"
+          }
+        }
+      },
+      "CancelSubscriptionsBatchRequest": {
+        "type": "object",
+        "properties": {
+          "subscriber_code": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "send_mail": {
+            "type": "boolean"
+          }
+        }
+      },
+      "ReactivateSubscriptionRequest": {
+        "type": "object",
+        "properties": {
+          "charge": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "charge"
+        ]
+      },
+      "ReactivateSubscriptionsBatchRequest": {
+        "type": "object",
+        "properties": {
+          "subscriber_code": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "charge": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "subscriber_code",
+          "charge"
+        ]
+      },
+      "SubscriptionStatusResponse": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string"
+          },
+          "subscriber_code": {
+            "type": "string"
+          },
+          "creation_date": {
+            "type": "integer"
+          },
+          "current_recurrency": {
+            "type": "integer"
+          },
+          "date_last_recurrency": {
+            "type": "integer"
+          },
+          "date_next_charge": {
+            "type": "integer"
+          },
+          "due_day": {
+            "type": "integer"
+          },
+          "trial_period": {
+            "type": "integer"
+          },
+          "interval_type_between_charges": {
+            "type": "string"
+          },
+          "interval_between_charges": {
+            "type": "integer"
+          },
+          "max_charge_cycles": {
+            "type": "integer"
+          },
+          "activation_date": {
+            "type": "integer"
+          },
+          "shopper": {
+            "$ref": "#/components/schemas/SubscriptionShopper"
+          },
+          "fail_subscriptions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SubscriptionBatchFailure"
+            }
+          },
+          "success_subscriptions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SubscriptionBatchSuccess"
+            }
+          }
+        }
+      },
+      "SubscriptionShopper": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string"
+          },
+          "phone": {
+            "type": "string"
+          }
+        }
+      },
+      "SubscriptionBatchSuccess": {
+        "type": "object",
+        "properties": {
+          "subscriber_code": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          }
+        }
+      },
+      "SubscriptionBatchFailure": {
+        "type": "object",
+        "properties": {
+          "subscriber_code": {
+            "type": "string"
+          },
+          "error": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          }
+        }
+      },
+      "SubscriptionBatchResponse": {
+        "type": "object",
+        "properties": {
+          "success_subscriptions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SubscriptionBatchSuccess"
+            }
+          },
+          "fail_subscriptions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SubscriptionBatchFailure"
+            }
+          }
+        }
+      },
+      "ChangeDueDayRequest": {
+        "type": "object",
+        "properties": {
+          "due_day": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "due_day"
+        ]
+      },
+      "ChangeDueDayResponse": {
+        "type": "object",
+        "properties": {
+          "subscriber_code": {
+            "type": "string"
+          },
+          "due_day": {
+            "type": "integer"
+          },
+          "date_next_charge": {
+            "type": "integer"
+          }
+        }
+      },
+      "SwitchPlanOption": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "offer_key": {
+            "type": "string"
+          },
+          "recurrency_period": {
+            "type": "integer"
+          },
+          "price": {
+            "$ref": "#/components/schemas/Money"
+          }
+        }
+      },
+      "SwitchPlanListResponse": {
+        "type": "object",
+        "properties": {
+          "plans": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SwitchPlanOption"
+            }
+          }
+        }
+      },
+      "SwitchPlanRequest": {
+        "type": "object",
+        "properties": {
+          "subscriber_code": {
+            "type": "string"
+          },
+          "offer_key": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "subscriber_code",
+          "offer_key"
+        ]
+      },
+      "SwitchPlanResponse": {
+        "type": "object",
+        "properties": {
+          "subscriber_code": {
+            "type": "string"
+          },
+          "offer_key": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          }
+        }
+      },
+      "NegotiateRequest": {
+        "type": "object",
+        "properties": {
+          "subscription_id": {
+            "type": "integer"
+          },
+          "recurrencies": {
+            "type": "array",
+            "items": {
+              "type": "integer"
+            }
+          },
+          "payment_type": {
+            "type": "string"
+          },
+          "discount": {
+            "$ref": "#/components/schemas/NegotiateDiscount"
+          }
+        },
+        "required": [
+          "subscription_id",
+          "recurrencies",
+          "payment_type"
+        ]
+      },
+      "NegotiateDiscount": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string"
+          },
+          "value": {
+            "type": "number"
+          }
+        }
+      },
+      "NegotiateResponse": {
+        "type": "object",
+        "properties": {
+          "transaction": {
+            "type": "string"
+          },
+          "payment_type": {
+            "type": "string"
+          },
+          "billet_url": {
+            "type": "string"
+          },
+          "billet_barcode": {
+            "type": "string"
+          },
+          "pix_qrcode": {
+            "type": "string"
+          },
+          "pix_code": {
+            "type": "string"
+          },
+          "expiration_date": {
+            "type": "integer"
+          },
+          "amount": {
+            "$ref": "#/components/schemas/Money"
+          }
+        }
+      },
+      "PaymentLink": {
+        "type": "object",
+        "properties": {
+          "ucode": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string"
+          },
+          "product_id": {
+            "type": "integer"
+          },
+          "price": {
+            "$ref": "#/components/schemas/Money"
+          },
+          "creation_date": {
+            "type": "integer"
+          }
+        }
+      },
+      "PaymentLinksPage": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PaymentLink"
+            }
+          },
+          "page_info": {
+            "$ref": "#/components/schemas/PageInfo"
+          }
+        }
+      },
+      "CreatePaymentLinkRequest": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "price": {
+            "$ref": "#/components/schemas/Money"
+          },
+          "payment_types": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "max_installments": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "name",
+          "price"
+        ]
+      },
+      "CreatePaymentLinkOfferRequest": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "price": {
+            "$ref": "#/components/schemas/Money"
+          },
+          "payment_types": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "name",
+          "price"
+        ]
+      },
+      "PaymentLinkOfferResponse": {
+        "type": "object",
+        "properties": {
+          "offer_code": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string"
+          },
+          "price": {
+            "$ref": "#/components/schemas/Money"
+          }
+        }
+      },
+      "CreatePaymentLinkPlanRequest": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "periodicity": {
+            "type": "string"
+          },
+          "price": {
+            "$ref": "#/components/schemas/Money"
+          },
+          "max_charge_cycles": {
+            "type": "integer"
+          },
+          "trial_period": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "name",
+          "periodicity",
+          "price"
+        ]
+      },
+      "PaymentLinkPlanResponse": {
+        "type": "object",
+        "properties": {
+          "plan_code": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string"
+          },
+          "periodicity": {
+            "type": "string"
+          },
+          "price": {
+            "$ref": "#/components/schemas/Money"
+          }
+        }
+      },
+      "ChargeByValueRequest": {
+        "type": "object",
+        "properties": {
+          "payment_token": {
+            "type": "string"
+          },
+          "product_id": {
+            "type": "integer"
+          },
+          "price": {
+            "$ref": "#/components/schemas/Money"
+          },
+          "installments": {
+            "type": "integer"
+          },
+          "buyer_email": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "payment_token",
+          "product_id",
+          "price"
+        ]
+      },
+      "ChargeByOfferRequest": {
+        "type": "object",
+        "properties": {
+          "payment_token": {
+            "type": "string"
+          },
+          "offer_code": {
+            "type": "string"
+          },
+          "installments": {
+            "type": "integer"
+          },
+          "buyer_email": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "payment_token",
+          "offer_code"
+        ]
+      },
+      "TokenChargeResponse": {
+        "type": "object",
+        "properties": {
+          "transaction": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "price": {
+            "$ref": "#/components/schemas/Money"
+          }
+        }
+      },
+      "Product": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer"
+          },
+          "name": {
+            "type": "string"
+          },
+          "ucode": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "created_at": {
+            "type": "integer"
+          },
+          "format": {
+            "type": "string"
+          },
+          "is_subscription": {
+            "type": "boolean"
+          },
+          "warranty_period": {
+            "type": "integer"
+          }
+        }
+      },
+      "ProductsPage": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Product"
+            }
+          },
+          "page_info": {
+            "$ref": "#/components/schemas/PageInfo"
+          }
+        }
+      },
+      "ProductOffer": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "payment_mode": {
+            "type": "string"
+          },
+          "price": {
+            "$ref": "#/components/schemas/Money"
+          },
+          "is_main_offer": {
+            "type": "boolean"
+          },
+          "is_currency_conversion_enabled": {
+            "type": "boolean"
+          },
+          "is_smart_recovery_enabled": {
+            "type": "boolean"
+          }
+        }
+      },
+      "ProductOffersPage": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProductOffer"
+            }
+          },
+          "page_info": {
+            "$ref": "#/components/schemas/PageInfo"
+          }
+        }
+      },
+      "ProductPlan": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "payment_mode": {
+            "type": "string"
+          },
+          "periodicity": {
+            "type": "string"
+          },
+          "max_charge_cycles": {
+            "type": "integer"
+          },
+          "trial_period": {
+            "type": "integer"
+          },
+          "price": {
+            "$ref": "#/components/schemas/Money"
+          }
+        }
+      },
+      "ProductPlansPage": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProductPlan"
+            }
+          },
+          "page_info": {
+            "$ref": "#/components/schemas/PageInfo"
+          }
+        }
+      },
+      "ProductConfigurationRequest": {
+        "type": "object",
+        "properties": {
+          "block_transactional_emails": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "block_transactional_emails"
+        ]
+      },
+      "ProductConfigurationResponse": {
+        "type": "object",
+        "properties": {
+          "product_id": {
+            "type": "integer"
+          },
+          "block_transactional_emails": {
+            "type": "boolean"
+          }
+        }
+      },
+      "CreateCouponRequest": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "discount": {
+            "type": "number"
+          },
+          "start_date": {
+            "type": "integer"
+          },
+          "end_date": {
+            "type": "integer"
+          },
+          "affiliate": {
+            "type": "string"
+          },
+          "offer_ids": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "code",
+          "discount"
+        ]
+      },
+      "Coupon": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer"
+          },
+          "coupon_code": {
+            "type": "string"
+          },
+          "active": {
+            "type": "boolean"
+          },
+          "status": {
+            "type": "string"
+          },
+          "discount": {
+            "type": "number"
+          },
+          "start_date": {
+            "type": "integer"
+          },
+          "end_date": {
+            "type": "integer"
+          },
+          "time_zone": {
+            "type": "object"
+          },
+          "affiliate": {
+            "type": "string"
+          }
+        }
+      },
+      "CouponsPage": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Coupon"
+            }
+          },
+          "page_info": {
+            "$ref": "#/components/schemas/PageInfo"
+          }
+        }
+      },
+      "ClubModule": {
+        "type": "object",
+        "properties": {
+          "module_id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "sequence": {
+            "type": "integer"
+          },
+          "is_extra": {
+            "type": "boolean"
+          },
+          "is_extra_paid": {
+            "type": "boolean"
+          },
+          "is_public": {
+            "type": "boolean"
+          },
+          "pages": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ClubPageSummary"
+            }
+          }
+        }
+      },
+      "ClubPageSummary": {
+        "type": "object",
+        "properties": {
+          "page_id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string"
+          },
+          "published": {
+            "type": "boolean"
+          }
+        }
+      },
+      "ClubModulesList": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/ClubModule"
+        }
+      },
+      "ClubPageV2": {
+        "type": "object",
+        "properties": {
+          "page_id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string"
+          },
+          "page_order": {
+            "type": "integer"
+          },
+          "published": {
+            "type": "boolean"
+          },
+          "has_media": {
+            "type": "boolean"
+          },
+          "rates_average": {
+            "type": "number"
+          },
+          "total_comments": {
+            "type": "integer"
+          },
+          "drip_config": {
+            "type": "object"
+          }
+        }
+      },
+      "ClubPagesV2List": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/ClubPageV2"
+        }
+      },
+      "ClubPageV1": {
+        "type": "object",
+        "properties": {
+          "page_id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string"
+          },
+          "page_order": {
+            "type": "integer"
+          },
+          "published": {
+            "type": "boolean"
+          }
+        }
+      },
+      "ClubPagesV1List": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/ClubPageV1"
+        }
+      },
+      "ClubUser": {
+        "type": "object",
+        "properties": {
+          "user_id": {
+            "type": "string"
+          },
+          "engagement": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string"
+          },
+          "last_access_date": {
+            "type": "integer"
+          },
+          "role": {
+            "type": "string"
+          },
+          "first_access_date": {
+            "type": "integer"
+          },
+          "locale": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "access_count": {
+            "type": "integer"
+          },
+          "plus_access": {
+            "type": "string"
+          },
+          "progress": {
+            "$ref": "#/components/schemas/ClubUserProgress"
+          },
+          "purchase_date": {
+            "type": "integer"
+          },
+          "class_id": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string"
+          }
+        }
+      },
+      "ClubUserProgress": {
+        "type": "object",
+        "properties": {
+          "completed": {
+            "type": "integer"
+          },
+          "completed_percentage": {
+            "type": "integer"
+          },
+          "total": {
+            "type": "integer"
+          }
+        }
+      },
+      "ClubUsersPage": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ClubUser"
+            }
+          },
+          "page_info": {
+            "$ref": "#/components/schemas/PageInfo"
+          }
+        }
+      },
+      "ClubLessonProgress": {
+        "type": "object",
+        "properties": {
+          "page_id": {
+            "type": "string"
+          },
+          "page_name": {
+            "type": "string"
+          },
+          "module_name": {
+            "type": "string"
+          },
+          "is_module_extra": {
+            "type": "boolean"
+          },
+          "is_completed": {
+            "type": "boolean"
+          },
+          "completed_date": {
+            "type": "integer"
+          }
+        }
+      },
+      "ClubUserLessonsResponse": {
+        "type": "object",
+        "properties": {
+          "lessons": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ClubLessonProgress"
+            }
+          }
+        }
+      },
+      "EventInfo": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer"
+          },
+          "name": {
+            "type": "string"
+          },
+          "start_date": {
+            "type": "integer"
+          },
+          "end_date": {
+            "type": "integer"
+          },
+          "location": {
+            "type": "string"
+          },
+          "lots": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EventLot"
+            }
+          },
+          "ticket_types": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EventTicketType"
+            }
+          }
+        }
+      },
+      "EventLot": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        }
+      },
+      "EventTicketType": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        }
+      },
+      "EventParticipant": {
+        "type": "object",
+        "properties": {
+          "eticket": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "checkin_date": {
+            "type": "integer"
+          },
+          "participant_name": {
+            "type": "string"
+          },
+          "participant_email": {
+            "type": "string"
+          },
+          "buyer_name": {
+            "type": "string"
+          },
+          "buyer_email": {
+            "type": "string"
+          },
+          "ticket_type": {
+            "type": "string"
+          },
+          "lot": {
+            "type": "string"
+          }
+        }
+      },
+      "EventParticipantsPage": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EventParticipant"
+            }
+          },
+          "page_info": {
+            "$ref": "#/components/schemas/PageInfo"
+          }
+        }
+      },
+      "UserProfile": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer"
+          },
+          "ucode": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string"
+          },
+          "locale": {
+            "type": "string"
+          },
+          "timezone": {
+            "type": "string"
+          },
+          "picture_url": {
+            "type": "string"
+          }
+        }
+      },
+      "AccountInfoGraphQLRequest": {
+        "type": "object",
+        "properties": {
+          "query": {
+            "type": "string"
+          },
+          "variables": {
+            "type": "object"
+          }
+        },
+        "required": [
+          "query"
+        ]
+      },
+      "AccountInfoGraphQLResponse": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "object"
+          },
+          "errors": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          }
+        }
+      },
+      "PhysicalProductV1Request": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "category": {
+            "type": "string"
+          },
+          "sku": {
+            "type": "string"
+          },
+          "price": {
+            "$ref": "#/components/schemas/Money"
+          },
+          "weight_grams": {
+            "type": "integer"
+          },
+          "dimensions": {
+            "$ref": "#/components/schemas/PhysicalDimensions"
+          }
+        },
+        "required": [
+          "name",
+          "price"
+        ]
+      },
+      "PhysicalDimensions": {
+        "type": "object",
+        "properties": {
+          "height_cm": {
+            "type": "number"
+          },
+          "width_cm": {
+            "type": "number"
+          },
+          "length_cm": {
+            "type": "number"
+          }
+        }
+      },
+      "PhysicalProductVariant": {
+        "type": "object",
+        "properties": {
+          "sku": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "price": {
+            "$ref": "#/components/schemas/Money"
+          },
+          "stock": {
+            "type": "integer"
+          },
+          "attributes": {
+            "type": "object"
+          }
+        }
+      },
+      "PhysicalProductV2Request": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "category": {
+            "type": "string"
+          },
+          "variants": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PhysicalProductVariant"
+            }
+          }
+        },
+        "required": [
+          "name",
+          "variants"
+        ]
+      },
+      "PhysicalProductBatchRequest": {
+        "type": "object",
+        "properties": {
+          "products": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PhysicalProductV2Request"
+            }
+          }
+        },
+        "required": [
+          "products"
+        ]
+      },
+      "PhysicalProductBatchItem": {
+        "type": "object",
+        "properties": {
+          "product_ucode": {
+            "type": "string"
+          },
+          "sku": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "error": {
+            "type": "string"
+          }
+        }
+      },
+      "PhysicalProductBatchResponse": {
+        "type": "object",
+        "properties": {
+          "succeeded": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PhysicalProductBatchItem"
+            }
+          },
+          "failed": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PhysicalProductBatchItem"
+            }
+          }
+        }
+      },
+      "PhysicalProductUpdateRequest": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "category": {
+            "type": "string"
+          },
+          "price": {
+            "$ref": "#/components/schemas/Money"
+          }
+        }
+      },
+      "PhysicalProductResponse": {
+        "type": "object",
+        "properties": {
+          "product_ucode": {
+            "type": "string"
+          },
+          "product_id": {
+            "type": "integer"
+          },
+          "name": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          }
+        }
+      },
+      "PhysicalProductStatusRequest": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "status"
+        ]
+      },
+      "PhysicalProductStatusResponse": {
+        "type": "object",
+        "properties": {
+          "product_ucode": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          }
+        }
+      },
+      "PhysicalProductVariantsRequest": {
+        "type": "object",
+        "properties": {
+          "variants": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PhysicalProductVariant"
+            }
+          }
+        },
+        "required": [
+          "variants"
+        ]
+      },
+      "PartnerCredentialRequest": {
+        "type": "object",
+        "properties": {
+          "client_id": {
+            "type": "string"
+          },
+          "client_secret": {
+            "type": "string"
+          },
+          "token_url": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "client_id",
+          "client_secret"
+        ]
+      },
+      "PartnerCredentialResponse": {
+        "type": "object",
+        "properties": {
+          "client_id": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          }
+        }
+      },
+      "PhysicalWebhookRequest": {
+        "type": "object",
+        "properties": {
+          "url": {
+            "type": "string"
+          },
+          "events": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "hottok": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "url",
+          "events"
+        ]
+      },
+      "PhysicalWebhookResponse": {
+        "type": "object",
+        "properties": {
+          "webhook_id": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string"
+          },
+          "events": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "status": {
+            "type": "string"
+          }
+        }
+      },
+      "ShipmentStatusRequest": {
+        "type": "object",
+        "properties": {
+          "transaction": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "occurred_at": {
+            "type": "integer"
+          },
+          "description": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "transaction",
+          "status"
+        ]
+      },
+      "ShipmentStatusResponse": {
+        "type": "object",
+        "properties": {
+          "transaction": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          }
+        }
+      },
+      "ShipmentTrackingEvent": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "location": {
+            "type": "string"
+          },
+          "occurred_at": {
+            "type": "integer"
+          }
+        }
+      },
+      "ShipmentTrackingRequest": {
+        "type": "object",
+        "properties": {
+          "transaction": {
+            "type": "string"
+          },
+          "carrier": {
+            "type": "string"
+          },
+          "tracking_code": {
+            "type": "string"
+          },
+          "tracking_url": {
+            "type": "string"
+          },
+          "events": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ShipmentTrackingEvent"
+            }
+          }
+        },
+        "required": [
+          "transaction",
+          "tracking_code"
+        ]
+      },
+      "ShipmentTrackingResponse": {
+        "type": "object",
+        "properties": {
+          "transaction": {
+            "type": "string"
+          },
+          "tracking_code": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  }
+}
