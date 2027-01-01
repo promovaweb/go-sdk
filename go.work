@@ -35,6 +35,8 @@ use (
 	./connectors/composio/meta-ads/mcp
 	./connectors/composio/notion
 	./connectors/composio/notion/mcp
+	./connectors/composio/slack
+	./connectors/composio/slack/mcp
 	./connectors/eduzz
 	./connectors/herdr
 	./connectors/hotmart
@@ -94,3 +96,5 @@ replace github.com/promovaweb/go-sdk/connectors/composio/linkedin v0.5.0 => ./co
 replace github.com/promovaweb/go-sdk/connectors/composio/meta-ads v0.5.0 => ./connectors/composio/meta-ads
 
 replace github.com/promovaweb/go-sdk/connectors/composio/notion v0.5.0 => ./connectors/composio/notion
+
+replace github.com/promovaweb/go-sdk/connectors/composio/slack v0.5.0 => ./connectors/composio/slack

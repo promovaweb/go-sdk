@@ -1,0 +1,955 @@
+{
+  "schema_version": "1.0.0",
+  "module": "slack",
+  "version": "0.1.0",
+  "title": "Ferramentas MCP do Slack pelo Composio",
+  "description": "Referência completa das ferramentas MCP para ler canais, mensagens não lidas, threads e operar no Slack via Composio.",
+  "groups": [
+    {
+      "name": "default",
+      "description": "Perfil padrão somente leitura: contas, usuário conectado, canais, mensagens não lidas, busca, histórico, threads e usuários.",
+      "isolated": false,
+      "default": true,
+      "enable": "habilitado por padrão",
+      "tools": [
+        "slack_get_channel_info",
+        "slack_get_conversation_history",
+        "slack_get_thread_replies",
+        "slack_get_unread_from_user",
+        "slack_get_unread_messages",
+        "slack_get_workspace_user",
+        "slack_list_accounts",
+        "slack_list_channels",
+        "slack_list_users",
+        "slack_search_messages"
+      ]
+    },
+    {
+      "name": "delete",
+      "description": "Grupo isolado para exclusão permanente de mensagens sob confirmação com prévia do canal e do conteúdo.",
+      "isolated": true,
+      "default": false,
+      "enable": "slackmcp.WithDeleteMessage() + sdkmcp.AllowDelete() + sdkmcp.WithGroups(\"delete\")",
+      "tools": [
+        "slack_delete_message"
+      ]
+    },
+    {
+      "name": "invite",
+      "description": "Grupo isolado para convidar usuários para um canal, resolvendo o nome de cada convidado na prévia.",
+      "isolated": true,
+      "default": false,
+      "enable": "slackmcp.WithInviteUsers() + sdkmcp.AllowWrite() + sdkmcp.WithGroups(\"invite\")",
+      "tools": [
+        "slack_invite_users"
+      ]
+    },
+    {
+      "name": "send",
+      "description": "Grupo isolado para enviar mensagens e responder em threads como a pessoa conectada, com aviso de alcance e bloqueio de menções em massa sem opt-in.",
+      "isolated": true,
+      "default": false,
+      "enable": "slackmcp.WithSendMessage() + sdkmcp.AllowWrite() + sdkmcp.WithGroups(\"send\")",
+      "tools": [
+        "slack_reply_thread",
+        "slack_send_message"
+      ]
+    },
+    {
+      "name": "write",
+      "description": "Escrita comum sob confirmação: adicionar/remover reações e editar texto de mensagens.",
+      "isolated": false,
+      "default": false,
+      "enable": "slackmcp.WithWrite() + sdkmcp.AllowWrite() + sdkmcp.WithGroups(\"write\")",
+      "tools": [
+        "slack_add_reaction",
+        "slack_remove_reaction",
+        "slack_update_message"
+      ]
+    }
+  ],
+  "tools": [
+    {
+      "name": "slack_add_reaction",
+      "local_name": "add_reaction",
+      "description": "Adiciona uma reação de emoji a uma mensagem do Slack sob confirmação humana.",
+      "example_prompt": "adicione a reação thumbsup na mensagem 1700000000.000100 do canal C01GENERAL",
+      "group": "write",
+      "default": false,
+      "permission": "write",
+      "confirmation": {
+        "required": true,
+        "example_preview": "Add reaction :\"thumbsup\": on Slack\nAccount: \"work\" (\"Work Slack\")\nChannel: \"#geral\" (C01GENERAL, public) — visible to 42 members\nMessage timestamp: \"1700000000.000100\"\nAuthor: \"Alice Silva\" (U01ALICE)\n--- BEGIN Message (1 lines, 41 chars) ---\n\u003e Deploy da versao 0.2.0 agendado para 18h.\n--- END Message ---"
+      },
+      "enable": "slackmcp.WithWrite() + sdkmcp.AllowWrite() + sdkmcp.WithGroups(\"write\")",
+      "methods": [
+        "Client.AddReaction"
+      ],
+      "params": [
+        {
+          "name": "account",
+          "type": "string",
+          "required": false,
+          "description": "Apelido da conta Slack cadastrada para o usuário autenticado; obrigatório quando há mais de uma conta.",
+          "example": "work"
+        },
+        {
+          "name": "channel",
+          "type": "string",
+          "required": true,
+          "description": "ID do canal, grupo privado ou conversa direta no Slack (por exemplo, C0123456789).",
+          "example": "C01GENERAL"
+        },
+        {
+          "name": "name",
+          "type": "string",
+          "required": true,
+          "description": "Nome do emoji da reação, sem dois-pontos (por exemplo, thumbsup).",
+          "example": "thumbsup"
+        },
+        {
+          "name": "timestamp",
+          "type": "string",
+          "required": true,
+          "description": "Timestamp da mensagem no Slack (por exemplo, 1700000000.000100).",
+          "example": "1700000000.000100"
+        }
+      ],
+      "returns": {
+        "description": "Confirmação da adição da reação com account, channel, timestamp, name, added e log_id."
+      }
+    },
+    {
+      "name": "slack_delete_message",
+      "local_name": "delete_message",
+      "description": "Apaga permanentemente uma mensagem do Slack (ação sem volta), exibindo canal, autor e texto na confirmação.",
+      "example_prompt": "apague a mensagem 1700000000.000100 do canal C01GENERAL",
+      "group": "delete",
+      "isolated": true,
+      "default": false,
+      "permission": "delete",
+      "confirmation": {
+        "required": true,
+        "example_preview": "PERMANENTLY DELETE Slack message (cannot be undone)\nAccount: \"work\" (\"Work Slack\")\nChannel: \"#geral\" (C01GENERAL, public) — visible to 42 members\nMessage timestamp: \"1700000000.000100\"\nAuthor: \"Alice Silva\" (U01ALICE)\nThread replies: 1 — WARNING: deleting this parent message leaves its 1 thread replies as an orphaned thread (replies remain visible in the thread, not deleted).\n--- BEGIN Message to delete (1 lines, 41 chars) ---\n\u003e Deploy da versao 0.2.0 agendado para 18h.\n--- END Message to delete ---"
+      },
+      "enable": "slackmcp.WithDeleteMessage() + sdkmcp.AllowDelete() + sdkmcp.WithGroups(\"delete\")",
+      "methods": [
+        "Client.DeleteMessage"
+      ],
+      "params": [
+        {
+          "name": "account",
+          "type": "string",
+          "required": false,
+          "description": "Apelido da conta Slack cadastrada para o usuário autenticado; obrigatório quando há mais de uma conta.",
+          "example": "work"
+        },
+        {
+          "name": "channel",
+          "type": "string",
+          "required": true,
+          "description": "ID do canal, grupo privado ou conversa direta no Slack (por exemplo, C0123456789).",
+          "example": "C01GENERAL"
+        },
+        {
+          "name": "thread_ts",
+          "type": "string",
+          "required": false,
+          "description": "Timestamp da mensagem raiz da thread.",
+          "example": "1700000000.000100"
+        },
+        {
+          "name": "ts",
+          "type": "string",
+          "required": true,
+          "description": "Timestamp da mensagem no Slack (por exemplo, 1700000000.000100).",
+          "example": "1700000000.000100"
+        }
+      ],
+      "returns": {
+        "description": "Confirmação da exclusão permanente da mensagem com account, channel, ts, deleted e log_id."
+      }
+    },
+    {
+      "name": "slack_get_channel_info",
+      "local_name": "get_channel_info",
+      "description": "Consulta metadados detalhados de um canal do Slack (nome, visibilidade, quantidade de membros, tópico e propósito).",
+      "example_prompt": "quantas pessoas estão no canal C01GENERAL?",
+      "group": "default",
+      "default": true,
+      "permission": "read",
+      "confirmation": {
+        "required": false
+      },
+      "enable": "Ligada no perfil padrão.",
+      "methods": [
+        "Client.GetConversationInfo"
+      ],
+      "params": [
+        {
+          "name": "account",
+          "type": "string",
+          "required": false,
+          "description": "Apelido da conta Slack cadastrada para o usuário autenticado; obrigatório quando há mais de uma conta.",
+          "example": "work"
+        },
+        {
+          "name": "channel",
+          "type": "string",
+          "required": true,
+          "description": "ID do canal, grupo privado ou conversa direta no Slack (por exemplo, C0123456789).",
+          "example": "C01GENERAL"
+        }
+      ],
+      "returns": {
+        "description": "Metadados verificados do canal (id, name, visibility, is_private, is_archived, num_members, topic e purpose)."
+      }
+    },
+    {
+      "name": "slack_get_conversation_history",
+      "local_name": "get_conversation_history",
+      "description": "Lê o histórico recente de mensagens de um canal ou conversa direta do Slack.",
+      "example_prompt": "mostre as últimas mensagens do canal C01GENERAL",
+      "group": "default",
+      "default": true,
+      "permission": "read",
+      "confirmation": {
+        "required": false
+      },
+      "enable": "Ligada no perfil padrão.",
+      "methods": [
+        "Client.FetchConversationHistory"
+      ],
+      "params": [
+        {
+          "name": "account",
+          "type": "string",
+          "required": false,
+          "description": "Apelido da conta Slack cadastrada para o usuário autenticado; obrigatório quando há mais de uma conta.",
+          "example": "work"
+        },
+        {
+          "name": "channel",
+          "type": "string",
+          "required": true,
+          "description": "ID do canal, grupo privado ou conversa direta no Slack (por exemplo, C0123456789).",
+          "example": "C01GENERAL"
+        },
+        {
+          "name": "cursor",
+          "type": "string",
+          "required": false,
+          "description": "Cursor de paginação devolvido em next_cursor na chamada anterior.",
+          "example": "cur_2"
+        },
+        {
+          "name": "latest",
+          "type": "string",
+          "required": false,
+          "description": "Timestamp limite final do intervalo de mensagens.",
+          "example": "1700000900.000000"
+        },
+        {
+          "name": "limit",
+          "type": "integer",
+          "required": false,
+          "description": "Quantidade máxima de itens retornados por página (1 a 50, padrão 20).",
+          "example": "20"
+        },
+        {
+          "name": "oldest",
+          "type": "string",
+          "required": false,
+          "description": "Timestamp inicial do intervalo de mensagens.",
+          "example": "1700000000.000000"
+        }
+      ],
+      "returns": {
+        "description": "Lista paginada de mensagens da conversa com campos textuais marcados como Untrusted, has_more, next_cursor e complete."
+      }
+    },
+    {
+      "name": "slack_get_thread_replies",
+      "local_name": "get_thread_replies",
+      "description": "Lê as respostas de uma thread do Slack a partir do canal e do timestamp da mensagem raiz.",
+      "example_prompt": "leia as respostas da thread 1700000000.000100 no canal C01GENERAL",
+      "group": "default",
+      "default": true,
+      "permission": "read",
+      "confirmation": {
+        "required": false
+      },
+      "enable": "Ligada no perfil padrão.",
+      "methods": [
+        "Client.FetchThreadReplies"
+      ],
+      "params": [
+        {
+          "name": "account",
+          "type": "string",
+          "required": false,
+          "description": "Apelido da conta Slack cadastrada para o usuário autenticado; obrigatório quando há mais de uma conta.",
+          "example": "work"
+        },
+        {
+          "name": "channel",
+          "type": "string",
+          "required": true,
+          "description": "ID do canal, grupo privado ou conversa direta no Slack (por exemplo, C0123456789).",
+          "example": "C01GENERAL"
+        },
+        {
+          "name": "cursor",
+          "type": "string",
+          "required": false,
+          "description": "Cursor de paginação devolvido em next_cursor na chamada anterior.",
+          "example": "cur_2"
+        },
+        {
+          "name": "limit",
+          "type": "integer",
+          "required": false,
+          "description": "Quantidade máxima de itens retornados por página (1 a 50, padrão 20).",
+          "example": "20"
+        },
+        {
+          "name": "ts",
+          "type": "string",
+          "required": true,
+          "description": "Timestamp da mensagem no Slack (por exemplo, 1700000000.000100).",
+          "example": "1700000000.000100"
+        }
+      ],
+      "returns": {
+        "description": "Lista paginada de respostas da thread com campos textuais marcados como Untrusted, has_more, next_cursor e complete."
+      }
+    },
+    {
+      "name": "slack_get_unread_from_user",
+      "local_name": "get_unread_from_user",
+      "description": "Lista mensagens diretas não lidas recebidas de um usuário específico do Slack.",
+      "example_prompt": "tenho mensagens diretas não lidas da U01ALICE?",
+      "group": "default",
+      "default": true,
+      "permission": "read",
+      "confirmation": {
+        "required": false
+      },
+      "enable": "Ligada no perfil padrão.",
+      "methods": [
+        "Client.GetUnreadMessagesFromUser"
+      ],
+      "params": [
+        {
+          "name": "account",
+          "type": "string",
+          "required": false,
+          "description": "Apelido da conta Slack cadastrada para o usuário autenticado; obrigatório quando há mais de uma conta.",
+          "example": "work"
+        },
+        {
+          "name": "limit",
+          "type": "integer",
+          "required": false,
+          "description": "Quantidade máxima de itens retornados por página (1 a 50, padrão 20).",
+          "example": "20"
+        },
+        {
+          "name": "user_id",
+          "type": "string",
+          "required": true,
+          "description": "ID do usuário no Slack (por exemplo, U0123456789).",
+          "example": "U01ALICE"
+        }
+      ],
+      "returns": {
+        "description": "Lista de mensagens diretas não lidas enviadas pelo usuário informado, com has_more, next_cursor e complete."
+      }
+    },
+    {
+      "name": "slack_get_unread_messages",
+      "local_name": "get_unread_messages",
+      "description": "Lista mensagens não lidas aguardando resposta em um canal do Slack.",
+      "example_prompt": "quais mensagens não lidas existem no canal C01GENERAL?",
+      "group": "default",
+      "default": true,
+      "permission": "read",
+      "confirmation": {
+        "required": false
+      },
+      "enable": "Ligada no perfil padrão.",
+      "methods": [
+        "Client.ListUnreadChannelMessages"
+      ],
+      "params": [
+        {
+          "name": "account",
+          "type": "string",
+          "required": false,
+          "description": "Apelido da conta Slack cadastrada para o usuário autenticado; obrigatório quando há mais de uma conta.",
+          "example": "work"
+        },
+        {
+          "name": "channel",
+          "type": "string",
+          "required": true,
+          "description": "ID do canal, grupo privado ou conversa direta no Slack (por exemplo, C0123456789).",
+          "example": "C01GENERAL"
+        },
+        {
+          "name": "cursor",
+          "type": "string",
+          "required": false,
+          "description": "Cursor de paginação devolvido em next_cursor na chamada anterior.",
+          "example": "cur_2"
+        },
+        {
+          "name": "limit",
+          "type": "integer",
+          "required": false,
+          "description": "Quantidade máxima de itens retornados por página (1 a 50, padrão 20).",
+          "example": "20"
+        }
+      ],
+      "returns": {
+        "description": "Lista de mensagens não lidas do canal informado, com has_more, next_cursor e complete."
+      }
+    },
+    {
+      "name": "slack_get_workspace_user",
+      "local_name": "get_workspace_user",
+      "description": "Retorna a identidade do usuário e do workspace conectados na conta Slack (User Token).",
+      "example_prompt": "qual usuário e workspace estão conectados no Slack?",
+      "group": "default",
+      "default": true,
+      "permission": "read",
+      "confirmation": {
+        "required": false
+      },
+      "enable": "Ligada no perfil padrão.",
+      "methods": [
+        "Client.WhoAmI"
+      ],
+      "params": [
+        {
+          "name": "account",
+          "type": "string",
+          "required": false,
+          "description": "Apelido da conta Slack cadastrada para o usuário autenticado; obrigatório quando há mais de uma conta.",
+          "example": "work"
+        }
+      ],
+      "returns": {
+        "description": "Identidade do usuário e do workspace conectados (user_id, user, team_id, team e url)."
+      }
+    },
+    {
+      "name": "slack_invite_users",
+      "local_name": "invite_users",
+      "description": "Convida um ou mais usuários para um canal do Slack, mostrando canal, contagem de membros e nomes resolvidos na confirmação.",
+      "example_prompt": "convide U01ALICE e U02BOB para o canal C01GENERAL",
+      "group": "invite",
+      "isolated": true,
+      "default": false,
+      "permission": "write",
+      "confirmation": {
+        "required": true,
+        "example_preview": "Invite users to Slack channel\nAccount: \"work\" (\"Work Slack\")\nChannel: \"#geral\" (C01GENERAL, public) — visible to 42 members\nExternal sharing: internal workspace only (not shared externally)\nForce partial invite: false\nUsers to invite (2):\n- \"Alice Silva\" (U01ALICE) [WARNING: already in channel]\n- \"Bob Costa\" (U02BOB)"
+      },
+      "enable": "slackmcp.WithInviteUsers() + sdkmcp.AllowWrite() + sdkmcp.WithGroups(\"invite\")",
+      "methods": [
+        "Client.GetUserInfo",
+        "Client.InviteUsersToChannel"
+      ],
+      "params": [
+        {
+          "name": "account",
+          "type": "string",
+          "required": false,
+          "description": "Apelido da conta Slack cadastrada para o usuário autenticado; obrigatório quando há mais de uma conta.",
+          "example": "work"
+        },
+        {
+          "name": "channel",
+          "type": "string",
+          "required": true,
+          "description": "ID do canal, grupo privado ou conversa direta no Slack (por exemplo, C0123456789).",
+          "example": "C01GENERAL"
+        },
+        {
+          "name": "force",
+          "type": "boolean",
+          "required": false,
+          "description": "Quando true, continua convidando os IDs válidos mesmo que algum ID falhe.",
+          "example": "false"
+        },
+        {
+          "name": "users",
+          "type": "array",
+          "required": true,
+          "description": "Lista de IDs de usuários do Slack a convidar (1 a 30).",
+          "example": "[\"U01ALICE\", \"U02BOB\"]"
+        }
+      ],
+      "returns": {
+        "description": "Confirmação do convite com account, channel, users, invited e log_id."
+      }
+    },
+    {
+      "name": "slack_list_accounts",
+      "local_name": "list_accounts",
+      "description": "Lista os apelidos de contas Slack configuradas para o usuário autenticado, sem expor chaves ou tokens.",
+      "example_prompt": "quais contas Slack estão configuradas?",
+      "group": "default",
+      "default": true,
+      "permission": "read",
+      "confirmation": {
+        "required": false
+      },
+      "enable": "Ligada no perfil padrão.",
+      "params": [],
+      "returns": {
+        "description": "Lista de apelidos e rótulos de contas Slack cadastradas para o usuário autenticado, sem segredos."
+      }
+    },
+    {
+      "name": "slack_list_channels",
+      "local_name": "list_channels",
+      "description": "Lista canais públicos, privados ou conversas diretas visíveis para o usuário conectado no Slack.",
+      "example_prompt": "liste os canais ativos do Slack",
+      "group": "default",
+      "default": true,
+      "permission": "read",
+      "confirmation": {
+        "required": false
+      },
+      "enable": "Ligada no perfil padrão.",
+      "methods": [
+        "Client.ListAllChannels"
+      ],
+      "params": [
+        {
+          "name": "account",
+          "type": "string",
+          "required": false,
+          "description": "Apelido da conta Slack cadastrada para o usuário autenticado; obrigatório quando há mais de uma conta.",
+          "example": "work"
+        },
+        {
+          "name": "cursor",
+          "type": "string",
+          "required": false,
+          "description": "Cursor de paginação devolvido em next_cursor na chamada anterior.",
+          "example": "cur_2"
+        },
+        {
+          "name": "exclude_archived",
+          "type": "boolean",
+          "required": false,
+          "description": "Quando true, omite canais arquivados da listagem.",
+          "example": "true"
+        },
+        {
+          "name": "limit",
+          "type": "integer",
+          "required": false,
+          "description": "Quantidade máxima de itens retornados por página (1 a 50, padrão 20).",
+          "example": "20"
+        },
+        {
+          "name": "types",
+          "type": "string",
+          "required": false,
+          "description": "Tipos de conversa separados por vírgula (public_channel, private_channel, mpim, im).",
+          "example": "public_channel,private_channel"
+        }
+      ],
+      "returns": {
+        "description": "Lista paginada de canais visíveis com id, name, visibility, is_archived, num_members, next_cursor e complete."
+      }
+    },
+    {
+      "name": "slack_list_users",
+      "local_name": "list_users",
+      "description": "Lista os usuários do workspace do Slack para resolver nomes e IDs.",
+      "example_prompt": "liste os usuários do workspace no Slack",
+      "group": "default",
+      "default": true,
+      "permission": "read",
+      "confirmation": {
+        "required": false
+      },
+      "enable": "Ligada no perfil padrão.",
+      "methods": [
+        "Client.ListAllUsers"
+      ],
+      "params": [
+        {
+          "name": "account",
+          "type": "string",
+          "required": false,
+          "description": "Apelido da conta Slack cadastrada para o usuário autenticado; obrigatório quando há mais de uma conta.",
+          "example": "work"
+        },
+        {
+          "name": "cursor",
+          "type": "string",
+          "required": false,
+          "description": "Cursor de paginação devolvido em next_cursor na chamada anterior.",
+          "example": "cur_2"
+        },
+        {
+          "name": "limit",
+          "type": "integer",
+          "required": false,
+          "description": "Quantidade máxima de itens retornados por página (1 a 50, padrão 20).",
+          "example": "20"
+        }
+      ],
+      "returns": {
+        "description": "Lista paginada de usuários do workspace com id, name, real_name, display_name, is_bot, deleted, next_cursor e complete."
+      }
+    },
+    {
+      "name": "slack_remove_reaction",
+      "local_name": "remove_reaction",
+      "description": "Remove uma reação de emoji de uma mensagem do Slack sob confirmação humana.",
+      "example_prompt": "remova a reação thumbsup da mensagem 1700000000.000100 no canal C01GENERAL",
+      "group": "write",
+      "default": false,
+      "permission": "write",
+      "confirmation": {
+        "required": true,
+        "example_preview": "Remove reaction :\"thumbsup\": on Slack\nAccount: \"work\" (\"Work Slack\")\nChannel: \"#geral\" (C01GENERAL, public) — visible to 42 members\nMessage timestamp: \"1700000000.000100\"\nAuthor: \"Alice Silva\" (U01ALICE)\n--- BEGIN Message (1 lines, 41 chars) ---\n\u003e Deploy da versao 0.2.0 agendado para 18h.\n--- END Message ---"
+      },
+      "enable": "slackmcp.WithWrite() + sdkmcp.AllowWrite() + sdkmcp.WithGroups(\"write\")",
+      "methods": [
+        "Client.RemoveReaction"
+      ],
+      "params": [
+        {
+          "name": "account",
+          "type": "string",
+          "required": false,
+          "description": "Apelido da conta Slack cadastrada para o usuário autenticado; obrigatório quando há mais de uma conta.",
+          "example": "work"
+        },
+        {
+          "name": "channel",
+          "type": "string",
+          "required": true,
+          "description": "ID do canal, grupo privado ou conversa direta no Slack (por exemplo, C0123456789).",
+          "example": "C01GENERAL"
+        },
+        {
+          "name": "name",
+          "type": "string",
+          "required": true,
+          "description": "Nome do emoji da reação, sem dois-pontos (por exemplo, thumbsup).",
+          "example": "thumbsup"
+        },
+        {
+          "name": "timestamp",
+          "type": "string",
+          "required": true,
+          "description": "Timestamp da mensagem no Slack (por exemplo, 1700000000.000100).",
+          "example": "1700000000.000100"
+        }
+      ],
+      "returns": {
+        "description": "Confirmação da remoção da reação com account, channel, timestamp, name, removed e log_id."
+      }
+    },
+    {
+      "name": "slack_reply_thread",
+      "local_name": "reply_thread",
+      "description": "Responde em uma thread do Slack como a pessoa conectada, com aviso de alcance e bloqueio de menções em massa sem opt-in.",
+      "example_prompt": "responda na thread 1700000000.000100 do canal C01GENERAL",
+      "group": "send",
+      "isolated": true,
+      "default": false,
+      "permission": "write",
+      "confirmation": {
+        "required": true,
+        "example_preview": "Reply to Slack thread (as connected user)\nAccount: \"work\" (\"Work Slack\")\nChannel: \"#geral\" (C01GENERAL, public) — visible to 42 members\nExternal sharing: internal workspace only (not shared externally)\nThread parent timestamp: \"1700000000.000100\"\nBroadcast to channel: false\nAllow broadcast mentions: false\nUnfurl links: default\nUnfurl media: default\nParent author: \"Alice Silva\" (U01ALICE)\nParent message: \"Deploy da versao 0.2.0 agendado para 18h.\"\n--- BEGIN Reply (1 lines, 18 chars) ---\n\u003e Acompanhando aqui.\n--- END Reply ---"
+      },
+      "enable": "slackmcp.WithSendMessage() + sdkmcp.AllowWrite() + sdkmcp.WithGroups(\"send\")",
+      "methods": [
+        "Client.ReplyThread"
+      ],
+      "params": [
+        {
+          "name": "account",
+          "type": "string",
+          "required": false,
+          "description": "Apelido da conta Slack cadastrada para o usuário autenticado; obrigatório quando há mais de uma conta.",
+          "example": "work"
+        },
+        {
+          "name": "allow_broadcast_mentions",
+          "type": "boolean",
+          "required": false,
+          "description": "Precisa ser true para permitir menções em massa (@channel, @here, @everyone ou menções de grupo).",
+          "example": "false"
+        },
+        {
+          "name": "broadcast_to_channel",
+          "type": "boolean",
+          "required": false,
+          "description": "Quando true, também publica a resposta da thread no canal principal.",
+          "example": "false"
+        },
+        {
+          "name": "channel",
+          "type": "string",
+          "required": true,
+          "description": "ID do canal, grupo privado ou conversa direta no Slack (por exemplo, C0123456789).",
+          "example": "C01GENERAL"
+        },
+        {
+          "name": "markdown",
+          "type": "string",
+          "required": true,
+          "description": "Conteúdo da mensagem em Markdown do Slack.",
+          "example": "Bom dia! A release 0.2.0 foi publicada."
+        },
+        {
+          "name": "thread_ts",
+          "type": "string",
+          "required": true,
+          "description": "Timestamp da mensagem raiz da thread.",
+          "example": "1700000000.000100"
+        },
+        {
+          "name": "unfurl_links",
+          "type": "boolean",
+          "required": false,
+          "description": "Controla a prévia automática de links na mensagem.",
+          "example": "false"
+        },
+        {
+          "name": "unfurl_media",
+          "type": "boolean",
+          "required": false,
+          "description": "Controla a prévia automática de mídia na mensagem.",
+          "example": "false"
+        }
+      ],
+      "returns": {
+        "description": "Confirmação do envio da resposta na thread com account, channel, ts, thread_ts, sent e log_id."
+      }
+    },
+    {
+      "name": "slack_search_messages",
+      "local_name": "search_messages",
+      "description": "Busca mensagens no Slack usando a sintaxe de pesquisa nativa (por exemplo, in:#geral from:@alice).",
+      "example_prompt": "busque mensagens sobre deploy no canal geral",
+      "group": "default",
+      "default": true,
+      "permission": "read",
+      "confirmation": {
+        "required": false
+      },
+      "enable": "Ligada no perfil padrão.",
+      "methods": [
+        "Client.SearchMessages"
+      ],
+      "params": [
+        {
+          "name": "account",
+          "type": "string",
+          "required": false,
+          "description": "Apelido da conta Slack cadastrada para o usuário autenticado; obrigatório quando há mais de uma conta.",
+          "example": "work"
+        },
+        {
+          "name": "limit",
+          "type": "integer",
+          "required": false,
+          "description": "Quantidade máxima de itens retornados por página (1 a 50, padrão 20).",
+          "example": "20"
+        },
+        {
+          "name": "page",
+          "type": "integer",
+          "required": false,
+          "description": "Número da página (a partir de 1) para paginação de busca.",
+          "example": "1"
+        },
+        {
+          "name": "query",
+          "type": "string",
+          "required": true,
+          "description": "Consulta na sintaxe de busca do Slack (por exemplo, in:#geral from:@alice).",
+          "example": "deploy in:#geral"
+        },
+        {
+          "name": "sort",
+          "type": "string",
+          "required": false,
+          "description": "Critério de ordenação dos resultados da busca.",
+          "enum": [
+            {
+              "value": "score",
+              "description": "Ordena por relevância."
+            },
+            {
+              "value": "timestamp",
+              "description": "Ordena por data e hora da mensagem."
+            }
+          ],
+          "example": "timestamp"
+        },
+        {
+          "name": "sort_dir",
+          "type": "string",
+          "required": false,
+          "description": "Direção da ordenação dos resultados da busca.",
+          "enum": [
+            {
+              "value": "asc",
+              "description": "Ordem crescente (mais antigo primeiro)."
+            },
+            {
+              "value": "desc",
+              "description": "Ordem decrescente (mais recente primeiro)."
+            }
+          ],
+          "example": "desc"
+        }
+      ],
+      "returns": {
+        "description": "Resultados paginados da busca de mensagens com total, page, page_count, has_more e complete."
+      }
+    },
+    {
+      "name": "slack_send_message",
+      "local_name": "send_message",
+      "description": "Envia uma mensagem em Markdown para um canal ou DM do Slack como a pessoa conectada, exigindo confirmação humana com prévia completa.",
+      "example_prompt": "envie uma mensagem no canal C01GENERAL avisando da release",
+      "group": "send",
+      "isolated": true,
+      "default": false,
+      "permission": "write",
+      "confirmation": {
+        "required": true,
+        "example_preview": "Send Slack message (as connected user)\nAccount: \"work\" (\"Work Slack\")\nChannel: \"#geral\" (C01GENERAL, public) — visible to 42 members\nExternal sharing: internal workspace only (not shared externally)\nAllow broadcast mentions: false\nUnfurl links: default\nUnfurl media: default\n--- BEGIN Message (1 lines, 39 chars) ---\n\u003e Bom dia! A release 0.2.0 foi publicada.\n--- END Message ---"
+      },
+      "enable": "slackmcp.WithSendMessage() + sdkmcp.AllowWrite() + sdkmcp.WithGroups(\"send\")",
+      "methods": [
+        "Client.WriteMessage"
+      ],
+      "params": [
+        {
+          "name": "account",
+          "type": "string",
+          "required": false,
+          "description": "Apelido da conta Slack cadastrada para o usuário autenticado; obrigatório quando há mais de uma conta.",
+          "example": "work"
+        },
+        {
+          "name": "allow_broadcast_mentions",
+          "type": "boolean",
+          "required": false,
+          "description": "Precisa ser true para permitir menções em massa (@channel, @here, @everyone ou menções de grupo).",
+          "example": "false"
+        },
+        {
+          "name": "channel",
+          "type": "string",
+          "required": true,
+          "description": "ID do canal, grupo privado ou conversa direta no Slack (por exemplo, C0123456789).",
+          "example": "C01GENERAL"
+        },
+        {
+          "name": "markdown",
+          "type": "string",
+          "required": true,
+          "description": "Conteúdo da mensagem em Markdown do Slack.",
+          "example": "Bom dia! A release 0.2.0 foi publicada."
+        },
+        {
+          "name": "unfurl_links",
+          "type": "boolean",
+          "required": false,
+          "description": "Controla a prévia automática de links na mensagem.",
+          "example": "false"
+        },
+        {
+          "name": "unfurl_media",
+          "type": "boolean",
+          "required": false,
+          "description": "Controla a prévia automática de mídia na mensagem.",
+          "example": "false"
+        }
+      ],
+      "returns": {
+        "description": "Confirmação do envio da mensagem com account, channel, ts, sent e log_id."
+      }
+    },
+    {
+      "name": "slack_update_message",
+      "local_name": "update_message",
+      "description": "Edita o texto em Markdown de uma mensagem existente no Slack sob confirmação humana com prévia do texto anterior e do novo.",
+      "example_prompt": "edite a mensagem 1700000000.000100 no canal C01GENERAL",
+      "group": "write",
+      "default": false,
+      "permission": "write",
+      "confirmation": {
+        "required": true,
+        "example_preview": "Update Slack message\nAccount: \"work\" (\"Work Slack\")\nChannel: \"#geral\" (C01GENERAL, public) — visible to 42 members\nExternal sharing: internal workspace only (not shared externally)\nMessage timestamp: \"1700000000.000100\"\nAuthor: \"Alice Silva\" (U01ALICE)\nAllow broadcast mentions: false\n--- BEGIN Current message (1 lines, 41 chars) ---\n\u003e Deploy da versao 0.2.0 agendado para 18h.\n--- END Current message ---\n--- BEGIN Updated message (1 lines, 29 chars) ---\n\u003e Deploy concluido com sucesso.\n--- END Updated message ---"
+      },
+      "enable": "slackmcp.WithWrite() + sdkmcp.AllowWrite() + sdkmcp.WithGroups(\"write\")",
+      "methods": [
+        "Client.UpdateMessage"
+      ],
+      "params": [
+        {
+          "name": "account",
+          "type": "string",
+          "required": false,
+          "description": "Apelido da conta Slack cadastrada para o usuário autenticado; obrigatório quando há mais de uma conta.",
+          "example": "work"
+        },
+        {
+          "name": "allow_broadcast_mentions",
+          "type": "boolean",
+          "required": false,
+          "description": "Precisa ser true para permitir menções em massa (@channel, @here, @everyone ou menções de grupo).",
+          "example": "false"
+        },
+        {
+          "name": "channel",
+          "type": "string",
+          "required": true,
+          "description": "ID do canal, grupo privado ou conversa direta no Slack (por exemplo, C0123456789).",
+          "example": "C01GENERAL"
+        },
+        {
+          "name": "markdown_text",
+          "type": "string",
+          "required": true,
+          "description": "Novo texto em Markdown para substituir a mensagem existente.",
+          "example": "Atualização: deploy concluído."
+        },
+        {
+          "name": "thread_ts",
+          "type": "string",
+          "required": false,
+          "description": "Timestamp da mensagem raiz da thread.",
+          "example": "1700000000.000100"
+        },
+        {
+          "name": "ts",
+          "type": "string",
+          "required": true,
+          "description": "Timestamp da mensagem no Slack (por exemplo, 1700000000.000100).",
+          "example": "1700000000.000100"
+        }
+      ],
+      "returns": {
+        "description": "Confirmação da edição da mensagem com account, channel, ts, updated e log_id."
+      }
+    }
+  ]
+}
