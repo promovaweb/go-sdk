@@ -37,11 +37,11 @@ Unificar a fundação Go da Promovaweb (`identity`, `tenant`, `vault`, `mcp`, `c
 | `identity` | `github.com/promovaweb/go-sdk/identity` | stdlib pura | 0001 | pronto |
 | `tenant` | `github.com/promovaweb/go-sdk/tenant` | stdlib pura | 0001 | pronto |
 | `vault` | `github.com/promovaweb/go-sdk/vault` | `toml`, `x/crypto` | 0001 | pronto |
-| `mcp` | `github.com/promovaweb/go-sdk/mcp` | `modelcontextprotocol/go-sdk`, `jwt`, `x/crypto` | 0003 | planejado |
-| `mcp/store/sqlite` | `github.com/promovaweb/go-sdk/mcp/store/sqlite` | `modernc.org/sqlite` | 0003 | planejado |
-| `cli` | `github.com/promovaweb/go-sdk/cli` | `spf13/cobra` | 0003 | planejado |
-| `tui` | `github.com/promovaweb/go-sdk/tui` | `charm.land/*` v2 | 0003 | planejado |
-| `server` | `github.com/promovaweb/go-sdk/server` | `go-sdk/mcp` | 0003 | planejado |
+| `mcp` | `github.com/promovaweb/go-sdk/mcp` | `modelcontextprotocol/go-sdk`, `jwt`, `x/crypto` | 0003 | pronto |
+| `mcp/store/sqlite` | `github.com/promovaweb/go-sdk/mcp/store/sqlite` | `modernc.org/sqlite` | 0003 | pronto |
+| `cli` | `github.com/promovaweb/go-sdk/cli` | `spf13/cobra` | 0003 | pronto |
+| `tui` | `github.com/promovaweb/go-sdk/tui` | `charm.land/*` v2 | 0003 | pronto |
+| `server` | `github.com/promovaweb/go-sdk/server` | `go-sdk/mcp` | 0003 | pronto |
 
 ## Specs
 
@@ -49,7 +49,7 @@ Unificar a fundação Go da Promovaweb (`identity`, `tenant`, `vault`, `mcp`, `c
 | --- | --- | --- | --- |
 | 0001 | Bootstrap do monorepo e fundação inicial (identity, tenant, vault) | v0.1.0 | done |
 | 0002 | Marca oficial Brandfy (logo, ícones, social card) e mascote Gopher | v0.2.0 | done |
-| 0003 | Fundação MCP, CLI, TUI e Server | v0.2.0 | in_progress |
+| 0003 | Fundação MCP, CLI, TUI e Server | v0.2.0 | done |
 | 0004 | Histórico transcrito do motor MCP (`go-sdk-mcp`) | v0.2.0 | done |
 
 ## Notas

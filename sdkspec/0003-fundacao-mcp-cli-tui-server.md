@@ -1,6 +1,6 @@
 # 0003 Fundação MCP, CLI, TUI e Server
 
-Status: in_progress
+Status: done
 Release: v0.2.0
 
 ## Objetivo
@@ -57,18 +57,18 @@ Configurações de porta/bind/env opcionais documentadas em cada pacote.
 
 ## Testes
 
-- [ ] R1, R2: `go test -race ./...` e `go vet ./...` em `mcp/` e `mcp/store/sqlite/`
-- [ ] R3: `go test -race ./...` e `go vet ./...` em `cli/`
-- [ ] R4: `go test -race ./...` e `go vet ./...` em `tui/`
-- [ ] R5: `go test -race ./...` e `go vet ./...` em `server/`
+- [x] R1, R2: `go test -race ./...` e `go vet ./...` em `mcp/` e `mcp/store/sqlite/`
+- [x] R3: `go test -race ./...` e `go vet ./...` em `cli/`
+- [x] R4: `go test -race ./...` e `go vet ./...` em `tui/`
+- [x] R5: `go test -race ./...` e `go vet ./...` em `server/`
 
 ## Tarefas
 
-- [ ] Migrar e evoluir `mcp/` e `mcp/store/sqlite/`
-- [ ] Extrair motor `cli/`
-- [ ] Extrair motor `tui/`
-- [ ] Extrair `server/` sobre `go-sdk/mcp`
-- [ ] Validar `make test && make vet` e publicar release `v0.2.0`
+- [x] Migrar e evoluir `mcp/` e `mcp/store/sqlite/` (`847960f`)
+- [x] Extrair motor `cli/` (`031029a`)
+- [x] Extrair motor `tui/` (`4900727`)
+- [x] Extrair `server/` sobre `go-sdk/mcp` (`f1139fb`)
+- [x] Validar `make test && make vet` e publicar release `v0.2.0`
 
 ## Notas
 

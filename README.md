@@ -25,6 +25,11 @@ Cada pacote neste repositório possui seu próprio `go.mod` e versionamento sinc
 | `identity` | `github.com/promovaweb/go-sdk/identity` | Nenhuma (stdlib pura) | Modelo imutável de ator/identidade e helpers de `context.Context`. |
 | `tenant` | `github.com/promovaweb/go-sdk/tenant` | Nenhuma (stdlib pura) | Contexto multi-tenant *fail-closed*, validação de ID e middleware `net/http`. |
 | `vault` | `github.com/promovaweb/go-sdk/vault` | Mínimas (`toml`, `x/crypto`) | Cofre cifrado de credenciais (AES-256-GCM), rotação de chave e `settings.toml`. |
+| `mcp` | `github.com/promovaweb/go-sdk/mcp` | `modelcontextprotocol/go-sdk`, `jwt`, `x/crypto` | Servidor MCP stdio/HTTP, OAuth 2.1, permissões, confirmação, Resources, Prompts, Completion, `Catalog()` e `CallTool` in-process. |
+| `mcp/store/sqlite` | `github.com/promovaweb/go-sdk/mcp/store/sqlite` | `modernc.org/sqlite` | Persistência SQLite para OAuth e confirmações do `mcp`. |
+| `cli` | `github.com/promovaweb/go-sdk/cli` | `spf13/cobra`, `x/term` | Motor CLI com OpenCLI, `--json`, `--skill`, completion e exit codes tipados. |
+| `tui` | `github.com/promovaweb/go-sdk/tui` | `charm.land/*` v2 | Motor visual Bubble Tea v2 com shell, componentes, overlays, tema modern unix e harness por frame. |
+| `server` | `github.com/promovaweb/go-sdk/server` | `go-sdk/mcp` | Servidor HTTP com `/api/v1`, OpenAPI, SPA embutido via `fs.FS` e montagem direta de `go-sdk/mcp`. |
 
 ## Requisitos
 
