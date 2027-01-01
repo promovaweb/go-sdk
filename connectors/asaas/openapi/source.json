@@ -1,0 +1,12 @@
+{
+  "spec_url": "openapi/openapi.json",
+  "docs_urls": [
+    "https://docs.asaas.com/reference/asaas/llms.txt"
+  ],
+  "format": "json",
+  "last_sync": "2027-01-01T03:15:00Z",
+  "sha256": "a7c7483a836d53d8a6b8d3f6b8d03acbc3f7cfe5af0f149d8fa1360d2c7cc29e",
+  "api_version": "3.0.0",
+  "etag": "",
+  "path_prefix": "/v3"
+}
