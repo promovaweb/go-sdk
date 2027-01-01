@@ -8,6 +8,7 @@ use (
 	./connectors/chatwoot
 	./connectors/clickup
 	./connectors/eduzz
+	./connectors/herdr
 	./connectors/hotmart
 	./connectors/hotmart/mcp
 	./connectors/hubspot

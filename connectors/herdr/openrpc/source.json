@@ -1,0 +1,12 @@
+{
+  "spec_url": "openrpc/upstream-bundled.json",
+  "docs_urls": [
+    "https://github.com/herdrdev/herdr-core/blob/master/schema/README.md",
+    "https://github.com/herdrdev/herdr-core/blob/master/docs/security.md"
+  ],
+  "format": "json",
+  "last_sync": "2027-01-01T04:32:58Z",
+  "sha256": "3b98d2b7ad68e7d812fe16ec3a8a842f9c46d4a0af6253c0fa136dba7eb5c318",
+  "api_version": "0.1.23",
+  "etag": ""
+}
