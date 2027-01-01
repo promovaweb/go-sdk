@@ -1,6 +1,19 @@
 # Contribuindo com o Promovaweb Go SDK
 
-Obrigado pelo interesse em contribuir com o `promovaweb/go-sdk`.
+Obrigado pelo interesse em colaborar com o `promovaweb/go-sdk`.
+
+## Política de colaboração (somente Issues)
+
+Este repositório aceita colaboração externa **exclusivamente por meio de Issues** (relatos de bugs, sugestões de melhoria, pedidos de novos connectors/módulos e dúvidas técnicas).
+
+- **Não aceitamos Pull Requests externos.** Pull Requests neste repositório são de uso interno da equipe da Promovaweb no fluxo oficial `dev` → `staging` (CI) → `main` (CI + release).
+- Antes de abrir uma Issue, verifique se já existe uma Issue semelhante aberta e inclua o módulo afetado, a versão do Go e os passos para reproduzir ou o caso de uso esperado.
+
+## Fluxo interno de desenvolvimento (`dev -> staging -> main`)
+
+- Toda mudança nasce em uma spec sob `sdkspec/NNNN-slug.md` (`SDKSPEC.md`).
+- O desenvolvimento acontece na branch `dev` (1 commit por módulo ou connector).
+- Para publicar uma release: PR interno `dev` → `staging` (aguarda CI verde + merge), depois PR interno `staging` → `main` (aguarda CI verde + merge), seguido pelas tags sincronizadas e GitHub Release.
 
 ## Arquitetura multi-módulo e `go.work`
 

@@ -19,6 +19,7 @@ de bug, ajuste de texto, documentação, skill ou ativo visual) exige uma spec e
 ## 2. Fluxo de branches e releases (`dev -> staging -> main`)
 
 - Nunca desenvolva diretamente na `main`.
+- **Pull Requests são de uso exclusivamente interno da equipe Promovaweb** (a colaboração pública externa acontece somente via Issues, conforme `CONTRIBUTING.md`).
 - `dev`: desenvolvimento contínuo (commits individuais por módulo/connector).
 - `staging`: recebe Pull Request de `dev` e executa a CI (`.github/workflows/ci.yml`)
   antes de promover para produção.
