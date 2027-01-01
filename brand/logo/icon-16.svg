@@ -1,6 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 64 64" role="img" aria-label="Go SDK">
-  <title>Go SDK</title>
-  <rect width="64" height="64" rx="13" fill="#00161E"/>
-  <path d="M12 5 H17.5 A3.5 3.5 0 0 1 21 8.5 V28.5 A11.5 11.5 0 0 0 32.5 40 H55.5 A3.5 3.5 0 0 1 59 43.5 V52 A7 7 0 0 1 52 59 H12 A7 7 0 0 1 5 52 V12 A7 7 0 0 1 12 5 Z" fill="#C6F4ED"/>
-  <rect x="26.5" y="5" width="32.5" height="32.5" rx="6.5" fill="#14E0C8"/>
-</svg>

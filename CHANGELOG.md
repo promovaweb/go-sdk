@@ -10,7 +10,6 @@ e este projeto adere ao [Versionamento Semântico](https://semver.org/lang/pt-BR
 ## [0.2.0] - 2027-01-01
 
 ### Added
-- Marca institucional Brandfy (`brand/logo/`) com logos light/dark, ícones e social card, separada do mascote Go Gopher (`brand/mascot/gopher-promovaweb.png`).
 - Skill única orquestradora `skills/go-sdk/` com referências sob demanda em `skills/go-sdk/references/` (`identity-tenant`, `vault`, `mcp`, `cli`, `tui`, `server`), compatível com Antigravity (`agy`), Claude Code e Codex.
 - `mcp/v0.2.0` e `mcp/store/sqlite/v0.2.0`: servidor MCP com OAuth 2.1, permissões, confirmação vinculada à prévia, integração com `identity/` e `tenant/`, Resources, Prompts, Completion, `Catalog()`, `CallTool` in-process e hooks HTTP/OAuth.
 - `cli/v0.2.0`: motor reutilizável de CLI (Cobra, OpenCLI, `--json`, `--skill`, exit codes).
