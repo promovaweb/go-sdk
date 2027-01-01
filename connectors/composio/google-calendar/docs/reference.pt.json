@@ -1,0 +1,1312 @@
+{
+  "schema_version": 1,
+  "sdk": {
+    "name": "google-calendar-composio-sdk-go",
+    "title": "Google Agenda (Composio) SDK para Go",
+    "description": "SDK da Promovaweb para você integrar o Google Agenda pelo Composio no seu sistema desenvolvido em Go."
+  },
+  "common_params": {
+    "ctx": "Contexto da chamada usado para cancelamento e tempo limite da requisição."
+  },
+  "common_errors": [
+    {
+      "name": "ErrProviderAPI",
+      "description": "A API do Google Agenda rejeitou a operação (por exemplo, permissão negada, recurso inexistente ou limite de cota). Inspecione *ProviderError para ler código e status retornados pelo Google antes de decidir se vale tentar novamente."
+    },
+    {
+      "name": "composio.ErrUnauthorized",
+      "description": "A chave da API do Composio ou a conta conectada do Google Agenda não foi aceita. Revise COMPOSIO_API_KEY, o identificador da conta conectada e se o token OAuth ainda está ativo."
+    },
+    {
+      "name": "composio.ErrRateLimited",
+      "description": "O Composio ou o Google Agenda limitou temporariamente o volume de chamadas. Aguarde o intervalo indicado antes de repetir leituras."
+    },
+    {
+      "name": "composio.ErrWriteResponseUnreadable",
+      "description": "Uma operação de escrita ou exclusão pode ter sido aplicada no Google Agenda, mas a resposta se perdeu ou veio ilegível. Consulte a agenda antes de repetir a chamada para evitar duplicidade."
+    },
+    {
+      "name": "context.DeadlineExceeded",
+      "description": "O tempo limite definido no contexto expirou antes da conclusão da chamada. Aumente o prazo do contexto ou verifique a conectividade de rede."
+    }
+  ],
+  "services": {
+    "Client": "Cliente tipado para executar as 50 ferramentas do Google Agenda no Composio e os 4 atalhos de alto nível (criar reunião, listar próximos eventos, buscar horários livres e reagendar evento). É seguro para uso concorrente."
+  },
+  "constants": {
+    "DefaultVersion": "Versão fixa do toolkit Google Calendar no Composio usada por padrão quando nenhuma versão é informada.",
+    "SlugBatchEvents": "Identificador da ferramenta do Composio que executa operações de eventos em lote.",
+    "SlugClearCalendar": "Identificador da ferramenta do Composio que apaga todos os eventos da agenda principal.",
+    "SlugCreateCalendar": "Identificador da ferramenta do Composio que cria uma nova agenda secundária.",
+    "SlugCreateEvent": "Identificador da ferramenta do Composio que cria um evento em uma agenda.",
+    "SlugDeleteACL": "Identificador da ferramenta do Composio que remove uma regra de controle de acesso de uma agenda.",
+    "SlugDeleteCalendar": "Identificador da ferramenta do Composio que exclui permanentemente uma agenda secundária.",
+    "SlugDeleteCalendarListEntry": "Identificador da ferramenta do Composio que remove uma agenda da lista visível do usuário.",
+    "SlugDeleteEvent": "Identificador da ferramenta do Composio que exclui um evento de uma agenda.",
+    "SlugDuplicateCalendar": "Identificador da ferramenta do Composio que cria uma nova agenda secundária a partir de um título.",
+    "SlugFindEvent": "Identificador da ferramenta do Composio que busca eventos com filtros de texto e período.",
+    "SlugFindFreeSlots": "Identificador da ferramenta do Composio que calcula janelas livres entre uma ou mais agendas.",
+    "SlugGetACL": "Identificador da ferramenta do Composio que consulta uma regra de acesso específica.",
+    "SlugGetCalendar": "Identificador da ferramenta do Composio que obtém os metadados de uma agenda.",
+    "SlugGetCalendarListEntry": "Identificador da ferramenta do Composio que consulta uma agenda na lista do usuário.",
+    "SlugGetCalendarProfile": "Identificador da ferramenta descontinuada do Composio que retorna o perfil de agenda do usuário.",
+    "SlugGetColors": "Identificador da ferramenta do Composio que retorna a paleta oficial de cores de agendas e eventos.",
+    "SlugGetCurrentDateTime": "Identificador da ferramenta do Composio que consulta data e hora atuais em um fuso horário.",
+    "SlugGetCurrentUser": "Identificador da ferramenta do Composio que retorna dados da conta autenticada no Google Agenda.",
+    "SlugGetEvent": "Identificador da ferramenta do Composio que obtém os detalhes completos de um evento.",
+    "SlugGetSetting": "Identificador da ferramenta do Composio que lê uma preferência específica da conta.",
+    "SlugImportEvent": "Identificador da ferramenta do Composio que importa uma cópia privada de evento via iCalendar.",
+    "SlugInsertACL": "Identificador da ferramenta do Composio que concede acesso a uma agenda criando uma regra ACL.",
+    "SlugInsertCalendarListEntry": "Identificador da ferramenta do Composio que adiciona uma agenda existente à lista do usuário.",
+    "SlugListACLs": "Identificador da ferramenta do Composio que lista as regras de compartilhamento de uma agenda.",
+    "SlugListBuildings": "Identificador da ferramenta do Composio que lista os prédios cadastrados no Google Workspace.",
+    "SlugListCalendarResources": "Identificador da ferramenta do Composio que lista salas e recursos agendáveis no Google Workspace.",
+    "SlugListCalendars": "Identificador da ferramenta do Composio que lista as agendas da lista do usuário.",
+    "SlugListEventInstances": "Identificador da ferramenta do Composio que lista ocorrências individuais de um evento recorrente.",
+    "SlugListEvents": "Identificador da ferramenta do Composio que lista eventos de uma agenda com filtros e paginação.",
+    "SlugListEventsAllCalendars": "Identificador da ferramenta do Composio que consulta eventos em várias agendas de uma só vez.",
+    "SlugListSettings": "Identificador da ferramenta do Composio que lista todas as configurações da conta no Google Agenda.",
+    "SlugListSettingsLegacy": "Identificador da ferramenta descontinuada do Composio para listar configurações da agenda.",
+    "SlugMoveEvent": "Identificador da ferramenta do Composio que transfere um evento para outra agenda.",
+    "SlugPatchACL": "Identificador da ferramenta do Composio que altera parcialmente uma regra de acesso.",
+    "SlugPatchCalendar": "Identificador da ferramenta do Composio que atualiza parcialmente os metadados de uma agenda.",
+    "SlugPatchCalendarListEntry": "Identificador da ferramenta do Composio que ajusta parcialmente a exibição de uma agenda na lista.",
+    "SlugPatchEvent": "Identificador da ferramenta do Composio que modifica apenas os campos informados de um evento.",
+    "SlugQueryFreeBusy": "Identificador da ferramenta do Composio que consulta intervalos ocupados de agendas ou grupos.",
+    "SlugQuickAddEvent": "Identificador da ferramenta do Composio que cria um evento a partir de texto em linguagem natural.",
+    "SlugRemoveAttendee": "Identificador da ferramenta do Composio que retira um participante de um evento.",
+    "SlugStopChannel": "Identificador da ferramenta do Composio que encerra um canal de notificações push ativo.",
+    "SlugSyncEvents": "Identificador da ferramenta descontinuada do Composio para sincronização incremental de eventos.",
+    "SlugUpdateACL": "Identificador da ferramenta do Composio que substitui uma regra de acesso existente.",
+    "SlugUpdateCalendar": "Identificador da ferramenta do Composio que substitui os metadados de uma agenda.",
+    "SlugUpdateCalendarListEntry": "Identificador da ferramenta do Composio que substitui as preferências de uma agenda na lista.",
+    "SlugUpdateEvent": "Identificador da ferramenta do Composio que substitui os dados de um evento existente.",
+    "SlugWatchACLs": "Identificador da ferramenta do Composio que abre um canal de notificações para mudanças de ACL.",
+    "SlugWatchCalendarList": "Identificador da ferramenta do Composio que abre um canal de notificações para mudanças na lista de agendas.",
+    "SlugWatchEvents": "Identificador da ferramenta do Composio que abre um canal de notificações para mudanças de eventos.",
+    "SlugWatchSettings": "Identificador da ferramenta do Composio que abre um canal de notificações para mudanças de configurações."
+  },
+  "errors": {
+    "ErrEventResultUncertain": "A criação ou o reagendamento terminou sem retornar o identificador do evento. O evento pode já ter sido gravado no Google Agenda; consulte a agenda antes de repetir a operação para não criar duplicatas.",
+    "ErrFreeSlotsUnavailable": "A resposta do Google Agenda trouxe erros para uma ou mais agendas consultadas, impedindo calcular disponibilidade confiável. Revise as permissões das agendas informadas e o payload bruto antes de oferecer horários.",
+    "ErrProviderAPI": "A execução falhou na própria API do Google Agenda, e não na plataforma do Composio. Faça errors.As para *ProviderError para inspecionar o código, o status HTTP e a mensagem devolvidos pelo Google.",
+    "ErrUnrecognizedResponse": "A ferramenta respondeu sem erro, mas o JSON veio vazio, inválido ou fora do formato esperado pelo atalho. Verifique Raw e LogID no resultado para diagnosticar a mudança no payload."
+  },
+  "types": {
+    "BatchEventsParams": {
+      "description": "Parâmetros para disparar múltiplas operações de eventos em uma única chamada em lote.",
+      "fields": {
+        "FailFast": "Interrompe o processamento após o primeiro lote que devolver erro 4xx (exceto 404 em exclusão).",
+        "Operations": "Lista de objetos JSON descrevendo cada operação a executar no lote."
+      }
+    },
+    "ClearCalendarParams": {
+      "description": "Parâmetros para esvaziar todos os eventos da agenda principal da conta.",
+      "fields": {
+        "CalendarID": "Identificador da agenda principal a limpar, normalmente \"primary\" ou o e-mail da conta."
+      }
+    },
+    "CreateCalendarParams": {
+      "description": "Dados para criar uma nova agenda secundária na conta conectada.",
+      "fields": {
+        "Description": "Texto descritivo sobre a finalidade da nova agenda.",
+        "Location": "Localização geográfica associada à agenda em texto livre.",
+        "Summary": "Título exibido para a nova agenda.",
+        "Timezone": "Nome IANA do fuso horário padrão da agenda, como \"America/Sao_Paulo\"."
+      }
+    },
+    "CreateEventParams": {
+      "description": "Parâmetros completos para criação direta de um evento no Google Agenda.",
+      "fields": {
+        "Attendees": "Participantes convidados em formato JSON aceito pela ferramenta.",
+        "BirthdayProperties": "Propriedades extras quando o evento representa um aniversário.",
+        "CalendarID": "Agenda de destino; quando omitida, a ferramenta usa \"primary\".",
+        "CreateMeetingRoom": "Define se deve gerar sala do Google Meet; o padrão na ferramenta é verdadeiro.",
+        "Description": "Detalhes ou pauta do compromisso.",
+        "EndDate": "Data final exclusiva (AAAA-MM-DD) para eventos de dia inteiro.",
+        "EndDatetime": "Data e hora de término sem offset (AAAA-MM-DDTHH:MM:SS).",
+        "EventDurationHour": "Duração em horas inteiras quando o término não é informado diretamente.",
+        "EventDurationMinutes": "Parcela em minutos da duração, entre 0 e 59.",
+        "EventType": "Categoria imutável do evento, como \"default\", \"focusTime\" ou \"outOfOffice\".",
+        "ExcludeOrganizer": "Quando verdadeiro, impede que o organizador seja adicionado automaticamente como convidado.",
+        "ExtendedProperties": "Metadados personalizados privados ou compartilhados gravados no evento.",
+        "FocusTimeProperties": "Configurações específicas para blocos de tempo de foco.",
+        "GuestsCanInviteOthers": "Permite que convidados chamem outras pessoas para o compromisso.",
+        "GuestsCanModify": "Autoriza convidados a alterar título, horário e demais campos do evento.",
+        "GuestsCanSeeOtherGuests": "Controla se convidados podem visualizar a lista completa de participantes.",
+        "Location": "Endereço físico ou sala onde o encontro acontece.",
+        "OutOfOfficeProperties": "Configurações para eventos de ausência, como recusa automática de convites.",
+        "Recurrence": "Linhas RRULE, EXRULE, RDATE ou EXDATE no padrão RFC 5545 para repetição.",
+        "Reminders": "Objeto JSON com lembretes personalizados ou uso do padrão da agenda.",
+        "SendUpdates": "Define quem recebe aviso por e-mail sobre a criação: \"all\", \"externalOnly\" ou \"none\".",
+        "StartDate": "Data inicial inclusiva (AAAA-MM-DD) para eventos de dia inteiro.",
+        "StartDatetime": "Data e hora de início sem offset (AAAA-MM-DDTHH:MM:SS).",
+        "Summary": "Título principal do compromisso.",
+        "Timezone": "Nome IANA do fuso horário usado para interpretar início e término.",
+        "Transparency": "Indica se o evento bloqueia a agenda (\"opaque\") ou mantém livre (\"transparent\").",
+        "Visibility": "Nível de visibilidade do evento: \"default\", \"public\", \"private\" ou \"confidential\".",
+        "WorkingLocationProperties": "Propriedades que informam o local de trabalho (escritório, casa ou personalizado)."
+      }
+    },
+    "CreateMeetingRequest": {
+      "description": "Pedido tipado para agendar uma reunião com conversão de fuso horário, convidados e opção explícita de Google Meet.",
+      "fields": {
+        "Attendees": "E-mails dos participantes que serão convidados para a reunião.",
+        "CalendarID": "Agenda onde a reunião será criada; assume \"primary\" quando vazio.",
+        "Description": "Pauta ou observações exibidas no convite.",
+        "End": "Instante de encerramento da reunião, obrigatoriamente posterior ao início.",
+        "Location": "Sala física ou referência de local do encontro.",
+        "SendUpdates": "Política de envio de convites por e-mail: \"all\", \"externalOnly\" ou \"none\".",
+        "Start": "Instante de início da reunião.",
+        "Summary": "Título obrigatório da reunião.",
+        "TimeZone": "Nome IANA do fuso horário de envio; quando vazio, usa a localização de Start ou \"UTC\".",
+        "WithMeet": "Indica se a reunião deve incluir link do Google Meet; enviado sempre de forma explícita."
+      }
+    },
+    "DeleteACLParams": {
+      "description": "Parâmetros para remover uma regra de permissão de uma agenda.",
+      "fields": {
+        "CalendarID": "Identificador da agenda da qual a regra será removida.",
+        "RuleID": "Identificador da regra de acesso que será apagada."
+      }
+    },
+    "DeleteCalendarListEntryParams": {
+      "description": "Parâmetros para retirar uma agenda da lista pessoal do usuário sem excluir a agenda em si.",
+      "fields": {
+        "CalendarID": "Identificador da agenda que deixará de aparecer na lista do usuário."
+      }
+    },
+    "DeleteCalendarParams": {
+      "description": "Parâmetros para excluir de forma permanente uma agenda secundária.",
+      "fields": {
+        "CalendarID": "Identificador da agenda secundária que será apagada definitivamente."
+      }
+    },
+    "DeleteEventParams": {
+      "description": "Parâmetros para excluir um evento de uma agenda.",
+      "fields": {
+        "CalendarID": "Agenda onde o evento está gravado; usa \"primary\" se omitido.",
+        "EventID": "Identificador único do evento a remover.",
+        "SendNotifications": "Campo legado que controla avisos por e-mail na exclusão; prefira SendUpdates.",
+        "SendUpdates": "Define quem recebe notificação de cancelamento por e-mail: \"all\", \"externalOnly\" ou \"none\"."
+      }
+    },
+    "DuplicateCalendarParams": {
+      "description": "Parâmetros para criar uma nova agenda secundária com o título informado.",
+      "fields": {
+        "Summary": "Título atribuído à nova agenda."
+      }
+    },
+    "EventSummary": {
+      "description": "Resumo normalizado de um evento retornado pelo atalho de próximos compromissos.",
+      "fields": {
+        "AllDay": "Indica que o compromisso ocupa o dia inteiro sem horário específico.",
+        "AttendeesCount": "Quantidade total de participantes associados ao evento.",
+        "End": "Data e hora de término interpretadas; para dia inteiro representa a data exclusiva à meia-noite UTC.",
+        "HTMLLink": "Endereço web para abrir o evento diretamente no Google Agenda.",
+        "ID": "Identificador único do evento no Google Agenda.",
+        "Location": "Local informado para o compromisso, quando disponível.",
+        "MeetLink": "URL da sala do Google Meet vinculada ao evento, quando houver.",
+        "Start": "Data e hora de início interpretadas; fica zerada se o timestamp vier sem fuso identificável.",
+        "Status": "Situação do evento reportada pelo Google, como \"confirmed\" ou \"cancelled\".",
+        "Summary": "Título do evento."
+      }
+    },
+    "FindEventParams": {
+      "description": "Filtros para pesquisar eventos em uma agenda por texto, período ou tipo.",
+      "fields": {
+        "CalendarID": "Agenda pesquisada; assume \"primary\" se não informada.",
+        "EventTypes": "Tipos de evento aceitos no resultado, como \"default\" ou \"outOfOffice\".",
+        "MaxResults": "Limite máximo de eventos por página, de 1 a 2500.",
+        "OrderBy": "Critério de ordenação: \"startTime\" ou \"updated\".",
+        "PageToken": "Cursor retornado na página anterior para continuar a leitura.",
+        "Query": "Termos de busca livre comparados contra título, descrição, local e participantes.",
+        "ShowDeleted": "Inclui compromissos cancelados na listagem quando verdadeiro.",
+        "SingleEvents": "Expande séries recorrentes em ocorrências avulsas quando verdadeiro.",
+        "TimeMax": "Limite superior exclusivo em RFC 3339 para o início dos eventos.",
+        "TimeMin": "Limite inferior exclusivo em RFC 3339 para o término dos eventos.",
+        "UpdatedMin": "Retorna apenas eventos modificados após esse instante em RFC 3339."
+      }
+    },
+    "FindFreeSlotsParams": {
+      "description": "Parâmetros diretos para consultar janelas disponíveis em uma ou mais agendas.",
+      "fields": {
+        "CalendarExpansionMax": "Número máximo de agendas incluídas na expansão de disponibilidade.",
+        "GroupExpansionMax": "Limite de agendas expandidas para cada grupo consultado.",
+        "Items": "Identificadores das agendas verificadas no intervalo.",
+        "TimeMax": "Instante final da janela consultada em RFC 3339.",
+        "TimeMin": "Instante inicial da janela consultada em RFC 3339.",
+        "Timezone": "Nome IANA do fuso horário aplicado ao cálculo."
+      }
+    },
+    "FreeSlotsRequest": {
+      "description": "Pedido tipado para localizar horários livres em comum entre uma ou mais agendas.",
+      "fields": {
+        "Calendars": "Lista de agendas a cruzar; assume [\"primary\"] quando vazia.",
+        "From": "Início obrigatório da janela de busca.",
+        "MinDuration": "Descarta janelas livres menores que essa duração quando positiva.",
+        "TimeZone": "Nome IANA do fuso horário; usa a localização de From ou \"UTC\" se omitido.",
+        "Until": "Fim obrigatório da janela de busca, posterior a From."
+      }
+    },
+    "FreeSlotsResult": {
+      "description": "Resultado tipado da consulta de horários livres com as janelas filtradas e o payload original.",
+      "fields": {
+        "LogID": "Identificador do log de execução no Composio para depuração.",
+        "Raw": "Payload JSON bruto devolvido pela ferramenta.",
+        "Slots": "Lista ordenada de janelas disponíveis que atendem à duração mínima."
+      }
+    },
+    "GetACLParams": {
+      "description": "Parâmetros para consultar os detalhes de uma regra de acesso específica.",
+      "fields": {
+        "CalendarID": "Identificador da agenda proprietária da regra.",
+        "RuleID": "Identificador único da regra ACL desejada."
+      }
+    },
+    "GetCalendarListEntryParams": {
+      "description": "Parâmetros para ler uma agenda específica da lista pessoal do usuário.",
+      "fields": {
+        "CalendarID": "Identificador da agenda na lista, como \"primary\" ou o e-mail da agenda."
+      }
+    },
+    "GetCalendarParams": {
+      "description": "Parâmetros para consultar os metadados principais de uma agenda.",
+      "fields": {
+        "CalendarID": "Identificador da agenda a consultar; usa \"primary\" se omitido."
+      }
+    },
+    "GetCalendarProfileParams": {
+      "description": "Estrutura sem campos usada pela ferramenta descontinuada de consulta do perfil da agenda."
+    },
+    "GetColorsParams": {
+      "description": "Estrutura sem campos usada para solicitar a tabela oficial de cores do Google Agenda."
+    },
+    "GetCurrentDateTimeParams": {
+      "description": "Parâmetros para consultar a data e a hora atuais no fuso horário desejado.",
+      "fields": {
+        "Timezone": "Nome IANA do fuso horário de referência, como \"America/Sao_Paulo\"."
+      }
+    },
+    "GetCurrentUserParams": {
+      "description": "Estrutura sem campos usada para consultar os dados da conta autenticada no Google Agenda."
+    },
+    "GetEventParams": {
+      "description": "Parâmetros para buscar os dados completos de um único evento.",
+      "fields": {
+        "CalendarID": "Agenda onde o evento reside; assume \"primary\" quando vazio.",
+        "EventID": "Identificador obrigatório do evento a consultar.",
+        "MaxAttendees": "Quantidade máxima de participantes retornados no corpo do evento.",
+        "TimeZone": "Nome IANA do fuso horário usado para formatar as datas na resposta."
+      }
+    },
+    "GetSettingParams": {
+      "description": "Parâmetros para consultar o valor de uma configuração individual do usuário.",
+      "fields": {
+        "Setting": "Chave da configuração desejada, como \"timezone\", \"locale\" ou \"format24HourTime\"."
+      }
+    },
+    "ImportEventParams": {
+      "description": "Parâmetros para importar uma cópia privada de um evento existente pelo seu identificador iCalendar.",
+      "fields": {
+        "Attachments": "Anexos do evento em formato JSON.",
+        "Attendees": "Participantes registrados no evento importado.",
+        "CalendarID": "Agenda de destino; usa \"primary\" se não informada.",
+        "ColorID": "Código da cor aplicada ao evento na agenda.",
+        "ConferenceDataVersion": "Versão do esquema de videoconferência suportada pelo chamador.",
+        "Description": "Texto descritivo do compromisso importado.",
+        "End": "Objeto JSON com a data ou data e hora de término exclusiva do evento.",
+        "ExtendedProperties": "Metadados personalizados preservados na importação.",
+        "GuestsCanInviteOthers": "Indica se convidados podem adicionar outros participantes.",
+        "GuestsCanModify": "Indica se convidados podem editar o evento.",
+        "GuestsCanSeeOtherGuests": "Indica se convidados podem ver os demais participantes.",
+        "ICalUid": "Identificador global único do evento no formato RFC 5545.",
+        "Location": "Localização geográfica ou endereço do evento.",
+        "Recurrence": "Regras de recorrência no padrão RFC 5545.",
+        "Reminders": "Configuração de lembretes do evento em JSON.",
+        "Sequence": "Número de sequência do evento segundo o padrão iCalendar.",
+        "Source": "Objeto JSON identificando a origem externa do evento.",
+        "Start": "Objeto JSON com a data ou data e hora de início inclusiva do evento.",
+        "Status": "Estado inicial do evento importado, como \"confirmed\" ou \"tentative\".",
+        "Summary": "Título do evento importado.",
+        "SupportsAttachments": "Informa que o cliente aceita anexos vinculados ao evento.",
+        "Transparency": "Define se o evento bloqueia horários (\"opaque\") ou não (\"transparent\").",
+        "Visibility": "Nível de privacidade do evento na agenda."
+      }
+    },
+    "InsertACLParams": {
+      "description": "Parâmetros para conceder permissão de acesso a uma agenda criando uma nova regra ACL.",
+      "fields": {
+        "CalendarID": "Agenda que receberá a nova regra de compartilhamento.",
+        "Role": "Nível de permissão concedido, como \"reader\", \"writer\", \"owner\" ou \"freeBusyReader\".",
+        "Scope": "Objeto JSON definindo quem recebe o acesso (tipo e valor, como usuário, grupo ou domínio).",
+        "SendNotifications": "Quando verdadeiro, envia e-mail avisando sobre o compartilhamento da agenda."
+      }
+    },
+    "InsertCalendarListEntryParams": {
+      "description": "Parâmetros para incluir uma agenda existente na lista visível do usuário autenticado.",
+      "fields": {
+        "BackgroundColor": "Cor hexadecimal de fundo usada na interface web.",
+        "ColorID": "Identificador de cor pré-definida obtida pela paleta oficial.",
+        "ColorRGBFormat": "Ativa o uso de cores RGB personalizadas em vez de ColorID.",
+        "DefaultReminders": "Lembretes padrão aplicados aos novos eventos dessa agenda.",
+        "ForegroundColor": "Cor hexadecimal do texto exibido sobre o fundo da agenda.",
+        "Hidden": "Oculta a agenda na lista principal quando verdadeiro.",
+        "ID": "Identificador obrigatório da agenda a inserir na lista.",
+        "NotificationSettings": "Preferências de notificação do usuário para eventos dessa agenda.",
+        "Selected": "Marca a agenda como selecionada e visível na grade.",
+        "SummaryOverride": "Apelido local escolhido pelo usuário para exibir a agenda."
+      }
+    },
+    "ListACLsParams": {
+      "description": "Parâmetros para listar as regras de compartilhamento configuradas em uma agenda.",
+      "fields": {
+        "CalendarID": "Identificador obrigatório da agenda consultada.",
+        "MaxResults": "Quantidade máxima de regras devolvidas por página.",
+        "PageToken": "Cursor de paginação para continuar a leitura.",
+        "ShowDeleted": "Inclui regras já removidas quando verdadeiro.",
+        "SyncToken": "Token incremental para trazer apenas alterações desde a última consulta."
+      }
+    },
+    "ListBuildingsParams": {
+      "description": "Parâmetros para listar prédios cadastrados no diretório do Google Workspace.",
+      "fields": {
+        "Customer": "Identificador da conta Google Workspace, normalmente \"my_customer\".",
+        "MaxResults": "Número máximo de prédios retornados por página.",
+        "PageToken": "Token da página anterior para continuar a listagem."
+      }
+    },
+    "ListCalendarResourcesParams": {
+      "description": "Parâmetros para listar salas de reunião e equipamentos agendáveis no Google Workspace.",
+      "fields": {
+        "Customer": "Identificador da conta Google Workspace, como \"my_customer\".",
+        "MaxResults": "Limite de recursos devolvidos em cada página.",
+        "OrderBy": "Campo e direção de ordenação dos recursos.",
+        "PageToken": "Token para buscar a próxima página de resultados.",
+        "Query": "Expressão de filtro para localizar recursos específicos."
+      }
+    },
+    "ListCalendarsParams": {
+      "description": "Parâmetros para listar as agendas presentes na lista do usuário autenticado.",
+      "fields": {
+        "MaxResults": "Limite de agendas retornadas por página.",
+        "MinAccessRole": "Filtra agendas cujo nível mínimo de acesso seja \"freeBusyReader\", \"reader\", \"writer\" ou \"owner\".",
+        "PageToken": "Token de paginação para avançar na listagem.",
+        "ShowDeleted": "Inclui agendas removidas na resposta quando verdadeiro.",
+        "ShowHidden": "Inclui agendas marcadas como ocultas na interface.",
+        "SyncToken": "Token incremental para consultar somente mudanças recentes."
+      }
+    },
+    "ListEventInstancesParams": {
+      "description": "Parâmetros para listar as ocorrências individuais geradas por um evento recorrente.",
+      "fields": {
+        "CalendarID": "Agenda onde o evento recorrente está cadastrado.",
+        "EventID": "Identificador obrigatório do evento recorrente principal.",
+        "MaxAttendees": "Limite de participantes incluídos em cada ocorrência.",
+        "MaxResults": "Quantidade máxima de ocorrências por página.",
+        "OriginalStart": "Filtra pela data e hora originais de uma ocorrência específica.",
+        "PageToken": "Cursor para buscar a página seguinte.",
+        "ShowDeleted": "Inclui ocorrências canceladas no retorno.",
+        "TimeMax": "Limite superior exclusivo em RFC 3339 para o início das ocorrências.",
+        "TimeMin": "Limite inferior inclusivo em RFC 3339 para o término das ocorrências.",
+        "TimeZone": "Nome IANA do fuso horário usado ao formatar as datas devolvidas."
+      }
+    },
+    "ListEventsAllCalendarsParams": {
+      "description": "Parâmetros para consultar eventos de múltiplas agendas em um intervalo obrigatório.",
+      "fields": {
+        "CalendarIDs": "Lista opcional com até 50 agendas específicas para restringir a busca.",
+        "EventTypes": "Tipos de evento incluídos no resultado.",
+        "MaxResultsPerCalendar": "Limite de eventos solicitados por página em cada agenda (1 a 2500).",
+        "Q": "Texto livre para filtrar compromissos em campos padrão.",
+        "ResponseDetail": "Nível de detalhamento devolvido para cada evento.",
+        "ShowDeleted": "Inclui eventos cancelados quando verdadeiro.",
+        "SingleEvents": "Expande séries recorrentes em ocorrências individuais.",
+        "TimeMax": "Limite superior exclusivo obrigatório em RFC 3339.",
+        "TimeMin": "Limite inferior exclusivo obrigatório em RFC 3339."
+      }
+    },
+    "ListEventsParams": {
+      "description": "Parâmetros completos para listar eventos de uma agenda com filtros, busca e sincronização incremental.",
+      "fields": {
+        "AlwaysIncludeEmail": "Campo legado ignorado pela API atual.",
+        "CalendarID": "Agenda consultada; usa \"primary\" quando omitida.",
+        "EventTypes": "Filtra os tipos de evento desejados.",
+        "Fields": "Seletor de resposta parcial do Google para reduzir os campos trafegados.",
+        "ICalUid": "Filtra pelo identificador iCalendar do evento.",
+        "MaxAttendees": "Limite de convidados retornados em cada item.",
+        "MaxResults": "Quantidade máxima de eventos por página.",
+        "OrderBy": "Ordenação dos resultados: \"startTime\" (exige SingleEvents verdadeiro) ou \"updated\".",
+        "PageToken": "Token de paginação devolvido pela chamada anterior.",
+        "PrivateExtendedProperty": "Filtro por propriedade estendida privada no formato chave=valor.",
+        "Query": "Termos de busca textual livre nos campos do evento.",
+        "SharedExtendedProperty": "Filtro por propriedade estendida compartilhada no formato chave=valor.",
+        "ShowDeleted": "Inclui eventos com status cancelado na resposta.",
+        "ShowHiddenInvitations": "Inclui convites ocultos na listagem.",
+        "SingleEvents": "Expande eventos recorrentes em ocorrências individuais.",
+        "SyncToken": "Token incremental para receber apenas alterações desde a última listagem.",
+        "TimeMax": "Limite superior exclusivo em RFC 3339 para o início dos eventos.",
+        "TimeMin": "Limite inferior exclusivo em RFC 3339 para o término dos eventos.",
+        "TimeZone": "Nome IANA do fuso horário usado na formatação das datas.",
+        "UpdatedMin": "Retorna somente eventos alterados após o instante informado em RFC 3339."
+      }
+    },
+    "ListSettingsLegacyParams": {
+      "description": "Parâmetros da ferramenta descontinuada para listar configurações da conta.",
+      "fields": {
+        "MaxResults": "Quantidade máxima de configurações por página.",
+        "PageToken": "Cursor para solicitar a página seguinte."
+      }
+    },
+    "ListSettingsParams": {
+      "description": "Parâmetros para listar as configurações do usuário no Google Agenda.",
+      "fields": {
+        "MaxResults": "Limite de configurações devolvidas por página.",
+        "PageToken": "Cursor de paginação da consulta anterior.",
+        "SyncToken": "Token para sincronizar somente preferências alteradas."
+      }
+    },
+    "MeetingResult": {
+      "description": "Resultado tipado devolvido após criar ou reagendar uma reunião pelos atalhos do cliente.",
+      "fields": {
+        "End": "Horário de término interpretado; permanece zerado se o payload vier sem fuso reconhecível.",
+        "EventID": "Identificador único do evento criado ou atualizado.",
+        "HTMLLink": "Link web para abrir o compromisso no Google Agenda.",
+        "LogID": "Identificador da execução registrada no Composio.",
+        "MeetLink": "Endereço da sala do Google Meet gerada para o encontro, quando existir.",
+        "Raw": "Resposta JSON bruta devolvida pela ferramenta.",
+        "Start": "Horário de início interpretado; permanece zerado se o payload vier sem fuso reconhecível.",
+        "Status": "Estado do compromisso retornado pelo Google Agenda.",
+        "Summary": "Título confirmado para o evento."
+      }
+    },
+    "MoveEventParams": {
+      "description": "Parâmetros para transferir um evento de uma agenda para outra.",
+      "fields": {
+        "CalendarID": "Identificador da agenda de origem.",
+        "Destination": "Identificador da agenda de destino que passará a abrigar o evento.",
+        "EventID": "Identificador do evento que será movido.",
+        "SendUpdates": "Define quem recebe e-mail sobre a transferência: \"all\", \"externalOnly\" ou \"none\"."
+      }
+    },
+    "PatchACLParams": {
+      "description": "Parâmetros para modificar parcialmente uma regra de compartilhamento existente.",
+      "fields": {
+        "CalendarID": "Agenda à qual a regra pertence.",
+        "Role": "Novo nível de acesso atribuído quando informado.",
+        "RuleID": "Identificador da regra existente que será ajustada.",
+        "Scope": "Novo escopo em JSON caso precise alterar o destinatário da permissão.",
+        "SendNotifications": "Envia aviso por e-mail sobre a alteração de compartilhamento quando verdadeiro."
+      }
+    },
+    "PatchCalendarListEntryParams": {
+      "description": "Parâmetros para alterar apenas os campos desejados de uma agenda na lista do usuário.",
+      "fields": {
+        "BackgroundColor": "Nova cor hexadecimal de fundo na interface web.",
+        "CalendarID": "Identificador obrigatório da agenda na lista.",
+        "ColorID": "Novo código de cor pré-definida da paleta oficial.",
+        "ColorRGBFormat": "Habilita o uso de cores RGB personalizadas.",
+        "DefaultReminders": "Nova lista de lembretes padrão para a agenda.",
+        "ForegroundColor": "Nova cor hexadecimal de texto na interface web.",
+        "Hidden": "Define se a agenda fica oculta na lista.",
+        "NotificationSettings": "Ajuste das notificações recebidas para a agenda.",
+        "Selected": "Controla se os eventos da agenda aparecem marcados na grade.",
+        "SummaryOverride": "Novo apelido local exibido apenas para o usuário."
+      }
+    },
+    "PatchCalendarParams": {
+      "description": "Parâmetros para atualizar parcialmente os metadados de uma agenda.",
+      "fields": {
+        "CalendarID": "Identificador obrigatório da agenda a editar.",
+        "Description": "Nova descrição da agenda.",
+        "Location": "Nova localização geográfica da agenda.",
+        "Summary": "Novo título da agenda; não pode ser vazio quando enviado.",
+        "Timezone": "Novo fuso horário IANA da agenda."
+      }
+    },
+    "PatchEventParams": {
+      "description": "Parâmetros para aplicar alterações parciais em um evento sem apagar campos omitidos.",
+      "fields": {
+        "AnyoneCanAddSelf": "Permite que qualquer pessoa se adicione como convidada quando verdadeiro.",
+        "Attachments": "Lista de anexos do evento em JSON (até 25 itens).",
+        "Attendees": "E-mails dos participantes que substituirão a lista atual quando enviados.",
+        "AttendeesOmitted": "Sinaliza se parte dos participantes foi omitida na representação.",
+        "CalendarID": "Identificador obrigatório da agenda do evento.",
+        "ColorID": "Código numérico de cor do evento entre 1 e 11.",
+        "ConferenceData": "Objeto JSON com dados de videoconferência do evento.",
+        "ConferenceDataVersion": "Versão do suporte a dados de conferência do cliente.",
+        "Description": "Nova descrição do compromisso, podendo conter HTML.",
+        "EndTime": "Novo horário de término em formato RFC 3339.",
+        "EventID": "Identificador obrigatório do evento a modificar.",
+        "ExtendedProperties": "Propriedades estendidas personalizadas em JSON.",
+        "FocusTimeProperties": "Configurações específicas de tempo de foco.",
+        "GuestsCanInviteOthers": "Define se convidados podem convidar outras pessoas.",
+        "GuestsCanModify": "Define se convidados podem alterar o compromisso.",
+        "GuestsCanSeeOtherGuests": "Define se convidados enxergam a lista de participantes.",
+        "Location": "Novo endereço físico ou link de sala.",
+        "MaxAttendees": "Limite de convidados devolvidos na resposta da atualização.",
+        "OutOfOfficeProperties": "Configurações específicas de ausência.",
+        "Recurrence": "Novas regras RFC 5545 para eventos recorrentes.",
+        "Reminders": "Configuração de lembretes em JSON.",
+        "RsvpResponse": "Resposta de presença do usuário autenticado, como \"accepted\" ou \"declined\".",
+        "SendUpdates": "Define quem recebe e-mail sobre a atualização: \"all\", \"externalOnly\" ou \"none\".",
+        "Sequence": "Número de sequência iCalendar da revisão.",
+        "Source": "Metadados da origem externa do evento.",
+        "StartTime": "Novo horário de início em formato RFC 3339.",
+        "Status": "Novo status do evento, como \"confirmed\" ou \"tentative\".",
+        "Summary": "Novo título do evento.",
+        "SupportsAttachments": "Informa suporte a anexos na requisição.",
+        "Timezone": "Nome IANA do fuso horário para os novos horários.",
+        "Transparency": "Define se o horário fica ocupado (\"opaque\") ou livre (\"transparent\").",
+        "Visibility": "Novo nível de visibilidade do evento.",
+        "WorkingLocationProperties": "Propriedades atualizadas de local de trabalho."
+      }
+    },
+    "QueryFreeBusyParams": {
+      "description": "Parâmetros para consultar blocos ocupados em agendas ou grupos durante um intervalo.",
+      "fields": {
+        "CalendarExpansionMax": "Limite máximo de agendas expandidas na resposta.",
+        "GroupExpansionMax": "Limite máximo de agendas retornadas por grupo.",
+        "Items": "Lista obrigatória de objetos JSON identificando cada agenda ou grupo (ex.: {\"id\":\"primary\"}).",
+        "TimeMax": "Fim do intervalo em RFC 3339.",
+        "TimeMin": "Início do intervalo em RFC 3339.",
+        "TimeZone": "Nome IANA do fuso horário usado na resposta."
+      }
+    },
+    "QuickAddEventParams": {
+      "description": "Parâmetros para criar um evento interpretando uma frase em linguagem natural.",
+      "fields": {
+        "CalendarID": "Agenda de destino; assume \"primary\" quando omitida.",
+        "SendUpdates": "Controla o envio de e-mails de notificação: \"all\", \"externalOnly\" ou \"none\".",
+        "Text": "Frase obrigatória descrevendo o evento, como \"Almoço com Ana amanhã às 12h30\"."
+      }
+    },
+    "RemoveAttendeeParams": {
+      "description": "Parâmetros para retirar um participante específico de um evento.",
+      "fields": {
+        "AttendeeEmail": "Endereço de e-mail obrigatório do convidado a remover.",
+        "CalendarID": "Agenda do evento; usa \"primary\" se não informada.",
+        "EventID": "Identificador obrigatório do evento."
+      }
+    },
+    "RescheduleEventRequest": {
+      "description": "Pedido tipado para mudar o horário de um evento existente preservando os demais campos omitidos.",
+      "fields": {
+        "CalendarID": "Agenda onde o evento está salvo; assume \"primary\" quando vazio.",
+        "Description": "Nova descrição opcional; deixe vazio para manter a atual.",
+        "End": "Novo instante de término, posterior ao novo início.",
+        "EventID": "Identificador obrigatório do evento a reagendar.",
+        "Location": "Novo local opcional; deixe vazio para manter o atual.",
+        "SendUpdates": "Controla avisos por e-mail sobre a mudança: \"all\", \"externalOnly\" ou \"none\".",
+        "Start": "Novo instante de início.",
+        "Summary": "Novo título opcional; deixe vazio para preservar o atual.",
+        "TimeZone": "Nome IANA do fuso horário; usa a localização de Start ou \"UTC\" se omitido."
+      }
+    },
+    "StopChannelParams": {
+      "description": "Parâmetros para encerrar o recebimento de notificações push em um canal ativo.",
+      "fields": {
+        "ID": "Identificador único do canal criado anteriormente.",
+        "ResourceID": "Identificador opaco do recurso monitorado devolvido na criação do canal.",
+        "Token": "Token opcional enviado junto às notificações para verificação."
+      }
+    },
+    "SyncEventsParams": {
+      "description": "Parâmetros da ferramenta descontinuada para sincronização incremental de eventos.",
+      "fields": {
+        "CalendarID": "Agenda sincronizada; usa \"primary\" se omitida.",
+        "EventTypes": "Tipos de evento filtrados na sincronização.",
+        "MaxResults": "Limite de eventos retornados por página (até 2500).",
+        "PageToken": "Cursor de paginação da resposta anterior.",
+        "SingleEvents": "Expande séries recorrentes em ocorrências individuais quando verdadeiro.",
+        "SyncToken": "Token incremental para trazer somente mudanças desde a última execução."
+      }
+    },
+    "TimeSlot": {
+      "description": "Janela contínua de tempo livre calculada pelo atalho de disponibilidade.",
+      "fields": {
+        "Duration": "Duração total da janela livre (End menos Start).",
+        "End": "Instante em que a janela disponível termina.",
+        "Start": "Instante em que a janela disponível começa."
+      }
+    },
+    "ToolResult": {
+      "description": "Envelope bruto devolvido pelos métodos diretos que executam ferramentas do Google Agenda no Composio.",
+      "fields": {
+        "Data": "Payload JSON devolvido pela ferramenta, pronto para decodificar com Decode.",
+        "LogID": "Identificador único do log de execução no Composio.",
+        "SessionInfo": "Metadados de sessão retornados pelo Composio junto à execução, quando presentes."
+      }
+    },
+    "UpcomingEventsRequest": {
+      "description": "Pedido tipado para listar próximos eventos em ordem cronológica, com recorrências expandidas.",
+      "fields": {
+        "CalendarID": "Agenda consultada; usa \"primary\" quando vazio.",
+        "From": "Início inclusivo do período; assume o instante atual em UTC quando zerado.",
+        "MaxResults": "Limite opcional de eventos por página.",
+        "PageToken": "Cursor de paginação obtido na chamada anterior.",
+        "Query": "Texto livre para filtrar compromissos.",
+        "TimeZone": "Nome IANA do fuso horário para formatar datas e interpretar horários sem offset.",
+        "Until": "Fim exclusivo opcional do período; quando preenchido, deve ser posterior a From."
+      }
+    },
+    "UpcomingEventsResult": {
+      "description": "Resultado tipado da listagem de próximos eventos com paginação e payload original.",
+      "fields": {
+        "Events": "Lista de eventos normalizados ordenados pelo horário de início.",
+        "LogID": "Identificador do log de execução no Composio.",
+        "NextPageToken": "Token para buscar a próxima página quando houver mais compromissos.",
+        "Raw": "Payload JSON original retornado pela ferramenta."
+      }
+    },
+    "UpdateACLParams": {
+      "description": "Parâmetros para substituir completamente a permissão de uma regra ACL existente.",
+      "fields": {
+        "CalendarID": "Identificador obrigatório da agenda.",
+        "Role": "Novo nível de acesso obrigatório para a regra.",
+        "RuleID": "Identificador obrigatório da regra ACL a atualizar.",
+        "SendNotifications": "Quando verdadeiro, envia e-mail comunicando a alteração de acesso."
+      }
+    },
+    "UpdateCalendarListEntryParams": {
+      "description": "Parâmetros para substituir as configurações de exibição de uma agenda na lista do usuário.",
+      "fields": {
+        "BackgroundColor": "Cor hexadecimal de fundo na interface web.",
+        "CalendarID": "Identificador obrigatório da agenda na lista.",
+        "ColorID": "Código da cor na paleta oficial do Google Agenda.",
+        "ColorRGBFormat": "Ativa a gravação de cores em formato RGB.",
+        "DefaultReminders": "Lista completa de lembretes padrão da agenda.",
+        "ForegroundColor": "Cor hexadecimal de primeiro plano na interface web.",
+        "Hidden": "Define se a agenda permanece oculta na lista.",
+        "NotificationSettings": "Configuração completa de notificações da agenda.",
+        "Selected": "Define se a agenda aparece marcada na grade.",
+        "SummaryOverride": "Apelido personalizado da agenda para o usuário."
+      }
+    },
+    "UpdateCalendarParams": {
+      "description": "Parâmetros para substituir os metadados de uma agenda existente.",
+      "fields": {
+        "CalendarID": "Identificador obrigatório da agenda a atualizar.",
+        "Description": "Nova descrição completa da agenda.",
+        "Location": "Nova localização geográfica.",
+        "Summary": "Novo título obrigatório da agenda.",
+        "TimeZone": "Novo fuso horário IANA da agenda."
+      }
+    },
+    "UpdateEventParams": {
+      "description": "Parâmetros para substituir os dados de um evento existente pelo seu identificador.",
+      "fields": {
+        "Attendees": "Lista completa de convidados em JSON que ficará gravada no evento.",
+        "BirthdayProperties": "Propriedades extras para eventos de aniversário.",
+        "CalendarID": "Agenda do evento; usa \"primary\" quando omitida.",
+        "CreateMeetingRoom": "Define se deve manter ou criar sala do Google Meet.",
+        "Description": "Nova descrição do evento.",
+        "EndDatetime": "Nova data e hora de término sem offset (AAAA-MM-DDTHH:MM:SS).",
+        "EventDurationHour": "Duração em horas inteiras quando EndDatetime não é informado.",
+        "EventDurationMinutes": "Duração em minutos (0 a 59) somada às horas.",
+        "EventID": "Identificador obrigatório do evento a atualizar.",
+        "EventType": "Tipo do evento (imutável após a criação).",
+        "ExtendedProperties": "Metadados personalizados em JSON.",
+        "FocusTimeProperties": "Configurações de tempo de foco.",
+        "GuestsCanInviteOthers": "Permite que convidados chamem outras pessoas.",
+        "GuestsCanModify": "Permite que convidados editem o evento.",
+        "GuestsCanSeeOtherGuests": "Permite que convidados vejam a lista de participantes.",
+        "Location": "Novo endereço físico ou virtual.",
+        "OutOfOfficeProperties": "Configurações de evento de ausência.",
+        "Recurrence": "Regras de recorrência no padrão RFC 5545.",
+        "SendUpdates": "Define quem recebe e-mail sobre a atualização: \"all\", \"externalOnly\" ou \"none\".",
+        "StartDatetime": "Nova data e hora de início obrigatória (AAAA-MM-DDTHH:MM:SS).",
+        "Summary": "Novo título do evento.",
+        "Timezone": "Nome IANA do fuso horário aplicado aos horários.",
+        "Transparency": "Define se o evento bloqueia a agenda (\"opaque\") ou deixa livre (\"transparent\").",
+        "Visibility": "Nível de visibilidade do evento.",
+        "WorkingLocationProperties": "Propriedades de local de trabalho."
+      }
+    },
+    "WatchACLsParams": {
+      "description": "Parâmetros para registrar um webhook que recebe avisos quando regras de acesso da agenda mudam.",
+      "fields": {
+        "Address": "URL HTTPS que receberá as notificações push.",
+        "CalendarID": "Identificador obrigatório da agenda monitorada.",
+        "ID": "Identificador único do canal (por exemplo, um UUID).",
+        "Params": "Parâmetros adicionais do canal de entrega em JSON.",
+        "Token": "Valor arbitrário enviado de volta no cabeçalho de cada notificação.",
+        "Type": "Mecanismo de entrega do canal, normalmente \"web_hook\"."
+      }
+    },
+    "WatchCalendarListParams": {
+      "description": "Parâmetros para registrar um webhook que avisa sobre alterações na lista de agendas do usuário.",
+      "fields": {
+        "Address": "URL HTTPS de destino das notificações.",
+        "Expiration": "Timestamp Unix em milissegundos indicando quando o canal expira.",
+        "ID": "Identificador único do canal.",
+        "Params": "Opções extras de entrega em JSON.",
+        "Token": "Token opcional reenviado pelo Google para validação da origem.",
+        "Type": "Tipo do canal de entrega, como \"web_hook\"."
+      }
+    },
+    "WatchEventsParams": {
+      "description": "Parâmetros para registrar um webhook que avisa sobre criação, edição ou exclusão de eventos.",
+      "fields": {
+        "Address": "URL HTTPS que receberá os avisos push.",
+        "CalendarID": "Identificador obrigatório da agenda monitorada.",
+        "ID": "Identificador único do canal.",
+        "Params": "Configurações extras do canal em JSON.",
+        "Payload": "Indica se o canal deve incluir corpo de dados nas notificações.",
+        "Token": "Token arbitrário entregue em cada aviso para conferência.",
+        "Type": "Mecanismo de entrega, como \"web_hook\"."
+      }
+    },
+    "WatchSettingsParams": {
+      "description": "Parâmetros para registrar um webhook que notifica mudanças nas configurações da conta.",
+      "fields": {
+        "Address": "URL HTTPS que receberá as notificações.",
+        "Expiration": "Timestamp Unix em milissegundos para encerramento automático do canal.",
+        "ID": "Identificador único do canal.",
+        "Params": "Parâmetros adicionais de entrega em JSON.",
+        "Token": "Token opcional entregue nos cabeçalhos das notificações.",
+        "Type": "Tipo do canal de entrega, como \"web_hook\"."
+      }
+    }
+  },
+  "entries": {
+    "Client.BatchEvents": {
+      "summary": "Executa várias operações de eventos em lote (como criar, atualizar ou apagar eventos permanentemente), sem retentativa automática.",
+      "when": "Ao sincronizar dezenas de compromissos de uma vez reduzindo o número de chamadas individuais ao Composio.",
+      "returns": "O resultado bruto do lote com o log da execução e a resposta HTTP do Composio.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "errors": [
+        {
+          "name": "composio.ErrWriteResponseUnreadable",
+          "description": "Parte ou todo o lote pode ter sido gravado no Google Agenda sem confirmação legível. Inspecione os eventos antes de reenviar o lote."
+        }
+      ],
+      "example": "failFast := true\nop := json.RawMessage(`{\"method\":\"DELETE\",\"event_id\":\"evt_exemplo_01\",\"calendar_id\":\"primary\"}`)\nres, _, err := client.BatchEvents(ctx, calendar.BatchEventsParams{\n\tOperations: []json.RawMessage{op},\n\tFailFast:   &failFast,\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(res.LogID)",
+      "mcp_excluded_reason": "alternative or bulk event mutation superseded by confirmed create_event, update_event, cancel_event, and rsvp_event"
+    },
+    "Client.ClearCalendar": {
+      "summary": "Apaga permanentemente todos os eventos da agenda principal da conta, sem possibilidade de desfazer.",
+      "when": "Ao zerar completamente uma agenda principal de testes ou de uma conta dedicada antes de uma nova importação.",
+      "returns": "O envelope de execução do Composio confirmando o processamento da limpeza e a resposta HTTP.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "errors": [
+        {
+          "name": "composio.ErrWriteResponseUnreadable",
+          "description": "A limpeza pode ter sido aplicada mesmo sem resposta legível. Confira a agenda principal antes de repetir a chamada."
+        }
+      ],
+      "example": "res, _, err := client.ClearCalendar(ctx, calendar.ClearCalendarParams{\n\tCalendarID: \"primary\",\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(res.LogID)",
+      "mcp_excluded_reason": "deleting or clearing an entire Google Calendar is permanently excluded from the MCP server"
+    },
+    "Client.CreateCalendar": {
+      "summary": "Cria uma nova agenda secundária na conta conectada com título, fuso horário e descrição.",
+      "when": "Ao separar compromissos de um projeto, equipe ou sala em uma agenda própria.",
+      "returns": "Os metadados brutos da agenda criada (incluindo o novo identificador) junto à resposta HTTP do Composio.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "res, _, err := client.CreateCalendar(ctx, calendar.CreateCalendarParams{\n\tSummary:     \"Atendimentos Comerciais\",\n\tTimezone:    \"America/Sao_Paulo\",\n\tDescription: \"Agenda dedicada às reuniões de demonstração.\",\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(string(res.Data))",
+      "mcp_excluded_reason": "secondary calendar metadata or administration sits outside the core MCP operational scope"
+    },
+    "Client.CreateEvent": {
+      "summary": "Cria um evento em uma agenda usando os parâmetros diretos da ferramenta; quando SendUpdates está ativo e há convidados, envia convites por e-mail aos participantes.",
+      "when": "Quando você precisa configurar recursos avançados como recorrência, propriedades estendidas, tempo de foco ou eventos de dia inteiro.",
+      "returns": "O JSON bruto do evento criado no Google Agenda, o LogID do Composio e a resposta HTTP.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "comMeet := true\nconvidado := json.RawMessage(`\"ana@example.com\"`)\nres, _, err := client.CreateEvent(ctx, calendar.CreateEventParams{\n\tCalendarID:        \"primary\",\n\tSummary:           \"Revisão trimestral\",\n\tStartDatetime:     \"2027-02-10T14:00:00\",\n\tEndDatetime:       \"2027-02-10T15:00:00\",\n\tTimezone:          \"America/Sao_Paulo\",\n\tAttendees:         []json.RawMessage{convidado},\n\tCreateMeetingRoom: &comMeet,\n\tSendUpdates:       \"all\",\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(string(res.Data))"
+    },
+    "Client.CreateMeeting": {
+      "summary": "Agenda uma reunião com conversão automática de fuso horário, convidados e opção explícita de Google Meet; envia convites por e-mail conforme SendUpdates.",
+      "when": "No fluxo comum de marcar reuniões com hora marcada usando time.Time do Go sem montar JSON manualmente.",
+      "returns": "Um MeetingResult tipado com EventID, horários interpretados, link web, link do Meet e o payload bruto.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "errors": [
+        {
+          "name": "ErrEventResultUncertain",
+          "description": "A ferramenta concluiu sem devolver o identificador do evento. Confira a agenda antes de tentar agendar novamente para evitar reunião duplicada."
+        }
+      ],
+      "example": "inicio := time.Date(2027, 2, 12, 10, 0, 0, 0, time.UTC)\nres, err := client.CreateMeeting(ctx, calendar.CreateMeetingRequest{\n\tCalendarID:  \"primary\",\n\tSummary:     \"Alinhamento de produto\",\n\tStart:       inicio,\n\tEnd:         inicio.Add(45 * time.Minute),\n\tTimeZone:    \"America/Sao_Paulo\",\n\tAttendees:   []string{\"ana@example.com\"},\n\tWithMeet:    true,\n\tSendUpdates: \"all\",\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(res.EventID, res.MeetLink)",
+      "mcp_excluded_reason": "high-level Go helper wrapper over raw Composio actions already covered by the MCP tools"
+    },
+    "Client.DeleteACL": {
+      "summary": "Apaga permanentemente uma regra de controle de acesso, revogando a permissão de compartilhamento da agenda.",
+      "when": "Ao retirar o acesso de um colaborador, grupo ou domínio a uma agenda compartilhada.",
+      "returns": "O resultado de execução do Composio confirmando a remoção da regra e a resposta HTTP.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "res, _, err := client.DeleteACL(ctx, calendar.DeleteACLParams{\n\tCalendarID: \"primary\",\n\tRuleID:     \"user:ana@example.com\",\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(res.LogID)",
+      "mcp_excluded_reason": "calendar sharing ACL mutations/inspection sit outside the core MCP scope"
+    },
+    "Client.DeleteCalendar": {
+      "summary": "Exclui permanentemente uma agenda secundária e todos os seus compromissos, sem possibilidade de recuperação.",
+      "when": "Ao encerrar definitivamente uma agenda secundária que não precisa mais ser mantida.",
+      "returns": "O envelope de execução do Composio e a resposta HTTP confirmando a exclusão da agenda.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "errors": [
+        {
+          "name": "composio.ErrWriteResponseUnreadable",
+          "description": "A agenda pode já ter sido apagada no Google Agenda. Liste as agendas antes de repetir a exclusão."
+        }
+      ],
+      "example": "res, _, err := client.DeleteCalendar(ctx, calendar.DeleteCalendarParams{\n\tCalendarID: \"cal_exemplo_01@example.com\",\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(res.LogID)",
+      "mcp_excluded_reason": "deleting or clearing an entire Google Calendar is permanently excluded from the MCP server"
+    },
+    "Client.DeleteCalendarListEntry": {
+      "summary": "Remove uma agenda da lista pessoal do usuário autenticado, sem excluir a agenda para os demais participantes.",
+      "when": "Ao cancelar a assinatura ou ocultar definitivamente uma agenda compartilhada da visualização do usuário.",
+      "returns": "O resultado da execução no Composio confirmando a retirada da lista e a resposta HTTP.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "res, _, err := client.DeleteCalendarListEntry(ctx, calendar.DeleteCalendarListEntryParams{\n\tCalendarID: \"cal_exemplo_01@example.com\",\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(res.LogID)",
+      "mcp_excluded_reason": "deleting or clearing an entire Google Calendar is permanently excluded from the MCP server"
+    },
+    "Client.DeleteEvent": {
+      "summary": "Remove um evento da agenda e pode enviar avisos de cancelamento por e-mail aos convidados conforme SendUpdates.",
+      "when": "Ao cancelar definitivamente um compromisso que não vai mais ocorrer.",
+      "returns": "O resultado de execução do Composio com o LogID da exclusão e a resposta HTTP.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "errors": [
+        {
+          "name": "composio.ErrWriteResponseUnreadable",
+          "description": "O evento pode ter sido excluído mesmo com a resposta ilegível. Consulte o evento antes de tentar apagar outra vez."
+        }
+      ],
+      "example": "res, _, err := client.DeleteEvent(ctx, calendar.DeleteEventParams{\n\tCalendarID:  \"primary\",\n\tEventID:     \"evt_exemplo_01\",\n\tSendUpdates: \"all\",\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(res.LogID)"
+    },
+    "Client.DuplicateCalendar": {
+      "summary": "Cria uma nova agenda secundária informando apenas o título desejado.",
+      "when": "Ao precisar abrir rapidamente uma agenda vazia com nome definido sem configurar descrição ou fuso horário no ato.",
+      "returns": "O payload JSON bruto da nova agenda criada, acompanhado do LogID e da resposta HTTP.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "res, _, err := client.DuplicateCalendar(ctx, calendar.DuplicateCalendarParams{\n\tSummary: \"Agenda de Plantão\",\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(string(res.Data))",
+      "mcp_excluded_reason": "secondary calendar metadata or administration sits outside the core MCP operational scope"
+    },
+    "Client.FindEvent": {
+      "summary": "Pesquisa eventos em uma agenda combinando termos de texto, intervalo de datas, ordenação e paginação.",
+      "when": "Para localizar compromissos específicos pelo título, participante ou palavra-chave sem varrer a agenda inteira.",
+      "returns": "O JSON bruto com os eventos encontrados e eventual token de próxima página, mais a resposta HTTP.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "expandir := true\nlimite := int64(10)\nres, _, err := client.FindEvent(ctx, calendar.FindEventParams{\n\tCalendarID:   \"primary\",\n\tQuery:        \"planejamento\",\n\tTimeMin:      \"2027-02-01T00:00:00Z\",\n\tSingleEvents: &expandir,\n\tOrderBy:      \"startTime\",\n\tMaxResults:   &limite,\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(string(res.Data))"
+    },
+    "Client.FindFreeSlots": {
+      "summary": "Consulta diretamente a ferramenta do Composio que calcula intervalos livres em uma ou mais agendas.",
+      "when": "Quando você precisa do retorno bruto de disponibilidade ou quer controlar os limites de expansão de grupos e agendas.",
+      "returns": "O payload JSON bruto com as janelas livres e eventuais erros por agenda, junto à resposta HTTP.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "res, _, err := client.FindFreeSlots(ctx, calendar.FindFreeSlotsParams{\n\tItems:    []string{\"primary\", \"ana@example.com\"},\n\tTimeMin:  \"2027-02-15T12:00:00Z\",\n\tTimeMax:  \"2027-02-15T21:00:00Z\",\n\tTimezone: \"America/Sao_Paulo\",\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(string(res.Data))"
+    },
+    "Client.FreeSlots": {
+      "summary": "Calcula os horários livres em comum entre uma ou mais agendas, filtrando pela duração mínima e rejeitando respostas com erro parcial.",
+      "when": "Para oferecer opções reais de agendamento ao usuário sem cruzar manualmente os intervalos ocupados de cada participante.",
+      "returns": "Um FreeSlotsResult tipado contendo os blocos livres ordenados, o LogID e o JSON bruto.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "errors": [
+        {
+          "name": "ErrFreeSlotsUnavailable",
+          "description": "Uma ou mais agendas consultadas retornaram erro no Google Agenda. Confirme as permissões de leitura antes de sugerir horários."
+        },
+        {
+          "name": "ErrUnrecognizedResponse",
+          "description": "O payload devolvido não trouxe lista de janelas livres em formato válido. Inspecione Raw e LogID."
+        }
+      ],
+      "example": "de := time.Date(2027, 2, 16, 12, 0, 0, 0, time.UTC)\nres, err := client.FreeSlots(ctx, calendar.FreeSlotsRequest{\n\tCalendars:   []string{\"primary\", \"ana@example.com\"},\n\tFrom:        de,\n\tUntil:       de.Add(8 * time.Hour),\n\tTimeZone:    \"America/Sao_Paulo\",\n\tMinDuration: 30 * time.Minute,\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(len(res.Slots))",
+      "mcp_excluded_reason": "high-level Go helper wrapper over raw Composio actions already covered by the MCP tools"
+    },
+    "Client.GetACL": {
+      "summary": "Consulta os detalhes de uma regra de controle de acesso específica em uma agenda.",
+      "when": "Para conferir qual papel e escopo estão atribuídos a uma regra ACL conhecida antes de alterá-la.",
+      "returns": "O JSON bruto da regra ACL encontrada, o LogID do Composio e a resposta HTTP.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "res, _, err := client.GetACL(ctx, calendar.GetACLParams{\n\tCalendarID: \"primary\",\n\tRuleID:     \"user:ana@example.com\",\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(string(res.Data))",
+      "mcp_excluded_reason": "calendar sharing ACL mutations/inspection sit outside the core MCP scope"
+    },
+    "Client.GetCalendar": {
+      "summary": "Obtém os metadados principais de uma agenda, como título, descrição, localização e fuso horário.",
+      "when": "Antes de criar eventos quando você precisa descobrir o fuso horário configurado na agenda.",
+      "returns": "O JSON bruto com os metadados da agenda e a resposta HTTP do Composio.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "res, _, err := client.GetCalendar(ctx, calendar.GetCalendarParams{\n\tCalendarID: \"primary\",\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(string(res.Data))",
+      "mcp_excluded_reason": "secondary calendar metadata or administration sits outside the core MCP operational scope"
+    },
+    "Client.GetCalendarListEntry": {
+      "summary": "Lê as preferências pessoais de uma agenda na lista do usuário, como cores, lembretes padrão e apelido.",
+      "when": "Para verificar como uma agenda aparece na conta conectada ou qual papel de acesso o usuário tem nela.",
+      "returns": "O JSON bruto da entrada na lista de agendas do usuário junto à resposta HTTP.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "res, _, err := client.GetCalendarListEntry(ctx, calendar.GetCalendarListEntryParams{\n\tCalendarID: \"primary\",\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(string(res.Data))",
+      "mcp_excluded_reason": "secondary calendar metadata or administration sits outside the core MCP operational scope"
+    },
+    "Client.GetCalendarProfile": {
+      "summary": "Consulta o perfil de agenda do usuário usando a ferramenta descontinuada do Composio; prefira GetCalendarListEntry.",
+      "when": "Apenas ao manter integrações legadas que ainda dependem do formato retornado por essa ferramenta antiga.",
+      "params": {
+        "in": "Estrutura de entrada sem campos exigidos pela assinatura da ferramenta."
+      },
+      "returns": "O JSON bruto com o perfil retornado pela ferramenta legada e a resposta HTTP.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "var params calendar.GetCalendarProfileParams\nres, _, err := client.GetCalendarProfile(ctx, params)\nif err != nil {\n\treturn err\n}\nfmt.Println(string(res.Data))",
+      "mcp_excluded_reason": "secondary calendar metadata or administration sits outside the core MCP operational scope"
+    },
+    "Client.GetColors": {
+      "summary": "Retorna a paleta oficial de cores disponíveis para agendas e eventos no Google Agenda.",
+      "when": "Para exibir um seletor de cores válido na interface ou mapear ColorID para códigos hexadecimais.",
+      "params": {
+        "in": "Estrutura de entrada vazia exigida pela assinatura do método."
+      },
+      "returns": "O JSON bruto contendo os mapas de cores de agendas e de eventos, além da resposta HTTP.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "var params calendar.GetColorsParams\nres, _, err := client.GetColors(ctx, params)\nif err != nil {\n\treturn err\n}\nfmt.Println(string(res.Data))",
+      "mcp_excluded_reason": "secondary calendar metadata or administration sits outside the core MCP operational scope"
+    },
+    "Client.GetCurrentDateTime": {
+      "summary": "Consulta a data e a hora atuais segundo o fuso horário informado.",
+      "when": "Quando um fluxo automatizado precisa de uma referência atual de relógio no fuso do usuário antes de calcular janelas.",
+      "returns": "O JSON bruto com data e hora atuais no fuso solicitado e a resposta HTTP do Composio.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "res, _, err := client.GetCurrentDateTime(ctx, calendar.GetCurrentDateTimeParams{\n\tTimezone: \"America/Sao_Paulo\",\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(string(res.Data))",
+      "mcp_excluded_reason": "secondary calendar metadata or administration sits outside the core MCP operational scope"
+    },
+    "Client.GetCurrentUser": {
+      "summary": "Obtém os dados básicos da conta Google Agenda vinculada à conexão ativa no Composio.",
+      "when": "Para identificar o e-mail e o fuso padrão da conta autenticada antes de exibir a agenda ao usuário.",
+      "params": {
+        "in": "Estrutura de entrada vazia exigida pela assinatura do método."
+      },
+      "returns": "O JSON bruto com informações da conta autenticada e a resposta HTTP do Composio.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "var params calendar.GetCurrentUserParams\nres, _, err := client.GetCurrentUser(ctx, params)\nif err != nil {\n\treturn err\n}\nfmt.Println(string(res.Data))",
+      "mcp_excluded_reason": "secondary calendar metadata or administration sits outside the core MCP operational scope"
+    },
+    "Client.GetEvent": {
+      "summary": "Busca todos os detalhes de um evento específico a partir do seu identificador.",
+      "when": "Para inspecionar convidados, status de confirmação, anexos ou link do Meet de um compromisso já conhecido.",
+      "returns": "O JSON bruto completo do evento, o LogID do Composio e a resposta HTTP.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "res, _, err := client.GetEvent(ctx, calendar.GetEventParams{\n\tCalendarID: \"primary\",\n\tEventID:    \"evt_exemplo_01\",\n\tTimeZone:   \"America/Sao_Paulo\",\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(string(res.Data))"
+    },
+    "Client.GetSetting": {
+      "summary": "Lê o valor de uma configuração individual da conta no Google Agenda.",
+      "when": "Para descobrir uma preferência específica do usuário, como idioma, formato de 24 horas ou fuso horário padrão.",
+      "returns": "O JSON bruto da configuração solicitada junto à resposta HTTP do Composio.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "res, _, err := client.GetSetting(ctx, calendar.GetSettingParams{\n\tSetting: \"timezone\",\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(string(res.Data))",
+      "mcp_excluded_reason": "secondary calendar metadata or administration sits outside the core MCP operational scope"
+    },
+    "Client.ImportEvent": {
+      "summary": "Importa uma cópia privada de um evento existente usando seu iCalUID, sem disparar convites de criação.",
+      "when": "Ao migrar eventos de outro sistema ou arquivo ICS preservando o identificador iCalendar original.",
+      "returns": "O JSON bruto do evento importado, o LogID do Composio e a resposta HTTP.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "res, _, err := client.ImportEvent(ctx, calendar.ImportEventParams{\n\tCalendarID: \"primary\",\n\tICalUid:    \"evento-importado-01@example.com\",\n\tSummary:    \"Conferência anual\",\n\tStart:      json.RawMessage(`{\"dateTime\":\"2027-03-05T13:00:00Z\"}`),\n\tEnd:        json.RawMessage(`{\"dateTime\":\"2027-03-05T14:00:00Z\"}`),\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(string(res.Data))",
+      "mcp_excluded_reason": "alternative or bulk event mutation superseded by confirmed create_event, update_event, cancel_event, and rsvp_event"
+    },
+    "Client.InsertACL": {
+      "summary": "Cria uma nova regra de acesso para compartilhar uma agenda; quando SendNotifications é verdadeiro, envia e-mail avisando o destinatário.",
+      "when": "Ao conceder permissão de leitura, edição ou administração de uma agenda a outra pessoa, grupo ou domínio.",
+      "returns": "O JSON bruto da regra ACL recém-criada e a resposta HTTP do Composio.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "avisar := true\nres, _, err := client.InsertACL(ctx, calendar.InsertACLParams{\n\tCalendarID:        \"primary\",\n\tRole:              \"reader\",\n\tScope:             json.RawMessage(`{\"type\":\"user\",\"value\":\"ana@example.com\"}`),\n\tSendNotifications: &avisar,\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(string(res.Data))",
+      "mcp_excluded_reason": "calendar sharing ACL mutations/inspection sit outside the core MCP scope"
+    },
+    "Client.InsertCalendarListEntry": {
+      "summary": "Adiciona uma agenda existente à lista pessoal do usuário autenticado com cor e apelido opcionais.",
+      "when": "Para inscrever o usuário em uma agenda compartilhada ou de equipe já criada anteriormente.",
+      "returns": "O JSON bruto da entrada inserida na lista de agendas e a resposta HTTP do Composio.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "visivel := true\nres, _, err := client.InsertCalendarListEntry(ctx, calendar.InsertCalendarListEntryParams{\n\tID:              \"cal_exemplo_01@example.com\",\n\tSummaryOverride: \"Equipe de Operações\",\n\tSelected:        &visivel,\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(string(res.Data))",
+      "mcp_excluded_reason": "secondary calendar metadata or administration sits outside the core MCP operational scope"
+    },
+    "Client.ListACLs": {
+      "summary": "Lista todas as regras de compartilhamento configuradas em uma agenda, com suporte a paginação e sincronização incremental.",
+      "when": "Para auditar quem tem permissão de leitura ou edição em uma agenda ou obter o RuleID antes de revogar um acesso.",
+      "returns": "O JSON bruto contendo a coleção de regras ACL, tokens de paginação ou sincronização e a resposta HTTP.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "limite := int64(50)\nres, _, err := client.ListACLs(ctx, calendar.ListACLsParams{\n\tCalendarID: \"primary\",\n\tMaxResults: &limite,\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(string(res.Data))",
+      "mcp_excluded_reason": "calendar sharing ACL mutations/inspection sit outside the core MCP scope"
+    },
+    "Client.ListBuildings": {
+      "summary": "Lista os prédios cadastrados na conta do Google Workspace.",
+      "when": "Em ambientes corporativos que precisam mapear salas de reunião por unidade física ou edifício.",
+      "returns": "O JSON bruto com os prédios encontrados e eventual cursor de página, além da resposta HTTP.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "limite := int64(25)\nres, _, err := client.ListBuildings(ctx, calendar.ListBuildingsParams{\n\tCustomer:   \"my_customer\",\n\tMaxResults: &limite,\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(string(res.Data))",
+      "mcp_excluded_reason": "secondary calendar metadata or administration sits outside the core MCP operational scope"
+    },
+    "Client.ListCalendarResources": {
+      "summary": "Lista salas de reunião e demais recursos agendáveis do Google Workspace.",
+      "when": "Para montar um catálogo de salas disponíveis que podem ser convidadas em eventos corporativos.",
+      "returns": "O JSON bruto com os recursos retornados, paginação e a resposta HTTP do Composio.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "limite := int64(20)\nres, _, err := client.ListCalendarResources(ctx, calendar.ListCalendarResourcesParams{\n\tCustomer:   \"my_customer\",\n\tQuery:      \"Sala\",\n\tMaxResults: &limite,\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(string(res.Data))",
+      "mcp_excluded_reason": "secondary calendar metadata or administration sits outside the core MCP operational scope"
+    },
+    "Client.ListCalendars": {
+      "summary": "Lista as agendas vinculadas à conta conectada, podendo filtrar por nível mínimo de acesso ou sincronizar incrementalmente.",
+      "when": "Para permitir que o usuário escolha em qual agenda criar compromissos ou consultar horários.",
+      "returns": "O JSON bruto com as agendas da lista do usuário, tokens de página ou sincronização e a resposta HTTP.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "limite := int64(50)\nres, _, err := client.ListCalendars(ctx, calendar.ListCalendarsParams{\n\tMinAccessRole: \"writer\",\n\tMaxResults:    &limite,\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(string(res.Data))"
+    },
+    "Client.ListEventInstances": {
+      "summary": "Lista as ocorrências individuais expandidas de um evento recorrente dentro de um recorte opcional de datas.",
+      "when": "Quando você precisa localizar o identificador de uma ocorrência específica de uma série semanal para editar só aquele dia.",
+      "returns": "O JSON bruto com as ocorrências da série recorrente e a resposta HTTP do Composio.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "res, _, err := client.ListEventInstances(ctx, calendar.ListEventInstancesParams{\n\tCalendarID: \"primary\",\n\tEventID:    \"evt_recorrente_01\",\n\tTimeMin:    \"2027-02-01T00:00:00Z\",\n\tTimeMax:    \"2027-03-01T00:00:00Z\",\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(string(res.Data))"
+    },
+    "Client.ListEvents": {
+      "summary": "Lista eventos de uma agenda com todos os filtros da API, incluindo propriedades estendidas, sincronização por SyncToken e seleção parcial de campos.",
+      "when": "Quando o atalho UpcomingEvents não basta e você precisa de SyncToken, filtros por propriedade estendida ou resposta bruta.",
+      "returns": "O JSON bruto com a lista de eventos, tokens de continuação e a resposta HTTP do Composio.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "expandir := true\nres, _, err := client.ListEvents(ctx, calendar.ListEventsParams{\n\tCalendarID:   \"primary\",\n\tTimeMin:      \"2027-02-01T00:00:00Z\",\n\tTimeMax:      \"2027-02-28T23:59:59Z\",\n\tSingleEvents: &expandir,\n\tOrderBy:      \"startTime\",\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(string(res.Data))"
+    },
+    "Client.ListEventsAllCalendars": {
+      "summary": "Consulta eventos em várias agendas da conta em uma única operação dentro de um intervalo obrigatório.",
+      "when": "Para montar uma visão consolidada do dia ou da semana combinando agenda principal e agendas secundárias.",
+      "returns": "O JSON bruto agrupando os eventos encontrados nas agendas consultadas e a resposta HTTP.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "expandir := true\nres, _, err := client.ListEventsAllCalendars(ctx, calendar.ListEventsAllCalendarsParams{\n\tTimeMin:      \"2027-02-10T00:00:00Z\",\n\tTimeMax:      \"2027-02-17T23:59:59Z\",\n\tCalendarIDs:  []string{\"primary\"},\n\tSingleEvents: &expandir,\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(string(res.Data))",
+      "mcp_excluded_reason": "secondary calendar metadata or administration sits outside the core MCP operational scope"
+    },
+    "Client.ListSettings": {
+      "summary": "Lista todas as configurações do usuário autenticado no Google Agenda, com suporte a sincronização incremental.",
+      "when": "Para carregar de uma só vez preferências de idioma, fuso horário, início da semana e formato de data da conta.",
+      "returns": "O JSON bruto com as preferências da conta, tokens de paginação ou sincronização e a resposta HTTP.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "limite := int64(50)\nres, _, err := client.ListSettings(ctx, calendar.ListSettingsParams{\n\tMaxResults: &limite,\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(string(res.Data))",
+      "mcp_excluded_reason": "secondary calendar metadata or administration sits outside the core MCP operational scope"
+    },
+    "Client.ListSettingsLegacy": {
+      "summary": "Lista configurações da agenda pela ferramenta descontinuada do Composio; prefira ListSettings em código novo.",
+      "when": "Somente ao sustentar integrações antigas que ainda esperam o formato da ferramenta anterior.",
+      "returns": "O JSON bruto devolvido pela ferramenta legada de configurações e a resposta HTTP.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "limite := int64(20)\nres, _, err := client.ListSettingsLegacy(ctx, calendar.ListSettingsLegacyParams{\n\tMaxResults: &limite,\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(string(res.Data))",
+      "mcp_excluded_reason": "secondary calendar metadata or administration sits outside the core MCP operational scope"
+    },
+    "Client.MoveEvent": {
+      "summary": "Transfere um evento de uma agenda para outra e pode notificar os participantes por e-mail conforme SendUpdates.",
+      "when": "Quando um compromisso foi criado na agenda errada ou precisa mudar de responsável entre agendas da organização.",
+      "returns": "O JSON bruto do evento já na agenda de destino, o LogID do Composio e a resposta HTTP.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "res, _, err := client.MoveEvent(ctx, calendar.MoveEventParams{\n\tCalendarID:  \"primary\",\n\tEventID:     \"evt_exemplo_01\",\n\tDestination: \"cal_exemplo_01@example.com\",\n\tSendUpdates: \"none\",\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(string(res.Data))",
+      "mcp_excluded_reason": "alternative or bulk event mutation superseded by confirmed create_event, update_event, cancel_event, and rsvp_event"
+    },
+    "Client.PatchACL": {
+      "summary": "Atualiza parcialmente uma regra de acesso existente e pode enviar aviso por e-mail se SendNotifications for verdadeiro.",
+      "when": "Para trocar apenas o papel de acesso de um usuário sem reenviar todos os campos da regra ACL.",
+      "returns": "O JSON bruto da regra ACL modificada e a resposta HTTP do Composio.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "avisar := false\nres, _, err := client.PatchACL(ctx, calendar.PatchACLParams{\n\tCalendarID:        \"primary\",\n\tRuleID:            \"user:ana@example.com\",\n\tRole:              \"writer\",\n\tSendNotifications: &avisar,\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(string(res.Data))",
+      "mcp_excluded_reason": "calendar sharing ACL mutations/inspection sit outside the core MCP scope"
+    },
+    "Client.PatchCalendar": {
+      "summary": "Altera somente os campos informados nos metadados de uma agenda, mantendo intacto o restante.",
+      "when": "Para renomear uma agenda ou corrigir seu fuso horário sem precisar ler e reenviar todos os campos.",
+      "returns": "O JSON bruto com os metadados atualizados da agenda e a resposta HTTP do Composio.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "res, _, err := client.PatchCalendar(ctx, calendar.PatchCalendarParams{\n\tCalendarID: \"cal_exemplo_01@example.com\",\n\tSummary:    \"Agenda Comercial 2027\",\n\tTimezone:   \"America/Sao_Paulo\",\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(string(res.Data))",
+      "mcp_excluded_reason": "secondary calendar metadata or administration sits outside the core MCP operational scope"
+    },
+    "Client.PatchCalendarListEntry": {
+      "summary": "Atualiza parcialmente as preferências de exibição de uma agenda na lista pessoal do usuário.",
+      "when": "Para trocar cor, apelido ou visibilidade de uma agenda na lista sem sobrescrever lembretes nem notificações.",
+      "returns": "O JSON bruto da entrada atualizada na lista de agendas e a resposta HTTP do Composio.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "visivel := true\nres, _, err := client.PatchCalendarListEntry(ctx, calendar.PatchCalendarListEntryParams{\n\tCalendarID:      \"primary\",\n\tSummaryOverride: \"Minha Agenda Principal\",\n\tSelected:        &visivel,\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(string(res.Data))",
+      "mcp_excluded_reason": "secondary calendar metadata or administration sits outside the core MCP operational scope"
+    },
+    "Client.PatchEvent": {
+      "summary": "Modifica apenas os campos preenchidos de um evento existente e pode enviar avisos por e-mail aos convidados conforme SendUpdates.",
+      "when": "Para alterar título, local, resposta RSVP ou horários de um evento mantendo preservados os campos que você não enviou.",
+      "returns": "O JSON bruto do evento atualizado, o LogID do Composio e a resposta HTTP.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "res, _, err := client.PatchEvent(ctx, calendar.PatchEventParams{\n\tCalendarID:  \"primary\",\n\tEventID:     \"evt_exemplo_01\",\n\tSummary:     \"Revisão trimestral (sala 2)\",\n\tSendUpdates: \"all\",\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(string(res.Data))"
+    },
+    "Client.QueryFreeBusy": {
+      "summary": "Consulta os blocos de horário ocupados em agendas ou grupos durante um período específico.",
+      "when": "Quando você quer receber exatamente os intervalos ocupados reportados pelo Google para aplicar sua própria lógica de agenda.",
+      "returns": "O JSON bruto com os períodos ocupados e eventuais erros por agenda, junto à resposta HTTP.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "item := json.RawMessage(`{\"id\":\"primary\"}`)\nres, _, err := client.QueryFreeBusy(ctx, calendar.QueryFreeBusyParams{\n\tItems:    []json.RawMessage{item},\n\tTimeMin:  \"2027-02-18T12:00:00Z\",\n\tTimeMax:  \"2027-02-18T21:00:00Z\",\n\tTimeZone: \"America/Sao_Paulo\",\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(string(res.Data))",
+      "mcp_excluded_reason": "secondary calendar metadata or administration sits outside the core MCP operational scope"
+    },
+    "Client.QuickAddEvent": {
+      "summary": "Cria um evento interpretando uma frase em linguagem natural; pode disparar notificações por e-mail se SendUpdates estiver configurado.",
+      "when": "Ao transformar rapidamente um comando curto digitado pelo usuário em um compromisso na agenda.",
+      "returns": "O JSON bruto do evento gerado a partir do texto e a resposta HTTP do Composio.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "res, _, err := client.QuickAddEvent(ctx, calendar.QuickAddEventParams{\n\tCalendarID:  \"primary\",\n\tText:        \"Café com a equipe amanhã às 10h\",\n\tSendUpdates: \"none\",\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(string(res.Data))",
+      "mcp_excluded_reason": "alternative or bulk event mutation superseded by confirmed create_event, update_event, cancel_event, and rsvp_event"
+    },
+    "Client.RemoveAttendee": {
+      "summary": "Remove um participante específico de um evento existente sem apagar o compromisso.",
+      "when": "Quando um convidado não precisa mais participar de uma reunião que continua confirmada para os demais.",
+      "returns": "O JSON bruto do evento sem o participante removido e a resposta HTTP do Composio.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "res, _, err := client.RemoveAttendee(ctx, calendar.RemoveAttendeeParams{\n\tCalendarID:    \"primary\",\n\tEventID:       \"evt_exemplo_01\",\n\tAttendeeEmail: \"ana@example.com\",\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(string(res.Data))",
+      "mcp_excluded_reason": "alternative or bulk event mutation superseded by confirmed create_event, update_event, cancel_event, and rsvp_event"
+    },
+    "Client.RescheduleEvent": {
+      "summary": "Move um evento existente para um novo horário sem apagar campos omitidos e envia avisos por e-mail aos convidados conforme SendUpdates.",
+      "when": "Para remarcar uma reunião usando time.Time do Go com conversão de fuso horário e retorno tipado.",
+      "returns": "Um MeetingResult tipado com EventID, novos horários interpretados, links e o JSON bruto.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "errors": [
+        {
+          "name": "ErrEventResultUncertain",
+          "description": "A atualização terminou sem retornar o identificador do evento. Confira o compromisso na agenda antes de repetir o reagendamento."
+        }
+      ],
+      "example": "novoInicio := time.Date(2027, 2, 19, 15, 0, 0, 0, time.UTC)\nres, err := client.RescheduleEvent(ctx, calendar.RescheduleEventRequest{\n\tCalendarID:  \"primary\",\n\tEventID:     \"evt_exemplo_01\",\n\tStart:       novoInicio,\n\tEnd:         novoInicio.Add(time.Hour),\n\tTimeZone:    \"America/Sao_Paulo\",\n\tSendUpdates: \"all\",\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(res.EventID, res.Start)",
+      "mcp_excluded_reason": "high-level Go helper wrapper over raw Composio actions already covered by the MCP tools"
+    },
+    "Client.StopChannel": {
+      "summary": "Encerra um canal ativo de notificações push para interromper o envio de webhooks pelo Google Agenda.",
+      "when": "Ao desativar uma integração ou substituir um canal de monitoramento antes da expiração.",
+      "returns": "O resultado de execução do Composio confirmando o encerramento do canal e a resposta HTTP.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "res, _, err := client.StopChannel(ctx, calendar.StopChannelParams{\n\tID:         \"canal_exemplo_01\",\n\tResourceID: \"recurso_exemplo_01\",\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(res.LogID)",
+      "mcp_excluded_reason": "webhook push channels accept external callback URLs and are excluded for security"
+    },
+    "Client.SyncEvents": {
+      "summary": "Executa sincronização incremental de eventos pela ferramenta descontinuada do Composio; prefira ListEvents com SyncToken.",
+      "when": "Apenas em integrações antigas que ainda dependem diretamente do slug legado de sincronização.",
+      "returns": "O JSON bruto com as alterações de eventos e o próximo token de sincronização, mais a resposta HTTP.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "limite := int64(100)\nres, _, err := client.SyncEvents(ctx, calendar.SyncEventsParams{\n\tCalendarID: \"primary\",\n\tMaxResults: &limite,\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(string(res.Data))",
+      "mcp_excluded_reason": "secondary calendar metadata or administration sits outside the core MCP operational scope"
+    },
+    "Client.UpcomingEvents": {
+      "summary": "Lista próximos compromissos em ordem cronológica, expandindo séries recorrentes em ocorrências individuais.",
+      "when": "Para exibir a agenda do dia ou da semana em telas, resumos diários ou bots sem interpretar manualmente o JSON do Google.",
+      "returns": "Um UpcomingEventsResult tipado com a lista de EventSummary, NextPageToken, LogID e payload bruto.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "errors": [
+        {
+          "name": "ErrUnrecognizedResponse",
+          "description": "A resposta veio sem lista reconhecida de eventos ou com item inválido. Examine Raw e LogID no resultado."
+        }
+      ],
+      "example": "agora := time.Now().UTC()\nres, err := client.UpcomingEvents(ctx, calendar.UpcomingEventsRequest{\n\tCalendarID: \"primary\",\n\tFrom:       agora,\n\tUntil:      agora.Add(7 * 24 * time.Hour),\n\tMaxResults: 20,\n\tTimeZone:   \"America/Sao_Paulo\",\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(len(res.Events))",
+      "mcp_excluded_reason": "high-level Go helper wrapper over raw Composio actions already covered by the MCP tools"
+    },
+    "Client.UpdateACL": {
+      "summary": "Substitui completamente a permissão de uma regra de acesso existente e pode enviar e-mail de aviso quando SendNotifications é verdadeiro.",
+      "when": "Quando você deseja sobrescrever integralmente uma regra ACL conhecida com um novo papel.",
+      "returns": "O JSON bruto da regra ACL atualizada e a resposta HTTP do Composio.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "avisar := true\nres, _, err := client.UpdateACL(ctx, calendar.UpdateACLParams{\n\tCalendarID:        \"primary\",\n\tRuleID:            \"user:ana@example.com\",\n\tRole:              \"writer\",\n\tSendNotifications: &avisar,\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(string(res.Data))",
+      "mcp_excluded_reason": "calendar sharing ACL mutations/inspection sit outside the core MCP scope"
+    },
+    "Client.UpdateCalendar": {
+      "summary": "Substitui os metadados de uma agenda existente informando obrigatoriamente o título.",
+      "when": "Ao regravar de forma completa título, descrição, localização e fuso horário de uma agenda secundária.",
+      "returns": "O JSON bruto com o estado final da agenda atualizada e a resposta HTTP do Composio.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "res, _, err := client.UpdateCalendar(ctx, calendar.UpdateCalendarParams{\n\tCalendarID: \"cal_exemplo_01@example.com\",\n\tSummary:    \"Eventos Institucionais\",\n\tTimeZone:   \"America/Sao_Paulo\",\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(string(res.Data))",
+      "mcp_excluded_reason": "secondary calendar metadata or administration sits outside the core MCP operational scope"
+    },
+    "Client.UpdateCalendarListEntry": {
+      "summary": "Substitui integralmente as configurações de exibição de uma agenda na lista pessoal do usuário.",
+      "when": "Quando você já possui o conjunto completo de cores, apelido e lembretes padrão e quer aplicá-lo de uma vez.",
+      "returns": "O JSON bruto da entrada atualizada na lista de agendas e a resposta HTTP do Composio.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "visivel := true\nres, _, err := client.UpdateCalendarListEntry(ctx, calendar.UpdateCalendarListEntryParams{\n\tCalendarID:      \"primary\",\n\tSummaryOverride: \"Agenda Principal\",\n\tSelected:        &visivel,\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(string(res.Data))",
+      "mcp_excluded_reason": "secondary calendar metadata or administration sits outside the core MCP operational scope"
+    },
+    "Client.UpdateEvent": {
+      "summary": "Atualiza um evento existente informando obrigatoriamente EventID e StartDatetime; envia avisos por e-mail aos convidados conforme SendUpdates.",
+      "when": "Quando você quer substituir os campos principais de um compromisso pela ferramenta direta de atualização.",
+      "returns": "O JSON bruto do evento gravado no Google Agenda, o LogID e a resposta HTTP do Composio.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "res, _, err := client.UpdateEvent(ctx, calendar.UpdateEventParams{\n\tCalendarID:    \"primary\",\n\tEventID:       \"evt_exemplo_01\",\n\tSummary:       \"Sessão de arquitetura\",\n\tStartDatetime: \"2027-02-20T14:00:00\",\n\tEndDatetime:   \"2027-02-20T15:30:00\",\n\tTimezone:      \"America/Sao_Paulo\",\n\tSendUpdates:   \"all\",\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(string(res.Data))",
+      "mcp_excluded_reason": "alternative or bulk event mutation superseded by confirmed create_event, update_event, cancel_event, and rsvp_event"
+    },
+    "Client.Version": {
+      "summary": "Retorna a versão do toolkit Google Calendar atualmente fixada no cliente.",
+      "when": "Para registrar em logs ou diagnósticos qual versão do toolkit do Composio está sendo enviada nas execuções.",
+      "returns": "A string com a versão ativa do toolkit configurada no cliente.",
+      "route_reason": "Método local que apenas lê o campo de versão configurado no cliente, sem realizar chamada de rede.",
+      "example": "versao := client.Version()\nfmt.Println(versao)",
+      "mcp_excluded_reason": "getter local da versão do toolkit, sem chamada de API"
+    },
+    "Client.WatchACLs": {
+      "summary": "Registra um canal de notificações push para avisar um endpoint HTTPS quando regras de acesso da agenda mudarem.",
+      "when": "Para reagir automaticamente a novos compartilhamentos ou revogações de permissão sem fazer polling contínuo.",
+      "returns": "O JSON bruto com os dados do canal aberto (incluindo ResourceID e expiração) e a resposta HTTP.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "res, _, err := client.WatchACLs(ctx, calendar.WatchACLsParams{\n\tCalendarID: \"primary\",\n\tID:         \"canal_acl_01\",\n\tType:       \"web_hook\",\n\tAddress:    \"https://hooks.example.com/google-calendar/acl\",\n\tToken:      \"token_verificacao_01\",\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(string(res.Data))",
+      "mcp_excluded_reason": "calendar sharing ACL mutations/inspection sit outside the core MCP scope"
+    },
+    "Client.WatchCalendarList": {
+      "summary": "Abre um canal de notificações push para monitorar adições, remoções ou alterações na lista de agendas do usuário.",
+      "when": "Para manter sincronizada em tempo real a lista de agendas disponíveis para a conta conectada.",
+      "returns": "O JSON bruto descrevendo o canal criado e a resposta HTTP do Composio.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "res, _, err := client.WatchCalendarList(ctx, calendar.WatchCalendarListParams{\n\tID:      \"canal_lista_01\",\n\tType:    \"web_hook\",\n\tAddress: \"https://hooks.example.com/google-calendar/lista\",\n\tToken:   \"token_verificacao_02\",\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(string(res.Data))",
+      "mcp_excluded_reason": "webhook push channels accept external callback URLs and are excluded for security"
+    },
+    "Client.WatchEvents": {
+      "summary": "Registra um webhook para receber notificações sempre que eventos da agenda forem criados, alterados ou excluídos.",
+      "when": "Para acionar sincronização incremental imediata assim que qualquer compromisso mudar na agenda.",
+      "returns": "O JSON bruto com os dados do canal de eventos criado e a resposta HTTP do Composio.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "res, _, err := client.WatchEvents(ctx, calendar.WatchEventsParams{\n\tCalendarID: \"primary\",\n\tID:         \"canal_eventos_01\",\n\tType:       \"web_hook\",\n\tAddress:    \"https://hooks.example.com/google-calendar/eventos\",\n\tToken:      \"token_verificacao_03\",\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(string(res.Data))",
+      "mcp_excluded_reason": "webhook push channels accept external callback URLs and are excluded for security"
+    },
+    "Client.WatchSettings": {
+      "summary": "Abre um canal de notificações push para receber avisos quando configurações da conta mudarem.",
+      "when": "Para detectar automaticamente mudanças de fuso horário ou preferências da conta conectada.",
+      "returns": "O JSON bruto com os metadados do canal de configurações e a resposta HTTP do Composio.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "res, _, err := client.WatchSettings(ctx, calendar.WatchSettingsParams{\n\tID:      \"canal_config_01\",\n\tType:    \"web_hook\",\n\tAddress: \"https://hooks.example.com/google-calendar/config\",\n\tToken:   \"token_verificacao_04\",\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(string(res.Data))",
+      "mcp_excluded_reason": "webhook push channels accept external callback URLs and are excluded for security"
+    },
+    "NewClient": {
+      "summary": "Cria um cliente do Google Agenda reutilizando um cliente base do Composio já configurado.",
+      "when": "Quando sua aplicação compartilha o mesmo *composio.Client entre vários toolkits ou aplica transporte HTTP próprio.",
+      "params": {
+        "base": "Cliente base do Composio já inicializado; não pode ser nulo.",
+        "opts": "Opções funcionais para definir conta conectada, usuário ou versão do toolkit."
+      },
+      "returns": "O *Client configurado para o Google Agenda ou erro de validação.",
+      "example": "cc, err := composio.NewClientFromEnv()\nif err != nil {\n\treturn err\n}\nc, err := calendar.NewClient(cc,\n\tcalendar.WithConnectedAccountID(\"ca_exemplo_01\"),\n\tcalendar.WithUserID(\"usr_exemplo_01\"),\n)\nif err != nil {\n\treturn err\n}\nfmt.Println(c.Version())"
+    },
+    "NewClientFromEnv": {
+      "summary": "Inicializa o cliente base do Composio e o cliente do Google Agenda diretamente a partir das variáveis de ambiente.",
+      "when": "No arranque de serviços, CLIs ou workers configurados por variáveis de ambiente como COMPOSIO_API_KEY.",
+      "params": {
+        "opts": "Opções explícitas que sobrescrevem os valores lidos do ambiente."
+      },
+      "returns": "O *Client pronto para uso ou erro caso falte configuração obrigatória.",
+      "example": "c, err := calendar.NewClientFromEnv(\n\tcalendar.WithConnectedAccountID(\"ca_exemplo_01\"),\n)\nif err != nil {\n\treturn err\n}\nfmt.Println(c.Version())"
+    },
+    "WithConnectedAccountID": {
+      "summary": "Define o identificador padrão da conta conectada do Google Agenda enviado em todas as chamadas do cliente.",
+      "when": "Quando o cliente atende sempre a mesma conta conectada do Composio e você quer evitar repetir a configuração.",
+      "params": {
+        "id": "Identificador da conta conectada no Composio, como \"ca_exemplo_01\"."
+      },
+      "returns": "Uma Option aplicável em NewClient ou NewClientFromEnv.",
+      "example": "cc, err := composio.NewClientFromEnv()\nif err != nil {\n\treturn err\n}\nopt := calendar.WithConnectedAccountID(\"ca_exemplo_01\")\nc, err := calendar.NewClient(cc, opt)\nif err != nil {\n\treturn err\n}\nfmt.Println(c.Version())"
+    },
+    "WithUserID": {
+      "summary": "Define o identificador padrão de usuário final enviado ao Composio em cada execução de ferramenta.",
+      "when": "Quando o roteamento da conexão no Composio é feito por identificador de usuário em vez de conta conectada fixa.",
+      "params": {
+        "id": "Identificador do usuário final no Composio, como \"usr_exemplo_01\"."
+      },
+      "returns": "Uma Option aplicável em NewClient ou NewClientFromEnv.",
+      "example": "cc, err := composio.NewClientFromEnv()\nif err != nil {\n\treturn err\n}\nopt := calendar.WithUserID(\"usr_exemplo_01\")\nc, err := calendar.NewClient(cc, opt)\nif err != nil {\n\treturn err\n}\nfmt.Println(c.Version())"
+    },
+    "WithVersion": {
+      "summary": "Substitui a versão padrão fixada do toolkit Google Calendar usada nas execuções pelo Composio.",
+      "when": "Ao testar ou fixar explicitamente uma revisão diferente do toolkit sem alterar o código do pacote.",
+      "params": {
+        "version": "Versão do toolkit Google Calendar no Composio, como \"20261221_00\"."
+      },
+      "returns": "Uma Option aplicável em NewClient ou NewClientFromEnv.",
+      "example": "cc, err := composio.NewClientFromEnv()\nif err != nil {\n\treturn err\n}\nopt := calendar.WithVersion(calendar.DefaultVersion)\nc, err := calendar.NewClient(cc, opt)\nif err != nil {\n\treturn err\n}\nfmt.Println(c.Version())"
+    }
+  }
+}
