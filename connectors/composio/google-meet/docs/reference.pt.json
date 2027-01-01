@@ -1,0 +1,815 @@
+{
+  "schema_version": 1,
+  "sdk": {
+    "name": "google-meet-composio-sdk-go",
+    "title": "Google Meet (Composio) SDK para Go",
+    "description": "SDK da Promovaweb para você integrar o Google Meet pelo Composio no seu sistema desenvolvido em Go."
+  },
+  "common_params": {
+    "ctx": "Contexto da chamada usado para cancelamento e controle de tempo limite da requisição."
+  },
+  "common_errors": [
+    {
+      "name": "ErrProviderAPI",
+      "description": "A API do Google Meet rejeitou a solicitação (por exemplo, permissão negada, sala inexistente ou limite de cota). Inspecione *ProviderError com errors.As para ler o código e o status devolvidos pelo Google antes de decidir se vale repetir a chamada."
+    },
+    {
+      "name": "composio.ErrUnauthorized",
+      "description": "A chave da API do Composio ou a conta conectada do Google Meet não foi aceita. Revise COMPOSIO_API_KEY, o identificador da conta conectada e se a autorização OAuth segue ativa."
+    },
+    {
+      "name": "composio.ErrRateLimited",
+      "description": "O Composio ou o Google Meet restringiu temporariamente o volume de requisições. Aguarde o intervalo sugerido antes de repetir consultas."
+    },
+    {
+      "name": "composio.ErrWriteResponseUnreadable",
+      "description": "Uma alteração de sala, membro ou encerramento pode já ter sido aplicada no Google Meet, mas a resposta chegou ilegível. Consulte o estado atual da sala antes de repetir a operação para evitar duplicidade."
+    },
+    {
+      "name": "context.DeadlineExceeded",
+      "description": "O prazo configurado no contexto terminou antes de a resposta chegar. Aumente o tempo limite do contexto ou verifique a conectividade de rede."
+    }
+  ],
+  "services": {
+    "Client": "Cliente tipado para executar as 25 ferramentas do Google Meet no Composio e 6 atalhos de alto nível (criar sala com coanfitriões, localizar a última conferência, gerar relatório de presença, montar a transcrição completa, listar gravações e encerrar conferência ativa com confirmação). Seguro para uso concorrente."
+  },
+  "constants": {
+    "DefaultVersion": "Versão fixa do toolkit Google Meet no Composio aplicada por padrão quando nenhuma outra é configurada.",
+    "SlugBatchUpdateMembers": "Identificador da ferramenta do Composio que atualiza vários membros de um espaço de reunião em lote.",
+    "SlugCreateMember": "Identificador da ferramenta do Composio que adiciona um membro com papel definido a um espaço.",
+    "SlugCreateSpace": "Identificador da ferramenta do Composio que cria um novo espaço de reunião no Google Meet.",
+    "SlugDeleteMember": "Identificador da ferramenta do Composio que remove o papel configurado de um membro em um espaço.",
+    "SlugEndActiveConference": "Identificador da ferramenta do Composio que encerra imediatamente a conferência ativa de um espaço.",
+    "SlugGetConferenceRecord": "Identificador da ferramenta do Composio que consulta um registro de conferência pelo nome completo do recurso.",
+    "SlugGetMember": "Identificador da ferramenta do Composio que busca os dados de um membro específico em um espaço.",
+    "SlugGetParticipant": "Identificador da ferramenta do Composio que retorna os detalhes de um participante de uma conferência.",
+    "SlugGetParticipantSession": "Identificador da ferramenta do Composio que lê uma sessão individual de entrada e saída de um participante.",
+    "SlugGetRecording": "Identificador da ferramenta do Composio que consulta os metadados e o destino no Drive de uma gravação.",
+    "SlugGetRecordingsByConference": "Identificador da ferramenta do Composio que obtém gravações filtrando pelo identificador do registro de conferência.",
+    "SlugGetSmartNote": "Identificador da ferramenta do Composio que consulta uma anotação inteligente gerada em uma conferência.",
+    "SlugGetSpace": "Identificador da ferramenta do Composio que retorna as configurações e o link de um espaço do Google Meet.",
+    "SlugGetTranscript": "Identificador da ferramenta do Composio que consulta os metadados de uma transcrição de conferência.",
+    "SlugGetTranscriptEntry": "Identificador da ferramenta do Composio que busca uma fala individual dentro de uma transcrição.",
+    "SlugListConferenceRecords": "Identificador da ferramenta do Composio que lista registros históricos e ativos de conferências.",
+    "SlugListMembers": "Identificador da ferramenta do Composio que lista os membros configurados em um espaço do Google Meet.",
+    "SlugListParticipantSessions": "Identificador da ferramenta do Composio que lista todas as sessões de conexão de um participante.",
+    "SlugListParticipants": "Identificador da ferramenta do Composio que lista quem participou de uma conferência.",
+    "SlugListRecordings": "Identificador da ferramenta do Composio que lista as gravações associadas a um registro de conferência.",
+    "SlugListSmartNotes": "Identificador da ferramenta do Composio que lista as anotações inteligentes de uma conferência.",
+    "SlugListTranscriptEntries": "Identificador da ferramenta do Composio que lista os trechos falados de uma transcrição.",
+    "SlugListTranscripts": "Identificador da ferramenta do Composio que lista as transcrições vinculadas a um registro de conferência.",
+    "SlugUpdateMember": "Identificador da ferramenta do Composio que altera o papel ou o e-mail de um membro do espaço.",
+    "SlugUpdateSpace": "Identificador da ferramenta do Composio que modifica as configurações de acesso e moderação de um espaço."
+  },
+  "errors": {
+    "ErrConferenceNotFound": "A consulta de conferências retornou uma lista vazia reconhecida para o filtro informado. Verifique o código da reunião, o nome do espaço ou se a chamada já foi iniciada.",
+    "ErrConfirmationRequired": "O encerramento da conferência foi bloqueado porque a confirmação explícita não foi marcada. Defina o campo de confirmação como verdadeiro antes de chamar novamente.",
+    "ErrProviderAPI": "A falha ocorreu na própria API do Google Meet durante a execução da ferramenta. Use errors.As com *ProviderError para inspecionar código, status HTTP e mensagem retornados pelo Google.",
+    "ErrRepeatedPageToken": "O serviço repetiu um cursor de paginação já percorrido, indicando loop de páginas. Aproveite os itens parciais já devolvidos no resultado e investigue o payload bruto antes de tentar de novo.",
+    "ErrRoomResultUncertain": "A criação da sala terminou sem retornar o nome do recurso nem o link da reunião. Confira no Google Meet se o espaço já foi criado antes de tentar novamente para não gerar salas duplicadas.",
+    "ErrTranscriptNotFound": "Nenhuma transcrição foi encontrada para a conferência informada. Confirme se a transcrição automática estava ativada na chamada e se o processamento já concluiu.",
+    "ErrUnrecognizedResponse": "A ferramenta respondeu sem erro, mas o JSON veio em um formato que o atalho não reconheceu. Inspecione os campos de resposta bruta e identificador de log no resultado para diagnosticar a divergência."
+  },
+  "types": {
+    "AttendanceEntry": {
+      "description": "Resumo consolidado de presença, identidade e tempo total de permanência de uma pessoa na conferência.",
+      "fields": {
+        "DisplayName": "Nome de exibição informado pelo Google Meet para o participante, quando disponível.",
+        "Email": "Endereço de e-mail do participante autenticado, quando retornado pela API.",
+        "EndEstimated": "Indica se algum horário de saída foi estimado pelo fim da conferência por ausência de registro de saída.",
+        "FirstJoin": "Instante mais antigo em que o participante entrou na chamada.",
+        "LastLeave": "Último instante registrado de saída do participante; fica zerado se ele ainda estiver conectado.",
+        "Ongoing": "Sinaliza que ao menos uma sessão do participante segue aberta em uma conferência ainda ativa.",
+        "ParticipantID": "Identificador curto do participante extraído do nome completo do recurso.",
+        "ParticipantName": "Nome completo do recurso do participante no padrão conferenceRecords/{registro}/participants/{id}.",
+        "Sessions": "Intervalos individuais de entrada e saída ordenados cronologicamente pelo início.",
+        "TotalDuration": "Tempo total de permanência somado após mesclar sessões sobrepostas, evitando contagem dupla.",
+        "UserType": "Classificação da conta usada na chamada: signedin, anonymous, phone ou vazio."
+      }
+    },
+    "AttendanceRequest": {
+      "description": "Parâmetros para montar o relatório de presença de uma conferência.",
+      "fields": {
+        "ConferenceRecordID": "Identificador do registro da conferência ou nome completo conferenceRecords/{id}. Obrigatório.",
+        "MaxPages": "Teto de páginas consultadas em cada listagem; quando zerado, usa o padrão interno de 50 páginas.",
+        "Now": "Horário de referência usado para calcular a duração de sessões ainda abertas; assume a hora UTC atual se omitido.",
+        "PageSize": "Quantidade máxima de itens solicitada por página nas chamadas de listagem."
+      }
+    },
+    "AttendanceResult": {
+      "description": "Relatório final de presença com os participantes, durações e rastreio das chamadas executadas.",
+      "fields": {
+        "ConferenceEndTime": "Horário de encerramento da conferência informado pelo Google Meet, ou zero se ainda estiver ativa.",
+        "ConferenceRecordID": "Identificador normalizado da conferência sem o prefixo conferenceRecords/.",
+        "Entries": "Lista com os dados de presença consolidados de cada participante encontrado.",
+        "LogIDs": "Identificadores de log do Composio de todas as execuções feitas para compor o relatório.",
+        "PagesRead": "Total de páginas de participantes e sessões efetivamente lidas durante a coleta.",
+        "Raw": "Payload JSON bruto devolvido pela última ferramenta executada na montagem do relatório.",
+        "Raws": "Sequência com o payload JSON bruto de cada chamada executada, na ordem em que ocorreu.",
+        "Truncated": "Verdadeiro quando a paginação parou no limite configurado ainda havendo mais páginas disponíveis."
+      }
+    },
+    "BatchUpdateMembersParams": {
+      "description": "Parâmetros para atualizar múltiplos membros de um mesmo espaço de reunião em uma única chamada.",
+      "fields": {
+        "Parent": "Espaço compartilhado por todos os membros atualizados, no formato spaces/{espaco}. Obrigatório.",
+        "Requests": "Lista entre 1 e 500 objetos JSON descrevendo cada atualização individual de membro. Obrigatório.",
+        "UpdateMask": "Máscara de campos aplicada a todas as atualizações do lote, como role ou email,role."
+      }
+    },
+    "ConferenceResult": {
+      "description": "Resultado da busca pela conferência mais recente que atende ao filtro informado.",
+      "fields": {
+        "Conference": "Resumo estruturado da conferência mais recente encontrada.",
+        "LogID": "Identificador de log da execução no Composio para depuração.",
+        "Raw": "Payload JSON bruto devolvido pela listagem do Google Meet."
+      }
+    },
+    "ConferenceSummary": {
+      "description": "Metadados principais de um registro de conferência do Google Meet.",
+      "fields": {
+        "Active": "Verdadeiro quando a conferência tem início registrado e ainda não possui horário de término.",
+        "EndTime": "Instante em que a chamada terminou; permanece zerado enquanto estiver em andamento.",
+        "ID": "Identificador curto do registro sem o prefixo conferenceRecords/.",
+        "Name": "Nome completo do recurso da conferência no padrão conferenceRecords/{id}.",
+        "Space": "Nome completo do espaço de reunião onde a conferência ocorreu.",
+        "StartTime": "Instante em que a conferência foi iniciada."
+      }
+    },
+    "CreateMemberParams": {
+      "description": "Parâmetros para cadastrar um membro com permissão prévia em um espaço do Google Meet.",
+      "fields": {
+        "Email": "Endereço de e-mail da pessoa que receberá o papel na sala. Obrigatório.",
+        "Fields": "Seletor opcional de resposta parcial para reduzir os campos devolvidos pela API.",
+        "Name": "Nome completo opcional do recurso do membro no formato spaces/{espaco}/members/{membro}.",
+        "Parent": "Espaço onde o membro será adicionado, no formato spaces/{espaco}. Obrigatório.",
+        "Role": "Papel atribuído ao membro na sala, como COHOST ou ROLE_UNSPECIFIED."
+      }
+    },
+    "CreateRoomRequest": {
+      "description": "Opções de acesso, moderação, gravação automática e coanfitriões para criar uma sala pronta.",
+      "fields": {
+        "AccessType": "Política de entrada na sala, como OPEN, TRUSTED ou RESTRICTED.",
+        "AutoRecording": "Quando preenchido, liga ou desliga a gravação automática ao iniciar a chamada.",
+        "AutoSmartNotes": "Quando preenchido, liga ou desliga a geração automática de anotações inteligentes.",
+        "AutoTranscription": "Quando preenchido, liga ou desliga a transcrição automática durante a reunião.",
+        "CoHosts": "Lista opcional de e-mails cadastrados como coanfitriões logo após a criação do espaço.",
+        "EntryPointAccess": "Restrição dos pontos de entrada permitidos, como ALL ou CREATOR_APP_ONLY.",
+        "Moderation": "Controla se a moderação do anfitrião nasce ativada (ON) ou desativada (OFF)."
+      }
+    },
+    "CreateSpaceParams": {
+      "description": "Parâmetros brutos enviados ao Composio para criar um espaço do Google Meet.",
+      "fields": {
+        "Config": "Objeto JSON opcional com regras de acesso, moderação e artefatos automáticos do espaço."
+      }
+    },
+    "DeleteMemberParams": {
+      "description": "Parâmetros para remover o papel configurado de um membro em um espaço.",
+      "fields": {
+        "Name": "Nome completo do recurso do membro a excluir, no formato spaces/{espaco}/members/{membro}. Obrigatório."
+      }
+    },
+    "EndActiveConferenceParams": {
+      "description": "Parâmetros da ferramenta direta para encerrar a conferência ativa de um espaço.",
+      "fields": {
+        "SpaceName": "Nome do espaço no formato spaces/{espaco} cuja chamada em andamento será encerrada. Obrigatório."
+      }
+    },
+    "EndConferenceRequest": {
+      "description": "Parâmetros do atalho seguro para encerrar uma conferência ativa mediante confirmação explícita.",
+      "fields": {
+        "ConfirmEndActive": "Confirmação obrigatória (true) para desconectar todos os participantes; falso bloqueia a chamada.",
+        "SpaceName": "Nome do espaço (spaces/{id}) ou apenas o identificador curto da sala. Obrigatório."
+      }
+    },
+    "EndConferenceResult": {
+      "description": "Confirmação devolvida após o encerramento de uma conferência ativa.",
+      "fields": {
+        "LogID": "Identificador de log da execução no Composio.",
+        "Raw": "Payload JSON bruto devolvido pelo Google Meet após o encerramento.",
+        "SpaceName": "Nome normalizado do espaço no formato spaces/{id}."
+      }
+    },
+    "GetConferenceRecordParams": {
+      "description": "Parâmetros para consultar um registro de conferência específico.",
+      "fields": {
+        "Name": "Nome completo do recurso no padrão conferenceRecords/{id}. Obrigatório."
+      }
+    },
+    "GetMemberParams": {
+      "description": "Parâmetros para consultar um membro cadastrado em um espaço.",
+      "fields": {
+        "Fields": "Seletor opcional para restringir os campos retornados no JSON de resposta.",
+        "Name": "Nome completo do recurso do membro no padrão spaces/{espaco}/members/{membro}. Obrigatório."
+      }
+    },
+    "GetParticipantParams": {
+      "description": "Parâmetros para buscar os dados de um participante de uma conferência.",
+      "fields": {
+        "Name": "Nome completo do recurso no padrão conferenceRecords/{registro}/participants/{id}. Obrigatório."
+      }
+    },
+    "GetParticipantSessionParams": {
+      "description": "Parâmetros para consultar uma sessão individual de conexão de um participante.",
+      "fields": {
+        "Name": "Nome completo do recurso da sessão no padrão conferenceRecords/{registro}/participants/{participante}/participantSessions/{sessao}. Obrigatório."
+      }
+    },
+    "GetRecordingParams": {
+      "description": "Parâmetros para consultar os detalhes de uma gravação de conferência.",
+      "fields": {
+        "Name": "Nome completo do recurso no padrão conferenceRecords/{registro}/recordings/{id}. Obrigatório."
+      }
+    },
+    "GetRecordingsByConferenceParams": {
+      "description": "Parâmetros para obter gravações diretamente pelo identificador da conferência.",
+      "fields": {
+        "ConferenceRecordID": "Identificador único do registro de conferência consultado. Obrigatório."
+      }
+    },
+    "GetSmartNoteParams": {
+      "description": "Parâmetros para consultar uma anotação inteligente gerada em uma conferência.",
+      "fields": {
+        "Name": "Nome completo do recurso no padrão conferenceRecords/{registro}/smartNotes/{nota}. Obrigatório."
+      }
+    },
+    "GetSpaceParams": {
+      "description": "Parâmetros para consultar um espaço do Google Meet.",
+      "fields": {
+        "SpaceName": "Identificador ou nome do espaço (spaces/{espaco}) cujos detalhes serão lidos. Obrigatório."
+      }
+    },
+    "GetTranscriptEntryParams": {
+      "description": "Parâmetros para consultar um trecho individual de uma transcrição.",
+      "fields": {
+        "Name": "Nome completo do recurso do trecho no padrão conferenceRecords/{registro}/transcripts/{transcricao}/entries/{entrada}. Obrigatório."
+      }
+    },
+    "GetTranscriptParams": {
+      "description": "Parâmetros para consultar os metadados e o destino de uma transcrição.",
+      "fields": {
+        "Name": "Nome completo do recurso no padrão conferenceRecords/{registro}/transcripts/{transcricao}. Obrigatório."
+      }
+    },
+    "LatestConferenceRequest": {
+      "description": "Critérios de busca para localizar a conferência mais recente.",
+      "fields": {
+        "Filter": "Expressão EBNF livre para filtrar conferências; não pode ser combinada com espaço ou código da reunião.",
+        "MeetingCode": "Código legível da reunião (como abc-defg-hij) usado para filtrar as conferências da sala.",
+        "PageSize": "Limite opcional de registros buscados na consulta ao Google Meet.",
+        "SpaceName": "Nome completo do espaço (spaces/{id}) ou identificador curto para filtrar conferências daquela sala."
+      }
+    },
+    "ListConferenceRecordsParams": {
+      "description": "Parâmetros de filtro e paginação para listar registros de conferências.",
+      "fields": {
+        "Filter": "Condição de filtro em sintaxe EBNF sobre campos como space.meeting_code, space.name ou start_time.",
+        "PageSize": "Quantidade máxima de registros devolvida em uma página.",
+        "PageToken": "Cursor recebido na página anterior para continuar a listagem."
+      }
+    },
+    "ListMembersParams": {
+      "description": "Parâmetros para listar os membros configurados em um espaço do Google Meet.",
+      "fields": {
+        "Fields": "Seletor opcional de resposta parcial para filtrar campos no retorno.",
+        "PageSize": "Quantidade máxima de membros retornada por página.",
+        "PageToken": "Cursor de continuação vindo de uma listagem anterior.",
+        "Parent": "Espaço cujos membros serão listados, no padrão spaces/{espaco}. Obrigatório."
+      }
+    },
+    "ListParticipantSessionsParams": {
+      "description": "Parâmetros para listar as sessões de entrada e saída de um participante específico.",
+      "fields": {
+        "ConferenceRecordID": "Identificador único do registro de conferência. Obrigatório.",
+        "Filter": "Expressão EBNF opcional sobre start_time e end_time para recortar as sessões.",
+        "PageSize": "Limite opcional de sessões retornadas nesta página.",
+        "PageToken": "Cursor de página anterior para avançar na listagem.",
+        "ParticipantID": "Identificador único do participante dentro da conferência. Obrigatório."
+      }
+    },
+    "ListParticipantsParams": {
+      "description": "Parâmetros para listar os participantes de uma conferência.",
+      "fields": {
+        "Filter": "Condição EBNF opcional sobre earliest_start_time e latest_end_time.",
+        "PageSize": "Limite opcional de participantes devolvidos por página.",
+        "PageToken": "Cursor retornado pela página anterior para continuar a leitura.",
+        "Parent": "Conferência consultada no padrão conferenceRecords/{registro}. Obrigatório."
+      }
+    },
+    "ListRecordingsParams": {
+      "description": "Parâmetros para listar as gravações vinculadas a um registro de conferência.",
+      "fields": {
+        "PageSize": "Quantidade máxima de gravações retornada na página.",
+        "PageToken": "Cursor da página anterior para continuar a listagem.",
+        "Parent": "Conferência consultada no padrão conferenceRecords/{registro}. Obrigatório."
+      }
+    },
+    "ListSmartNotesParams": {
+      "description": "Parâmetros para listar as anotações inteligentes geradas em uma conferência.",
+      "fields": {
+        "PageSize": "Quantidade máxima de anotações retornada por página.",
+        "PageToken": "Cursor de continuação vindo da chamada anterior.",
+        "Parent": "Conferência consultada no padrão conferenceRecords/{registro}. Obrigatório."
+      }
+    },
+    "ListTranscriptEntriesParams": {
+      "description": "Parâmetros para listar os trechos falados de uma transcrição.",
+      "fields": {
+        "ConferenceRecordID": "Identificador único do registro de conferência. Obrigatório.",
+        "PageSize": "Quantidade máxima de trechos devolvida por página.",
+        "PageToken": "Cursor retornado na página anterior para ler os próximos trechos.",
+        "TranscriptID": "Identificador único da transcrição dentro da conferência. Obrigatório."
+      }
+    },
+    "ListTranscriptsParams": {
+      "description": "Parâmetros para listar as transcrições disponíveis em uma conferência.",
+      "fields": {
+        "ConferenceRecordID": "Identificador único do registro de conferência. Obrigatório.",
+        "PageSize": "Quantidade máxima de transcrições devolvida por página.",
+        "PageToken": "Cursor de continuação retornado por uma consulta anterior."
+      }
+    },
+    "MemberSummary": {
+      "description": "Resumo de um membro configurado em um espaço de reunião.",
+      "fields": {
+        "Email": "Endereço de e-mail vinculado ao membro.",
+        "Name": "Nome completo do recurso no padrão spaces/{espaco}/members/{membro}.",
+        "Role": "Papel atribuído ao membro na sala, como COHOST."
+      }
+    },
+    "RecordingSummary": {
+      "description": "Resumo estruturado de uma gravação salva no Google Drive.",
+      "fields": {
+        "DriveFileID": "Identificador do arquivo de vídeo MP4 no Google Drive, quando disponível.",
+        "EndTime": "Instante em que a gravação foi encerrada.",
+        "ExportURI": "Link direto para abrir a gravação no Google Drive, quando disponível.",
+        "ID": "Identificador curto da gravação extraído do nome completo.",
+        "Name": "Nome completo do recurso no padrão conferenceRecords/{registro}/recordings/{id}.",
+        "StartTime": "Instante em que a gravação começou.",
+        "State": "Situação atual do processamento da gravação, como FILE_GENERATED."
+      }
+    },
+    "RecordingsRequest": {
+      "description": "Parâmetros para percorrer todas as páginas de gravações de uma conferência.",
+      "fields": {
+        "ConferenceRecordID": "Identificador do registro de conferência ou nome conferenceRecords/{id}. Obrigatório.",
+        "MaxPages": "Teto de páginas percorridas; quando zerado, usa o padrão de 50 páginas.",
+        "PageSize": "Quantidade opcional de gravações pedida por página."
+      }
+    },
+    "RecordingsResult": {
+      "description": "Conjunto consolidado de gravações de uma conferência e metadados de paginação.",
+      "fields": {
+        "ConferenceRecordID": "Identificador normalizado da conferência sem prefixo.",
+        "LogIDs": "Identificadores de log do Composio de cada página consultada.",
+        "PagesRead": "Quantidade total de páginas lidas durante a coleta.",
+        "Raw": "Payload JSON bruto da última página retornada pelo Google Meet.",
+        "Raws": "Lista com o payload JSON bruto de cada página lida, em ordem.",
+        "Recordings": "Gravações estruturadas com estado, período e destino no Google Drive.",
+        "Truncated": "Verdadeiro quando a coleta parou no limite de páginas ainda havendo cursor seguinte."
+      }
+    },
+    "RoomResult": {
+      "description": "Dados completos da sala recém-criada e dos coanfitriões cadastrados.",
+      "fields": {
+        "AccessType": "Tipo de acesso confirmado pelo Google Meet para a sala, quando presente na resposta.",
+        "CoHostRaws": "Payloads JSON brutos devolvidos em cada cadastro de coanfitrião, na ordem executada.",
+        "CoHostsAdded": "Lista dos coanfitriões efetivamente adicionados ao espaço.",
+        "LogID": "Identificador de log do Composio referente à criação do espaço.",
+        "LogIDs": "Todos os identificadores de log do Composio gerados na criação da sala e dos coanfitriões.",
+        "MeetingCode": "Código legível da reunião, como abc-defg-hij.",
+        "MeetingURI": "URL pronta para os participantes entrarem na chamada do Google Meet.",
+        "Name": "Nome completo do recurso do espaço no formato spaces/{espaco}.",
+        "Raw": "Payload JSON bruto devolvido pela chamada de criação do espaço.",
+        "Raws": "Payloads JSON brutos de todas as chamadas executadas durante a operação.",
+        "SpaceID": "Identificador curto do espaço sem o prefixo spaces/."
+      }
+    },
+    "SessionInterval": {
+      "description": "Intervalo individual de permanência de um participante na chamada.",
+      "fields": {
+        "EndEstimated": "Verdadeiro quando o término foi preenchido com o fim da conferência por falta de horário de saída.",
+        "EndTime": "Instante em que a sessão terminou, ou o fim da conferência quando estimado.",
+        "Name": "Nome completo do recurso da sessão no Google Meet, quando informado.",
+        "Ongoing": "Verdadeiro quando a sessão segue aberta em uma conferência que ainda não terminou.",
+        "StartTime": "Instante em que o participante entrou nesta sessão."
+      }
+    },
+    "ToolResult": {
+      "description": "Retorno padrão de qualquer ferramenta do Google Meet executada pelo Composio.",
+      "fields": {
+        "Data": "Payload JSON bruto devolvido pela ferramenta; pode ser decodificado com o método Decode.",
+        "LogID": "Identificador da execução registrado pelo Composio para auditoria e suporte.",
+        "SessionInfo": "Metadados opcionais de sessão devolvidos pelo Composio junto à resposta."
+      }
+    },
+    "TranscriptLine": {
+      "description": "Trecho individual de fala extraído de uma transcrição do Google Meet.",
+      "fields": {
+        "EndTime": "Instante em que o trecho falado terminou.",
+        "LanguageCode": "Código de idioma BCP-47 detectado para a fala, como pt-BR.",
+        "Name": "Nome completo do recurso da entrada na transcrição.",
+        "Participant": "Nome completo do recurso do participante que falou o trecho.",
+        "SpeakerName": "Nome de exibição do orador, preenchido diretamente ou resolvido pela lista de participantes.",
+        "StartTime": "Instante em que o trecho falado começou.",
+        "Text": "Texto falado preservado na íntegra, sem remover espaços ou pontuação."
+      }
+    },
+    "TranscriptRequest": {
+      "description": "Parâmetros para baixar e montar a transcrição completa de uma conferência.",
+      "fields": {
+        "ConferenceRecordID": "Identificador da conferência ou nome conferenceRecords/{id}. Obrigatório.",
+        "MaxPages": "Teto de páginas de trechos lidas; quando zerado, usa o padrão de 100 páginas.",
+        "PageSize": "Quantidade opcional de trechos solicitada por página.",
+        "ResolveSpeakers": "Quando verdadeiro, consulta os participantes da conferência para preencher o nome de cada orador.",
+        "TranscriptID": "Identificador de uma transcrição específica; se vazio, seleciona automaticamente a mais recente."
+      }
+    },
+    "TranscriptResult": {
+      "description": "Transcrição completa de uma conferência com falas ordenadas e link para o Google Docs.",
+      "fields": {
+        "ConferenceRecordID": "Identificador normalizado da conferência sem prefixo.",
+        "DocsDocumentID": "Identificador do documento exportado no Google Docs, quando disponível.",
+        "Entries": "Falas da reunião ordenadas cronologicamente pelo horário de início.",
+        "ExportURI": "Link direto para abrir a transcrição no Google Docs, quando disponível.",
+        "LogIDs": "Identificadores de log do Composio de todas as chamadas realizadas.",
+        "PagesRead": "Quantidade de páginas de entradas de transcrição lidas.",
+        "Raw": "Payload JSON bruto da última execução realizada pelo atalho.",
+        "Raws": "Lista com o payload JSON bruto de cada chamada executada, na ordem.",
+        "State": "Situação atual da transcrição, como FILE_GENERATED.",
+        "TranscriptID": "Identificador normalizado da transcrição selecionada.",
+        "Truncated": "Verdadeiro quando a leitura parou no limite de páginas ainda havendo mais trechos."
+      }
+    },
+    "UpdateMemberParams": {
+      "description": "Parâmetros para alterar o papel ou o e-mail de um membro já cadastrado em um espaço.",
+      "fields": {
+        "Email": "Novo endereço de e-mail associado ao membro, quando incluído na atualização.",
+        "Name": "Nome completo do recurso do membro no padrão spaces/{espaco}/members/{membro}. Obrigatório.",
+        "Role": "Novo papel do membro na sala, como COHOST ou ROLE_UNSPECIFIED.",
+        "UpdateMask": "Lista de campos a atualizar separados por vírgula, como role ou email,role."
+      }
+    },
+    "UpdateSpaceParams": {
+      "description": "Parâmetros para modificar as configurações de um espaço do Google Meet.",
+      "fields": {
+        "Config": "Objeto JSON com os novos ajustes de acesso, moderação ou artefatos da sala.",
+        "Name": "Nome completo do espaço a alterar, no padrão spaces/{espaco}. Obrigatório.",
+        "UpdateMask": "Máscara indicando exatamente quais campos da configuração devem ser substituídos."
+      }
+    }
+  },
+  "entries": {
+    "Client.AttendanceReport": {
+      "summary": "Consulta o registro da conferência, percorre todos os participantes e suas sessões e calcula a duração real de presença sem contar intervalos sobrepostos duas vezes.",
+      "when": "Após uma aula ao vivo, treinamento ou reunião com clientes, para emitir lista de presença e horas assistidas por pessoa.",
+      "returns": "O relatório de presença com participantes, sessões ordenadas, duração total mesclada e metadados de paginação.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "errors": [
+        {
+          "name": "ErrRepeatedPageToken",
+          "description": "A API repetiu um cursor durante a leitura de participantes ou sessões. Os dados já coletados voltam junto com o erro."
+        },
+        {
+          "name": "ErrUnrecognizedResponse",
+          "description": "O retorno do registro da conferência ou de um participante veio fora do formato JSON esperado."
+        }
+      ],
+      "example": "res, err := client.AttendanceReport(ctx, meet.AttendanceRequest{\n\tConferenceRecordID: \"conf_exemplo_01\",\n\tPageSize:           50,\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(len(res.Entries))",
+      "mcp_excluded_reason": "Atalho Go de alto nível; no servidor MCP o assistente combina meet_get_conference, meet_list_participants e meet_list_participant_sessions com paginação controlada."
+    },
+    "Client.BatchUpdateMembers": {
+      "summary": "Aplica atualizações de papel ou e-mail em vários membros do mesmo espaço de reunião em uma só requisição, modificando permissões da sala sem repetição automática em caso de falha.",
+      "when": "Ao promover uma equipe inteira a coanfitriã ou ajustar permissões de dezenas de pessoas antes de um evento corporativo.",
+      "returns": "O resultado da ferramenta com o JSON dos membros atualizados, o identificador de log e a resposta HTTP do Composio.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "res, _, err := client.BatchUpdateMembers(ctx, meet.BatchUpdateMembersParams{\n\tParent:     \"spaces/espaco_exemplo_01\",\n\tUpdateMask: \"role\",\n\tRequests: []json.RawMessage{\n\t\tjson.RawMessage(`{\"member\":{\"name\":\"spaces/espaco_exemplo_01/members/m1\",\"role\":\"COHOST\"}}`),\n\t},\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(string(res.Data))",
+      "mcp_excluded_reason": "Gerenciamento em lote de membros e co-organizadores permanentes de sala fica fora do servidor MCP por segurança."
+    },
+    "Client.ConferenceRecordings": {
+      "summary": "Percorre todas as páginas de gravações de uma conferência e devolve estado, horários e links do Google Drive já estruturados.",
+      "when": "Para coletar automaticamente os links dos vídeos gravados e publicar na área de alunos ou no CRM logo após o encontro.",
+      "returns": "A lista completa de gravações da conferência, indicando páginas lidas, truncamento e payloads brutos.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "errors": [
+        {
+          "name": "ErrRepeatedPageToken",
+          "description": "O cursor de paginação se repetiu; as gravações já lidas são devolvidas junto com o erro."
+        },
+        {
+          "name": "ErrUnrecognizedResponse",
+          "description": "A resposta de listagem veio sem o campo de gravações esperado."
+        }
+      ],
+      "example": "res, err := client.ConferenceRecordings(ctx, meet.RecordingsRequest{\n\tConferenceRecordID: \"conf_exemplo_01\",\n\tPageSize:           20,\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(len(res.Recordings))",
+      "mcp_excluded_reason": "Atalho Go de alto nível com paginação automática; no servidor MCP use meet_list_recordings página a página."
+    },
+    "Client.CreateMember": {
+      "summary": "Adiciona uma pessoa como membro pré-configurado de um espaço do Google Meet, concedendo papel de coanfitrião ou acesso definido na sala.",
+      "when": "Antes de uma reunião importante, para garantir que um colega ou consultor entre já com poderes de moderação.",
+      "returns": "Os dados JSON do membro criado, o identificador de log do Composio e a resposta HTTP.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "res, _, err := client.CreateMember(ctx, meet.CreateMemberParams{\n\tParent: \"spaces/espaco_exemplo_01\",\n\tEmail:  \"ana@example.com\",\n\tRole:   \"COHOST\",\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(string(res.Data))",
+      "mcp_excluded_reason": "Inclusão de membros e co-organizadores permanentes de sala fica fora do servidor MCP por segurança."
+    },
+    "Client.CreateRoom": {
+      "summary": "Cria um novo espaço de reunião no Google Meet com política de acesso, moderação e gravação automática configuradas e cadastra os coanfitriões informados na sequência.",
+      "when": "Ao agendar atendimentos, entrevistas ou mentorias pelo sistema interno gerando um link exclusivo já pronto para uso.",
+      "returns": "Os dados da sala criada (link, código, identificador) e a lista de coanfitriões adicionados; se um coanfitrião falhar, devolve a sala já criada junto com o erro.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "errors": [
+        {
+          "name": "ErrRoomResultUncertain",
+          "description": "A criação terminou sem nome de espaço nem URL da reunião; confira no Google Meet antes de repetir."
+        },
+        {
+          "name": "ErrUnrecognizedResponse",
+          "description": "O retorno da criação do espaço não pôde ser interpretado como objeto JSON."
+        }
+      ],
+      "example": "gravar := true\nres, err := client.CreateRoom(ctx, meet.CreateRoomRequest{\n\tAccessType:    \"TRUSTED\",\n\tModeration:    \"ON\",\n\tAutoRecording: &gravar,\n\tCoHosts:       []string{\"ana@example.com\"},\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(res.MeetingURI)",
+      "mcp_excluded_reason": "Atalho Go de alto nível que também adiciona co-organizadores; no servidor MCP use meet_create_space sob confirmação."
+    },
+    "Client.CreateSpace": {
+      "summary": "Cria um espaço de reunião no Google Meet enviando diretamente o objeto JSON de configuração aceito pela ferramenta do Composio.",
+      "when": "Quando você precisa enviar parâmetros avançados de configuração da sala que ainda não possuem campo dedicado no atalho de criação.",
+      "returns": "Payload JSON do espaço recém-criado com link e código da reunião, acompanhado do LogID e dos metadados HTTP.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "res, _, err := client.CreateSpace(ctx, meet.CreateSpaceParams{\n\tConfig: json.RawMessage(`{\"accessType\":\"TRUSTED\"}`),\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(string(res.Data))"
+    },
+    "Client.DeleteMember": {
+      "summary": "Remove o papel pré-configurado de um membro em um espaço do Google Meet, revogando privilégios como o de coanfitrião.",
+      "when": "Quando alguém sai de um projeto recorrente e não deve mais manter permissões especiais em uma sala fixa da equipe.",
+      "returns": "Resposta em JSON confirmando a revogação do membro, mais o LogID de execução e o status HTTP.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "res, _, err := client.DeleteMember(ctx, meet.DeleteMemberParams{\n\tName: \"spaces/espaco_exemplo_01/members/membro_01\",\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(string(res.Data))",
+      "mcp_excluded_reason": "Remoção de membros e co-organizadores permanentes de sala fica fora do servidor MCP por segurança."
+    },
+    "Client.EndActiveConference": {
+      "summary": "Encerra imediatamente a conferência em andamento no espaço informado, desconectando na hora todos os participantes conectados, sem exigir confirmação prévia.",
+      "when": "Em rotinas administrativas ou integrações diretas que já validaram a decisão de derrubar a chamada ativa de uma sala.",
+      "returns": "Confirmação em JSON enviada pelo Google Meet após encerrar a chamada, junto do LogID e do retorno HTTP.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "res, _, err := client.EndActiveConference(ctx, meet.EndActiveConferenceParams{\n\tSpaceName: \"spaces/espaco_exemplo_01\",\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(string(res.Data))"
+    },
+    "Client.EndConference": {
+      "summary": "Derruba a conferência ativa de um espaço desconectando todos os participantes, mas exige confirmação explícita no pedido antes de chamar o Google Meet.",
+      "when": "Em painéis de suporte ou automações de encerramento de salas onde você quer impedir desligamentos acidentais por chamadas sem confirmação.",
+      "returns": "O nome normalizado do espaço encerrado, o identificador de log do Composio e o payload bruto.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "errors": [
+        {
+          "name": "ErrConfirmationRequired",
+          "description": "Retornado sem acionar a API quando ConfirmEndActive não está marcado como verdadeiro."
+        }
+      ],
+      "example": "res, err := client.EndConference(ctx, meet.EndConferenceRequest{\n\tSpaceName:        \"spaces/espaco_exemplo_01\",\n\tConfirmEndActive: true,\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(res.SpaceName)",
+      "mcp_excluded_reason": "Atalho Go de alto nível; no servidor MCP o encerramento de conferência ativa passa por meet_end_active_conference com prévia e confirmação destrutiva."
+    },
+    "Client.FullTranscript": {
+      "summary": "Baixa todas as páginas de uma transcrição, ordena as falas datadas cronologicamente mantendo o texto original intacto e opcionalmente resolve o nome de quem falou.",
+      "when": "Para gerar atas, resumos com inteligência artificial ou busca interna sobre o conteúdo completo de uma reunião gravada.",
+      "returns": "A transcrição estruturada com falas ordenadas, link do Google Docs, estado e logs das chamadas executadas.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "errors": [
+        {
+          "name": "ErrTranscriptNotFound",
+          "description": "Nenhuma transcrição foi encontrada para a conferência quando o identificador da transcrição foi omitido."
+        },
+        {
+          "name": "ErrRepeatedPageToken",
+          "description": "A paginação repetiu um cursor; os trechos já lidos e ordenados retornam junto com o erro."
+        },
+        {
+          "name": "ErrUnrecognizedResponse",
+          "description": "O retorno da transcrição ou de seus trechos veio em formato JSON desconhecido."
+        }
+      ],
+      "example": "res, err := client.FullTranscript(ctx, meet.TranscriptRequest{\n\tConferenceRecordID: \"conf_exemplo_01\",\n\tResolveSpeakers:    true,\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(len(res.Entries))",
+      "mcp_excluded_reason": "Atalho Go de alto nível que percorre todas as páginas em memória; no servidor MCP use meet_list_transcripts e meet_list_transcript_entries."
+    },
+    "Client.GetConferenceRecord": {
+      "summary": "Consulta os metadados de um registro de conferência pelo nome completo, incluindo espaço associado e horários de início e término.",
+      "when": "Para verificar se uma chamada conhecida já foi encerrada antes de disparar o download da gravação ou da transcrição.",
+      "returns": "Dados JSON do registro da conferência (espaço, início e término), além do identificador de log e dos cabeçalhos HTTP.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "res, _, err := client.GetConferenceRecord(ctx, meet.GetConferenceRecordParams{\n\tName: \"conferenceRecords/conf_exemplo_01\",\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(string(res.Data))"
+    },
+    "Client.GetMember": {
+      "summary": "Lê o e-mail e o papel configurado de um membro específico dentro de um espaço do Google Meet.",
+      "when": "Para conferir se uma pessoa específica ainda está cadastrada como coanfitriã antes de alterar ou remover o acesso.",
+      "returns": "Objeto JSON contendo e-mail e papel atual do membro no espaço, junto do LogID de rastreio e da resposta HTTP.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "res, _, err := client.GetMember(ctx, meet.GetMemberParams{\n\tName: \"spaces/espaco_exemplo_01/members/membro_01\",\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(string(res.Data))",
+      "mcp_excluded_reason": "Consulta de membros permanentes de sala fica fora do servidor MCP junto com o gerenciamento de papéis."
+    },
+    "Client.GetParticipant": {
+      "summary": "Obtém os dados de identificação e o primeiro e último horário de presença de um participante em uma conferência.",
+      "when": "Quando você já tem o identificador de um participante vindo de uma transcrição e quer descobrir o nome ou o tipo de conta.",
+      "returns": "Detalhes em JSON do participante (nome, tipo de conta e horários), acompanhados do log de execução e do retorno HTTP.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "res, _, err := client.GetParticipant(ctx, meet.GetParticipantParams{\n\tName: \"conferenceRecords/conf_exemplo_01/participants/part_01\",\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(string(res.Data))",
+      "mcp_excluded_reason": "Leitura granular redundante; no servidor MCP use meet_list_participants para consultar os participantes da conferência."
+    },
+    "Client.GetParticipantSession": {
+      "summary": "Busca os horários exatos de entrada e saída de uma sessão individual de conexão de um participante.",
+      "when": "Para auditar uma reconexão específica ou investigar quedas de ligação de um convidado durante a chamada.",
+      "returns": "Registro JSON com os horários de entrada e saída daquela sessão específica, mais o LogID e os dados HTTP.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "res, _, err := client.GetParticipantSession(ctx, meet.GetParticipantSessionParams{\n\tName: \"conferenceRecords/conf_exemplo_01/participants/part_01/participantSessions/sess_01\",\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(string(res.Data))",
+      "mcp_excluded_reason": "Leitura granular redundante; no servidor MCP use meet_list_participant_sessions para listar as sessões do participante."
+    },
+    "Client.GetRecording": {
+      "summary": "Consulta o estado, o período e o arquivo de destino no Google Drive de uma gravação individual.",
+      "when": "Para acompanhar se um vídeo gravado já terminou de ser processado e recuperar o link direto no Drive.",
+      "returns": "Metadados JSON da gravação, incluindo estado de geração e destino no Google Drive, junto do LogID e retorno HTTP.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "res, _, err := client.GetRecording(ctx, meet.GetRecordingParams{\n\tName: \"conferenceRecords/conf_exemplo_01/recordings/rec_01\",\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(string(res.Data))",
+      "mcp_excluded_reason": "Leitura granular redundante; no servidor MCP use meet_list_recordings para listar as gravações da conferência."
+    },
+    "Client.GetRecordingsByConference": {
+      "summary": "Obtém as gravações vinculadas a uma conferência informando apenas o identificador curto do registro.",
+      "when": "Para consultar rapidamente os arquivos de vídeo de uma chamada sem precisar montar o caminho completo do recurso.",
+      "returns": "Lista em JSON das gravações vinculadas àquela conferência, com identificador de log e metadados da chamada HTTP.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "res, _, err := client.GetRecordingsByConference(ctx, meet.GetRecordingsByConferenceParams{\n\tConferenceRecordID: \"conf_exemplo_01\",\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(string(res.Data))",
+      "mcp_excluded_reason": "Ação equivalente coberta no servidor MCP por meet_list_recordings com suporte a paginação."
+    },
+    "Client.GetSmartNote": {
+      "summary": "Busca os metadados e o destino de uma anotação inteligente gerada automaticamente pelo Google Meet em uma conferência.",
+      "when": "Para localizar o documento de resumo gerado pelo Gemini depois de uma reunião e anexá-lo à tarefa do cliente.",
+      "returns": "Estrutura JSON da anotação inteligente e do documento gerado, acompanhada do log do Composio e status HTTP.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "res, _, err := client.GetSmartNote(ctx, meet.GetSmartNoteParams{\n\tName: \"conferenceRecords/conf_exemplo_01/smartNotes/nota_01\",\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(string(res.Data))",
+      "mcp_excluded_reason": "Leitura granular redundante; no servidor MCP use meet_list_smart_notes para listar as Smart Notes da conferência."
+    },
+    "Client.GetSpace": {
+      "summary": "Retorna o link da reunião, o código, a conferência ativa e as configurações de acesso de um espaço do Google Meet.",
+      "when": "Antes de reenviar um convite ou encerrar uma sala, para confirmar o link atual e se existe chamada em andamento.",
+      "returns": "Configurações, link de acesso, código e eventual conferência ativa do espaço em JSON, mais LogID e resposta HTTP.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "res, _, err := client.GetSpace(ctx, meet.GetSpaceParams{\n\tSpaceName: \"spaces/espaco_exemplo_01\",\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(string(res.Data))"
+    },
+    "Client.GetTranscript": {
+      "summary": "Consulta o estado e o link do documento no Google Docs de uma transcrição específica.",
+      "when": "Para checar se a transcrição já foi finalizada antes de ler cada fala ou compartilhar o documento exportado.",
+      "returns": "Situação da transcrição e link do documento no Google Docs em formato JSON, com LogID e metadados HTTP.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "res, _, err := client.GetTranscript(ctx, meet.GetTranscriptParams{\n\tName: \"conferenceRecords/conf_exemplo_01/transcripts/tr_01\",\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(string(res.Data))",
+      "mcp_excluded_reason": "Leitura granular redundante; no servidor MCP use meet_list_transcripts para listar as transcrições da conferência."
+    },
+    "Client.GetTranscriptEntry": {
+      "summary": "Lê uma fala específica dentro de uma transcrição, trazendo texto, idioma, orador e marcações de tempo.",
+      "when": "Ao exibir uma citação exata ou um ponto marcado da reunião sem precisar baixar a transcrição inteira novamente.",
+      "returns": "Trecho falado em JSON trazendo texto, idioma, orador e timestamps, além do log de execução e status HTTP.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "res, _, err := client.GetTranscriptEntry(ctx, meet.GetTranscriptEntryParams{\n\tName: \"conferenceRecords/conf_exemplo_01/transcripts/tr_01/entries/ent_01\",\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(string(res.Data))",
+      "mcp_excluded_reason": "Leitura granular redundante; no servidor MCP use meet_list_transcript_entries para ler as falas da transcrição."
+    },
+    "Client.LatestConference": {
+      "summary": "Busca a conferência mais recente que corresponde ao espaço, código da reunião ou filtro informado, escolhendo pelo maior horário de início.",
+      "when": "Logo depois de uma reunião recorrente terminar, para descobrir o identificador da sessão que acabou de acontecer e baixar presença ou transcrição.",
+      "returns": "O resumo da conferência mais recente encontrada, o LogID do Composio e o payload JSON bruto.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "errors": [
+        {
+          "name": "ErrConferenceNotFound",
+          "description": "Nenhuma conferência correspondeu aos critérios informados."
+        },
+        {
+          "name": "ErrUnrecognizedResponse",
+          "description": "A resposta de listagem veio fora do formato JSON reconhecido."
+        }
+      ],
+      "example": "res, err := client.LatestConference(ctx, meet.LatestConferenceRequest{\n\tMeetingCode: \"abc-defg-hij\",\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(res.Conference.ID)",
+      "mcp_excluded_reason": "Atalho Go de alto nível; no servidor MCP use meet_list_conferences com filtro e paginação explícitos."
+    },
+    "Client.ListConferenceRecords": {
+      "summary": "Lista registros de conferências da conta com suporte a filtro EBNF por código, espaço ou período e paginação manual.",
+      "when": "Para construir um histórico paginado de reuniões no painel administrativo ou varrer chamadas de uma data específica.",
+      "returns": "Página em JSON com registros de conferências e token para a próxima página, junto do LogID e resposta HTTP.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "limite := int64(20)\nres, _, err := client.ListConferenceRecords(ctx, meet.ListConferenceRecordsParams{\n\tPageSize: &limite,\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(string(res.Data))"
+    },
+    "Client.ListMembers": {
+      "summary": "Lista os membros pré-configurados de um espaço do Google Meet, com paginação e seleção opcional de campos.",
+      "when": "Para auditar quem possui papel de coanfitrião em uma sala fixa antes de adicionar ou revogar acessos.",
+      "returns": "Coleção JSON com os membros da página atual e eventual token de continuação, mais LogID e dados HTTP.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "limite := int64(25)\nres, _, err := client.ListMembers(ctx, meet.ListMembersParams{\n\tParent:   \"spaces/espaco_exemplo_01\",\n\tPageSize: &limite,\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(string(res.Data))",
+      "mcp_excluded_reason": "Listagem de membros e co-organizadores permanentes de sala fica fora do servidor MCP junto com o gerenciamento de papéis."
+    },
+    "Client.ListParticipantSessions": {
+      "summary": "Lista todas as sessões de entrada e saída de um participante em uma conferência, permitindo filtrar por janela de horário.",
+      "when": "Para inspecionar quantas vezes uma pessoa entrou e saiu de uma chamada quando você precisa dos registros crus por página.",
+      "returns": "Intervalos de sessão do participante nesta página em JSON e cursor para continuar, com LogID e retorno HTTP.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "limite := int64(50)\nres, _, err := client.ListParticipantSessions(ctx, meet.ListParticipantSessionsParams{\n\tConferenceRecordID: \"conf_exemplo_01\",\n\tParticipantID:      \"part_01\",\n\tPageSize:           &limite,\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(string(res.Data))"
+    },
+    "Client.ListParticipants": {
+      "summary": "Lista uma página de participantes de uma conferência, com filtro opcional por horários de entrada e saída.",
+      "when": "Quando você quer paginar manualmente quem participou da reunião ou consultar apenas os primeiros nomes sem calcular durações.",
+      "returns": "Relação em JSON dos participantes da página e token seguinte quando houver mais registros, mais LogID e status HTTP.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "limite := int64(50)\nres, _, err := client.ListParticipants(ctx, meet.ListParticipantsParams{\n\tParent:   \"conferenceRecords/conf_exemplo_01\",\n\tPageSize: &limite,\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(string(res.Data))"
+    },
+    "Client.ListRecordings": {
+      "summary": "Lista uma página de gravações associadas a um registro de conferência pelo nome completo do recurso.",
+      "when": "Quando você prefere controlar a paginação manualmente em vez de usar o atalho que percorre todas as páginas.",
+      "returns": "Página JSON listando gravações da conferência e token de paginação, acompanhada do LogID e metadados HTTP.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "limite := int64(10)\nres, _, err := client.ListRecordings(ctx, meet.ListRecordingsParams{\n\tParent:   \"conferenceRecords/conf_exemplo_01\",\n\tPageSize: &limite,\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(string(res.Data))"
+    },
+    "Client.ListSmartNotes": {
+      "summary": "Lista as anotações inteligentes geradas pelo Google Meet em uma conferência específica.",
+      "when": "Para descobrir quais resumos automáticos foram produzidos em uma chamada e obter os identificadores de cada nota.",
+      "returns": "Lista em JSON das anotações inteligentes disponíveis nesta página e token seguinte, junto do LogID e retorno HTTP.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "limite := int64(10)\nres, _, err := client.ListSmartNotes(ctx, meet.ListSmartNotesParams{\n\tParent:   \"conferenceRecords/conf_exemplo_01\",\n\tPageSize: &limite,\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(string(res.Data))"
+    },
+    "Client.ListTranscriptEntries": {
+      "summary": "Lista uma página de falas individuais de uma transcrição usando os identificadores da conferência e da transcrição.",
+      "when": "Para processar transcrições muito longas sob demanda, página por página, sem carregar todas as falas de uma vez na memória.",
+      "returns": "Bloco em JSON com os trechos falados desta página e cursor de continuação, mais identificador de log e status HTTP.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "limite := int64(100)\nres, _, err := client.ListTranscriptEntries(ctx, meet.ListTranscriptEntriesParams{\n\tConferenceRecordID: \"conf_exemplo_01\",\n\tTranscriptID:       \"tr_01\",\n\tPageSize:           &limite,\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(string(res.Data))"
+    },
+    "Client.ListTranscripts": {
+      "summary": "Lista as transcrições disponíveis para um registro de conferência, com paginação manual.",
+      "when": "Para verificar se há mais de uma transcrição gerada na mesma chamada e escolher qual identificador consultar em seguida.",
+      "returns": "Relação JSON das transcrições encontradas para a conferência e cursor seguinte, além do LogID e dados HTTP.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "limite := int64(10)\nres, _, err := client.ListTranscripts(ctx, meet.ListTranscriptsParams{\n\tConferenceRecordID: \"conf_exemplo_01\",\n\tPageSize:           &limite,\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(string(res.Data))"
+    },
+    "Client.UpdateMember": {
+      "summary": "Altera o papel ou o e-mail de um membro já cadastrado em um espaço do Google Meet, atualizando suas permissões na sala conforme a máscara informada.",
+      "when": "Ao mudar o nível de permissão de um participante pré-cadastrado sem precisar removê-lo e cadastrá-lo de novo.",
+      "returns": "Representação JSON do membro após a alteração de papel ou e-mail, com log de execução e metadados HTTP.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "res, _, err := client.UpdateMember(ctx, meet.UpdateMemberParams{\n\tName:       \"spaces/espaco_exemplo_01/members/membro_01\",\n\tRole:       \"COHOST\",\n\tUpdateMask: \"role\",\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(string(res.Data))",
+      "mcp_excluded_reason": "Alteração de papéis de membros permanentes de sala fica fora do servidor MCP por segurança."
+    },
+    "Client.UpdateSpace": {
+      "summary": "Modifica as regras de acesso, moderação ou gravação automática de um espaço do Google Meet, aplicando imediatamente as mudanças aos próximos acessos.",
+      "when": "Para restringir uma sala que estava aberta ou ativar moderação e gravação automática antes de iniciar uma sessão sensível.",
+      "returns": "Estado final em JSON do espaço com as novas regras aplicadas, acompanhado do LogID e do retorno HTTP.",
+      "route_reason": "Passa pelo Composio, sem endereço HTTP próprio.",
+      "example": "res, _, err := client.UpdateSpace(ctx, meet.UpdateSpaceParams{\n\tName:       \"spaces/espaco_exemplo_01\",\n\tConfig:     json.RawMessage(`{\"accessType\":\"RESTRICTED\"}`),\n\tUpdateMask: \"config.accessType\",\n})\nif err != nil {\n\treturn err\n}\nfmt.Println(string(res.Data))"
+    },
+    "Client.Version": {
+      "summary": "Devolve a versão do toolkit Google Meet atualmente fixada na instância do cliente.",
+      "when": "Para registrar em logs de auditoria ou diagnósticos qual revisão do toolkit do Composio está ativa nas chamadas.",
+      "returns": "Texto com a versão do toolkit configurada no cliente.",
+      "route_reason": "Lê a versão configurada em memória no cliente, sem chamada de rede.",
+      "example": "versao := client.Version()\nfmt.Println(versao)",
+      "mcp_excluded_reason": "Método auxiliar local que retorna apenas a versão configurada do toolkit em Go, sem operação remota."
+    },
+    "NewClient": {
+      "summary": "Constrói um cliente do Google Meet aproveitando um cliente base do Composio já inicializado.",
+      "when": "Quando sua aplicação compartilha uma única conexão do Composio entre vários toolkits ou injeta transporte HTTP customizado.",
+      "params": {
+        "base": "Cliente base do Composio já configurado; não pode ser nulo.",
+        "opts": "Opções funcionais para definir conta conectada, usuário ou versão do toolkit."
+      },
+      "returns": "O cliente do Google Meet pronto para executar chamadas, ou erro de validação.",
+      "example": "cc, err := composio.NewClientFromEnv()\nif err != nil {\n\treturn err\n}\nc, err := meet.NewClient(cc,\n\tmeet.WithConnectedAccountID(\"ca_exemplo_01\"),\n\tmeet.WithUserID(\"usr_exemplo_01\"),\n)\nif err != nil {\n\treturn err\n}\nfmt.Println(c.Version())"
+    },
+    "NewClientFromEnv": {
+      "summary": "Cria o cliente base do Composio e o cliente do Google Meet lendo diretamente as variáveis de ambiente da aplicação.",
+      "when": "Na inicialização de serviços, jobs ou CLIs configurados por variáveis como COMPOSIO_API_KEY e COMPOSIO_GOOGLEMEET_CONNECTED_ACCOUNT_ID.",
+      "params": {
+        "opts": "Opções explícitas que sobrescrevem os valores carregados do ambiente."
+      },
+      "returns": "O cliente configurado a partir do ambiente ou erro caso falte variável obrigatória.",
+      "example": "c, err := meet.NewClientFromEnv(\n\tmeet.WithConnectedAccountID(\"ca_exemplo_01\"),\n)\nif err != nil {\n\treturn err\n}\nfmt.Println(c.Version())"
+    },
+    "WithConnectedAccountID": {
+      "summary": "Configura o identificador padrão da conta conectada do Google Meet enviado em todas as chamadas do cliente.",
+      "when": "Quando o cliente opera sempre sobre a mesma conta conectada do Composio e você quer centralizar essa escolha na criação.",
+      "params": {
+        "id": "Identificador da conta conectada no Composio, como \"ca_exemplo_01\"."
+      },
+      "returns": "Uma opção de configuração aceita por NewClient e NewClientFromEnv.",
+      "example": "cc, err := composio.NewClientFromEnv()\nif err != nil {\n\treturn err\n}\nopt := meet.WithConnectedAccountID(\"ca_exemplo_01\")\nc, err := meet.NewClient(cc, opt)\nif err != nil {\n\treturn err\n}\nfmt.Println(c.Version())"
+    },
+    "WithUserID": {
+      "summary": "Define o identificador padrão de usuário final enviado ao Composio em cada ferramenta executada.",
+      "when": "Quando o roteamento da conta do Google Meet no Composio é resolvido pelo identificador de usuário final.",
+      "params": {
+        "id": "Identificador do usuário final no Composio, como \"usr_exemplo_01\"."
+      },
+      "returns": "Uma opção de configuração aceita por NewClient e NewClientFromEnv.",
+      "example": "cc, err := composio.NewClientFromEnv()\nif err != nil {\n\treturn err\n}\nopt := meet.WithUserID(\"usr_exemplo_01\")\nc, err := meet.NewClient(cc, opt)\nif err != nil {\n\treturn err\n}\nfmt.Println(c.Version())"
+    },
+    "WithVersion": {
+      "summary": "Substitui a versão padrão fixada do toolkit Google Meet utilizada nas execuções pelo Composio.",
+      "when": "Ao validar uma revisão mais nova do toolkit em homologação ou travar uma versão específica sem editar o pacote.",
+      "params": {
+        "version": "Versão do toolkit Google Meet no Composio, como \"20261125_00\"."
+      },
+      "returns": "Uma opção de configuração aceita por NewClient e NewClientFromEnv.",
+      "example": "cc, err := composio.NewClientFromEnv()\nif err != nil {\n\treturn err\n}\nopt := meet.WithVersion(meet.DefaultVersion)\nc, err := meet.NewClient(cc, opt)\nif err != nil {\n\treturn err\n}\nfmt.Println(c.Version())"
+    }
+  }
+}

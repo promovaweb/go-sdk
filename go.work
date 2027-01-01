@@ -20,6 +20,8 @@ use (
 	./connectors/composio/google-docs/mcp
 	./connectors/composio/google-drive
 	./connectors/composio/google-drive/mcp
+	./connectors/composio/google-meet
+	./connectors/composio/google-meet/mcp
 	./connectors/composio/mcp
 	./connectors/eduzz
 	./connectors/herdr
@@ -66,3 +68,5 @@ replace github.com/promovaweb/go-sdk/connectors/composio/google-calendar v0.5.0 
 replace github.com/promovaweb/go-sdk/connectors/composio/google-docs v0.5.0 => ./connectors/composio/google-docs
 
 replace github.com/promovaweb/go-sdk/connectors/composio/google-drive v0.5.0 => ./connectors/composio/google-drive
+
+replace github.com/promovaweb/go-sdk/connectors/composio/google-meet v0.5.0 => ./connectors/composio/google-meet

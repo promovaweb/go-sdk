@@ -1,0 +1,538 @@
+{
+  "common_params": {
+    "access_type": {
+      "description": "Política de entrada na sala do Google Meet sem precisar pedir permissão.",
+      "enum_descriptions": {
+        "OPEN": "Qualquer pessoa com o link, inclusive fora da organização, entra diretamente.",
+        "RESTRICTED": "Apenas pessoas convidadas no evento ou adicionadas à sala entram sem pedir permissão.",
+        "TRUSTED": "Pessoas da mesma organização entram diretamente; externas precisam de aprovação."
+      },
+      "example": "TRUSTED"
+    },
+    "account": {
+      "description": "Apelido da conta Google Meet cadastrada para o usuário autenticado; opcional quando há apenas uma conta.",
+      "example": "trabalho"
+    },
+    "conference_record_id": {
+      "description": "Identificador ou nome completo do registro de conferência (conferenceRecords/{id}).",
+      "example": "conferenceRecords/conf-100"
+    },
+    "entry_point_access": {
+      "description": "Define quais pontos de entrada podem acessar a sala.",
+      "enum_descriptions": {
+        "ALL": "Todos os pontos de entrada habilitados no Google Workspace.",
+        "CREATOR_APP_ONLY": "Apenas pontos de entrada pertencentes ao aplicativo criador."
+      },
+      "example": "ALL"
+    },
+    "filter": {
+      "description": "Filtro opcional na sintaxe EBNF da API do Google Meet (por exemplo, end_time IS NULL).",
+      "example": "end_time IS NULL"
+    },
+    "limit": {
+      "description": "Quantidade máxima de itens retornados por página (entre 1 e 100; padrão 20).",
+      "example": "20"
+    },
+    "moderation": {
+      "description": "Ativa ou desativa a moderação pelo organizador da sala.",
+      "enum_descriptions": {
+        "OFF": "Desativa a moderação pelo organizador.",
+        "ON": "Ativa a moderação pelo organizador."
+      },
+      "example": "ON"
+    },
+    "page_token": {
+      "description": "Token de paginação devolvido em next_page_token na chamada anterior.",
+      "example": "tok_page_2"
+    },
+    "participant_id": {
+      "description": "Identificador ou nome completo do participante dentro da conferência.",
+      "example": "p-1"
+    },
+    "space_name": {
+      "description": "Nome do recurso da sala (spaces/{id}), ID bruto ou código da reunião (abc-defg-hij).",
+      "example": "spaces/spc-100"
+    },
+    "transcript_id": {
+      "description": "Identificador ou nome completo da transcrição dentro da conferência.",
+      "example": "tr-1"
+    }
+  },
+  "groups": {
+    "conference_control": {
+      "description": "Grupo isolado destrutivo para encerrar imediatamente uma conferência ativa, desconectando todos os participantes ainda na sala.",
+      "enable": "meetmcp.WithConferenceControl() + sdkmcp.AllowDelete() + sdkmcp.WithGroups(\"conference_control\")"
+    },
+    "default": {
+      "description": "Perfil padrão somente leitura para listar contas, conferências, salas, participantes, sessões, transcrições, gravações e notas inteligentes.",
+      "enable": "habilitado por padrão"
+    },
+    "spaces_write": {
+      "description": "Grupo isolado para criar ou alterar configurações de salas do Google Meet sob confirmação humana completa.",
+      "enable": "meetmcp.WithSpacesWrite() + sdkmcp.AllowWrite() + sdkmcp.WithGroups(\"spaces_write\")"
+    }
+  },
+  "tools": {
+    "meet_create_space": {
+      "confirmation_example": "Create Google Meet space on trabalho (\"Meet Trabalho\") (access_type=OPEN, entry_point_access=ALL, moderation=ON). WARNING: OPEN access allows external people outside your organization to join without asking.",
+      "description": "Cria uma nova sala do Google Meet com opções de acesso, ponto de entrada e moderação, sob confirmação humana e aviso em destaque para salas abertas (OPEN).",
+      "example_prompt": "crie uma sala no Google Meet com acesso restrito e moderação ligada",
+      "methods": [
+        "Client.CreateSpace"
+      ],
+      "returns": {
+        "description": "Dados da sala criada, acesso efetivamente aplicado pelo Google e aviso quando a sala ficou aberta.",
+        "fields": [
+          {
+            "description": "Apelido da conta Google Meet.",
+            "name": "account",
+            "type": "string"
+          },
+          {
+            "description": "Detalhes sanitizados da sala criada (identificadores externos em untrusted_content).",
+            "name": "space",
+            "type": "object"
+          },
+          {
+            "description": "Tipo de acesso efetivamente aplicado pelo Google Meet (ou unknown quando ausente).",
+            "name": "applied_access_type",
+            "type": "string"
+          },
+          {
+            "description": "Aviso em destaque quando a sala criada ficou com acesso OPEN.",
+            "name": "external_access_warning",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    "meet_end_active_conference": {
+      "confirmation_example": "Destructive: end active Google Meet conference conferenceRecords/conf-100 in spaces/spc-100 on trabalho (\"Meet Trabalho\"), immediately disconnecting all participants.",
+      "description": "Encerra imediatamente a conferência em andamento de uma sala, desconectando todos os participantes ainda presentes. Recusa salas sem reunião ativa e exige confirmação destrutiva.",
+      "example_prompt": "encerre a reunião ativa na sala spaces/spc-100",
+      "methods": [
+        "Client.EndActiveConference"
+      ],
+      "returns": {
+        "description": "Confirmação do encerramento da conferência ativa.",
+        "fields": [
+          {
+            "description": "Apelido da conta Google Meet.",
+            "name": "account",
+            "type": "string"
+          },
+          {
+            "description": "Nome canônico da sala (spaces/{id}).",
+            "name": "space_name",
+            "type": "string"
+          },
+          {
+            "description": "Identificador da conferência ativa encerrada.",
+            "name": "active_conference",
+            "type": "string"
+          },
+          {
+            "description": "Verdadeiro somente quando o encerramento foi confirmado pela resposta ou por releitura da sala.",
+            "name": "ended",
+            "type": "boolean"
+          }
+        ]
+      }
+    },
+    "meet_get_conference": {
+      "description": "Lê um registro de conferência pelo ID ou nome completo, conferindo que o identificador devolvido coincide com o solicitado.",
+      "example_prompt": "mostre os detalhes da conferência conferenceRecords/conf-100",
+      "methods": [
+        "Client.GetConferenceRecord"
+      ],
+      "returns": {
+        "description": "Dados da conferência solicitada.",
+        "fields": [
+          {
+            "description": "Apelido da conta Google Meet.",
+            "name": "account",
+            "type": "string"
+          },
+          {
+            "description": "Objeto da conferência com horários, estado ativo e sala em untrusted_content.",
+            "name": "conference",
+            "type": "object"
+          }
+        ]
+      }
+    },
+    "meet_get_space": {
+      "description": "Lê detalhes, política de acesso, moderação e conferência ativa de uma sala pelo nome ou código, conferindo o identificador devolvido.",
+      "example_prompt": "verifique a configuração atual da sala spaces/spc-100",
+      "methods": [
+        "Client.GetSpace"
+      ],
+      "returns": {
+        "description": "Detalhes e configuração da sala.",
+        "fields": [
+          {
+            "description": "Apelido da conta Google Meet.",
+            "name": "account",
+            "type": "string"
+          },
+          {
+            "description": "Dados da sala com nome, código e link em untrusted_content.",
+            "name": "space",
+            "type": "object"
+          }
+        ]
+      }
+    },
+    "meet_list_accounts": {
+      "description": "Lista as contas Google Meet cadastradas para o usuário autenticado, sem expor chaves ou credenciais.",
+      "example_prompt": "quais contas do Google Meet estão disponíveis?",
+      "returns": {
+        "description": "Lista de contas cadastradas para o usuário atual.",
+        "fields": [
+          {
+            "description": "Lista de apelidos e rótulos (sempre array, nunca null).",
+            "name": "items",
+            "type": "array"
+          },
+          {
+            "description": "Quantidade de contas retornadas.",
+            "name": "count",
+            "type": "integer"
+          },
+          {
+            "description": "Indica que a listagem foi concluída integralmente.",
+            "name": "complete",
+            "type": "boolean"
+          }
+        ]
+      }
+    },
+    "meet_list_conferences": {
+      "description": "Lista registros de conferências do Google Meet com filtro EBNF opcional e paginação fiel.",
+      "example_prompt": "liste as últimas conferências registradas no Google Meet",
+      "methods": [
+        "Client.ListConferenceRecords"
+      ],
+      "returns": {
+        "description": "Página de registros de conferência.",
+        "fields": [
+          {
+            "description": "Apelido da conta Google Meet.",
+            "name": "account",
+            "type": "string"
+          },
+          {
+            "description": "Conferências retornadas (sempre array, nunca null).",
+            "name": "items",
+            "type": "array"
+          },
+          {
+            "description": "Quantidade de conferências nesta página.",
+            "name": "count",
+            "type": "integer"
+          },
+          {
+            "description": "Token para buscar a próxima página, vazio quando terminou.",
+            "name": "next_page_token",
+            "type": "string"
+          },
+          {
+            "description": "Verdadeiro somente quando não há próxima página.",
+            "name": "complete",
+            "type": "boolean"
+          }
+        ]
+      }
+    },
+    "meet_list_participant_sessions": {
+      "description": "Lista as sessões de entrada e saída de um participante em uma conferência do Google Meet.",
+      "example_prompt": "mostre os horários de entrada e saída do participante p-1 na conferência conf-100",
+      "methods": [
+        "Client.ListParticipantSessions"
+      ],
+      "returns": {
+        "description": "Página de sessões do participante.",
+        "fields": [
+          {
+            "description": "Apelido da conta Google Meet.",
+            "name": "account",
+            "type": "string"
+          },
+          {
+            "description": "Identificador da conferência.",
+            "name": "conference_record_id",
+            "type": "string"
+          },
+          {
+            "description": "Identificador do participante.",
+            "name": "participant_id",
+            "type": "string"
+          },
+          {
+            "description": "Sessões de entrada e saída (sempre array, nunca null).",
+            "name": "items",
+            "type": "array"
+          },
+          {
+            "description": "Quantidade de sessões nesta página.",
+            "name": "count",
+            "type": "integer"
+          },
+          {
+            "description": "Token da próxima página, vazio quando terminou.",
+            "name": "next_page_token",
+            "type": "string"
+          },
+          {
+            "description": "Verdadeiro somente quando não há próxima página.",
+            "name": "complete",
+            "type": "boolean"
+          }
+        ]
+      }
+    },
+    "meet_list_participants": {
+      "description": "Lista participantes de uma conferência do Google Meet com dados pessoais mascarados e marcados como untrusted_content.",
+      "example_prompt": "quem participou da conferência conferenceRecords/conf-100?",
+      "methods": [
+        "Client.ListParticipants"
+      ],
+      "returns": {
+        "description": "Página de participantes da conferência.",
+        "fields": [
+          {
+            "description": "Apelido da conta Google Meet.",
+            "name": "account",
+            "type": "string"
+          },
+          {
+            "description": "Nome completo da conferência consultada.",
+            "name": "conference",
+            "type": "string"
+          },
+          {
+            "description": "Participantes com nomes e e-mails mascarados em untrusted_content.",
+            "name": "items",
+            "type": "array"
+          },
+          {
+            "description": "Quantidade de participantes nesta página.",
+            "name": "count",
+            "type": "integer"
+          },
+          {
+            "description": "Token da próxima página, vazio quando terminou.",
+            "name": "next_page_token",
+            "type": "string"
+          },
+          {
+            "description": "Verdadeiro somente quando não há próxima página.",
+            "name": "complete",
+            "type": "boolean"
+          }
+        ]
+      }
+    },
+    "meet_list_recordings": {
+      "description": "Lista gravações geradas para uma conferência do Google Meet (requer edição compatível do Google Workspace).",
+      "example_prompt": "liste as gravações da conferência conferenceRecords/conf-100",
+      "methods": [
+        "Client.ListRecordings"
+      ],
+      "returns": {
+        "description": "Página de gravações da conferência.",
+        "fields": [
+          {
+            "description": "Apelido da conta Google Meet.",
+            "name": "account",
+            "type": "string"
+          },
+          {
+            "description": "Nome completo da conferência consultada.",
+            "name": "conference",
+            "type": "string"
+          },
+          {
+            "description": "Gravações com destino no Drive em untrusted_content.",
+            "name": "items",
+            "type": "array"
+          },
+          {
+            "description": "Quantidade de gravações nesta página.",
+            "name": "count",
+            "type": "integer"
+          },
+          {
+            "description": "Token da próxima página, vazio quando terminou.",
+            "name": "next_page_token",
+            "type": "string"
+          },
+          {
+            "description": "Verdadeiro somente quando não há próxima página.",
+            "name": "complete",
+            "type": "boolean"
+          }
+        ]
+      }
+    },
+    "meet_list_smart_notes": {
+      "description": "Lista notas inteligentes do Gemini geradas para uma conferência do Google Meet (requer edição compatível do Google Workspace).",
+      "example_prompt": "busque as Smart Notes da conferência conferenceRecords/conf-100",
+      "methods": [
+        "Client.ListSmartNotes"
+      ],
+      "returns": {
+        "description": "Página de notas inteligentes da conferência.",
+        "fields": [
+          {
+            "description": "Apelido da conta Google Meet.",
+            "name": "account",
+            "type": "string"
+          },
+          {
+            "description": "Nome completo da conferência consultada.",
+            "name": "conference",
+            "type": "string"
+          },
+          {
+            "description": "Notas inteligentes com links e resumos mascarados em untrusted_content.",
+            "name": "items",
+            "type": "array"
+          },
+          {
+            "description": "Quantidade de notas nesta página.",
+            "name": "count",
+            "type": "integer"
+          },
+          {
+            "description": "Token da próxima página, vazio quando terminou.",
+            "name": "next_page_token",
+            "type": "string"
+          },
+          {
+            "description": "Verdadeiro somente quando não há próxima página.",
+            "name": "complete",
+            "type": "boolean"
+          }
+        ]
+      }
+    },
+    "meet_list_transcript_entries": {
+      "description": "Lista as falas transcritas de uma transcrição do Google Meet com conteúdo mascarado e marcado como untrusted_content.",
+      "example_prompt": "leia as falas da transcrição tr-1 da conferência conf-100",
+      "methods": [
+        "Client.ListTranscriptEntries"
+      ],
+      "returns": {
+        "description": "Página de falas da transcrição.",
+        "fields": [
+          {
+            "description": "Apelido da conta Google Meet.",
+            "name": "account",
+            "type": "string"
+          },
+          {
+            "description": "Identificador da conferência.",
+            "name": "conference_record_id",
+            "type": "string"
+          },
+          {
+            "description": "Identificador da transcrição.",
+            "name": "transcript_id",
+            "type": "string"
+          },
+          {
+            "description": "Falas transcritas em untrusted_content.",
+            "name": "items",
+            "type": "array"
+          },
+          {
+            "description": "Quantidade de falas nesta página.",
+            "name": "count",
+            "type": "integer"
+          },
+          {
+            "description": "Token da próxima página, vazio quando terminou.",
+            "name": "next_page_token",
+            "type": "string"
+          },
+          {
+            "description": "Verdadeiro somente quando não há próxima página.",
+            "name": "complete",
+            "type": "boolean"
+          }
+        ]
+      }
+    },
+    "meet_list_transcripts": {
+      "description": "Lista transcrições disponíveis para uma conferência do Google Meet.",
+      "example_prompt": "liste as transcrições da conferência conferenceRecords/conf-100",
+      "methods": [
+        "Client.ListTranscripts"
+      ],
+      "returns": {
+        "description": "Página de transcrições da conferência.",
+        "fields": [
+          {
+            "description": "Apelido da conta Google Meet.",
+            "name": "account",
+            "type": "string"
+          },
+          {
+            "description": "Identificador da conferência.",
+            "name": "conference_record_id",
+            "type": "string"
+          },
+          {
+            "description": "Transcrições com destino no Google Docs em untrusted_content.",
+            "name": "items",
+            "type": "array"
+          },
+          {
+            "description": "Quantidade de transcrições nesta página.",
+            "name": "count",
+            "type": "integer"
+          },
+          {
+            "description": "Token da próxima página, vazio quando terminou.",
+            "name": "next_page_token",
+            "type": "string"
+          },
+          {
+            "description": "Verdadeiro somente quando não há próxima página.",
+            "name": "complete",
+            "type": "boolean"
+          }
+        ]
+      }
+    },
+    "meet_update_space": {
+      "confirmation_example": "Update Google Meet space spaces/spc-100 on trabalho (\"Meet Trabalho\") (access_type: TRUSTED -\u003e OPEN; moderation: ON -\u003e OFF). WARNING: an active conference (conferenceRecords/conf-100) is currently in progress in this space. WARNING: Changing access type to OPEN allows external people outside your organization to join without asking.",
+      "description": "Altera política de acesso, ponto de entrada ou moderação de uma sala existente sob confirmação humana mostrando antes e depois, aviso de conferência ativa e conferência do valor aplicado.",
+      "example_prompt": "mude a moderação da sala spaces/spc-100 para OFF",
+      "methods": [
+        "Client.UpdateSpace"
+      ],
+      "returns": {
+        "description": "Estado atualizado da sala e campos aplicados.",
+        "fields": [
+          {
+            "description": "Apelido da conta Google Meet.",
+            "name": "account",
+            "type": "string"
+          },
+          {
+            "description": "Dados atualizados da sala confirmados pela API.",
+            "name": "space",
+            "type": "object"
+          },
+          {
+            "description": "Máscara de campos atualizados na sala.",
+            "name": "updated_fields",
+            "type": "array"
+          }
+        ]
+      }
+    }
+  }
+}
