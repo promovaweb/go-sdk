@@ -1,0 +1,4 @@
+github.com/promovaweb/go-sdk/identity v0.8.0 h1:w6+GW3bCUex9W8apd31XIGpxS2QcFYj+rM+BnmOwRQI=
+github.com/promovaweb/go-sdk/identity v0.8.0/go.mod h1:Rg9I/NQY3a3gBvZXhdT/cklG3AlL5wcBlikqIRVLSlw=
+github.com/promovaweb/go-sdk/tenant v0.8.0 h1:cJGmvq17gD7XbekI69Ncq4+dU/igHDuBDK5cynVWepo=
+github.com/promovaweb/go-sdk/tenant v0.8.0/go.mod h1:Z/fOTVkwcoOT+Q6PJF/bAwez9aNBHw87KtkSfNcxzB4=
