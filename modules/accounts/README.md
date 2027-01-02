@@ -125,10 +125,32 @@ func main() {
 - `UpdateAccountInput`: `Name`, `Slug`, `Metadata`.
 - `InviteInput`: `AccountID`, `Email`, `Role`, `InvitedBy`, `TTL`.
 
-### Persistência (`Store` e `MemoryStore`)
+### Persistência (`Store`, `MemoryStore` e `SQLStore`)
 
 - `Store`: interface de persistência isolada por `tenantID` para contas, membros e convites.
 - `NewMemoryStore() *MemoryStore`: implementação em memória thread-safe (`sync.RWMutex`) com cópias defensivas e isolamento por `TenantID`.
+- `NewSQLStore(db *sql.DB, opts ...SQLOption) (*SQLStore, error)`: implementação SQL padrão (`database/sql` puro, zero CGO) compatível com PostgreSQL (`WithPostgresPlaceholders()`) e SQLite.
+
+## Migrations SQL & SQLStore
+
+O módulo embute suas migrations SQL padrão compatíveis com PostgreSQL e SQLite via `embed.FS`, prontas para uso com `infra/db.Migrator`:
+
+```go
+migrator := db.NewMigrator(sqlDB, accounts.Migrations())
+if err := migrator.Up(ctx); err != nil {
+	log.Fatal(err)
+}
+
+store, err := accounts.NewSQLStore(sqlDB, accounts.WithPostgresPlaceholders())
+if err != nil {
+	log.Fatal(err)
+}
+svc := accounts.NewService(store)
+```
+
+- `Migrations() fs.FS`: retorna os arquivos SQL embutidos (`0001_create_accounts_tables.sql` com tabelas `accounts`, `account_members` e `account_invitations`).
+- `WithPostgresPlaceholders()`: reescreve placeholders `?` para `$1, $2, ...` em PostgreSQL.
+- `ErrNilDB`: retornado por `NewSQLStore` quando `db == nil`.
 
 ### Serviço (`Service`)
 
@@ -154,6 +176,43 @@ func main() {
 - `ErrAccountNotFound`, `ErrAccountExists`, `ErrInvalidAccount`.
 - `ErrInvalidRole`, `ErrMemberNotFound`, `ErrMemberExists`, `ErrLastOwner`.
 - `ErrInvitationNotFound`, `ErrInvitationExpired`, `ErrInvitationAccepted`, `ErrInvalidInvitation`.
+
+---
+
+## Conceitos, Arquitetura e Segurança
+
+### Multi-tenancy Fail-Closed
+
+Todas as operações de `Service` exigem um tenant válido no `context.Context`
+via `tenant.Require(ctx)`. Contas, membros e convites ficam estritamente
+isolados por `tenantID`.
+
+### Proteção do Último `owner`
+
+Ao tentar remover ou rebaixar o único membro com `RoleOwner` de uma conta, o
+serviço bloqueia a operação e retorna `ErrLastOwner`, evitando contas órfãs.
+
+### Convites com Expiração
+
+`Invite` define `ExpiresAt` com base em `InvitationTTL` (configurável via
+`WithInvitationTTL`). `AcceptInvitation` rejeita convites expirados ou já
+aceitos com `ErrInvitationExpired` e `ErrInvitationAccepted`.
+
+---
+
+## Testes Offline
+
+```bash
+cd modules/accounts && go vet ./... && go test -race -v ./...
+```
+
+---
+
+## Exportação Laravel
+
+```bash
+gosdk migrations export --modules accounts --format laravel
+```
 
 ---
 

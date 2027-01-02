@@ -1,46 +1,100 @@
-# Módulo `ai/provider/opencode`
+# `ai/provider/opencode` — Provedor OpenCode (Sessão Nativa, OpenAI e CLI)
 
-O módulo `github.com/promovaweb/go-sdk/ai/provider/opencode` fornece o provedor **OpenCode** para a camada de IA do `go-sdk`, implementando `ai.Provider` e `ai.StreamProvider` com biblioteca padrão pura do Go.
+## Visão Geral e Casos de Uso
 
-## Instalação e Dependências
+O pacote `ai/provider/opencode` implementa `ai.Provider` e `ai.StreamProvider` contra um servidor OpenCode local ou remoto, suportando dois protocolos HTTP (`ModeSession` nativo via `/session` + `/event` SSE, e `ModeOpenAI` via `/v1/chat/completions`), além de execução headless via CLI (`cli.go`). É **stdlib pura**.
+
+- **Termfy Go**: integra agentes Go diretamente ao servidor OpenCode local (`http://127.0.0.1:4096`).
+- **Full-Stack Go**: reaproveita sessões existentes (`WithSessionID`) e define diretório/agente (`WithDirectory`, `WithAgent`).
+- **Laravel Go**: troca facilmente entre `ModeSession` e `ModeOpenAI` via `WithEndpointMode` ou `WithOpenAICompatible`.
+
+## Instalação
 
 ```bash
 go get github.com/promovaweb/go-sdk/ai/provider/opencode
 ```
 
-- **Import path:** `github.com/promovaweb/go-sdk/ai/provider/opencode`
-- **Go:** `1.27+`
-- **Dependências:** `github.com/promovaweb/go-sdk/ai` (sem dependências externas).
+Dependência interna: `github.com/promovaweb/go-sdk/ai`.
 
----
+## Arquitetura e Segurança
 
-## Modos de Operação
+- **Credenciais protegidas**: `WithBearerToken` e `WithBasicAuth` armazenam segredos como `ai.Secret`.
+- **Timeout padrão explícito**: `DefaultTimeout = 60s` no `http.Client` interno.
+- **Flexibilidade de protocolo**: `ModeSession` usa sessões nativas; `ModeOpenAI` usa `/v1/chat/completions`.
 
-### 1. Cliente HTTP (`New`)
+## Exemplos Completos de Código em Go
 
-Conecta a um servidor OpenCode local ou remoto (padrão `http://127.0.0.1:4096`):
+### Exemplo 1: Cliente em modo sessão nativa com Bearer token
 
-- **Modo Sessão (`ModeSession`, padrão):** cria ou reutiliza sessão via `POST /session`, envia mensagens via `POST /session/{id}/message` e consome eventos SSE em `GET /event` para `Stream`.
-- **Modo OpenAI (`ModeOpenAI` / `WithOpenAICompatible(true)`):** envia requisições síncronas e em streaming SSE para `/v1/chat/completions`, com suporte a ferramentas (`Tools`/`ToolCalls`) e `JSONSchema`.
-- **Autenticação e Segurança:** suporta `WithBasicAuth` e `WithBearerToken` usando `ai.Secret`. Todos os erros retornam `*ai.ProviderError` com redação automática de tokens e senhas, marcando HTTP 429 e 5xx como `Retryable`.
+```go
+package main
 
-### 2. Runner CLI (`NewCLIClient`)
+import (
+	"context"
+	"fmt"
+	"os"
 
-Aciona o binário `opencode` em modo headless (`opencode run --format json`) para automações sem servidor HTTP:
+	"github.com/promovaweb/go-sdk/ai"
+	"github.com/promovaweb/go-sdk/ai/provider/opencode"
+)
 
-- **Injeção de Executor:** a interface `CommandRunner` (implementação padrão `ExecRunner`) permite substituir a execução real por um `FakeRunner` em testes offline.
-- **Saída NDJSON:** interpreta eventos `text` e `step_finish` (com contadores inteiros de tokens em `ai.Usage`), além de suportar cancelamento via `context.Context` e redação de segredos em `stderr`.
+func main() {
+	client := opencode.New(
+		opencode.WithBaseURL("http://127.0.0.1:4096"),
+		opencode.WithEndpointMode(opencode.ModeSession),
+		opencode.WithDirectory("/workspace/meu-projeto"),
+		opencode.WithBearerToken(os.Getenv("OPENCODE_TOKEN")),
+	)
 
----
+	resp, err := client.Chat(context.Background(), ai.ChatRequest{
+		Messages: []ai.Message{ai.UserMessage("Liste os módulos principais deste projeto.")},
+	})
+	if err != nil {
+		panic(err)
+	}
+	fmt.Println(resp.Message.Text())
+}
+```
 
-## Integração com `ai.Router`
+### Exemplo 2: Modo compatível com OpenAI
 
-Tanto `*opencode.Client` quanto `*opencode.CLIClient` podem ser registrados diretamente no `ai.NewRouter(...)` para fallback ordenado e contabilização de uso via `WithUsageHook`.
+```go
+package main
 
----
+import "github.com/promovaweb/go-sdk/ai/provider/opencode"
+
+func newOpenAICompat() *opencode.Client {
+	return opencode.New(
+		opencode.WithBaseURL("http://127.0.0.1:4096"),
+		opencode.WithOpenAICompatible(true),
+		opencode.WithDefaultModel("default"),
+	)
+}
+```
+
+## Referência Completa da API
+
+### Constantes e modos
+
+- `DefaultProviderName = "opencode"`.
+- `DefaultBaseURL = "http://127.0.0.1:4096"`.
+- `DefaultTimeout = 60 * time.Second`.
+- `EndpointMode`: `ModeSession` (`"session"`), `ModeOpenAI` (`"openai"`).
+
+### Opções `With*`
+
+- `WithName(name)`, `WithBaseURL(rawURL)`, `WithEndpointMode(mode)`, `WithOpenAICompatible(enabled)`.
+- `WithDefaultModel(model)`, `WithSessionID(sessionID)`, `WithDirectory(dir)`, `WithAgent(agent)`.
+- `WithBearerToken(token)`, `WithBasicAuth(username, password)`, `WithHTTPClient(hc)`.
+
+### Construtor
+
+- `New(opts ...Option) *Client` — implementa `ai.Provider` e `ai.StreamProvider`.
 
 ## Testes Offline
 
 ```bash
-cd ai/provider/opencode && go vet ./... && go test -race -v ./...
+cd ai && go test -race ./provider/opencode/...
 ```
+
+- Use `httptest.NewServer` + `WithBaseURL` para testar ambos os modos (`ModeSession` e `ModeOpenAI`), autenticação e headers `x-opencode-directory`.

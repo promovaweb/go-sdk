@@ -1,6 +1,12 @@
-# Módulo `agentrun`
+# `runtime/agentrun` — Executor Headless de Processos e Agentes CLI
 
-O módulo `github.com/promovaweb/go-sdk/runtime/agentrun` oferece um executor seguro de processos e agentes CLI sobre `os/exec`, construído apenas com a biblioteca padrão do Go 1.27.
+## Visão Geral e Casos de Uso
+
+O pacote `runtime/agentrun` executa processos e agentes CLI de forma segura e controlada: streaming linha a linha em tempo real (`OnStdout`/`OnStderr`), limite de memória por fluxo (`MaxOutputBytes`), timeout total (`Timeout`), timeout de inatividade (`IdleTimeout`), cancelamento via `context.Context`, execução paralela limitada (`RunParallel`) e `FakeBackend` para testes offline. É **stdlib pura**.
+
+- **Termfy Go**: orquestra agentes de código (`claude`, `codex`, `agy`, scripts locais) com feedback em tempo real e proteção contra travamento.
+- **Full-Stack Go**: roda tarefas batch ou pipelines paralelos com limite de concorrência (`WithMaxConcurrency`).
+- **Laravel Go**: abstrai execuções externas atrás da interface `Backend`, facilitando substituição por fakes em testes.
 
 ## Instalação
 
@@ -8,20 +14,18 @@ O módulo `github.com/promovaweb/go-sdk/runtime/agentrun` oferece um executor se
 go get github.com/promovaweb/go-sdk/runtime/agentrun
 ```
 
-- **Import path:** `github.com/promovaweb/go-sdk/runtime/agentrun`
-- **Go:** `1.27+`
-- **Dependências externas:** nenhuma (biblioteca padrão pura do Go).
+Zero dependências externas (apenas stdlib Go).
 
-## Recursos Principais
+## Arquitetura e Segurança
 
-- **Streaming linha a linha:** callbacks `OnStdout` e `OnStderr` recebem cada linha em tempo real sem depender de buffers ilimitados.
-- **Proteção de memória:** `MaxOutputBytes` (padrão `DefaultMaxOutputBytes` de 10 MiB por fluxo) limita o volume retido em `Result.Stdout` e `Result.Stderr`, sinalizando truncamento em `StdoutTruncated` e `StderrTruncated`.
-- **Controle de tempo e inatividade:** `Timeout` limita o tempo total e `IdleTimeout` encerra processos travados sem saída.
-- **Cancelamento cooperativo:** respeita `context.Context` e diferencia `TimedOut`, `IdleTimedOut` e `Canceled`.
-- **Execução paralela limitada:** `RunParallel` preserva a ordem dos `Spec`s de entrada e limita a concorrência com `WithMaxConcurrency`.
-- **Testabilidade offline:** interface `Backend` injetável com `ExecBackend` padrão e `FakeBackend` thread-safe.
+- **Proteção contra consumo ilimitado de memória**: `limitedBuffer` retém no máximo `MaxOutputBytes` por fluxo (padrão `DefaultMaxOutputBytes = 10 MiB`) e sinaliza `StdoutTruncated` / `StderrTruncated`.
+- **Dois níveis de timeout**: `Timeout` encerra processos que excedem a duração total (`ErrTimeout`); `IdleTimeout` encerra processos travados sem saída (`ErrIdleTimeout`).
+- **Semáforo em `RunParallel`**: limita execuções simultâneas a `WithMaxConcurrency` (padrão `runtime.GOMAXPROCS(0)`), preserva a ordem dos resultados e agrega erros com `errors.Join`.
+- **Validação de entrada**: `Spec.Command == ""` falha imediatamente com `ErrEmptyCommand` e `ExitCode: -1`.
 
-## Exemplo Prático
+## Exemplos Completos de Código em Go
+
+### Exemplo 1: Executar comando com streaming e timeouts
 
 ```go
 package main
@@ -34,25 +38,75 @@ import (
 	"github.com/promovaweb/go-sdk/runtime/agentrun"
 )
 
-func runAgents(ctx context.Context) error {
-	runner := agentrun.NewRunner(agentrun.WithMaxConcurrency(2))
-
-	results, err := runner.RunParallel(ctx, []agentrun.Spec{
-		{
-			Command:        "go",
-			Args:           []string{"test", "./..."},
-			Timeout:        2 * time.Minute,
-			IdleTimeout:    30 * time.Second,
-			MaxOutputBytes: 2 << 20,
-			OnStdout: func(line string) {
-				fmt.Println(line)
-			},
+func main() {
+	runner := agentrun.NewRunner()
+	res, err := runner.Run(context.Background(), agentrun.Spec{
+		Command:        "echo",
+		Args:           []string{"olá agentrun"},
+		Timeout:        10 * time.Second,
+		IdleTimeout:    5 * time.Second,
+		MaxOutputBytes: 1 << 20,
+		OnStdout: func(line string) {
+			fmt.Println("stdout:", line)
 		},
 	})
 	if err != nil {
-		return err
+		panic(err)
 	}
-	fmt.Printf("exit=%d duracao=%s\n", results[0].ExitCode, results[0].Duration)
-	return nil
+	fmt.Printf("exit=%d dur=%s\n", res.ExitCode, res.Duration)
 }
 ```
+
+### Exemplo 2: Execução paralela controlada com `RunParallel`
+
+```go
+package main
+
+import (
+	"context"
+	"fmt"
+
+	"github.com/promovaweb/go-sdk/runtime/agentrun"
+)
+
+func main() {
+	runner := agentrun.NewRunner(agentrun.WithMaxConcurrency(2))
+	results, err := runner.RunParallel(context.Background(), []agentrun.Spec{
+		{Command: "echo", Args: []string{"job-1"}},
+		{Command: "echo", Args: []string{"job-2"}},
+		{Command: "echo", Args: []string{"job-3"}},
+	})
+	if err != nil {
+		panic(err)
+	}
+	for i, r := range results {
+		fmt.Printf("job %d exit=%d\n", i+1, r.ExitCode)
+	}
+}
+```
+
+## Referência Completa da API
+
+### Constantes e erros sentinela
+
+- `DefaultMaxOutputBytes = 10 << 20` (10 MiB).
+- `ErrEmptyCommand` — `Spec.Command` vazio.
+- `ErrTimeout` — excedeu `Spec.Timeout` ou deadline do contexto.
+- `ErrIdleTimeout` — processo sem saída além de `Spec.IdleTimeout`.
+- `ErrCanceled` — execução cancelada pelo contexto.
+
+### Tipos e opções
+
+- `Spec`: `{Command, Args, Dir, Env, Timeout, IdleTimeout, OnStdout, OnStderr, MaxOutputBytes}`.
+- `Result`: `{ExitCode, Stdout, Stderr, StdoutTruncated, StderrTruncated, Duration, TimedOut, IdleTimedOut, Canceled, StartedAt, FinishedAt}`.
+- `Backend`: `Run(ctx context.Context, spec Spec) (Result, error)`.
+- `RunnerOption`: `WithBackend(b Backend)`, `WithMaxConcurrency(n int)`.
+- `Runner`: `NewRunner(opts...)`, `Run(ctx, spec)`, `RunParallel(ctx, specs)`.
+
+## Testes Offline
+
+```bash
+cd runtime/agentrun && go test -race ./...
+```
+
+- Use `WithBackend(NewFakeBackend(...))` para simular stdout, stderr, exit codes, timeouts e cancelamentos sem disparar processos reais no SO.

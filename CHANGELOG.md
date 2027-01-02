@@ -7,6 +7,15 @@ e este projeto adere ao [Versionamento Semântico](https://semver.org/lang/pt-BR
 
 ## [Unreleased]
 
+## [0.33.0] - 2027-01-02
+
+### Added
+- **Migrations SQL (`Migrations() fs.FS`) e `SQLStore` (`*sql.DB`, zero CGO, `?`/`$1`) em 100% dos módulos de domínio (`modules/*`)** (Spec 0075): adicionados a `modules/users`, `modules/accounts`, `modules/contacts`, `modules/activitylog`, `modules/tags`, `modules/timeline`, `modules/calendar`, `modules/kanban`, `modules/pipeline`, `modules/credits`, `modules/licensing` e `modules/billing` (somando **21 módulos** com migrations SQL embutidas no SDK).
+- **`cmd/gosdk/v0.33.0`**: novos subcomandos `gosdk migrations list [--json]` e `gosdk migrations export --modules <lista|all> --format <sql|laravel> --out <dir>` gerando migrations SQL ordenadas ou migrations nativas do Laravel (`YYYY_MM_DD_HHMMSS_create_gosdk_<modulo>_tables.php` com `up()` via `DB::unprepared` e `down()` com `DROP TABLE IF EXISTS` em ordem reversa).
+
+### Documentation
+- Expansão completa e aprofundada da documentação em PT-BR em todos os módulos do SDK: **100+ `README.md`** internos (incluindo todos os 32 servidores MCP e módulos de domínio), **80+ guias em `docs/modules/*.md`**, **`docs/connectors.md`** (32/32 MCP) e **60 referências em `skills/go-sdk/references/`** (6.875 linhas com exemplos reais e links GitHub).
+
 ## [0.32.0] - 2027-01-02
 
 ### Added

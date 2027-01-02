@@ -1,22 +1,21 @@
 # `modules/calendar`: Motor de Agendas e Agendamento Multi-Tenant
 
-[![Go Reference](https://pkg.go.dev/badge/github.com/promovaweb/go-sdk/modules/calendar.svg)](https://pkg.go.dev/badge/github.com/promovaweb/go-sdk/modules/calendar)
+[![Go Reference](https://pkg.go.dev/badge/github.com/promovaweb/go-sdk/modules/calendar.svg)](https://pkg.go.dev/github.com/promovaweb/go-sdk/modules/calendar)
+[![Licença MIT](https://img.shields.io/github/license/promovaweb/go-sdk)](../../LICENSE)
 
-O módulo `modules/calendar` oferece gestão completa de múltiplas agendas por tenant, tipos de evento agendáveis (`EventType`), reservas atômicas e holds temporários (`SlotHold`), agendamento em equipe (`RoundRobin` e `Collective`), exceções de data (`DateOverride`) e recorrência (`ExcludedDates`), lembretes com eventos em tempo real via `runtime/events.Bus`, geração automática de links de reunião e exportação iCalendar (`.ics` / RFC 5545).
+O módulo `modules/calendar` oferece gestão completa de múltiplas agendas por
+tenant, tipos de evento agendáveis (`EventType`), reservas atômicas e holds
+temporários (`SlotHold`), agendamento em equipe (`RoundRobin` e `Collective`),
+exceções de data (`DateOverride`) e recorrência (`ExcludedDates`), lembretes
+com eventos em tempo real via `runtime/events.Bus`, geração automática de links
+de reunião e exportação iCalendar (`.ics` / RFC 5545).
 
-Todas as operações de `Service` são fail-closed em relação ao tenant: sem um identificador válido no `context.Context` via `tenant.FromContext`, o serviço retorna `tenant.ErrMissingTenant`.
+Use este módulo quando sua aplicação precisar de:
 
----
-
-## Instalação e Dependências
-
-```bash
-go get github.com/promovaweb/go-sdk/modules/calendar
-```
-
-- **Módulo:** `github.com/promovaweb/go-sdk/modules/calendar`
-- **Versão mínima do Go:** `go 1.27`
-- **Dependências:** `core/identity`, `core/tenant` e `runtime/events`
+- Agendamento de consultas, reuniões ou sessões com regras de antecedência e limites.
+- Holds temporários para evitar dupla reserva durante o checkout/preenchimento.
+- Distribuição de horários em equipe (`round_robin` ou `collective`).
+- Exportação de eventos `.ics` e lembretes idempotentes via `runtime/events`.
 
 ---
 
@@ -47,7 +46,53 @@ Este projeto é aberto e gratuito. Obrigado às empresas que apoiam o trabalho d
 <!-- markdownlint-restore -->
 <!-- apoio:fim -->
 
-## Exemplo Completo
+## Instalação e Dependências
+
+Requer Go 1.27 ou superior:
+
+```bash
+go get github.com/promovaweb/go-sdk/modules/calendar
+```
+
+- **Módulo:** `github.com/promovaweb/go-sdk/modules/calendar`
+- **Dependências internas:** `core/identity`, `core/tenant`, `runtime/events`
+- **Dependências externas:** nenhuma (apenas biblioteca padrão do Go).
+
+---
+
+## Conceitos, Arquitetura e Segurança
+
+### Multi-tenancy Fail-Closed
+
+Todas as operações de `Service` são fail-closed em relação ao tenant: sem um
+identificador válido no `context.Context` via `tenant.FromContext`, o serviço
+retorna `tenant.ErrMissingTenant`.
+
+### Reserva Atômica e Holds
+
+`HoldSlot` reserva um horário temporariamente com TTL; `ConfirmHold` converte
+o hold em `Event` confirmado. Caso expire sem confirmação, o horário volta a
+ficar disponível automaticamente.
+
+### Arquitetura do Pacote
+
+```text
+modules/calendar/
+  calendar.go   -> Calendar, Event, EventType, SlotHold, DateOverride, erros
+  slots.go      -> cálculo de slots, buffers, limites e team slots
+  booking.go    -> Book, HoldSlot, ConfirmHold, Reschedule, Cancel
+  ics.go        -> ExportEventICS e ExportCalendarICS (RFC 5545)
+  service.go    -> Service, opções With*, lembretes e eventos
+  store.go      -> interfaces Store e MemoryStore thread-safe
+  sql_store.go  -> SQLStore sobre *sql.DB (PostgreSQL e SQLite)
+  migrations.go -> Migrations() fs.FS embutido via //go:embed
+```
+
+---
+
+## Exemplos de Uso
+
+### 1. Agenda, Tipo de Evento, Hold e Confirmação
 
 ```go
 package main
@@ -133,48 +178,68 @@ func main() {
 }
 ```
 
+### 2. Reagendamento, Cancelamento e Presença
+
+```go
+_, err = svc.Reschedule(ctx, ev.ID, start.Add(time.Hour), start.Add(90*time.Minute), "Pedido da cliente")
+_, err = svc.MarkAttended(ctx, ev.ID)
+_, err = svc.Cancel(ctx, ev.ID, "Conflito de horário")
+```
+
+### 3. Agendamento em Equipe (`RoundRobin` / `Collective`)
+
+```go
+slots, err := svc.AvailableTeamSlots(ctx, []string{"dra-ana", "dr-pedro"}, calendar.TeamModeRoundRobin, from, to, 30*time.Minute)
+_, _ = slots, err
+```
+
 ---
 
-## Referência da API
+## Persistência SQL, Migrations e Laravel
 
-### Agendas e Exceções de Data (`Calendar`, `TimeWindow`, `DateOverride`)
+```go
+migrator := db.NewMigrator(database)
+if err := migrator.Apply(calendar.Migrations()); err != nil {
+	return err
+}
+store, err := calendar.NewSQLStore(
+	database,
+	calendar.WithPostgresPlaceholders(),
+)
+if err != nil {
+	return err
+}
+svc := calendar.NewService(store)
+```
 
-- `CreateCalendar`, `GetCalendar`, `ListCalendars`, `UpdateCalendar`, `DeleteCalendar`.
-- `SetDateOverride`, `ListDateOverrides`, `DeleteDateOverride`: sobrescrevem `WorkingHours` em uma data `YYYY-MM-DD` (feriado fechado com `Closed: true` ou janelas reduzidas em `Windows`).
+Para exportar as migrations para Laravel:
 
-### Tipos de Evento (`EventType`, `BookingQuestion`, `ReminderRule`)
+```bash
+gosdk migrations export --modules calendar --format laravel
+```
 
-- `CreateEventType`, `GetEventType`, `GetEventTypeBySlug`, `ListEventTypes`, `UpdateEventType`, `DeleteEventType`.
-- `AvailableSlotsForEventType(ctx, eventTypeID, from, to) ([]Slot, error)`: calcula slots respeitando `MinNotice`, `MaxAdvanceDays`, `MaxBookingsPerDay`, `MaxBookingsPerWeek`, `MaxSeats` (`Slot.RemainingSeats`), `SlotInterval`, buffers, `DateOverride`, holds ativos e `ExcludedDates`.
+---
 
-### Reserva Atômica, Holds e Ciclo de Vida
+## Referência Completa da API
 
-- `HoldSlot(ctx, HoldSlotInput) (SlotHold, error)`, `ReleaseHold(ctx, holdID) error`, `ConfirmHold(ctx, holdID, BookInput) (Event, error)`.
-- `Book(ctx, BookInput) (Event, error)`: valida regras do `EventType`, aciona `MeetingLinkProvider` quando configurado, agenda lembretes e publica `calendar.booking.created` no `runtime/events.Bus`.
-- `Reschedule(ctx, eventID, newStart, newEnd, reason) (Event, error)`: respeita `CancellationMinNotice`, grava `RescheduledFrom` e publica `calendar.booking.rescheduled`.
-- `Cancel(ctx, eventID, reason) (Event, error)`: respeita `CancellationMinNotice`, marca `Status = EventCanceled` e publica `calendar.booking.canceled`.
-- `MarkAttended(ctx, eventID)` e `MarkNoShow(ctx, eventID)`: atualizam `AttendanceStatus` (`pending`, `attended`, `no_show`).
+- **Agendas e Exceções:** `CreateCalendar`, `GetCalendar`, `ListCalendars`, `UpdateCalendar`, `DeleteCalendar`, `SetDateOverride`, `ListDateOverrides`, `DeleteDateOverride`.
+- **Tipos de Evento:** `CreateEventType`, `GetEventType`, `GetEventTypeBySlug`, `ListEventTypes`, `UpdateEventType`, `DeleteEventType`, `AvailableSlotsForEventType`.
+- **Holds e Reservas:** `HoldSlot`, `ReleaseHold`, `ConfirmHold`, `Book`, `Reschedule`, `Cancel`, `MarkAttended`, `MarkNoShow`.
+- **Equipe:** `TeamModeRoundRobin`, `TeamModeCollective`, `AvailableTeamSlots`, `BookTeam`.
+- **Recorrência e Lembretes:** `ExcludeOccurrence`, `ProcessDueReminders`, `ExportEventICS`, `ExportCalendarICS`.
+- **Eventos (`runtime/events`):** `calendar.booking.created`, `calendar.booking.rescheduled`, `calendar.booking.canceled`, `calendar.reminder.due`.
+- **Erros Sentinela:** `ErrNotFound`, `ErrCalendarNotFound`, `ErrAlreadyExists`, `ErrInvalidEvent`, `ErrInvalidCalendar`, `ErrInvalidBlock`, `ErrInvalidTimeRange`, `ErrInvalidRecurrence`, `ErrNotSupported`, `ErrEventTypeNotFound`, `ErrInvalidEventType`, `ErrEventTypeInactive`, `ErrSlotUnavailable`, `ErrHoldNotFound`, `ErrHoldExpired`, `ErrHoldAlreadyConfirmed`, `ErrMinNoticeNotMet`, `ErrMaxAdvanceExceeded`, `ErrBookingLimitReached`, `ErrCancellationNotice`, `ErrInvalidDateOverride`, `ErrInvalidTeamMode`.
 
-### Agendamento em Equipe (`TeamMode`, `TeamSlot`)
+---
 
-- `TeamModeRoundRobin` (`"round_robin"`) e `TeamModeCollective` (`"collective"`).
-- `AvailableTeamSlots(ctx, calendarIDs, mode, from, to, duration) ([]TeamSlot, error)`.
-- `BookTeam(ctx, BookTeamInput) (Event, error)`: escolhe a agenda livre de menor carga em `RoundRobin` ou reserva todas atomicamente em `Collective`.
+## Testes Offline
 
-### Recorrência, Lembretes e Exportação `.ics`
-
-- `Recurrence.ExcludedDates` (`YYYY-MM-DD`) e `ExcludeOccurrence(ctx, eventID, date) error`.
-- `WithEventBus(*events.Bus)`, `WithMeetingLinkProvider(MeetingLinkProvider)` e `ProcessDueReminders(ctx) ([]ScheduledReminder, error)` (idempotente, publica `calendar.reminder.due`).
-- `ExportEventICS(ev Event) string` e `ExportCalendarICS(cal Calendar, events []Event) string` em stdlib pura (RFC 5545).
-
-### Persistência e Erros
-
-- Interfaces: `Store`, `CalendarStore`, `BlockStore`, `EventTypeStore`, `HoldStore`, `DateOverrideStore`, `ReminderStore`, todas implementadas em `MemoryStore`.
-- Erros sentinelas: `tenant.ErrMissingTenant`, `ErrNotFound`, `ErrCalendarNotFound`, `ErrAlreadyExists`, `ErrInvalidEvent`, `ErrInvalidCalendar`, `ErrInvalidBlock`, `ErrInvalidTimeRange`, `ErrInvalidRecurrence`, `ErrNotSupported`, `ErrEventTypeNotFound`, `ErrInvalidEventType`, `ErrEventTypeInactive`, `ErrSlotUnavailable`, `ErrHoldNotFound`, `ErrHoldExpired`, `ErrHoldAlreadyConfirmed`, `ErrMinNoticeNotMet`, `ErrMaxAdvanceExceeded`, `ErrBookingLimitReached`, `ErrCancellationNotice`, `ErrInvalidDateOverride`, `ErrInvalidTeamMode`.
+```bash
+cd modules/calendar && go vet ./... && go test -race -v ./...
+```
 
 ---
 
 ## Licença
 
-MIT. Consulte o arquivo `LICENSE` na raiz do repositório.
-
+MIT License. Consulte o arquivo [LICENSE](../../LICENSE) para mais detalhes.

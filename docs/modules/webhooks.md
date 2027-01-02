@@ -1,70 +1,112 @@
-# Módulo `webhooks`
+# `runtime/webhooks` — Recepção, Assinatura HMAC-SHA256 e Dispatch Outbound
 
-O módulo `github.com/promovaweb/go-sdk/runtime/webhooks` oferece primitivas em biblioteca padrão pura do Go para recebimento seguro (inbound) e entrega confiável (outbound) de webhooks.
+## Visão Geral e Casos de Uso
 
-## Instalação e Dependências
+O pacote `runtime/webhooks` implementa assinatura e verificação HMAC-SHA256 em tempo constante, proteção contra replay por janela de timestamp, rotação de segredos sem downtime (`Secrets []string`), deduplicação plugável (`Deduper`), handler HTTP `NewHandler` e `Dispatcher` outbound. É **stdlib pura**.
+
+- **Termfy Go**: recebe eventos assinados de provedores externos ou dispara notificações autenticadas em CLIs e automações.
+- **Full-Stack Go**: protege rotas `POST /webhooks/*` contra payload gigante (`MaxBodyBytes`), replay e duplicatas com `200 OK` idempotente.
+- **Laravel Go**: padroniza o envelope `Event` e cabeçalhos assinados entre microserviços.
+
+## Instalação
 
 ```bash
 go get github.com/promovaweb/go-sdk/runtime/webhooks
 ```
 
-- **Import path:** `github.com/promovaweb/go-sdk/runtime/webhooks`
-- **Go:** `1.27+`
-- **Dependências externas:** nenhuma (apenas standard library).
+Zero dependências externas (apenas stdlib Go).
 
----
+## Arquitetura e Segurança
 
-## Modelo de Assinatura e Segurança
+A ordem de validação em `NewHandler` é estrita:
 
-A assinatura segue o formato versionado `v1=<hex>`, calculada via HMAC-SHA256 sobre a mensagem canônica:
+1. **Método HTTP**: aceita apenas `POST` (`405 Method Not Allowed` para outros).
+2. **Cabeçalhos obrigatórios**: verifica `HeaderID`, `HeaderTimestamp` e `HeaderSignature` (ou overrides em `ReceiverConfig`), exigindo timestamp Unix inteiro (`400 Bad Request`).
+3. **Limite de corpo**: aplica `http.MaxBytesReader` com `DefaultMaxBodyBytes` (`1 MiB`), retornando `413 Request Entity Too Large` se excedido.
+4. **Verificação HMAC-SHA256 + janela de replay**: `VerifyAny` testa `Secret` e `Secrets` em tempo constante dentro de `Tolerance` (padrão `5m`; valor negativo desabilita replay check). Falha retorna `401 Unauthorized`.
+5. **Deduplicação idempotente**: se `Deduper` estiver configurado e retornar `seen == true`, responde `200 OK` sem reexecutar `fn`.
+6. **Execução do handler**: monta `Event{ID, Type, Timestamp, Payload, Headers}` e invoca `fn(r.Context(), ev)`.
 
-```text
-<id>.<unix_timestamp>.<payload>
+## Exemplos Completos de Código em Go
+
+### Exemplo 1: Receptor HTTP com rotação de segredos e deduplicação
+
+```go
+package main
+
+import (
+	"context"
+	"fmt"
+	"net/http"
+	"time"
+
+	"github.com/promovaweb/go-sdk/runtime/webhooks"
+)
+
+func main() {
+	handler := webhooks.NewHandler(webhooks.ReceiverConfig{
+		Secret:       "whsec_atual",
+		Secrets:      []string{"whsec_anterior"},
+		Tolerance:    5 * time.Minute,
+		MaxBodyBytes: 1 << 20,
+		Deduper:      webhooks.NewMemoryDeduper(),
+	}, func(_ context.Context, ev webhooks.Event) error {
+		fmt.Printf("evento recebido id=%s type=%s bytes=%d\n", ev.ID, ev.Type, len(ev.Payload))
+		return nil
+	})
+
+	http.Handle("/webhooks", handler)
+	_ = http.ListenAndServe(":8080", nil)
+}
 ```
 
-### Garantias de Segurança
+### Exemplo 2: Assinar e verificar payload em memória
 
-1. **Comparação em tempo constante:** `Verify` e `VerifyAny` utilizam `hmac.Equal`, evitando ataques de timing.
-2. **Proteção contra replay:** timestamps fora da janela `Tolerance` (padrão `5 * time.Minute`), tanto no passado quanto no futuro, retornam `ErrTimestampExpired`.
-3. **Rotação de segredos sem downtime:** `VerifyAny` (e `ReceiverConfig.Secrets`) aceita múltiplos segredos simultâneos durante janelas de rotação.
-4. **Proteção contra payloads abusivos:** `NewHandler` envolve `r.Body` com `http.MaxBytesReader` (padrão `1 MiB`) e responde `413 Request Entity Too Large` quando excedido.
-5. **Idempotência no recebimento:** quando um `Deduper` está configurado, eventos já processados dentro do `DedupeTTL` recebem `200 OK` sem reexecutar o callback de negócio.
+```go
+package main
 
----
+import (
+	"fmt"
+	"time"
 
-## Recebimento Inbound (`NewHandler`)
+	"github.com/promovaweb/go-sdk/runtime/webhooks"
+)
 
-O `NewHandler` valida o fluxo completo antes de chamar a função de negócio:
+func main() {
+	secret := "whsec_demo"
+	id := "evt_123"
+	ts := time.Now().UTC()
+	body := []byte(`{"status":"paid"}`)
 
-- Método diferente de `POST` -> `405 Method Not Allowed`.
-- Headers obrigatórios (`X-Webhook-Id`, `X-Webhook-Timestamp`, `X-Webhook-Signature`) ausentes ou timestamp não numérico -> `400 Bad Request`.
-- Corpo acima de `MaxBodyBytes` -> `413 Request Entity Too Large`.
-- Assinatura inválida ou timestamp expirado -> `401 Unauthorized`.
-- Erro no `Deduper` ou erro retornado pelo callback `fn` -> `500 Internal Server Error`.
-- Evento duplicado ou processado com sucesso -> `200 OK`.
+	sig := webhooks.Sign(secret, id, ts, body)
+	err := webhooks.VerifyAny([]string{secret}, id, ts, body, sig, 5*time.Minute)
+	fmt.Println("assinatura válida:", err == nil)
+}
+```
 
-### Deduplicação em Memória vs. Distribuída
+## Referência Completa da API
 
-Para instâncias únicas ou testes, use `webhooks.NewMemoryDeduper()`, que é seguro para uso concorrente e limpa entradas expiradas automaticamente. Em ambientes distribuídos (múltiplas réplicas), implemente a interface `webhooks.Deduper` sobre Redis ou banco de dados SQL.
+### Constantes e erros sentinela
 
----
+- `DefaultMaxBodyBytes = 1 << 20` (1 MiB).
+- `DefaultTolerance` (5 minutos), `DefaultDedupeTTL` (24 horas).
+- `HeaderID`, `HeaderTimestamp`, `HeaderSignature`, `HeaderEventType`.
+- `ErrMissingHeaders`, `ErrBodyTooLarge`.
 
-## Envio Outbound (`Dispatcher`)
+### Tipos e funções principais
 
-O `Dispatcher` assina automaticamente cada entrega com `X-Webhook-Id`, `X-Webhook-Timestamp`, `X-Webhook-Signature` (e `X-Webhook-Type`, quando preenchido).
-
-### Política de Retry
-
-- **Com retry (backoff exponencial):** erros de transporte/rede, `429 Too Many Requests` e respostas `5xx`.
-- **Sem retry (falha imediata):** respostas `4xx` definitivas (exceto `429`), erro de URL inválida (`ErrInvalidTarget`) ou segredo vazio (`ErrEmptySecret`).
-- **Cancelamento:** o backoff respeita `ctx.Done()`, interrompendo novas tentativas imediatamente quando o contexto é cancelado.
-
----
+- `ReceiverConfig`: `{Secret, Secrets, Tolerance, MaxBodyBytes, Deduper, DedupeTTL, IDHeader, TimestampHeader, SignatureHeader, TypeHeader}`.
+- `NewHandler(cfg ReceiverConfig, fn func(context.Context, Event) error) http.Handler`.
+- `Event`: `{ID, Type, Timestamp, Payload, Headers}`.
+- `Deduper` / `NewMemoryDeduper()`.
+- `Sign`, `Verify`, `VerifyAny`.
+- `Dispatcher` (outbound).
 
 ## Testes Offline
 
-Todos os fluxos de `webhooks` podem ser testados 100% offline usando `net/http/httptest`:
-
 ```bash
-cd webhooks && GOWORK=off go vet ./... && GOWORK=off go test -race -v ./...
+cd runtime/webhooks && go test -race ./...
 ```
+
+- Use `httptest.NewRecorder()` e `httptest.NewRequest(http.MethodPost, "/webhooks", bytes.NewReader(body))` assinando os headers com `webhooks.Sign`.
+- Teste payload acima de `MaxBodyBytes` (`413`), timestamp expirado (`401`), segredo rotacionado (`200`) e ID duplicado (`200` sem chamar `fn` duas vezes).

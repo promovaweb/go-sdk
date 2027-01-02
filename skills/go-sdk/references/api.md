@@ -1,6 +1,6 @@
-# Usar `api`
+# `runtime/api` — Cliente HTTP REST
 
-O módulo `github.com/promovaweb/go-sdk/runtime/api` fornece um cliente HTTP REST construído apenas com a biblioteca padrão do Go (`go 1.27`, sem dependências externas). Use este pacote como base para integrações HTTP e conectores que precisam de autenticação por token, retentativas seguras, erros tipados e paginação genérica.
+Cliente HTTP REST reutilizável em **Go puro (stdlib)**. Oferece autenticação com `Secret` redigido automaticamente em logs e erros, retentativas seguras apenas para `GET`/`HEAD`, proteção contra duplicidade em mutações, erros tipados e paginação genérica por cursor.
 
 ## Instalação
 
@@ -8,42 +8,107 @@ O módulo `github.com/promovaweb/go-sdk/runtime/api` fornece um cliente HTTP RES
 go get github.com/promovaweb/go-sdk/runtime/api
 ```
 
-## Construção do cliente
+Import path: `github.com/promovaweb/go-sdk/runtime/api` (zero dependências externas).
 
-Crie o cliente com `api.NewClient(baseURL, opts...)`. A URL base precisa ter esquema `http` ou `https` e host preenchido.
+## Quando Usar e Integrações
 
-Opções disponíveis:
+- **Conectores e integrações REST**: evitar reescrever transporte HTTP, backoff exponencial, `Retry-After` e tratamento de erros.
+- **Operações financeiras e mutações**: `POST`, `PUT`, `PATCH` e `DELETE` nunca repetem automaticamente e bloqueiam redirecionamentos (`http.ErrUseLastResponse`).
+- **Integrações recomendadas**:
+  - `core/config`: carregar `baseURL` e `Secret` do token via `config.String`.
+  - `runtime/mcp`: base para ferramentas MCP que consomem APIs externas.
 
-- `WithHTTPClient(hc *http.Client)`: copia o cliente fornecido sem mutar a instância original.
-- `WithUserAgent(userAgent string)`: define o cabeçalho `User-Agent`.
-- `WithBearerToken(token Secret)`: envia `Authorization: Bearer <token>` e redige o valor em erros.
-- `WithHeader(key, value string)`: adiciona cabeçalho padrão em todas as requisições.
-- `WithMaxRetries(n int)`: número de retentativas automáticas para `GET` e `HEAD` (padrão `3`).
-- `WithRetryBaseDelay(d time.Duration)`: atraso inicial do backoff exponencial (padrão `200ms`).
-- `WithTimeout(d time.Duration)`: timeout do cliente HTTP (padrão `30s`).
-- `WithMaxResponseBytes(n int64)`: teto de leitura do corpo da resposta (padrão `10 MiB`).
+## Exemplo Completo de Uso
 
-## Segredos com `Secret`
+```go
+package main
 
-Envolva tokens e chaves em `api.Secret`. Os métodos `String()`, `GoString()`, `MarshalText()` e `MarshalJSON()` retornam `"[REDACTED]"`. Use `Value()` apenas no ponto de envio do cabeçalho ou da credencial.
+import (
+	"context"
+	"errors"
+	"fmt"
+	"time"
 
-## Métodos e proteção contra duplicidade
+	"github.com/promovaweb/go-sdk/runtime/api"
+)
 
-- Métodos disponíveis: `Do`, `Get`, `Post`, `Put`, `Patch` e `Delete`.
-- Passe apenas caminhos relativos em `path` (com suporte a query string). URLs absolutas são rejeitadas para evitar envio do token para outro host.
-- Retentativas automáticas em `429`, `5xx` e falhas transitórias de rede acontecem apenas em `GET` e `HEAD`, respeitando o cabeçalho `Retry-After` e o cancelamento do `context.Context`.
-- Operações de escrita (`POST`, `PUT`, `PATCH`, `DELETE`) nunca repetem automaticamente e nunca seguem redirecionamentos HTTP (`http.ErrUseLastResponse`).
+type Invoice struct {
+	ID     string `json:"id"`
+	Status string `json:"status"`
+}
 
-## Erros tipados e paginação
+func listAllInvoices(ctx context.Context, baseURL string, token api.Secret) ([]Invoice, error) {
+	client, err := api.NewClient(
+		baseURL,
+		api.WithBearerToken(token),
+		api.WithUserAgent("billing-sync/1.0"),
+		api.WithTimeout(15*time.Second),
+		api.WithMaxRetries(3),
+		api.WithRetryBaseDelay(100*time.Millisecond),
+		api.WithMaxResponseBytes(10<<20),
+	)
+	if err != nil {
+		return nil, err
+	}
 
-- Respostas fora da faixa `2xx` retornam `*api.APIError` com `StatusCode`, `Code`, `Message`, `RequestID`, `RetryAfter` e `Body` (já redigido).
-- Verifique categorias com `errors.Is`: `ErrUnauthorized` (`401`), `ErrForbidden` (`403`), `ErrNotFound` (`404`), `ErrRateLimited` (`429`) e `ErrServer` (`5xx`).
-- Use `api.Page[T]` (`Items`, `NextCursor`, `Total`, `HasMore`) para decodificar listas paginadas por cursor.
+	var all []Invoice
+	cursor := ""
+	for {
+		path := "/invoices?limit=50"
+		if cursor != "" {
+			path += "&cursor=" + cursor
+		}
 
-## Verificação
+		var page api.Page[Invoice]
+		if err := client.Get(ctx, path, &page); err != nil {
+			if errors.Is(err, api.ErrRateLimited) {
+				return nil, fmt.Errorf("limite atingido: %w", err)
+			}
+			return nil, err
+		}
+		all = append(all, page.Items...)
+		if !page.HasMore || page.NextCursor == "" {
+			break
+		}
+		cursor = page.NextCursor
+	}
+	return all, nil
+}
+```
 
-Teste integrações de forma 100% offline usando `httptest.NewServer` em loopback e valide o módulo com:
+## Principais Tipos, Opções e Erros
+
+### Tipos e Métodos
+
+- `Secret`: string mascarada (`String()`, `GoString()`, `MarshalText()` e `MarshalJSON()` retornam `"[REDACTED]"`). Use `Value()` apenas no envio.
+- `Client`: métodos `Do`, `Get`, `Post`, `Put`, `Patch` e `Delete`. Aceita apenas caminhos relativos em `path`.
+- `Page[T any]`: `Items []T`, `NextCursor string`, `Total int`, `HasMore bool`.
+- `APIError`: `StatusCode`, `Code`, `Message`, `RequestID`, `RetryAfter`, `Body` (já redigido), `Error()` e `Is(target error) bool`.
+
+### Opções de `NewClient(baseURL, opts...)`
+
+- `WithHTTPClient(hc *http.Client)` — cópia superficial do cliente sem mutar o original.
+- `WithUserAgent(userAgent string)` — sobrescreve o `User-Agent` padrão.
+- `WithBearerToken(token Secret)` — envia `Authorization: Bearer <token>` com redação em erros.
+- `WithHeader(key, value string)` — cabeçalho padrão em todas as requisições.
+- `WithMaxRetries(n int)` — retentativas para `GET`/`HEAD` (padrão `3`).
+- `WithRetryBaseDelay(d time.Duration)` — base do backoff exponencial (padrão `200ms`, teto `30s`).
+- `WithTimeout(d time.Duration)` — timeout HTTP (padrão `30s`).
+- `WithMaxResponseBytes(n int64)` — limite de leitura do corpo (padrão `10 MiB`).
+
+### Erros Sentinela
+
+- `ErrUnauthorized` (`401`), `ErrForbidden` (`403`), `ErrNotFound` (`404`), `ErrRateLimited` (`429`), `ErrServer` (`5xx`).
+
+## Verificação Offline
+
+Use `httptest.NewServer` em loopback para testar retries, redação e proteção de mutações sem rede.
 
 ```bash
-cd api && GOWORK=off go vet ./... && GOWORK=off go test -race -v ./...
+cd runtime/api && GOWORK=off go vet ./... && GOWORK=off go test -race -v ./...
 ```
+
+## Referências
+
+- README: https://github.com/promovaweb/go-sdk/blob/main/runtime/api/README.md
+- Guia completo: https://github.com/promovaweb/go-sdk/blob/main/docs/modules/api.md

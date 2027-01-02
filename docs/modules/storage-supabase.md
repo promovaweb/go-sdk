@@ -1,52 +1,81 @@
-# `storage/driver/supabase` — Guia Técnico
+# `infra/storage/driver/supabase`
 
-Este guia descreve o submódulo `github.com/promovaweb/go-sdk/infra/storage/driver/supabase`, que implementa `storage.Store`, `storage.Signer` e `Exists` sobre a **Supabase Storage REST API** usando exclusivamente a biblioteca padrão do Go além de `github.com/promovaweb/go-sdk/infra/storage`.
+Driver Supabase Storage para `infra/storage`. Implementa a interface `storage.Store` sobre a API REST do Supabase Storage em Go puro, incluindo geração de URLs assinadas (`SignedURL`) e redaction automático de `APIKey` em erros.
 
----
+## Visão Geral e Casos de Uso
 
-## Configuração e Opções
+Use `infra/storage/driver/supabase` quando você precisa de:
 
-A estrutura `Config` define os parâmetros obrigatórios do driver:
+- Integrar uploads e downloads diretamente com buckets do Supabase Storage.
+- Gerar URLs temporárias assinadas para arquivos privados (`SignedURL`).
+- Usar `storage.TenantStore` para separar diretórios por tenant dentro do mesmo bucket.
 
-- **`ProjectURL`**: URL base do projeto Supabase (`http://` ou `https://`, sem barra final obrigatória).
-- **`APIKey`**: chave de API enviada nos headers `apikey` e `Authorization: Bearer <APIKey>`.
-- **`Bucket`**: nome do bucket alvo (rejeita vazio, `.`, `..` e barras).
-- **`Upsert`**: quando `true`, envia o header `x-upsert: true` nas chamadas `Put`.
-
-Opções funcionais disponíveis em `New(cfg, opts...)`:
-
-- **`WithHTTPClient(client *http.Client)`**: permite injetar um cliente HTTP customizado (útil para timeouts, transporte customizado e testes offline com `httptest.NewServer`).
-
----
-
-## Mapeamento da REST API
-
-Todas as requisições incluem `apikey` e `Authorization: Bearer <APIKey>` e validam as chaves via `storage.CleanKey`:
-
-- **`Put`**: `POST /storage/v1/object/<bucket>/<key>` com `Content-Type`, `x-upsert: true` (quando `Upsert: true`), `x-metadata` (quando `PutOptions.Metadata` está preenchido) e validação de `PutOptions.MaxBytes` (`storage.ErrTooLarge`).
-- **`Get`**: `GET /storage/v1/object/<bucket>/<key>` retornando o stream `io.ReadCloser` e `storage.ObjectInfo` preenchido a partir dos headers HTTP.
-- **`Stat`**: `HEAD /storage/v1/object/<bucket>/<key>` retornando `storage.ObjectInfo` sem baixar o corpo.
-- **`Exists`**: executa `Stat` e converte `storage.ErrNotFound` em `(false, nil)`.
-- **`Delete`**: `DELETE /storage/v1/object/<bucket>/<key>`.
-- **`List`**: `POST /storage/v1/object/list/<bucket>` enviando `prefix`, `limit`, `offset` e `sortBy`, retornando resultados ordenados deterministicamente por `Key`.
-- **`SignedURL`**: `POST /storage/v1/object/sign/<bucket>/<key>` com `{"expiresIn": <segundos>}`, resolvendo URLs relativas retornadas pela API para a URL completa do projeto.
-
----
-
-## Segurança e Erros
-
-- Respostas HTTP `404` são traduzidas para `storage.ErrNotFound`.
-- Demais erros HTTP são retornados como `*APIError` (`StatusCode`, `Code`, `Message`).
-- Todas as ocorrências de `APIKey` em `*APIError` e em erros de transporte HTTP são substituídas por `[REDACTED]`.
-
----
-
-## Validação Offline
-
-A suíte em `infra/storage/driver/supabase/supabase_test.go` roda 100% offline com `httptest.NewServer`, cobrindo CRUD completo, `x-upsert`, `SignedURL`, mapeamento `404 -> storage.ErrNotFound`, `MaxBytes`, redação de `APIKey` e concorrência sob `-race`:
+## Instalação
 
 ```bash
-cd infra/storage/driver/supabase
-go vet ./...
-go test -race -v ./...
+go get github.com/promovaweb/go-sdk/infra/storage/driver/supabase
 ```
+
+Nenhuma dependência externa ou pacote de sistema é necessário.
+
+## Exemplos Completos de Código em Go
+
+### 1. Upload e URL assinada no Supabase Storage
+
+```go
+package main
+
+import (
+	"bytes"
+	"context"
+	"log"
+	"os"
+	"time"
+
+	"github.com/promovaweb/go-sdk/infra/storage"
+	sbstorage "github.com/promovaweb/go-sdk/infra/storage/driver/supabase"
+)
+
+func main() {
+	ctx := context.Background()
+	disk, err := sbstorage.New(sbstorage.Config{
+		URL:    os.Getenv("SUPABASE_URL"),
+		APIKey: os.Getenv("SUPABASE_SERVICE_ROLE_KEY"),
+		Bucket: "documents",
+	})
+	if err != nil {
+		log.Fatal(err)
+	}
+
+	_, err = disk.Put(ctx, "contracts/c1.pdf", bytes.NewReader([]byte("%PDF")), storage.PutOptions{
+		ContentType: "application/pdf",
+	})
+	if err != nil {
+		log.Fatal(err)
+	}
+
+	signed, err := disk.SignedURL(ctx, "contracts/c1.pdf", "GET", 10*time.Minute)
+	if err != nil {
+		log.Fatal(err)
+	}
+	log.Printf("url assinada: %s", signed)
+}
+```
+
+## Referência Completa da API
+
+- `Config`: `URL`, `APIKey`, `Bucket`.
+- `Option`: `WithHTTPClient(client *http.Client)`.
+- `Disk`: implementa `storage.Store` (`Put`, `Get`, `Stat`, `Exists`, `Delete`, `List`) e `SignedURL(ctx, key, method, ttl)`.
+- `APIError`: erro estruturado com redaction automático de segredos.
+
+## Testes Offline
+
+```bash
+go test -race ./infra/storage/driver/supabase/...
+```
+
+## Links Relacionados
+
+- Núcleo `infra/storage`: [`storage.md`](storage.md)
+- Driver Supabase DB: [`db-supabase.md`](db-supabase.md)

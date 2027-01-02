@@ -2,23 +2,24 @@
 
 [![Go Reference](https://pkg.go.dev/badge/github.com/promovaweb/go-sdk/modules/billing/gateway/asaas.svg)](https://pkg.go.dev/badge/github.com/promovaweb/go-sdk/modules/billing/gateway/asaas)
 
-O módulo `modules/billing/gateway/asaas` (pacote `asaasbilling`) implementa o contrato `billing.Gateway` e um `http.Handler` de webhooks idempotentes sobre o conector oficial `connectors/asaas`.
+O modulo `modules/billing/gateway/asaas` (pacote `asaasbilling`) implementa o contrato
+`billing.Gateway` e um `http.Handler` de webhooks idempotentes sobre o conector oficial
+`connectors/asaas`.
 
-Suporta PIX (com QR Code e copia e cola), Boleto (com linha digitável), Cartão de Crédito, cobranças avulsas, assinaturas recorrentes e reembolsos totais ou parciais, mantendo todos os valores monetários em `int64` centavos convertidos diretamente para `asaas.Money`.
+Suporta **PIX** (QR Code e copia e cola), **Boleto** (linha digitavel), **Cartao de Credito**,
+cobrancas avulsas, assinaturas recorrentes e reembolsos totais ou parciais. Todos os valores
+monetarios sao representados em `int64` centavos e convertidos diretamente para `asaas.Money`,
+evitando imprecisoes de ponto flutuante (`float64`).
 
----
-
-## Instalação e Dependências
+## Instalacao e Dependencias
 
 ```bash
 go get github.com/promovaweb/go-sdk/modules/billing/gateway/asaas
 ```
 
-- **Módulo:** `github.com/promovaweb/go-sdk/modules/billing/gateway/asaas`
-- **Versão mínima do Go:** `go 1.27`
-- **Dependências:** `connectors/asaas`, `core/tenant` e `modules/billing` (zero dependências externas).
-
----
+- **Modulo**: `github.com/promovaweb/go-sdk/modules/billing/gateway/asaas`
+- **Versao minima do Go**: `go 1.27`
+- **Dependencias**: `connectors/asaas`, `core/tenant` e `modules/billing` (zero dependencias externas).
 
 <!-- apoio:inicio -->
 <!-- markdownlint-capture -->
@@ -47,15 +48,27 @@ Este projeto é aberto e gratuito. Obrigado às empresas que apoiam o trabalho d
 <!-- markdownlint-restore -->
 <!-- apoio:fim -->
 
-## Exemplo Completo
+## Visao Geral de Seguranca
+
+- **Comparacao em tempo constante**: `WithWebhookToken` valida o cabecalho `asaas-access-token` usando `crypto/subtle`.
+- **Multi-tenant fail-closed**: sem tenant resolvido por `WithTenantResolver`, o handler rejeita com HTTP `403`.
+- **Idempotencia**: eventos reentregues pelo Asaas nao duplicam pagamentos nem mudancas de status.
+- **Sandbox por padrao**: mantenha credenciais de producao isoladas em variaveis de ambiente seguras.
+- **Sem vazamento de segredos**: tokens de webhook e chaves de API nunca sao incluidos em respostas HTTP ou erros.
+
+## Exemplo Completo com Gateway e Webhooks
 
 ```go
 package main
 
 import (
+	"context"
 	"log"
 	"net/http"
 	"os"
+	"os/signal"
+	"syscall"
+	"time"
 
 	"github.com/promovaweb/go-sdk/connectors/asaas"
 	"github.com/promovaweb/go-sdk/modules/billing"
@@ -63,6 +76,9 @@ import (
 )
 
 func main() {
+	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
+	defer stop()
+
 	client, err := asaas.NewClient(
 		asaas.WithAuth(asaas.APIKeyAuth(asaas.NewSecret(os.Getenv("ASAAS_API_KEY")))),
 	)
@@ -73,6 +89,7 @@ func main() {
 	gw, err := asaasbilling.New(
 		client,
 		asaasbilling.WithDefaultBillingType("PIX"),
+		asaasbilling.WithDefaultDueDays(3),
 	)
 	if err != nil {
 		log.Fatal(err)
@@ -90,32 +107,66 @@ func main() {
 		}),
 	))
 
-	log.Fatal(http.ListenAndServe(":8080", mux))
+	srv := &http.Server{
+		Addr:              ":8080",
+		Handler:           mux,
+		ReadHeaderTimeout: 5 * time.Second,
+	}
+
+	go func() {
+		<-ctx.Done()
+		_ = srv.Shutdown(context.Background())
+	}()
+
+	log.Printf("Billing Asaas listening on %s", srv.Addr)
+	if err := srv.ListenAndServe(); err != nil && err != http.ErrServerClosed {
+		log.Fatal(err)
+	}
 }
 ```
 
----
-
-## Referência da API
+## Referencia Completa da API
 
 ### `Gateway`
 
-- `New(client *asaas.Client, opts ...Option) (*Gateway, error)`: cria o gateway Asaas.
-- `WithDefaultBillingType(string)`: define a forma de pagamento padrão (`PIX`, `BOLETO`, `CREDIT_CARD`, `UNDEFINED`).
-- `WithDefaultDueDays(int)`: define os dias padrão até o vencimento de cobranças avulsas.
-- `WithClock(func() time.Time)`: injeta relógio customizado para testes.
-- Métodos de `billing.Gateway`: `Name`, `EnsureCustomer`, `CreateCheckout`, `CreateSubscription`, `UpdateSubscription`, `CancelSubscription` e `RefundPayment`.
+- `New(client *asaas.Client, opts ...Option) (*Gateway, error)`: cria e valida o gateway Asaas.
+- `WithDefaultBillingType(string)`: define a forma padrao (`PIX`, `BOLETO`, `CREDIT_CARD`, `UNDEFINED`).
+- `WithDefaultDueDays(int)`: define quantos dias apos hoje vence uma cobranca avulsa sem data explicita.
+- `WithClock(func() time.Time)`: injeta relogio customizado para testes deterministicos.
+- `Name() string`: retorna `"asaas"`.
+- `EnsureCustomer(ctx, customer) (string, error)`: localiza ou cria o cliente no Asaas.
+- `CreateCheckout(ctx, req) (*billing.CheckoutResult, error)`: gera cobranca avulsa com link/PIX/boleto.
+- `CreateSubscription(ctx, req) (*billing.SubscriptionResult, error)`: cria assinatura recorrente.
+- `UpdateSubscription(ctx, req) error`: atualiza plano, valor ou ciclo de uma assinatura.
+- `CancelSubscription(ctx, id string) error`: cancela a assinatura no Asaas.
+- `RefundPayment(ctx, req) error`: executa estorno total ou parcial em centavos.
 
 ### `WebhookHandler`
 
-- `WebhookHandler(svc *billing.Service, opts ...WebhookOption) http.Handler`: processa eventos do Asaas em modo fail-closed multi-tenant.
-- `WithWebhookToken(token string)`: valida o cabeçalho `asaas-access-token` em tempo constante (`crypto/subtle`).
-- `WithTenantResolver(TenantResolver)`: resolve o tenant por requisição (retorna HTTP `403` quando ausente ou inválido).
-- Eventos tratados: `PAYMENT_CONFIRMED`, `PAYMENT_RECEIVED`, `PAYMENT_OVERDUE`, `PAYMENT_FAILED`, `PAYMENT_CREDIT_CARD_CAPTURE_REFUSED`, `PAYMENT_REFUNDED`, `PAYMENT_PARTIALLY_REFUNDED`, `SUBSCRIPTION_DELETED` e `SUBSCRIPTION_INACTIVATED`.
+- `WebhookHandler(svc *billing.Service, opts ...WebhookOption) http.Handler`: handler HTTP idempotente.
+- `WithWebhookToken(token string)`: valida `asaas-access-token` em tempo constante.
+- `WithTenantResolver(TenantResolver)`: resolve o tenant por requisicao (HTTP `403` se ausente/invalido).
 
----
+### Eventos de Webhook Tratados
 
-## Licença
+- `PAYMENT_CONFIRMED`: pagamento confirmado (cartao ou compensacao).
+- `PAYMENT_RECEIVED`: pagamento recebido e liquidado na conta.
+- `PAYMENT_OVERDUE`: cobranca vencida sem pagamento.
+- `PAYMENT_FAILED`: falha no processamento da cobranca.
+- `PAYMENT_CREDIT_CARD_CAPTURE_REFUSED`: captura de cartao recusada.
+- `PAYMENT_REFUNDED`: cobranca estornada integralmente.
+- `PAYMENT_PARTIALLY_REFUNDED`: cobranca estornada parcialmente.
+- `SUBSCRIPTION_DELETED`: assinatura removida.
+- `SUBSCRIPTION_INACTIVATED`: assinatura inativada.
 
-MIT. Consulte o arquivo `LICENSE` na raiz do repositório.
+## Testes Offline
 
+```bash
+cd modules/billing/gateway/asaas
+go vet ./...
+go test -race -count=1 ./...
+```
+
+## Licenca
+
+MIT. Consulte o arquivo `LICENSE` na raiz do repositorio.

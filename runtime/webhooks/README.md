@@ -1,22 +1,10 @@
-# `webhooks` — Recebimento Seguro (Inbound) e Envio Confiável (Outbound)
+# `runtime/webhooks`: Recebimento Seguro (Inbound) e Envio Confiável (Outbound)
 
 [![Go Reference](https://pkg.go.dev/badge/github.com/promovaweb/go-sdk/webhooks.svg)](https://pkg.go.dev/github.com/promovaweb/go-sdk/runtime/webhooks)
 
 O módulo `webhooks` fornece primitivos de produção para receber e enviar webhooks em Go, construído **exclusivamente com a biblioteca padrão do Go** (zero dependências externas).
 
 Ele resolve de ponta a ponta os requisitos críticos de segurança e confiabilidade de webhooks: assinatura e verificação HMAC-SHA256 em tempo constante (`hmac.Equal`), proteção contra replay por janela de timestamp, rotação de segredos sem indisponibilidade, limite de tamanho de corpo, deduplicação idempotente e envio outbound com backoff exponencial.
-
----
-
-## Instalação e Dependências
-
-```bash
-go get github.com/promovaweb/go-sdk/runtime/webhooks
-```
-
-- **Módulo:** `github.com/promovaweb/go-sdk/runtime/webhooks`
-- **Versão mínima do Go:** `go 1.27`
-- **Dependências externas:** nenhuma (apenas biblioteca padrão do Go).
 
 ---
 
@@ -47,7 +35,33 @@ Este projeto é aberto e gratuito. Obrigado às empresas que apoiam o trabalho d
 <!-- markdownlint-restore -->
 <!-- apoio:fim -->
 
-## Exemplo Inbound (`NewHandler`)
+---
+
+## Instalação e Dependências
+
+```bash
+go get github.com/promovaweb/go-sdk/runtime/webhooks
+```
+
+- **Módulo:** `github.com/promovaweb/go-sdk/runtime/webhooks`
+- **Versão mínima do Go:** `go 1.27`
+- **Dependências externas:** nenhuma (apenas biblioteca padrão do Go).
+
+---
+
+## Arquitetura e Segurança
+
+- **Comparação em tempo constante:** `Verify` e `VerifyAny` utilizam `hmac.Equal` para mitigar *timing attacks*.
+- **Janela anti-replay:** rejeita timestamps fora de `Tolerance` (padrão `5m`) com `ErrTimestampExpired`.
+- **Rotação de segredos sem downtime:** `ReceiverConfig.Secrets` permite manter segredo atual e anterior válidos simultaneamente.
+- **Deduplicação idempotente:** `Deduper` evita reprocessamento de eventos duplicados (retorna `200 OK` sem reexecutar o handler).
+- **Retry inteligente no `Dispatcher`:** faz backoff exponencial apenas em falhas de rede, `429` e `5xx`, sem repetir erros `4xx` definitivos.
+
+---
+
+## Exemplos de Uso
+
+### 1. Receiver Inbound (`NewHandler`)
 
 ```go
 package main
@@ -81,9 +95,7 @@ func main() {
 }
 ```
 
----
-
-## Exemplo Outbound (`Dispatcher`)
+### 2. Dispatcher Outbound (`NewDispatcher`)
 
 ```go
 package main
@@ -123,55 +135,49 @@ func main() {
 
 ---
 
-## Referência da API
+## Referência Completa da API
 
 ### Constantes de Headers e Padrões
 
-- **`HeaderID`**: `"X-Webhook-Id"` (identificador único do evento).
-- **`HeaderTimestamp`**: `"X-Webhook-Timestamp"` (timestamp Unix em segundos).
-- **`HeaderSignature`**: `"X-Webhook-Signature"` (assinatura no formato `v1=<hex>`).
-- **`HeaderEventType`**: `"X-Webhook-Type"` (tipo opcional do evento).
-- **`DefaultTolerance`**: `5 * time.Minute` (janela padrão de proteção contra replay).
-- **`DefaultMaxBodyBytes`**: `1 << 20` (1 MiB, limite padrão do corpo inbound).
-- **`DefaultDedupeTTL`**: `24 * time.Hour` (TTL padrão para deduplicação).
+| Constante | Valor | Descrição |
+| --- | --- | --- |
+| `HeaderID` | `"X-Webhook-Id"` | Identificador único do evento |
+| `HeaderTimestamp` | `"X-Webhook-Timestamp"` | Timestamp Unix em segundos |
+| `HeaderSignature` | `"X-Webhook-Signature"` | Assinatura no formato `v1=<hex>` |
+| `HeaderEventType` | `"X-Webhook-Type"` | Tipo opcional do evento |
+| `DefaultTolerance` | `5 * time.Minute` | Janela anti-replay |
+| `DefaultMaxBodyBytes` | `1 << 20` (1 MiB) | Limite do corpo inbound |
+| `DefaultDedupeTTL` | `24 * time.Hour` | TTL padrão de deduplicação |
 
-### Assinatura e Verificação
+### Assinatura, Deduplicação, Receiver e Dispatcher
 
-- **`Sign(secret, id string, ts time.Time, payload []byte) string`**: calcula a assinatura HMAC-SHA256 versionada (`v1=<hex>`) sobre `<id>.<unix_timestamp>.<payload>`.
-- **`Verify(secret, id string, ts time.Time, payload []byte, sig string, tolerance time.Duration) error`**: valida janela de replay e compara a assinatura em tempo constante (`hmac.Equal`).
-- **`VerifyAny(secrets []string, id string, ts time.Time, payload []byte, sig string, tolerance time.Duration) error`**: valida a assinatura contra múltiplos segredos ativos para suportar rotação.
-
-### Tipos e Deduplicação
-
-- **`Event`**: representa o evento de webhook com `ID`, `Type`, `Timestamp`, `Payload json.RawMessage` e `Headers http.Header`.
-- **`Deduper`**: interface `Seen(ctx context.Context, id string, ttl time.Duration) (bool, error)` para garantir processamento idempotente.
-- **`MemoryDeduper`**: implementação thread-safe em memória (`NewMemoryDeduper()`) com limpeza de entradas expiradas (`Cleanup()`, `Len()`).
-
-### Receiver Inbound
-
-- **`ReceiverConfig`**: configura `Secret`, `Secrets`, `Tolerance`, `MaxBodyBytes`, `Deduper`, `DedupeTTL` e overrides opcionais dos nomes de headers.
-- **`NewHandler(cfg ReceiverConfig, fn func(context.Context, Event) error) http.Handler`**: retorna um `http.Handler` que exige `POST`, valida headers, aplica `MaxBodyBytes` (`413`), verifica assinatura/timestamp (`401`), aplica deduplicação (`200` idempotente em duplicatas) e invoca `fn` (`500` em caso de erro).
-
-### Dispatcher Outbound
-
-- **`Target`**: define `URL`, `Secret` e `Headers` extras opcionais.
-- **`DeliveryResult`**: reporta `StatusCode`, `Attempts`, `Duration` e `ResponseBody` (limitado a 64 KiB).
-- **`NewDispatcher(opts ...DispatcherOption) *Dispatcher`**: cria um dispatcher configurável com `WithHTTPClient`, `WithMaxAttempts`, `WithInitialBackoff`, `WithMaxBackoff`, `WithTimeout` e `WithUserAgent`.
-- **`(d *Dispatcher) Send(ctx context.Context, target Target, event Event) (DeliveryResult, error)`**: assina e envia o evento com retry automático em erros de rede, `429` e `5xx`, sem retry em `4xx` definitivos.
+- **`Sign(secret, id string, ts time.Time, payload []byte) string`**: HMAC-SHA256 `v1=<hex>` sobre `<id>.<unix_timestamp>.<payload>`.
+- **`Verify(secret, id string, ts time.Time, payload []byte, sig string, tolerance time.Duration) error`**.
+- **`VerifyAny(secrets []string, id string, ts time.Time, payload []byte, sig string, tolerance time.Duration) error`**.
+- **`Deduper`** / **`NewMemoryDeduper()`**: `Seen(ctx, id, ttl) (bool, error)`, `Cleanup()`, `Len()`.
+- **`NewHandler(cfg ReceiverConfig, fn func(context.Context, Event) error) http.Handler`**.
+- **`NewDispatcher(opts ...DispatcherOption) *Dispatcher`**: `WithHTTPClient`, `WithMaxAttempts`, `WithInitialBackoff`, `WithMaxBackoff`, `WithTimeout`, `WithUserAgent`.
 
 ### Erros Sentinela
 
-- **`ErrInvalidSignature`**: assinatura não corresponde a nenhum segredo configurado.
-- **`ErrTimestampExpired`**: timestamp fora da janela de tolerância permitida.
-- **`ErrMissingHeaders`**: headers obrigatórios ausentes ou timestamp inválido.
-- **`ErrBodyTooLarge`**: corpo da requisição excedeu `MaxBodyBytes`.
-- **`ErrEmptySecret`**: nenhum segredo não vazio foi informado.
-- **`ErrInvalidTarget`**: URL de destino vazia ou inválida.
-- **`ErrDeliveryFailed`**: entrega outbound falhou definitivamente ou esgotou as tentativas.
+- `ErrInvalidSignature`, `ErrTimestampExpired`, `ErrMissingHeaders`, `ErrBodyTooLarge`, `ErrEmptySecret`, `ErrInvalidTarget`, `ErrDeliveryFailed`.
+
+---
+
+## Migrations SQL
+
+Este módulo não possui `Migrations() fs.FS`.
+
+---
+
+## Testes Offline
+
+```bash
+cd runtime/webhooks && GOWORK=off go vet ./... && GOWORK=off go test -race -v ./...
+```
 
 ---
 
 ## Licença
 
 Licenciado sob a licença MIT. Consulte o arquivo `LICENSE` na raiz do repositório.
-

@@ -1,6 +1,12 @@
-# Módulo `openapi`
+# `runtime/openapi` — Builder, Parser, Validador e Handler OpenAPI 3.1
 
-O módulo `github.com/promovaweb/go-sdk/runtime/openapi` fornece representação tipada de documentos OpenAPI 3.1, builder fluente, leitura de JSON, validação estrutural, listagem ordenada de operações e um `http.Handler` pronto para servir `/openapi.json` com `ETag`.
+## Visão Geral e Casos de Uso
+
+O pacote `runtime/openapi` permite construir, decodificar (`ParseJSON`), validar (`Validate`) e servir documentos **OpenAPI 3.1.0** diretamente em Go, sem geradores externos nem anotações mágicas. É **stdlib pura**.
+
+- **Termfy Go**: inspeciona contratos OpenAPI 3.1 em CLIs e ferramentas de automação.
+- **Full-Stack Go**: publica `/openapi.json` com validação estrutural e catálogo de operações gerado em tempo de compilação.
+- **Laravel Go**: documenta schemas reutilizáveis (`components.schemas`) e operações HTTP de forma tipada.
 
 ## Instalação
 
@@ -8,19 +14,18 @@ O módulo `github.com/promovaweb/go-sdk/runtime/openapi` fornece representação
 go get github.com/promovaweb/go-sdk/runtime/openapi
 ```
 
-- **Import path:** `github.com/promovaweb/go-sdk/runtime/openapi`
-- **Go:** `1.27+`
-- **Dependências:** nenhuma (biblioteca padrão pura do Go).
+Zero dependências externas (apenas stdlib Go).
 
-## Recursos Principais
+## Arquitetura e Segurança
 
-- **Modelo OpenAPI 3.1:** structs tipadas para `Document`, `Info`, `Server`, `PathItem`, `Operation`, `Parameter`, `RequestBody`, `Response`, `MediaType`, `Schema` e `Components`.
-- **Builder ergonômico:** `NewDocument`, `AddServer`, `AddOperation` e `AddSchema` encadeáveis.
-- **Leitura e validação:** `ParseJSON(r io.Reader)` e `Validate(doc *Document) []ValidationError` verificando versão `3.1.x`, metadados, caminhos iniciados por `/`, `operationId` únicos, respostas e parâmetros.
-- **Catálogo de operações:** `doc.Operations()` retorna `[]OperationSummary` ordenado por caminho e método HTTP; `doc.FindOperation(operationID)` busca diretamente por `operationId`.
-- **Handler HTTP imutável:** `Handler(doc)` serve `/openapi.json` com `Content-Type: application/json; charset=utf-8`, `ETag` SHA-256 e suporte a `If-None-Match` (`304 Not Modified`), seguro para concorrência.
+- **Versão explícita**: `NewDocument` inicializa `OpenAPI` com `DefaultVersion` (`"3.1.0"`).
+- **Validação estrutural**: `Validate(doc)` verifica nulidade, prefixo `3.1.*` e consistência de metadados, retornando slice de `ValidationError`.
+- **Leitura segura**: `ParseJSON` rejeita `io.Reader` nulo com `ErrNilReader` e encapsula erros de decodificação JSON.
+- **Imutabilidade fluente**: `AddServer`, `AddOperation` e `AddSchema` inicializam mapas sob demanda quando nulos.
 
-## Exemplo Prático
+## Exemplos Completos de Código em Go
+
+### Exemplo 1: Construir e validar um documento OpenAPI 3.1
 
 ```go
 package main
@@ -32,22 +37,82 @@ import (
 	"github.com/promovaweb/go-sdk/runtime/openapi"
 )
 
-func buildOpenAPIHandler() (http.Handler, error) {
-	doc := openapi.NewDocument("Pedidos API", "1.0.0").
-		AddServer("https://api.exemplo.com", "Produção").
-		AddOperation(http.MethodGet, "/orders", &openapi.Operation{
-			OperationID: "listOrders",
-			Summary:     "Lista pedidos",
-			Tags:        []string{"orders"},
+func main() {
+	doc := openapi.NewDocument("Minha API", "1.0.0").
+		AddServer("https://api.example.com", "Produção").
+		AddSchema("Health", &openapi.Schema{
+			Type: "object",
+			Properties: map[string]*openapi.Schema{
+				"ok": {Type: "boolean"},
+			},
+			Required: []string{"ok"},
+		}).
+		AddOperation(http.MethodGet, "/health", &openapi.Operation{
+			OperationID: "getHealth",
+			Summary:     "Verifica saúde da API",
+			Tags:        []string{"system"},
 			Responses: map[string]*openapi.Response{
-				"200": {Description: "Lista retornada com sucesso"},
+				"200": {
+					Description: "OK",
+					Content: map[string]*openapi.MediaType{
+						"application/json": {
+							Schema: &openapi.Schema{Ref: "#/components/schemas/Health"},
+						},
+					},
+				},
 			},
 		})
 
 	if errs := openapi.Validate(doc); len(errs) > 0 {
-		return nil, fmt.Errorf("documento inválido: %v", errs[0])
+		panic(errs[0])
 	}
-
-	return openapi.Handler(doc), nil
+	fmt.Println("OpenAPI válido:", doc.OpenAPI, doc.Info.Title)
 }
 ```
+
+### Exemplo 2: Parse de JSON existente e validação
+
+```go
+package main
+
+import (
+	"fmt"
+	"strings"
+
+	"github.com/promovaweb/go-sdk/runtime/openapi"
+)
+
+func main() {
+	raw := `{"openapi":"3.1.0","info":{"title":"Demo","version":"0.1.0"},"paths":{}}`
+	doc, err := openapi.ParseJSON(strings.NewReader(raw))
+	if err != nil {
+		panic(err)
+	}
+	fmt.Printf("doc=%s errs=%d\n", doc.Info.Title, len(openapi.Validate(doc)))
+}
+```
+
+## Referência Completa da API
+
+### Constantes e erros sentinela
+
+- `DefaultVersion = "3.1.0"`.
+- `ErrNilReader` — reader passado para `ParseJSON` é `nil`.
+
+### Tipos principais
+
+- `Document`: `{OpenAPI, Info, Servers, Paths, Components, Tags}` com `AddServer`, `AddOperation`, `AddSchema`.
+- `Info`, `Server`, `Tag`, `PathItem`, `Operation`, `Parameter`, `RequestBody`, `Response`, `MediaType`, `Schema`, `Components`.
+- `OperationSummary`: `{Method, Path, OperationID, Summary, Tags}`.
+- `ValidationError`: `{Path, Message}` com `Error() string`.
+- `NewDocument(title, version string) *Document`.
+- `ParseJSON(r io.Reader) (*Document, error)`.
+- `Validate(doc *Document) []ValidationError`.
+
+## Testes Offline
+
+```bash
+cd runtime/openapi && go test -race ./...
+```
+
+- Valide round-trip de serialização JSON (`json.Marshal` → `ParseJSON` → `Validate`) e casos de erro como `ParseJSON(nil)` e versão diferente de `3.1.*`.

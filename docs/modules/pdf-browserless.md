@@ -1,38 +1,55 @@
-# Módulo `pdf/renderer/browserless`
+# `infra/pdf/renderer/browserless`
 
-O módulo `github.com/promovaweb/go-sdk/infra/pdf/renderer/browserless` implementa a interface `pdf.Renderer` sobre a Browserless REST API (`/pdf`, `/screenshot` e `/content`), usando apenas a biblioteca padrão do Go e `github.com/promovaweb/go-sdk/infra/pdf`.
+Renderer Browserless para `infra/pdf`. Envia HTML gerado pelo `infra/pdf` para uma instância remota ou self-hosted do Browserless via HTTP API em Go puro.
 
-## Instalação e Dependências
+## Visão Geral e Casos de Uso
+
+- Ideal quando o container da aplicação Go deve permanecer leve (sem embutir Chromium).
+- Centraliza a renderização de PDFs em um serviço dedicado com pool de abas gerenciado.
+
+## Instalação
 
 ```bash
 go get github.com/promovaweb/go-sdk/infra/pdf/renderer/browserless
 ```
 
-- **Import path:** `github.com/promovaweb/go-sdk/infra/pdf/renderer/browserless`
-- **Go:** `1.27+`
-- **Dependências:** `github.com/promovaweb/go-sdk/infra/pdf` + stdlib pura.
+## Exemplo em Go
 
----
+```go
+package main
 
-## API Principal
+import (
+	"log"
+	"os"
 
-- **Configuração (`Config`):**
-  - `Endpoint`: URL base da instância Browserless (ex.: `http://localhost:3000` ou `https://chrome.browserless.io`).
-  - `Token`: token opcional enviado via `?token=`, com redação automática em todos os erros.
-  - `HTTPClient`: cliente HTTP opcional (cria cliente padrão com `Timeout` quando `nil`).
-  - `Timeout`: tempo limite por requisição (padrão `60s` via `DefaultTimeout`).
-- **Renderer (`New(cfg) (*Renderer, error)`):**
-  - `RenderPDF(ctx, pdf.HTMLInput, pdf.PDFOptions) ([]byte, error)` — `POST {Endpoint}/pdf?token={Token}`.
-  - `RenderScreenshot(ctx, pdf.HTMLInput, pdf.ScreenshotOptions) ([]byte, error)` — `POST {Endpoint}/screenshot?token={Token}`.
-  - `FetchContent(ctx, url, waitUntil string) (string, error)` — `POST {Endpoint}/content?token={Token}` para captura de HTML renderizado de SPAs.
-- **Erros (`APIError`):**
-  - Expõe `StatusCode`, `Endpoint` e `Body` sempre com o `Token` redigido (`[REDACTED]`), nunca vazando credenciais em `Error()`.
-  - Implementa `Unwrap() error` retornando `pdf.ErrRenderFailed`.
+	"github.com/promovaweb/go-sdk/infra/pdf/renderer/browserless"
+)
 
----
+func newRenderer() *browserless.Renderer {
+	r, err := browserless.New(browserless.Config{
+		Endpoint: os.Getenv("BROWSERLESS_URL"),
+		Token:    os.Getenv("BROWSERLESS_TOKEN"),
+	})
+	if err != nil {
+		log.Fatal(err)
+	}
+	return r
+}
+```
+
+## Referência da API
+
+- `Config`: `Endpoint`, `Token` e opções HTTP.
+- `New(cfg Config, opts ...Option) (*Renderer, error)`: cria o renderer compatível com `infra/pdf`.
 
 ## Testes Offline
 
 ```bash
-cd infra/pdf/renderer/browserless && go vet ./... && go test -race -v ./...
+go test -race ./infra/pdf/renderer/browserless/...
 ```
+
+## Links Relacionados
+
+- Núcleo `infra/pdf`: [`pdf.md`](pdf.md)
+- Renderer Chromium: [`pdf-chromium.md`](pdf-chromium.md)
+- Renderer Cloudflare: [`pdf-cloudflare.md`](pdf-cloudflare.md)

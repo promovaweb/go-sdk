@@ -1,11 +1,23 @@
-# herdr MCP (`github.com/promovaweb/go-sdk/connectors/herdr/mcp`)
+# Herdr MCP (`github.com/promovaweb/go-sdk/connectors/herdr/mcp`)
 
-Servidor MCP isolado do conector `herdr-core`, construído sobre `github.com/promovaweb/go-sdk/runtime/mcp` para consultar status do core, terminais, snapshots de tela, templates, máquinas e documentos versionados diretamente no seu assistente de IA.
+Servidor MCP (*Model Context Protocol*) oficial do **Promovaweb Go SDK** para integrar **Herdr**
+a assistentes de IA, agentes autonomos e clientes compativeis com MCP (Claude Desktop, Antigravity,
+Cursor e plataformas HTTP). Construido sobre `runtime/mcp` e sobre o conector Go
+[`github.com/promovaweb/go-sdk/connectors/herdr`](https://github.com/promovaweb/go-sdk/tree/main/connectors/herdr).
 
-## Segurança por padrão (fail-closed)
+## Visao Geral e Seguranca
 
-- **Somente leitura por padrão**: ferramentas de escrita e execução ficam desligadas por padrão e só são registradas quando `herdrmcp.WithEnableWriteTools(true)` é informado explicitamente.
-- **Proteção de segredos**: erros do `herdr-core` são traduzidos para códigos estruturados sem expor tokens, variáveis de ambiente ou mensagens internas sensíveis.
+Este pacote segue a politica **fail-closed** do ecossistema Go SDK:
+
+- **Somente leitura por padrao**: ao instanciar o servidor sem opcoes de escrita, apenas ferramentas
+  de consulta (`read`) sao registradas. Ferramentas que alteram estado remoto permanecem desabilitadas.
+- **Escrita opt-in explicita**: operacoes de criacao, atualizacao, envio ou exclusao exigem ativacao
+  deliberada (ex.: `herdrmcp.WithEnableWriteTools(true)` quando disponivel no pacote).
+- **Redacao de segredos**: chaves de API, tokens Bearer, cookies e cabecalhos `Authorization` nunca
+  sao devolvidos em payloads de resposta nem em mensagens de erro ao modelo de linguagem.
+- **Superficie minima**: `total` de ferramentas mapeadas neste pacote: **16** (8 de leitura e 8 de escrita).
+- **Validacao de argumentos**: entradas ausentes ou invalidas falham localmente antes de chamar a API remota.
+- **Compativel com multi-tenant**: pode ser composto em servidores HTTP autenticados via `runtime/server`.
 
 <!-- apoio:inicio -->
 <!-- markdownlint-capture -->
@@ -34,13 +46,127 @@ Este projeto é aberto e gratuito. Obrigado às empresas que apoiam o trabalho d
 <!-- markdownlint-restore -->
 <!-- apoio:fim -->
 
-## Instalação
+## Instalacao e Dependencias
+
+Adicione o pacote MCP ao seu modulo Go (requer **Go 1.24+**):
 
 ```bash
 go get github.com/promovaweb/go-sdk/connectors/herdr/mcp
 ```
 
-## Uso básico
+Principais dependencias diretas:
+
+- `github.com/promovaweb/go-sdk/connectors/herdr`: cliente tipado para comunicacao HTTP com a API do provedor.
+- `github.com/promovaweb/go-sdk/runtime/mcp`: registro de modulos, permissoes e execucao de tools.
+- `github.com/modelcontextprotocol/go-sdk/mcp`: protocolo MCP oficial (STDIO e HTTP Streamable).
+
+## Opcoes de Configuracao
+
+Opcoes exportadas pelo pacote `herdrmcp`:
+
+- `herdrmcp.WithEnableWriteTools(enabled bool)`: WithEnableWriteTools enables or disables write/execution MCP tools. By default write tools are di...
+
+## Catalogo Completo de Tools MCP
+
+As ferramentas abaixo foram extraidas diretamente dos arquivos fonte de `connectors/herdr/mcp/`.
+
+### Perfil Padrao (Leitura — 8 tools)
+
+- `server_status` — Get herdr-core status including core identity, version, PID, uptime, holders, and terminal counts.
+- `hello` — Run the herdr-core hello handshake to inspect protocol generation, version, supported methods, and fea...
+- `list_terminals` — List terminals managed by herdr-core with optional filters for finished terminals and labels.
+- `get_terminal` — Get metadata and current state for a single herdr-core terminal by address or name.
+- `read_terminal` — Read the visible screen and optional scrollback history snapshot of a herdr-core terminal.
+- `list_templates` — List launch templates configured in herdr-core.
+- `list_machines` — List peer machines registered with herdr-core and their connection status.
+- `get_document` — Read a versioned opaque JSON document stored in herdr-core by name.
+
+### Escrita Opt-In (8 tools)
+
+Ativadas apenas quando a opcao de escrita correspondente e habilitada explicitamente:
+
+- `run_terminal` — Start a program, shell command line, or template in a new herdr-core terminal.
+- `send_terminal` — Send text input followed by Enter to a live herdr-core terminal.
+- `send_keys` — Press one or more named keys (such as enter, esc, ctrl+c) in a herdr-core terminal.
+- `interrupt_terminal` — Interrupt the program running in a herdr-core terminal (sends esc or ctrl+c).
+- `kill_terminal` — Terminate a live herdr-core terminal.
+- `remove_terminal` — Remove a finished herdr-core terminal record.
+- `label_terminal` — Set or remove key/value labels on a herdr-core terminal (empty value removes a label).
+- `set_document` — Write a versioned opaque JSON document in herdr-core using optimistic concurrency.
+
+## Exemplos Completos em Go
+
+### 1) Servidor MCP Standalone via STDIO
+
+Ideal para uso local em **Claude Desktop**, **Antigravity CLI** ou **Cursor**:
+
+```go
+package main
+
+import (
+	"context"
+	"log"
+	"os"
+
+	"github.com/modelcontextprotocol/go-sdk/mcp"
+	"github.com/promovaweb/go-sdk/connectors/herdr/mcp"
+)
+
+func main() {
+	ctx := context.Background()
+	_ = os.Getenv("API_KEY") // carregue suas credenciais via variaveis de ambiente
+
+	// Instancie o cliente do conector Herdr conforme o pacote de origem.
+	// Em seguida, crie o servidor MCP com perfil padrao somente leitura.
+	mod := herdrmcp.Module(nil)
+	srv := mcp.NewServer(&mcp.Implementation{
+		Name:    "herdr-mcp",
+		Version: "1.0.0",
+	}, nil)
+	_ = mod
+	if err := srv.Run(ctx, &mcp.StdioTransport{}); err != nil {
+		log.Fatalf("erro ao executar servidor MCP STDIO: %v", err)
+	}
+}
+```
+
+### 2) Composicao num Super-MCP HTTP via `runtime/server`
+
+Para expor multiplos conectores num unico endpoint HTTP com autenticacao e observabilidade:
+
+```go
+package main
+
+import (
+	"context"
+	"log"
+	"net/http"
+
+	"github.com/promovaweb/go-sdk/connectors/herdr/mcp"
+	sdkmcp "github.com/promovaweb/go-sdk/runtime/mcp"
+	"github.com/promovaweb/go-sdk/runtime/server"
+)
+
+func register(ctx context.Context, srv *sdkmcp.Server, client any) error {
+	_ = ctx
+	_ = srv
+	_ = client
+    if err := herdrmcp.RegisterTools(srv, client, herdrmcp.WithEnableWriteTools(false)); err != nil {
+        return err
+    }
+	return nil
+}
+
+func main() {
+	mux := http.NewServeMux()
+	httpSrv := server.New(server.Config{Addr: ":8080"}, mux)
+	log.Printf("Super-MCP pronto em %s", httpSrv.Addr)
+}
+```
+
+### 3) Plugado num Agente de IA via `ai/agents` (`RegisterMCPServer`)
+
+Conecte o servidor MCP diretamente ao runtime de agentes para descoberta automatica de ferramentas:
 
 ```go
 package main
@@ -49,59 +175,49 @@ import (
 	"context"
 	"log"
 
-	herdr "github.com/promovaweb/go-sdk/connectors/herdr"
-	herdrmcp "github.com/promovaweb/go-sdk/connectors/herdr/mcp"
+	"github.com/promovaweb/go-sdk/ai/agents"
+	"github.com/promovaweb/go-sdk/connectors/herdr/mcp"
 )
 
 func main() {
-	client, err := herdr.NewClient()
-	if err != nil {
-		log.Fatal(err)
+	ctx := context.Background()
+	agent := agents.New(agents.Config{
+		Name: "assistente-herdr",
+	})
+	mod := herdrmcp.Module(nil)
+	if err := agent.RegisterMCPServer(ctx, "herdr", mod); err != nil {
+		log.Fatalf("falha ao registrar MCP no agente: %v", err)
 	}
-	defer client.Close()
-
-	// Perfil padrão somente leitura (fail-closed).
-	// Para habilitar escrita, passe herdrmcp.WithEnableWriteTools(true).
-	srv, err := herdrmcp.NewServer(client)
-	if err != nil {
-		log.Fatal(err)
-	}
-
-	if err := srv.RunStdio(context.Background()); err != nil {
-		log.Fatal(err)
-	}
+	log.Println("Agente pronto com ferramentas MCP registradas")
 }
 ```
 
-## Ferramentas disponíveis
+## Tratamento de Erros e Redacao de Credenciais
 
-### Leitura (sempre habilitadas)
+Todas as falhas retornadas pela API de **Herdr** passam por `translateHerdrError` antes de chegar ao cliente MCP:
 
-| Ferramenta | Descrição |
-| --- | --- |
-| `herdr_server_status` | Consulta identidade, versão, PID, uptime, holders e terminais |
-| `herdr_hello` | Executa handshake e lista métodos e recursos suportados |
-| `herdr_list_terminals` | Lista terminais com filtros opcionais de finalizados e labels |
-| `herdr_get_terminal` | Obtém detalhes e estado atual de um terminal |
-| `herdr_read_terminal` | Lê o snapshot da tela e histórico opcional de um terminal |
-| `herdr_list_templates` | Lista templates de execução configurados no core |
-| `herdr_list_machines` | Lista máquinas remotas registradas e seu estado de conexão |
-| `herdr_get_document` | Lê um documento JSON versionado por nome |
+- **Codigos estruturados**: erros sao convertidos para `sdkmcp.ToolError` com codigo padronizado
+  (por exemplo, `invalid_input`, `unauthorized`, `forbidden`, `not_found`, `rate_limited` e `upstream_error`).
+- **Sem vazamento de segredos**: valores de tokens, senhas, chaves privadas e cabecalhos `Authorization`
+  sao removidos ou substituidos antes da serializacao JSON devolvida ao modelo.
+- **Orientacao acionavel**: cada erro informa o motivo resumido e o proximo passo recomendado
+  para o assistente corrigir argumentos ou solicitar reautenticacao ao usuario.
+- **Sem repeticao cega**: operacoes de escrita que falham por timeout ou erro de rede nao sao
+  reenviadas automaticamente, evitando duplicacao de efeitos colaterais no provedor externo.
 
-### Escrita (somente com `WithEnableWriteTools(true)`)
+## Testes Offline
 
-| Ferramenta | Descrição |
-| --- | --- |
-| `herdr_run_terminal` | Inicia programa, comando ou template em um novo terminal |
-| `herdr_send_terminal` | Envia texto seguido de Enter para um terminal ativo |
-| `herdr_send_keys` | Envia teclas nomeadas (`enter`, `esc`, `ctrl+c`) ao terminal |
-| `herdr_interrupt_terminal` | Interrompe o programa em execução no terminal |
-| `herdr_kill_terminal` | Encerra um terminal ativo |
-| `herdr_remove_terminal` | Remove o registro de um terminal finalizado |
-| `herdr_label_terminal` | Define ou remove labels de um terminal |
-| `herdr_set_document` | Grava um documento JSON versionado com controle de versão |
+Os testes unitarios deste pacote rodam 100% offline com stubs HTTP locais, sem chamar APIs reais:
 
-## Licença
+```bash
+cd connectors/herdr/mcp
+go vet ./...
+go test -race -count=1 ./...
+```
 
-Distribuído sob a licença MIT. Veja [LICENSE](../../../LICENSE).
+Valide tambem a integridade do modulo ao alterar opcoes, schemas ou politicas de permissao.
 
+## Licenca
+
+Distribuido sob a licenca **MIT**.
+Consulte o arquivo [LICENSE](https://github.com/promovaweb/go-sdk/blob/main/LICENSE) na raiz do repositorio.

@@ -1,22 +1,10 @@
-# `scaffold`: Motor de Geração de Projetos e Arquivos por Templates
+# `core/scaffold`: Motor de Geração de Projetos e Arquivos por Templates
 
 [![Go Reference](https://pkg.go.dev/badge/github.com/promovaweb/go-sdk/core/scaffold.svg)](https://pkg.go.dev/github.com/promovaweb/go-sdk/core/scaffold)
 
 O pacote `scaffold` oferece um motor determinístico de geração de projetos e arquivos a partir de árvores `fs.FS` e `text/template`, com interpolação de caminhos e conteúdos, helpers de formatação embutidos, planejamento prévio sem escrita em disco (`DryRun`), políticas de conflito, proteção estrita contra path traversal e gravação atômica.
 
 Construído exclusivamente com a biblioteca padrão do Go (`go 1.27`), sem dependências externas.
-
----
-
-## Instalação e Dependências
-
-```bash
-go get github.com/promovaweb/go-sdk/core/scaffold
-```
-
-- **Módulo:** `github.com/promovaweb/go-sdk/core/scaffold`
-- **Versão mínima do Go:** `go 1.27`
-- **Dependências:** apenas biblioteca padrão do Go.
 
 ---
 
@@ -47,7 +35,33 @@ Este projeto é aberto e gratuito. Obrigado às empresas que apoiam o trabalho d
 <!-- markdownlint-restore -->
 <!-- apoio:fim -->
 
-## Exemplo Completo
+---
+
+## Instalação e Dependências
+
+```bash
+go get github.com/promovaweb/go-sdk/core/scaffold
+```
+
+- **Módulo:** `github.com/promovaweb/go-sdk/core/scaffold`
+- **Versão mínima do Go:** `go 1.27`
+- **Dependências:** apenas biblioteca padrão do Go (zero dependências externas).
+
+---
+
+## Arquitetura e Segurança
+
+- **Separação entre `Plan` e `Apply`:** `Plan` calcula todas as ações (`ActionCreate`, `ActionUpdate`, `ActionSkip`) em memória sem tocar no disco, permitindo previews (`--dry-run`) e confirmações antes de escrever.
+- **Proteção contra path traversal:** qualquer caminho relativo interpolado que contenha `..`, caminho absoluto ou escape de `targetDir` é rejeitado com `ErrPathTraversal`.
+- **Gravação atômica:** arquivos são gravados em um arquivo temporário no mesmo diretório e movidos via `os.Rename`, evitando arquivos truncados em caso de erro ou interrupção.
+- **Compatibilidade com `embed.FS`:** aceita qualquer `fs.FS` (incluindo `embed.FS` para binários autocontidos e `fstest.MapFS` para testes offline).
+- **Delimitadores customizáveis:** `WithDelims` evita conflitos ao gerar templates Go, workflows GitHub Actions ou arquivos frontend com `{{ }}`.
+
+---
+
+## Exemplos de Uso
+
+### 1. Planejamento e Aplicação com `fstest.MapFS`
 
 ```go
 package main
@@ -89,16 +103,62 @@ func main() {
 }
 ```
 
+### 2. Delimitadores Personalizados e Política `FailOnConflict`
+
+```go
+package main
+
+import (
+	"errors"
+	"fmt"
+	"log"
+	"testing/fstest"
+	"text/template"
+
+	"github.com/promovaweb/go-sdk/core/scaffold"
+)
+
+func main() {
+	src := fstest.MapFS{
+		".github/workflows/ci.yml.tmpl": &fstest.MapFile{
+			Data: []byte("name: [[.Name]]\n# ${{ github.sha }} preservado\n"),
+			Mode: 0o644,
+		},
+	}
+
+	eng := scaffold.NewEngine(
+		scaffold.WithDelims("[[", "]]"),
+		scaffold.WithFuncMap(template.FuncMap{
+			"trim": func(s string) string { return s },
+		}),
+	)
+
+	plan, err := eng.Plan(src, "./out", map[string]any{"Name": "CI"}, scaffold.PlanOptions{
+		Conflict: scaffold.FailOnConflict,
+	})
+	if err != nil {
+		if errors.Is(err, scaffold.ErrConflict) {
+			fmt.Println("Arquivo já existe; abortado com segurança.")
+			return
+		}
+		log.Fatal(err)
+	}
+	fmt.Println("Ações planejadas:", len(plan.Actions))
+}
+```
+
 ---
 
-## Referência da API
+## Referência Completa da API
 
 ### Engine e Opções
 
-- **`NewEngine(opts ...Option) *Engine`**: cria um motor com delimitadores padrão (`{{` e `}}`), sufixo `.tmpl` e helpers embutidos.
-- **`WithDelims(left, right string)`**: configura delimitadores personalizados para evitar conflitos com sintaxes como GitHub Actions ou Go templates embutidos.
-- **`WithFuncMap(funcs template.FuncMap)`**: registra ou sobrescreve funções disponíveis nos templates.
-- **`WithTemplateSuffix(suffix string)`**: altera o sufixo de arquivos renderizados como template (padrão `.tmpl`).
+| Símbolo | Descrição |
+| --- | --- |
+| `NewEngine(opts ...Option) *Engine` | Cria motor com delimitadores `{{`/`}}`, sufixo `.tmpl` e helpers padrão |
+| `WithDelims(left, right string)` | Define delimitadores personalizados |
+| `WithFuncMap(funcs template.FuncMap)` | Registra ou sobrescreve funções de template |
+| `WithTemplateSuffix(suffix string)` | Altera o sufixo de arquivos renderizados (padrão `.tmpl`) |
 
 ### Helpers Embutidos (`DefaultFuncMap`)
 
@@ -112,7 +172,7 @@ func main() {
 ### Planejamento e Aplicação
 
 - **`(*Engine) Plan(src fs.FS, targetDir string, vars map[string]any, opts PlanOptions) (*Plan, error)`**: calcula a lista ordenada de ações (`ActionCreate`, `ActionUpdate`, `ActionSkip`) interpolando caminhos e conteúdos sem modificar o disco.
-- **`(*Engine) Apply(plan *Plan) (*Report, error)`** / **`Apply(plan *Plan) (*Report, error)`**: valida estritamente todos os caminhos contra path traversal, aplica a política de conflito (`SkipExisting`, `Overwrite`, `FailOnConflict`) e grava cada arquivo de forma atômica (arquivo temporário + `os.Rename`).
+- **`(*Engine) Apply(plan *Plan) (*Report, error)`** / **`Apply(plan *Plan) (*Report, error)`**: valida caminhos contra path traversal, aplica a política de conflito (`SkipExisting`, `Overwrite`, `FailOnConflict`) e grava atomicamente.
 
 ### Erros Sentinela
 
@@ -123,7 +183,20 @@ func main() {
 
 ---
 
+## Migrations SQL
+
+Este módulo não possui `Migrations() fs.FS`.
+
+---
+
+## Testes Offline
+
+```bash
+cd core/scaffold && GOWORK=off go vet ./... && GOWORK=off go test -race -v ./...
+```
+
+---
+
 ## Licença
 
 Licença MIT. Consulte o arquivo `LICENSE` na raiz do repositório.
-

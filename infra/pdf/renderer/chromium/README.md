@@ -129,6 +129,52 @@ cd infra/pdf/renderer/chromium && go vet ./... && go test -race -v ./...
 
 ---
 
+## Arquitetura e Segurança
+
+- **Isolamento de `go.mod`:** `infra/pdf/renderer/chromium` possui dependências isoladas para que o módulo principal permaneça enxuto.
+- **Credenciais e transporte:** segredos e tokens devem ser fornecidos via variáveis de ambiente ou `core/vault`, nunca versionados em código.
+- **Erros e timeouts:** chamadas externas respeitam `context.Context` e clientes HTTP injetáveis para timeouts previsíveis e testes offline com `httptest.NewServer`.
+- **Conformidade de contrato:** Renderer Chromium/Playwright/Puppeteer para `infra/pdf`, intercambiável com implementações em memória nos testes unitários.
+
+---
+
+## Símbolos Exportados (Extraídos do Código)
+
+- `type Engine string`
+- `const DefaultTimeout = 60 * time.Second`
+- `type CommandRunner interface`
+- `type ExecRunner struct{}`
+- `func (ExecRunner) LookPath(file string) (string, error)`
+- `func (ExecRunner) Run(ctx context.Context, binary string, args []string) ([]byte, []byte, error)`
+- `type FakeCall struct`
+- `type FakeRunner struct`
+- `func NewFakeRunner() *FakeRunner`
+- `func (f *FakeRunner) SetPath(name, resolvedPath string)`
+- `func (f *FakeRunner) SetRunFunc(fn func(ctx context.Context, binary string, args []string) ([]byte, []byte, error))`
+- `func (f *FakeRunner) LookPath(file string) (string, error)`
+- `func (f *FakeRunner) Run(ctx context.Context, binary string, args []string) ([]byte, []byte, error)`
+- `func (f *FakeRunner) Calls() []FakeCall`
+- `func (f *FakeRunner) Reset()`
+- `type DependencyStatus struct`
+- `func CheckDependencies(runner CommandRunner) []DependencyStatus`
+- `type Config struct`
+
+---
+
+## Migrations SQL
+
+Este submódulo não possui `Migrations() fs.FS`.
+
+---
+
+## Testes Offline
+
+```bash
+cd infra/pdf/renderer/chromium && GOWORK=off go vet ./... && GOWORK=off go test -race -v ./...
+```
+
+---
+
 ## Licença
 
-MIT. Consulte o arquivo de licença na raiz do repositório.
+Distribuído sob a licença MIT. Consulte o arquivo `LICENSE` na raiz do repositório.

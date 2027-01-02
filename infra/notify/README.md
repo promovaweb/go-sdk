@@ -1,22 +1,10 @@
-# `notify` — Roteamento Multi-Canal e Persistência In-App de Notificações
+# `infra/notify` — Roteamento Multi-Canal e Persistência In-App de Notificações
 
 [![Go Reference](https://pkg.go.dev/badge/github.com/promovaweb/go-sdk/infra/notify.svg)](https://pkg.go.dev/github.com/promovaweb/go-sdk/infra/notify)
 
 O pacote `notify` oferece um roteador de notificações multi-canal desacoplado com persistência in-app pronta para sino de notificações, escrito **exclusivamente com a biblioteca padrão do Go** (zero dependências externas e zero CGO).
 
-Ele padroniza o envio de mensagens para múltiplos canais (e-mail, WhatsApp/Orkesio, webhooks HTTP ou canais em memória para testes), isola falhas parciais por canal e persiste automaticamente cada envio em `MemoryStore` ou `SQLStore` (`*sql.DB`) com controle de leitura por tenant e destinatário.
-
----
-
-## Instalação e Dependências
-
-```bash
-go get github.com/promovaweb/go-sdk/infra/notify
-```
-
-- **Módulo:** `github.com/promovaweb/go-sdk/infra/notify`
-- **Versão mínima do Go:** `go 1.27`
-- **Dependências externas:** nenhuma (apenas biblioteca padrão do Go).
+Ele padroniza o envio para múltiplos canais (e-mail, WhatsApp/Orkesio, webhooks HTTP ou canais em memória), isola falhas parciais por canal e persiste cada envio em `MemoryStore` ou `SQLStore` (`*sql.DB`) com controle de leitura por tenant e destinatário.
 
 ---
 
@@ -47,7 +35,32 @@ Este projeto é aberto e gratuito. Obrigado às empresas que apoiam o trabalho d
 <!-- markdownlint-restore -->
 <!-- apoio:fim -->
 
-## Uso Básico com Persistência In-App
+---
+
+## Instalação e Dependências
+
+```bash
+go get github.com/promovaweb/go-sdk/infra/notify
+```
+
+- **Módulo:** `github.com/promovaweb/go-sdk/infra/notify`
+- **Versão mínima do Go:** `go 1.27`
+- **Dependências externas:** nenhuma (apenas biblioteca padrão do Go).
+
+---
+
+## Arquitetura e Segurança
+
+- **Isolamento de falhas parciais:** uma falha em um canal (ex.: Discord) não impede o envio nos demais canais (ex.: e-mail).
+- **Isolamento por tenant e destinatário:** `ListNotifications`, `MarkRead`, `MarkAllRead` e `UnreadCount` filtram sempre por `(tenantID, recipientID)`.
+- **Zero CGO:** `SQLStore` opera sobre qualquer `*sql.DB` com `PlaceholderQuestion` (`?`) ou `PlaceholderDollar` (`$1`).
+- **Cópias defensivas:** `Recipient.Clone()`, `Notification.Clone()` e `NotificationRecord.Clone()`.
+
+---
+
+## Exemplos de Uso
+
+### 1. Uso Básico com Persistência In-App
 
 ```go
 package main
@@ -76,92 +89,50 @@ func main() {
 
 	report, err := router.Dispatch(
 		ctx,
-		notify.Recipient{
-			ID:       "usr_01",
-			TenantID: "acme",
-			Name:     "Ana Silva",
-			Email:    "ana@acme.com",
-		},
-		notify.Notification{
-			ID:       "ntf_01",
-			Category: "billing",
-			Subject:  "Fatura confirmada",
-			Body:     "Recebemos o pagamento da fatura #1042.",
-			Severity: notify.SeveritySuccess,
-		},
+		notify.Recipient{ID: "usr_01", TenantID: "acme", Name: "Ana Silva", Email: "ana@acme.com"},
+		notify.Notification{ID: "ntf_01", Category: "billing", Subject: "Fatura confirmada", Body: "Recebemos o pagamento.", Severity: notify.SeveritySuccess},
 	)
 	if err != nil {
 		log.Printf("falha parcial: %v", err)
 	}
-
 	unread, _ := router.UnreadCount(ctx, "acme", "usr_01")
 	fmt.Printf("sucesso=%d falhas=%d nao_lidas=%d\n", report.Succeeded(), report.Failed(), unread)
-
 	_ = router.MarkRead(ctx, "acme", "usr_01", "ntf_01")
 }
 ```
 
----
-
-## Persistência SQL (`SQLStore`) e Migrations Embarcadas
-
-O pacote expõe `SQLStore` sobre `*sql.DB` (zero CGO) e `Migrations() fs.FS` com o schema SQL em `migrations/0001_create_notifications_tables.sql`:
+### 2. Persistência SQL com `SQLStore`
 
 ```go
-store, err := notify.NewSQLStore(
-	db,
-	notify.WithPlaceholderStyle(notify.PlaceholderDollar), // ou PlaceholderQuestion (padrão)
-)
-if err != nil {
-	return err
-}
-
-router, err := notify.NewRouter(emailChannel)
+store, err := notify.NewSQLStore(db, notify.WithPlaceholderStyle(notify.PlaceholderDollar))
 if err != nil {
 	return err
 }
 router.WithStore(store)
-
 items, err := router.ListNotifications(ctx, notify.Filter{
-	TenantID:    "acme",
-	RecipientID: "usr_01",
-	UnreadOnly:  true,
-	Limit:       20,
+	TenantID: "acme", RecipientID: "usr_01", UnreadOnly: true, Limit: 20,
 })
 ```
 
 ---
 
-## Referência da API
+## Referência Completa da API
 
-### Severidade e Níveis
-
-- **`Severity`**: `SeverityInfo` (`"info"`), `SeveritySuccess` (`"success"`), `SeverityWarning` (`"warning"`), `SeverityError` (`"error"`) + `(s Severity) Valid() bool`.
-- **`Level`**: `LevelInfo`, `LevelSuccess`, `LevelWarning`, `LevelError` (mantido para total retrocompatibilidade).
-
-### Modelos e Canais
-
-- **`Recipient`**: `ID`, `TenantID`, `Name`, `Email`, `Phone`, `Address map[string]string` + `Clone()`.
-- **`Notification`**: `ID`, `TenantID`, `Category`, `Subject`, `Body`, `Level`, `Severity`, `Channels`, `Metadata`, `CreatedAt` + `Validate()` e `Clone()`.
-- **`DeliveryResult`**: `Channel`, `Sent`, `Error`, `SentAt`.
-- **`NotificationRecord`**: `ID`, `TenantID`, `RecipientID`, `Category`, `Title`, `Body`, `Severity`, `Channels`, `Deliveries map[string]DeliveryResult`, `Metadata`, `ReadAt *time.Time`, `CreatedAt` + `Clone()`.
-- **`Channel`**: `FuncChannel`, `MemoryChannel` e `WebhookChannel` (`WithHTTPClient`, `WithHeader`, `WithHeaders`).
-
-### Store e Métodos In-App no `Router`
-
-- **`Store`** (interface): `Save`, `Get`, `List`, `MarkRead`, `MarkAllRead`, `UnreadCount`.
-- **`MemoryStore`**: `NewMemoryStore()` thread-safe em memória.
-- **`SQLStore`**: `NewSQLStore(db, opts...)` com `WithTableName` e `WithPlaceholderStyle`.
-- **`Migrations() fs.FS`**: retorna os arquivos SQL embarcados em `migrations/*.sql`.
-- **`Router`**: `NewRouter(channels...)`, `Register(ch)`, `Channels()`, `WithStore(store)`, `Dispatch(ctx, recipient, n)`, `ListNotifications(ctx, filter)`, `MarkRead(ctx, tenantID, recipientID, id)`, `MarkAllRead(ctx, tenantID, recipientID)` e `UnreadCount(ctx, tenantID, recipientID)`.
-
-### Erros Sentinela
-
-- `ErrInvalidNotification`, `ErrInvalidChannel`, `ErrDuplicateChannel`, `ErrUnknownChannel`, `ErrNoChannels`, `ErrNotFound`, `ErrStoreNotConfigured`.
+- **Severidade:** `SeverityInfo`, `SeveritySuccess`, `SeverityWarning`, `SeverityError` (mais `Level*` para retrocompatibilidade).
+- **Modelos:** `Recipient`, `Notification`, `DeliveryResult`, `NotificationRecord`.
+- **Canais:** `Channel`, `FuncChannel`, `MemoryChannel`, `WebhookChannel` (`WithHTTPClient`, `WithHeader`, `WithHeaders`).
+- **Store & Router:** `Store`, `NewMemoryStore()`, `NewSQLStore(db, opts...)`, `NewRouter(channels...)`, `Register`, `Channels`, `WithStore`, `Dispatch`, `ListNotifications`, `MarkRead`, `MarkAllRead`, `UnreadCount`.
+- **Erros sentinela:** `ErrInvalidNotification`, `ErrInvalidChannel`, `ErrDuplicateChannel`, `ErrUnknownChannel`, `ErrNoChannels`, `ErrNotFound`, `ErrStoreNotConfigured`.
 
 ---
 
-## Testes
+## Migrations SQL
+
+Este módulo expõe `Migrations() fs.FS` com o schema em `migrations/0001_create_notifications_tables.sql`, compatível com `infra/db.Migrator`.
+
+---
+
+## Testes Offline
 
 ```bash
 cd infra/notify && GOWORK=off go vet ./... && GOWORK=off go test -race -v ./...
@@ -171,4 +142,4 @@ cd infra/notify && GOWORK=off go vet ./... && GOWORK=off go test -race -v ./...
 
 ## Licença
 
-MIT
+Licença MIT. Consulte o arquivo `LICENSE` na raiz do repositório.

@@ -1,52 +1,49 @@
-# Driver da Orkesio para `infra/notify`
+# `infra/notify/driver/orkesio`
 
-O pacote `notifyorkesio` (`github.com/promovaweb/go-sdk/infra/notify/driver/orkesio`) implementa a interface `notify.Channel` sobre a API da Orkesio (`*.orkesio.dev`), utilizando `connectors/orkesio` com autenticação por headers `token` e `inboxid`.
+Driver Orkesio (WhatsApp) para `infra/notify`. Envia notificações diretamente para o WhatsApp usando a API da Orkesio em Go puro.
 
-## Arquitetura
+## Visão Geral e Casos de Uso
 
-- **`Config`**: recebe `*orkesio.Client` (obrigatório), `DefaultNumber` (destinatário padrão opcional) e `Name` (padrão `"orkesio"`).
-- **`Channel`**: adapta `*orkesio.Client` para `notify.Channel`, formatando severidade, título (`Subject`) e corpo (`Body`) em texto pronto para envio via `Messages.Send` (`POST /messages`, `type: "text"`).
-- **Zero dependências externas**: depende apenas de `infra/notify` e `connectors/orkesio`.
+- Alertas transacionais e notificações críticas entregues no WhatsApp.
+- Integração direta com o hub `infra/notify` mantendo histórico de entrega.
 
-## Resolução do Destinatário
+## Instalação
 
-A ordem de resolução para cada disparo é:
+```bash
+go get github.com/promovaweb/go-sdk/infra/notify/driver/orkesio
+```
 
-1. `Notification.Metadata["phone"]`
-2. `Notification.Metadata["number"]`
-3. `Recipient.Phone`
-4. `Recipient.Address[channelName]`, `Recipient.Address["orkesio"]` ou `Recipient.Address["whatsapp"]`
-5. `Config.DefaultNumber`
-
-Caso nenhum destino esteja presente, retorna `ErrMissingRecipient`.
-
-## Exemplo com `notify.Router`
+## Exemplo em Go
 
 ```go
-client, err := orkesio.NewClient(
-	orkesio.WithBaseURL("https://sua-instancia.orkesio.dev"),
-	orkesio.WithToken(orkesio.NewSecret(os.Getenv("ORKESIO_TOKEN"))),
-	orkesio.WithInboxID(os.Getenv("ORKESIO_INBOX_ID")),
+package main
+
+import (
+	"log"
+	"os"
+
+	notifyorkesio "github.com/promovaweb/go-sdk/infra/notify/driver/orkesio"
 )
-if err != nil {
-	return err
-}
 
-ch, err := notifyorkesio.New(notifyorkesio.Config{
-	Client:        client,
-	DefaultNumber: "5511999990000",
-})
-if err != nil {
-	return err
-}
-
-router, err := notify.NewRouter(ch)
-if err != nil {
-	return err
+func newOrkesioChannel() *notifyorkesio.Channel {
+	ch, err := notifyorkesio.New(notifyorkesio.Config{
+		BaseURL: os.Getenv("ORKESIO_BASE_URL"),
+		APIKey:  os.Getenv("ORKESIO_API_KEY"),
+	})
+	if err != nil {
+		log.Fatal(err)
+	}
+	return ch
 }
 ```
 
-## Segurança
+## Testes Offline
 
-- A autenticação na Orkesio utiliza `orkesio.Secret` nos headers `token` e `inboxid`.
-- Erros HTTP da API (como `401 Unauthorized`) são sanitizados pelo driver, garantindo que o token nunca vaze em mensagens de erro.
+```bash
+go test -race ./infra/notify/driver/orkesio/...
+```
+
+## Links Relacionados
+
+- Núcleo `infra/notify`: [`notify.md`](notify.md)
+- Catálogo de conectores: [`../connectors.md`](../connectors.md)

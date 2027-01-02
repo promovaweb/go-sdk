@@ -1,20 +1,8 @@
-# `mail` — Envio de E-mails Transacionais em Go Puro
+# `infra/mail` — Envio de E-mails Transacionais em Go Puro
 
 [![Go Reference](https://pkg.go.dev/badge/github.com/promovaweb/go-sdk/mail.svg)](https://pkg.go.dev/github.com/promovaweb/go-sdk/infra/mail)
 
 O pacote `mail` fornece uma abstração limpa e idiomática para envio de e-mails transacionais, geração de mensagens MIME, renderização de templates (`text/template` e `html/template`) e testes 100% offline, construído **exclusivamente com a biblioteca padrão do Go** (zero dependências externas).
-
----
-
-## Instalação e Dependências
-
-```bash
-go get github.com/promovaweb/go-sdk/infra/mail
-```
-
-- **Módulo:** `github.com/promovaweb/go-sdk/infra/mail`
-- **Versão mínima do Go:** `go 1.27`
-- **Dependências externas:** nenhuma (biblioteca padrão pura do Go).
 
 ---
 
@@ -45,7 +33,32 @@ Este projeto é aberto e gratuito. Obrigado às empresas que apoiam o trabalho d
 <!-- markdownlint-restore -->
 <!-- apoio:fim -->
 
-## Uso Básico
+---
+
+## Instalação e Dependências
+
+```bash
+go get github.com/promovaweb/go-sdk/infra/mail
+```
+
+- **Módulo:** `github.com/promovaweb/go-sdk/infra/mail`
+- **Versão mínima do Go:** `go 1.27`
+- **Dependências externas:** nenhuma (biblioteca padrão pura do Go).
+
+---
+
+## Arquitetura e Segurança
+
+- **Bloqueio de Header Injection:** `Message.Validate()` rejeita `\r` ou `\n` em remetente, destinatários, assunto, cabeçalhos customizados e nomes de anexos (`ErrHeaderInjection`).
+- **Validação RFC 5322:** endereços passam por `net/mail.ParseAddress`.
+- **Cópia defensiva:** `Message.Clone()` isola slices e mapas antes do envio.
+- **Testabilidade offline:** `MemoryMailer` captura mensagens em memória e `SMTPMailer` aceita `WithDialAndSend` para testes sem servidor SMTP real.
+
+---
+
+## Exemplos de Uso
+
+### 1. Envio com `MemoryMailer`
 
 ```go
 package main
@@ -60,7 +73,6 @@ import (
 
 func main() {
 	mailer := mail.NewMemoryMailer()
-
 	res, err := mailer.Send(context.Background(), mail.Message{
 		From:    "Acme <noreply@acme.com>",
 		To:      []string{"Ana <ana@acme.com>"},
@@ -71,99 +83,67 @@ func main() {
 	if err != nil {
 		log.Fatal(err)
 	}
-
 	fmt.Println("Message-ID:", res.MessageID)
 }
 ```
 
----
-
-## Templates e SMTP
+### 2. Templates e `SMTPMailer`
 
 ```go
 renderer := mail.NewTemplateRenderer()
-if err := renderer.Register(
-	"reset-password",
-	"Seu código de recuperação é {{.Code}}.",
-	"<p>Seu código de recuperação é <strong>{{.Code}}</strong>.</p>",
-); err != nil {
-	log.Fatal(err)
-}
-
-msg, err := renderer.RenderMessage("reset-password", map[string]string{"Code": "918273"}, mail.Message{
+_ = renderer.Register("reset-password",
+	"Seu código é {{.Code}}.",
+	"<p>Seu código é <strong>{{.Code}}</strong>.</p>",
+)
+msg, _ := renderer.RenderMessage("reset-password", map[string]string{"Code": "918273"}, mail.Message{
 	From:    "Acme <noreply@acme.com>",
 	To:      []string{"ana@acme.com"},
 	Subject: "Recuperação de senha",
 })
-if err != nil {
-	log.Fatal(err)
-}
-
-smtpMailer, err := mail.NewSMTPMailer(mail.SMTPConfig{
-	Host:     "smtp.acme.com",
-	Port:     587,
-	Username: "apikey",
-	Password: "secret",
+smtpMailer, _ := mail.NewSMTPMailer(mail.SMTPConfig{
+	Host: "smtp.acme.com", Port: 587, Username: "apikey", Password: "secret",
 })
-if err != nil {
-	log.Fatal(err)
-}
-
-_, err = smtpMailer.Send(context.Background(), msg)
+_, _ = smtpMailer.Send(context.Background(), msg)
 ```
 
 ---
 
-## Referência da API
+## Referência Completa da API
 
-### Tipos Exportados
-
-- **`Attachment`**
-  - `Filename string`: nome do arquivo exibido no cabeçalho `Content-Disposition`.
-  - `ContentType string`: tipo MIME do anexo (padrão `application/octet-stream`).
-  - `Content []byte`: bytes do arquivo, codificados em base64 no payload MIME.
-- **`Message`**
-  - `From string`: remetente no formato RFC 5322.
-  - `To []string`, `CC []string`, `BCC []string`: destinatários (ao menos um obrigatório).
-  - `ReplyTo string`: endereço opcional de resposta.
-  - `Subject string`: assunto obrigatório.
-  - `Text string`, `HTML string`: corpo em texto simples e/ou HTML (ao menos um obrigatório).
-  - `Headers map[string]string`: cabeçalhos customizados.
-  - `Attachments []Attachment`: anexos opcionais.
-- **`Result`**
-  - `MessageID string`: identificador gerado ou preservado no cabeçalho `Message-ID`.
-  - `AcceptedAt time.Time`: instante UTC em que o transporte aceitou a mensagem.
-- **`Mailer`**
-  - `Send(ctx context.Context, msg Message) (Result, error)`: interface principal de envio.
-- **`SMTPConfig`**
-  - `Host string`, `Port int` (padrão `587`), `Username string`, `Password string`, `Identity string`, `TLSConfig *tls.Config`, `UseTLS bool`, `DialTimeout time.Duration`.
-
-### Funções e Métodos Principais
-
-- **`(m Message) Validate() error`**: valida remetente, destinatários, assunto, corpo, cabeçalhos, anexos e bloqueia injeção de cabeçalho (`\r`/`\n`).
-- **`(m Message) Clone() Message`**: retorna cópia profunda defensiva da mensagem.
-- **`(m Message) AllRecipients() ([]string, error)`**: retorna todos os endereços de envelope (`To`, `CC`, `BCC`).
-- **`BuildMIME(msg Message) ([]byte, error)`**: gera payload MIME válido (`text/plain`, `text/html`, `multipart/alternative` ou `multipart/mixed` com anexos em base64).
-- **`NewMemoryMailer() *MemoryMailer`**: mailer thread-safe em memória com `Send`, `Messages()`, `Last()`, `Reset()` e `SetError(err)`.
-- **`NewSMTPMailer(cfg SMTPConfig) (*SMTPMailer, error)`**: mailer SMTP sobre `net/smtp`, com `WithDialAndSend(fn)` para testes offline.
-- **`NewTemplateRenderer() *TemplateRenderer`**: registro thread-safe com `Register(name, textTmpl, htmlTmpl)`, `Render(name, data)` e `RenderMessage(name, data, base)`.
+| Símbolo | Descrição |
+| --- | --- |
+| `Attachment` | `Filename`, `ContentType`, `Content []byte` |
+| `Message` | `From`, `To`, `CC`, `BCC`, `ReplyTo`, `Subject`, `Text`, `HTML`, `Headers`, `Attachments` |
+| `Result` | `MessageID`, `AcceptedAt` |
+| `Mailer` | Interface `Send(ctx context.Context, msg Message) (Result, error)` |
+| `SMTPConfig` | `Host`, `Port` (`587`), `Username`, `Password`, `Identity`, `TLSConfig`, `UseTLS`, `DialTimeout` |
+| `BuildMIME(msg Message)` | Gera payload MIME (`text/plain`, `text/html`, `multipart/alternative` ou `multipart/mixed`) |
+| `NewMemoryMailer()` | `Send`, `Messages`, `Last`, `Reset`, `SetError` |
+| `NewSMTPMailer(cfg)` | Transport SMTP com `WithDialAndSend` |
+| `NewTemplateRenderer()` | `Register`, `Render`, `RenderMessage` |
 
 ### Erros Sentinela
 
-- `ErrMissingFrom`: remetente ausente.
-- `ErrMissingRecipients`: nenhum destinatário em `To`, `CC` ou `BCC`.
-- `ErrMissingSubject`: assunto vazio.
-- `ErrMissingBody`: `Text` e `HTML` vazios simultaneamente.
-- `ErrHeaderInjection`: caractere `\r` ou `\n` detectado em cabeçalho, endereço, assunto ou anexo.
-- `ErrInvalidAddress`: endereço de e-mail inválido segundo `net/mail.ParseAddress`.
-- `ErrInvalidAttachment`: anexo sem `Filename`.
-- `ErrInvalidHeader`: cabeçalho customizado com chave vazia.
-- `ErrMissingSMTPHost`: `SMTPConfig.Host` vazio.
-- `ErrTemplateNotFound`: template solicitado não registrado.
+- `ErrMissingFrom`, `ErrMissingRecipients`, `ErrMissingSubject`, `ErrMissingBody`
+- `ErrHeaderInjection`, `ErrInvalidAddress`, `ErrInvalidAttachment`, `ErrInvalidHeader`
+- `ErrMissingSMTPHost`, `ErrTemplateNotFound`
+
+---
+
+## Migrations SQL
+
+Este módulo não possui `Migrations() fs.FS`.
+
+---
+
+## Testes Offline
+
+```bash
+cd infra/mail && GOWORK=off go vet ./... && GOWORK=off go test -race -v ./...
+```
 
 ---
 
 ## Licença
 
-Consulte o arquivo `LICENSE` na raiz do repositório (Licença MIT).
-
+Licença MIT. Consulte o arquivo `LICENSE` na raiz do repositório.

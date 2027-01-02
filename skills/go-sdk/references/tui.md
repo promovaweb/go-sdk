@@ -1,9 +1,6 @@
-
 # Usar `tui`
 
-O módulo `github.com/promovaweb/go-sdk/runtime/tui` fornece o motor visual em Bubble Tea
-v2 (`charm.land/bubbletea/v2`) do Promovaweb Go SDK, com shell de abas, paleta
-de comandos, overlays, tema *modern unix* e suporte nativo a testes por frame.
+O módulo `github.com/promovaweb/go-sdk/runtime/tui` fornece um shell completo e componentes de terminal construídos sobre Bubble Tea v2 (`charm.land/bubbletea/v2`), desenhando cada frame em uma grade explícita de células (`Canvas`) com paleta ANSI de 16 cores, teclado, mouse e paleta de comandos.
 
 ## Instalação
 
@@ -11,46 +8,96 @@ de comandos, overlays, tema *modern unix* e suporte nativo a testes por frame.
 go get github.com/promovaweb/go-sdk/runtime/tui
 ```
 
-## Arquitetura do shell
+## Quando usar e integrações recomendadas
 
-O shell gerencia o frame completo da aplicação:
-- Cabeçalho com título, versão e rótulo de plataforma.
-- Barra de menu com abas (`Screens`), navegável por teclado (`←`, `→`, `[`, `]`, `1..9`, `Tab`/`Shift+Tab`) e mouse.
-- Área ativa da tela (exibe aviso quando o terminal está abaixo de `MinWidth` 60 e `MinHeight` 16).
-- Rodapé com status, ações da tela, ajuda (`?`), saída (`q`/`Esc`/`Ctrl+C`) e paleta de comandos (`Ctrl+K` ou `:`).
+Use `runtime/tui` para interfaces interativas de terminal que precisam ser responsivas, acessíveis em qualquer tema de terminal e 100% testáveis frame a frame sem PTY real.
 
-O shell remonta a tela ativa quando a classe de largura muda, monitora arquivos
-declarados em `Watch` a cada segundo, pausa a tela quando a janela perde foco e
-descarta resultados assíncronos de telas que já foram fechadas.
+- **`runtime/cli`**: mantenha o motor CLI desacoplado; carregue a TUI apenas no subcomando ou flag interativa correspondente.
+- **`core/vault`**: use `ctx.Secret` para entrada mascarada de credenciais e nunca exiba segredos brutos em `Canvas` ou logs.
+- **Regras de arquitetura**: mantenha lógica HTTP e de banco fora dos renderizadores; use `ctx.Async` (descartado se a tela mudar) ou `ctx.Do` (sempre entregue) para trabalho não bloqueante.
+
+## Exemplo completo de uso
 
 ```go
 package main
 
 import (
+	"log"
+
 	"github.com/promovaweb/go-sdk/runtime/tui"
 )
 
-func runTUI(screens []tui.Screen) error {
-	opts := tui.Options{
-		Title:   "MyApp",
-		Version: "0.1.0",
-		Screens: screens,
-		Mouse:   true,
+type statusScreen struct {
+	tui.BaseScreen
+	scroll tui.ScrollPanel
+	lines  []tui.Line
+}
+
+func (s *statusScreen) ID() string          { return "status" }
+func (s *statusScreen) Title() string       { return "Status" }
+func (s *statusScreen) Icon() tui.IconName  { return tui.IconState }
+func (s *statusScreen) Description() string { return "Estado atual do serviço" }
+
+func (s *statusScreen) Mount(ctx *tui.Context) {
+	ctx.Status("Conectado")
+	s.lines = tui.KeyValueTable(ctx, []tui.KVRow{
+		tui.KV("Ícones", ctx.Icons().Name),
+		tui.KV("Layout", string(ctx.Layout())),
+	})
+}
+
+func (s *statusScreen) Render(ctx *tui.Context, c *tui.Canvas, area tui.Rect) {
+	s.scroll.Render(ctx, c, area, tui.PanelOptions{
+		Title:  "Diagnóstico",
+		Icon:   tui.IconState,
+		Active: true,
+	}, s.lines)
+}
+
+func main() {
+	if err := tui.Run(tui.RunOptions{
+		Title:   "Meu App",
+		Version: "0.6.1",
+		Screens: []tui.Screen{&statusScreen{}},
+	}); err != nil {
+		log.Fatal(err)
 	}
-	return tui.Run(opts)
 }
 ```
 
-## Componentes, overlays e tema
+## Principais tipos e APIs
 
-- **Telas (`Screen`)**: implemente telas de domínio sem acoplar lógica de transporte HTTP ou banco dentro do renderizador; use `Context.Do` para trabalho assíncrono.
-- **Overlays (`overlays.go`)**: use diálogos, paleta de comandos e ajuda integrados ao shell; `Esc` fecha o overlay ativo antes de encerrar a aplicação.
-- **Tema (`theme.go`)**: detecta a paleta do terminal (com timeout de 300 ms) e aplica o tema *modern unix*; em testes, injete `Theme` diretamente via `Options.Theme`.
-- **Canvas, espaçamento e Markdown (`canvas.go`, `spacing.go`, `markdown.go`, `text.go`)**: padronizam layout, largura e renderização legível em terminais estreitos e largos.
+- **Entrada e shell**: `Run`, `RunOptions`, `Options`, `Preferences`, `DefaultPreferences`, `NewModel`, `Model`, `MinWidth`, `MinHeight`, `ErrInterrupted`.
+- **Telas e ações**: `Screen`, `BaseScreen`, `Action` (`Keys`, `Label`, `Description`, `Icon`, `Hidden`, `Run`).
+- **`Context`**: `Theme`, `Icons`, `Layout`, `Space`, `Motion`, `Width`, `Height`, `GoTo`, `Refresh`, `Notify`, `Status`, `Confirm`, `Prompt`, `Choose`, `Secret`, `Copy`, `Async`, `Do`, `Quit`, `Focused`, `Hovered`, `Frame`, `Animate`, `Focus`.
+- **Canvas e texto**: `Canvas`, `NewCanvas`, `Rect`, `Cell`, `Style`, `Color`, `Zone`, `FocusStop`, `Seg`, `Line`, `L`, `Plain`, `Fg`, `TextWidth`, `FitText`, `Wrap`, `ParseANSI`, `RenderMarkdown`.
+- **Tema e ícones**: `Theme`, `TerminalSlots`, `TerminalColors`, `TerminalTheme`, `ChooseTerminalSlots`, `Contrast`, `IconSet`, `IconSets`, `IconModes`, `DetectIconSet`, `ResolveIcons`.
+- **Componentes**: `Panel`, `PanelOptions`, `ScrollPanel`, `Split`, `KeyValueTable`, `KV`, `Table`, `TableOptions`, `Column`, `List`, `ListOptions`, `StateView`, `Spinner`, `ProgressBar`, `Link`, `Button`, `Buttons`, `Heading`, `Dim`, `Bullets`.
+- **Overlays**: `ConfirmOptions`, `PromptOptions`, `ChooseOptions`, `SecretOptions`, `PaletteEntry`, `HelpRow`, `HelpSection`.
 
-## Testes determinísticos com harness por frame
+## Testes determinísticos por frame
 
-Configure `tui.Options` com `Manual: true`, `Theme: &theme`, `Width` e `Height`
-fixos para executar o shell sem timers nem dependência de TTY real. Isso permite
-testar navegação de teclado, redimensionamento, overlays e conteúdo renderizado
-frame a frame em `go test -race ./...` 100% offline.
+Para testar sem PTY e sem timers reais, use `NewModel` com `Manual: true`, `Theme: &th`, `Width` e `Height` fixos:
+
+```go
+th := tui.TerminalTheme(nil)
+m := tui.NewModel(tui.Options{
+	Title:   "Test",
+	Screens: []tui.Screen{&statusScreen{}},
+	Icons:   tui.IconSets["unicode"],
+	Theme:   &th,
+	Width:   100,
+	Height:  30,
+	Manual:  true,
+})
+_ = m.Init()
+frame := m.Draw()
+_ = frame.PlainLines()
+```
+
+Use `m.FocusRing()`, `m.FocusID()`, `m.ModalOpen()`, `m.Quitting()` e `m.FireTimers()` (toasts e ciclos de `Screen.Watch`) em `go test -race ./runtime/tui/...`.
+
+## Links
+
+- README: https://github.com/promovaweb/go-sdk/blob/main/runtime/tui/README.md
+- Guia completo: https://github.com/promovaweb/go-sdk/blob/main/docs/modules/tui.md

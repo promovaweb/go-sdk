@@ -138,7 +138,45 @@ func main() {
 
 ---
 
+## Arquitetura e Segurança
+
+- **Isolamento de `go.mod`:** `infra/mail/driver/mailersend` possui dependências isoladas para que o módulo principal permaneça enxuto.
+- **Credenciais e transporte:** segredos e tokens devem ser fornecidos via variáveis de ambiente ou `core/vault`, nunca versionados em código.
+- **Erros e timeouts:** chamadas externas respeitam `context.Context` e clientes HTTP injetáveis para timeouts previsíveis e testes offline com `httptest.NewServer`.
+- **Conformidade de contrato:** Driver MailerSend HTTP para `infra/mail`, intercambiável com implementações em memória nos testes unitários.
+
+---
+
+## Símbolos Exportados (Extraídos do Código)
+
+- `type Config struct`
+- `type Option func(*Mailer)`
+- `func WithBaseURL(baseURL string) Option`
+- `func WithDefaultFrom(from string) Option`
+- `func WithHTTPClient(client *http.Client) Option`
+- `func WithClock(now func() time.Time) Option`
+- `type APIError struct`
+- `func (e *APIError) Error() string`
+- `type Mailer struct`
+- `func New(cfg Config, opts ...Option) (*Mailer, error)`
+- `func (m *Mailer) Send(ctx context.Context, msg mail.Message) (mail.Result, error)`
+
+---
+
+## Migrations SQL
+
+Este submódulo não possui `Migrations() fs.FS`.
+
+---
+
+## Testes Offline
+
+```bash
+cd infra/mail/driver/mailersend && GOWORK=off go vet ./... && GOWORK=off go test -race -v ./...
+```
+
+---
+
 ## Licença
 
-Consulte o arquivo `LICENSE` na raiz do repositório (Licença MIT).
-
+Distribuído sob a licença MIT. Consulte o arquivo `LICENSE` na raiz do repositório.

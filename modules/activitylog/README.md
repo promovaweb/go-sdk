@@ -132,12 +132,54 @@ func main() {
 - **`WithDiff(oldValues, newValues map[string]any) *Builder`**: registra o estado anterior (`Old`) e posterior (`New`).
 - **`Write(description string) (Entry, error)`**: valida descrição e tenant (fail-closed), captura `identity.Actor` do contexto e persiste o `Entry`.
 
+### Migrations SQL & SQLStore
+
+- **`Migrations() fs.FS`**: retorna os arquivos SQL embarcados (`0001_create_activitylog_tables.sql`) compatíveis com `infra/db.Migrator` (PostgreSQL e SQLite).
+- **`NewSQLStore(db *sql.DB, opts ...SQLOption) (*SQLStore, error)`**: implementação de `Store` sobre `*sql.DB` em stdlib pura (zero CGO), com isolamento por `TenantID`.
+- **`WithPostgresPlaceholders() SQLOption`**: reescreve placeholders `?` para `$1, $2, ...` quando usado com PostgreSQL.
+
 ### Erros e Segurança (Fail-Closed)
 
 - **`tenant.ErrMissingTenant` / `tenant.ErrInvalidTenant`**: retornados em `Write`, `Query` e `MemoryStore` sempre que o tenant estiver ausente ou inválido.
 - **`ErrNilStore`**: retornado quando o `Logger` é usado sem `Store`.
 - **`ErrEmptyDescription`**: retornado quando `Write` recebe descrição vazia.
 - **Ator ausente no contexto**: utiliza `identity.Anonymous()` automaticamente sem falhar a gravação, registrando `CauserType: identity.TypeAnonymous`.
+
+---
+
+## Conceitos, Arquitetura e Segurança
+
+### Multi-tenancy Fail-Closed
+
+`Write` e `Query` exigem um tenant válido no `context.Context`, retornando
+`tenant.ErrMissingTenant` quando ausente.
+
+### Imutabilidade e Cópias Defensivas
+
+A interface `Store` é append-only (`Append` e `List`). Não há operações de
+alteração ou exclusão, garantindo integridade da trilha de auditoria. `Clone()`
+realiza cópia profunda de `Properties`, `Old` e `New`.
+
+### Captura Automática de Ator
+
+Quando há um `identity.Actor` no contexto, ele é registrado automaticamente em
+`CauserID` e `CauserType`. Na ausência de ator, `identity.Anonymous()` é usado.
+
+---
+
+## Testes Offline
+
+```bash
+cd modules/activitylog && go vet ./... && go test -race -v ./...
+```
+
+---
+
+## Exportação Laravel
+
+```bash
+gosdk migrations export --modules activitylog --format laravel
+```
 
 ---
 

@@ -1,40 +1,86 @@
-# `storage/driver/cloudflare` — Guia Técnico
+# `infra/storage/driver/cloudflare`
 
-Este guia detalha o funcionamento interno do submódulo `github.com/promovaweb/go-sdk/infra/storage/driver/cloudflare`, que implementa `storage.Store` e `storage.Signer` sobre a API S3-compatível do **Cloudflare R2** utilizando apenas a biblioteca padrão do Go e `github.com/promovaweb/go-sdk/infra/storage`.
+Driver Cloudflare R2 para `infra/storage`. Implementa a API S3-compatível do R2 com assinatura **AWS SigV4 em Go puro** (`sigv4.go`), sem puxar AWS SDKs pesados. Suporta `Put`, `Get`, `Stat`, `Exists`, `Delete`, `List`, `PresignGet`, `PresignPut`, `SignedURL` e `PublicURL`.
 
----
+## Visão Geral e Casos de Uso
 
-## Arquitetura e Assinatura SigV4
+Use `infra/storage/driver/cloudflare` quando você precisa de:
 
-Todas as requisições HTTP são enviadas no formato path-style (`https://<account_id>.r2.cloudflarestorage.com/<bucket>/<key>` ou `Config.Endpoint` customizado) e assinadas com **AWS Signature Version 4 (SigV4)** com `region = "auto"` e `service = "s3"`:
+- Armazenamento de objetos compatível com S3 sem taxa de egresso (Cloudflare R2).
+- URLs pré-assinadas (`PresignGet` / `PresignPut`) para upload e download direto pelo navegador.
+- Zero dependências externas (SigV4 implementado na stdlib).
 
-- **Assinatura por cabeçalho (`Authorization`)**: usada em `Put`, `Get`, `Stat`, `Delete` e `List`. Calcula o SHA-256 do payload (`X-Amz-Content-Sha256`), define `X-Amz-Date` em UTC e deriva a chave de assinatura via cadeia `HMAC-SHA256` (`AWS4<secret>` → data → `auto` → `s3` → `aws4_request`).
-- **URLs pré-assinadas (`PresignGet`, `PresignPut`, `SignedURL`)**: utilizam assinatura por query-string SigV4 com `X-Amz-Algorithm=AWS4-HMAC-SHA256`, `X-Amz-Credential`, `X-Amz-Date`, `X-Amz-Expires`, `X-Amz-SignedHeaders=host`, `UNSIGNED-PAYLOAD` e `X-Amz-Signature`. O TTL deve estar entre `1s` e `7 dias` (`ErrInvalidTTL`).
-
----
-
-## Mapeamento de Operações
-
-- **`Put` (`PUT /<bucket>/<key>`)**: valida a chave com `storage.CleanKey`, aplica `PutOptions.MaxBytes` antes do envio (`storage.ErrTooLarge`), envia `Content-Type` (padrão `application/octet-stream`) e metadados customizados em cabeçalhos `X-Amz-Meta-*`.
-- **`Get` (`GET /<bucket>/<key>`)**: retorna o `io.ReadCloser` do corpo e os metadados extraídos de `Content-Length`, `Content-Type`, `ETag`, `Last-Modified` e `X-Amz-Meta-*`. Converte HTTP `404` em `storage.ErrNotFound`.
-- **`Stat` (`HEAD /<bucket>/<key>`)** e **`Exists`**: consultam apenas cabeçalhos sem transferir o payload.
-- **`Delete` (`DELETE /<bucket>/<key>`)**: remove o objeto; converte HTTP `404` em `storage.ErrNotFound`.
-- **`List` (`GET /<bucket>?list-type=2`)**: decodifica a resposta XML `ListBucketResult`, percorre todas as páginas via `IsTruncated` e `NextContinuationToken` e ordena o resultado por `Key`.
-
----
-
-## Segurança e Redação de Credenciais
-
-Qualquer erro retornado pela API XML do R2 (`*APIError`) ou erro de transporte passa pela rotina interna de redação antes de ser devolvido ao chamador. Ocorrências de `AccessKeyID` ou `SecretAccessKey` são substituídas por `[REDACTED]`.
-
----
-
-## Validação Offline
-
-A suíte em `infra/storage/driver/cloudflare/cloudflare_test.go` usa `httptest.NewServer` em loopback para validar SigV4, operações CRUD, paginação `ListObjectsV2`, URLs pré-assinadas, redação de segredos e concorrência sob `-race`:
+## Instalação
 
 ```bash
-cd infra/storage/driver/cloudflare
-go vet ./...
-go test -race -v ./...
+go get github.com/promovaweb/go-sdk/infra/storage/driver/cloudflare
 ```
+
+Nenhuma dependência de sistema é necessária.
+
+## Exemplos Completos de Código em Go
+
+### 1. Upload e geração de URL pré-assinada no R2
+
+```go
+package main
+
+import (
+	"bytes"
+	"context"
+	"log"
+	"os"
+	"time"
+
+	"github.com/promovaweb/go-sdk/infra/storage"
+	r2 "github.com/promovaweb/go-sdk/infra/storage/driver/cloudflare"
+)
+
+func main() {
+	ctx := context.Background()
+	store, err := r2.New(r2.Config{
+		AccountID:       os.Getenv("R2_ACCOUNT_ID"),
+		Bucket:          os.Getenv("R2_BUCKET"),
+		AccessKeyID:     os.Getenv("R2_ACCESS_KEY_ID"),
+		SecretAccessKey: os.Getenv("R2_SECRET_ACCESS_KEY"),
+	})
+	if err != nil {
+		log.Fatal(err)
+	}
+
+	_, err = store.Put(ctx, "reports/jan.pdf", bytes.NewReader([]byte("%PDF")), storage.PutOptions{
+		ContentType: "application/pdf",
+	})
+	if err != nil {
+		log.Fatal(err)
+	}
+
+	url, err := store.PresignGet(ctx, "reports/jan.pdf", 15*time.Minute)
+	if err != nil {
+		log.Fatal(err)
+	}
+	log.Printf("download temporário: %s", url)
+}
+```
+
+## Referência Completa da API
+
+- `Config`: `AccountID`, `Bucket`, `AccessKeyID`, `SecretAccessKey`, URL pública opcional.
+- `Option`: `WithHTTPClient(client *http.Client)`, `WithClock(clock func() time.Time)`.
+- `Store`: implementa `storage.Store` além de:
+  - `(s *Store) PresignGet(ctx context.Context, key string, ttl time.Duration) (string, error)`
+  - `(s *Store) PresignPut(ctx context.Context, key string, ttl time.Duration) (string, error)`
+  - `(s *Store) SignedURL(ctx context.Context, key, method string, ttl time.Duration) (string, error)`
+  - `(s *Store) PublicURL(key string) (string, error)`
+- `APIError`: erro HTTP/XML estruturado com redaction automática de credenciais.
+
+## Testes Offline
+
+```bash
+go test -race ./infra/storage/driver/cloudflare/...
+```
+
+## Links Relacionados
+
+- Núcleo `infra/storage`: [`storage.md`](storage.md)
+- Driver Supabase Storage: [`storage-supabase.md`](storage-supabase.md)

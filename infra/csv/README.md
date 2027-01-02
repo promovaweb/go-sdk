@@ -1,20 +1,8 @@
-# `csv`: Processamento de CSV em Streaming com Validação e Segurança
+# `infra/csv`: Processamento de CSV em Streaming com Validação e Segurança
 
 [![Go Reference](https://pkg.go.dev/badge/github.com/promovaweb/go-sdk/infra/csv.svg)](https://pkg.go.dev/github.com/promovaweb/go-sdk/infra/csv)
 
 O pacote `csv` oferece importação e exportação de arquivos CSV em streaming construídas **exclusivamente com a biblioteca padrão do Go** (zero dependências externas). Ele resolve desafios comuns em sistemas corporativos e integrações com planilhas: detecção automática de delimitador (`,` ou `;`), remoção de BOM UTF-8, aliases de cabeçalho, relatório detalhado de erros linha a linha e proteção contra CSV Formula Injection.
-
----
-
-## Instalação e Dependências
-
-```bash
-go get github.com/promovaweb/go-sdk/infra/csv
-```
-
-- **Módulo:** `github.com/promovaweb/go-sdk/infra/csv`
-- **Versão mínima do Go:** `go 1.27`
-- **Dependências externas:** nenhuma (apenas `bufio`, `bytes`, `context`, `encoding/csv`, `errors`, `fmt`, `io` e `strings`).
 
 ---
 
@@ -45,7 +33,32 @@ Este projeto é aberto e gratuito. Obrigado às empresas que apoiam o trabalho d
 <!-- markdownlint-restore -->
 <!-- apoio:fim -->
 
-## Exemplo: Importação em Streaming com Relatório
+---
+
+## Instalação e Dependências
+
+```bash
+go get github.com/promovaweb/go-sdk/infra/csv
+```
+
+- **Módulo:** `github.com/promovaweb/go-sdk/infra/csv`
+- **Versão mínima do Go:** `go 1.27`
+- **Dependências externas:** nenhuma (apenas biblioteca padrão do Go).
+
+---
+
+## Arquitetura e Segurança
+
+- **Streaming de baixa memória:** `Import[T]` processa linha a linha diretamente do `io.Reader`, sem carregar o arquivo inteiro em RAM.
+- **Proteção contra CSV Formula Injection:** `SanitizeCell` prefixa com `'` valores iniciados por `=`, `+`, `-`, `@`, `\t` ou `\r`.
+- **Limite de linhas:** `ReadOptions.MaxRows` protege contra arquivos gigantes ou ataques de negação de serviço.
+- **BOM UTF-8:** remove automaticamente BOM na leitura e permite emiti-lo com `WriteOptions.IncludeBOM: true` para compatibilidade com planilhas.
+
+---
+
+## Exemplos de Uso
+
+### 1. Importação em Streaming com Relatório
 
 ```go
 package main
@@ -73,15 +86,9 @@ func main() {
 		func(row csv.Row) (Contact, error) {
 			email := row.GetAny("email", "E-mail", "mail")
 			if email == "" {
-				return Contact{}, csv.RowError{
-					Field:   "email",
-					Message: "email obrigatório",
-				}
+				return Contact{}, csv.RowError{Field: "email", Message: "email obrigatório"}
 			}
-			return Contact{
-				Name:  row.GetAny("name", "Nome"),
-				Email: email,
-			}, nil
+			return Contact{Name: row.GetAny("name", "Nome"), Email: email}, nil
 		},
 		func(ctx context.Context, c Contact) error {
 			fmt.Printf("Importado: %s <%s>\n", c.Name, c.Email)
@@ -97,74 +104,52 @@ func main() {
 }
 ```
 
----
-
-## Exemplo: Exportação Segura para Excel
+### 2. Exportação Segura para Planilhas
 
 ```go
-package main
-
-import (
-	"bytes"
-	"context"
-	"fmt"
-
-	"github.com/promovaweb/go-sdk/infra/csv"
+var buf bytes.Buffer
+err := csv.Export(
+	context.Background(),
+	&buf,
+	[]string{"Nome", "Contato"},
+	contacts,
+	func(c Contact) []string { return []string{c.Name, c.Email} },
+	csv.WriteOptions{Delimiter: ';', IncludeBOM: true, SanitizeFormulas: true},
 )
-
-func main() {
-	contacts := []Contact{
-		{Name: "=HYPERLINK(\"http://malicioso\")", Email: "ana@exemplo.com"},
-		{Name: "Bruno Costa", Email: "+5511999999999"},
-	}
-
-	var buf bytes.Buffer
-	err := csv.Export(
-		context.Background(),
-		&buf,
-		[]string{"Nome", "Contato"},
-		contacts,
-		func(c Contact) []string {
-			return []string{c.Name, c.Email}
-		},
-		csv.WriteOptions{
-			Delimiter:        ';',
-			IncludeBOM:       true,
-			SanitizeFormulas: true,
-		},
-	)
-	if err != nil {
-		panic(err)
-	}
-
-	fmt.Println(buf.String())
-}
 ```
 
 ---
 
-## Referência da API
+## Referência Completa da API
 
-### Leitura e Importação
+| Símbolo | Descrição |
+| --- | --- |
+| `DetectDelimiter(sample []byte) rune` | Detecta `,` ou `;` na primeira linha não vazia |
+| `Row` | `Line`, `Values`, `Raw`, `Get(col)`, `GetAny(cols...)` |
+| `RowError` | `Line`, `Field`, `Message`, `Err` |
+| `ImportReport` | `TotalRows`, `Imported`, `Skipped`, `Errors` |
+| `ReadOptions` | `Delimiter`, `NoHeader`, `TrimSpace`, `SkipEmptyRows`, `StopOnError`, `MaxRows`, `LazyQuotes`, `FieldsPerRecord` |
+| `Import[T](ctx, r, opts, mapper, sink)` | Importação em streaming linha a linha |
+| `SanitizeCell(v string) string` | Neutraliza fórmulas perigosas em células |
+| `WriteOptions` | `Delimiter`, `IncludeBOM`, `SanitizeFormulas`, `UseCRLF` |
+| `Export[T](ctx, w, headers, items, rowFn, opts)` | Exportação CSV segura |
 
-- `DetectDelimiter(sample []byte) rune`: detecta automaticamente `,` ou `;` na primeira linha não vazia, ignorando BOM UTF-8 e delimitadores dentro de aspas.
-- `Row`: representa uma linha lida (`Line int`, `Values map[string]string`, `Raw []string`).
-  - `Row.Get(col string) string`: busca o valor da coluna com fallback case-insensitive.
-  - `Row.GetAny(cols ...string) string`: retorna o primeiro valor não vazio entre os aliases informados.
-- `RowError`: erro estruturado por linha (`Line`, `Field`, `Message`, `Err`), compatível com `errors.Is` e `errors.As`.
-- `ImportReport`: resumo da importação (`TotalRows`, `Imported`, `Skipped`, `Errors`).
-- `ReadOptions`: controla `Delimiter`, `NoHeader`, `TrimSpace`, `SkipEmptyRows`, `StopOnError`, `MaxRows`, `LazyQuotes` e `FieldsPerRecord`.
-- `Import[T any](ctx, r, opts, mapper, sink) (ImportReport, error)`: processa o stream linha a linha, respeitando `MaxRows`, `StopOnError` e cancelamento de `ctx`.
+---
 
-### Escrita e Exportação
+## Migrations SQL
 
-- `SanitizeCell(v string) string`: protege contra CSV Formula Injection prefixando com `'` valores iniciados por `=`, `+`, `-`, `@`, `\t` ou `\r`.
-- `WriteOptions`: controla `Delimiter`, `IncludeBOM`, `SanitizeFormulas` e `UseCRLF`.
-- `Export[T any](ctx, w, headers, items, rowFn, opts) error`: exporta os itens em CSV com suporte a BOM UTF-8 e sanitização automática de células.
+Este módulo não possui `Migrations() fs.FS`.
+
+---
+
+## Testes Offline
+
+```bash
+cd infra/csv && GOWORK=off go vet ./... && GOWORK=off go test -race -v ./...
+```
 
 ---
 
 ## Licença
 
-Consulte o arquivo `LICENSE` na raiz do repositório.
-
+Licença MIT. Consulte o arquivo `LICENSE` na raiz do repositório.

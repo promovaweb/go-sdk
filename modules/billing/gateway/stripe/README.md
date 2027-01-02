@@ -2,23 +2,23 @@
 
 [![Go Reference](https://pkg.go.dev/badge/github.com/promovaweb/go-sdk/modules/billing/gateway/stripe.svg)](https://pkg.go.dev/badge/github.com/promovaweb/go-sdk/modules/billing/gateway/stripe)
 
-O módulo `modules/billing/gateway/stripe` (pacote `stripebilling`) implementa o contrato `billing.Gateway`, o Stripe Customer Portal (`CreatePortalURL`) e um `http.Handler` de webhooks idempotentes sobre o conector oficial `connectors/stripe`.
+O modulo `modules/billing/gateway/stripe` (pacote `stripebilling`) implementa o contrato
+`billing.Gateway`, o **Stripe Customer Portal** (`CreatePortalURL`) e um `http.Handler` de webhooks
+idempotentes sobre o conector oficial `connectors/stripe`.
 
-Suporta Checkout Sessions (modos `payment` e `subscription`), Customer Portal, assinaturas recorrentes com período de trial e cupons, estornos totais ou parciais e validação criptográfica de webhooks via `Stripe-Signature`, mantendo todos os valores monetários em `int64` centavos.
+Suporta **Checkout Sessions** (modos `payment` e `subscription`), Customer Portal, assinaturas
+recorrentes com periodo de trial e cupons, estornos totais ou parciais e validacao criptografica de
+webhooks via `Stripe-Signature`, mantendo todos os valores monetarios em `int64` centavos.
 
----
-
-## Instalação e Dependências
+## Instalacao e Dependencias
 
 ```bash
 go get github.com/promovaweb/go-sdk/modules/billing/gateway/stripe
 ```
 
-- **Módulo:** `github.com/promovaweb/go-sdk/modules/billing/gateway/stripe`
-- **Versão mínima do Go:** `go 1.27`
-- **Dependências:** `connectors/stripe`, `core/tenant` e `modules/billing` (zero dependências externas).
-
----
+- **Modulo**: `github.com/promovaweb/go-sdk/modules/billing/gateway/stripe`
+- **Versao minima do Go**: `go 1.27`
+- **Dependencias**: `connectors/stripe`, `core/tenant` e `modules/billing` (zero dependencias externas).
 
 <!-- apoio:inicio -->
 <!-- markdownlint-capture -->
@@ -47,15 +47,26 @@ Este projeto é aberto e gratuito. Obrigado às empresas que apoiam o trabalho d
 <!-- markdownlint-restore -->
 <!-- apoio:fim -->
 
-## Exemplo Completo
+## Visao Geral de Seguranca
+
+- **Assinatura criptografica obrigatoria**: `WithWebhookSecret` valida `Stripe-Signature` via `stripe.VerifyWebhookSignature`.
+- **Protecao anti-replay**: `WithTolerance` define a janela maxima aceita para o timestamp do evento (padrao `5m`).
+- **Multi-tenant fail-closed**: requisicoes sem tenant resolvido por `WithTenantResolver` retornam HTTP `403`.
+- **Idempotencia**: entregas repetidas do Stripe nao duplicam efeitos colaterais no `billing.Service`.
+- **Sem vazamento de segredos**: `STRIPE_SECRET_KEY` e `STRIPE_WEBHOOK_SECRET` nunca aparecem em logs ou respostas.
+
+## Exemplo Completo com Gateway, Portal e Webhooks
 
 ```go
 package main
 
 import (
+	"context"
 	"log"
 	"net/http"
 	"os"
+	"os/signal"
+	"syscall"
 	"time"
 
 	"github.com/promovaweb/go-sdk/connectors/stripe"
@@ -64,6 +75,9 @@ import (
 )
 
 func main() {
+	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
+	defer stop()
+
 	client, err := stripe.New(stripe.Config{
 		APIKey: os.Getenv("STRIPE_SECRET_KEY"),
 	})
@@ -94,34 +108,57 @@ func main() {
 		}),
 	))
 
-	log.Fatal(http.ListenAndServe(":8080", mux))
+	srv := &http.Server{
+		Addr:              ":8080",
+		Handler:           mux,
+		ReadHeaderTimeout: 5 * time.Second,
+	}
+
+	go func() {
+		<-ctx.Done()
+		_ = srv.Shutdown(context.Background())
+	}()
+
+	log.Printf("Billing Stripe listening on %s", srv.Addr)
+	if err := srv.ListenAndServe(); err != nil && err != http.ErrServerClosed {
+		log.Fatal(err)
+	}
 }
 ```
 
----
-
-## Referência da API
+## Referencia Completa da API
 
 ### `Gateway`
 
-- `New(client *stripe.Client, opts ...Option) (*Gateway, error)`: cria o gateway Stripe.
-- `WithSuccessURL(string)`: URL padrão de sucesso para Checkout Sessions.
-- `WithCancelURL(string)`: URL padrão de cancelamento para Checkout Sessions.
-- `WithReturnURL(string)`: URL padrão de retorno para o Customer Portal.
-- `CreatePortalURL(ctx, customerID, returnURL string) (string, error)`: gera a URL do Stripe Customer Portal.
-- Métodos de `billing.Gateway`: `Name`, `EnsureCustomer`, `CreateCheckout`, `CreateSubscription`, `UpdateSubscription`, `CancelSubscription` e `RefundPayment`.
+- `New(client *stripe.Client, opts ...Option) (*Gateway, error)`: cria e valida o gateway Stripe.
+- `WithSuccessURL(string)`: URL padrao de sucesso para Checkout Sessions.
+- `WithCancelURL(string)`: URL padrao de cancelamento para Checkout Sessions.
+- `WithReturnURL(string)`: URL padrao de retorno para o Customer Portal.
+- `CreatePortalURL(ctx, customerID, returnURL string) (string, error)`: gera sessao do Customer Portal.
+- `Name() string`: retorna `"stripe"`.
+- `EnsureCustomer(ctx, customer) (string, error)`: localiza ou cria o cliente no Stripe.
+- `CreateCheckout(ctx, req) (*billing.CheckoutResult, error)`: cria Checkout Session (`payment` ou `subscription`).
+- `CreateSubscription(ctx, req) (*billing.SubscriptionResult, error)`: cria assinatura com suporte a trial e cupons.
+- `UpdateSubscription(ctx, req) error`: atualiza itens, plano ou metadados da assinatura.
+- `CancelSubscription(ctx, id string) error`: cancela a assinatura no Stripe.
+- `RefundPayment(ctx, req) error`: executa estorno total ou parcial em centavos.
 
 ### `WebhookHandler`
 
-- `WebhookHandler(svc *billing.Service, opts ...WebhookOption) http.Handler`: processa eventos do Stripe em modo fail-closed multi-tenant.
-- `WithWebhookSecret(secret string)`: valida o cabeçalho `Stripe-Signature` via `stripe.VerifyWebhookSignature`.
-- `WithTolerance(time.Duration)`: define a janela anti-replay (padrão `5m`).
-- `WithClock(func() time.Time)`: injeta relógio customizado para testes determinísticos.
-- `WithTenantResolver(TenantResolver)`: resolve o tenant por requisição (retorna HTTP `403` quando ausente ou inválido).
+- `WebhookHandler(svc *billing.Service, opts ...WebhookOption) http.Handler`: handler HTTP idempotente.
+- `WithWebhookSecret(secret string)`: valida `Stripe-Signature` via `stripe.VerifyWebhookSignature`.
+- `WithTolerance(time.Duration)`: janela anti-replay para o timestamp da assinatura (padrao `5m`).
+- `WithClock(func() time.Time)`: relogio customizado para testes deterministicos.
+- `WithTenantResolver(TenantResolver)`: resolve o tenant por requisicao (HTTP `403` se ausente/invalido).
 
----
+## Testes Offline
 
-## Licença
+```bash
+cd modules/billing/gateway/stripe
+go vet ./...
+go test -race -count=1 ./...
+```
 
-MIT. Consulte o arquivo `LICENSE` na raiz do repositório.
+## Licenca
 
+MIT. Consulte o arquivo `LICENSE` na raiz do repositorio.

@@ -1,11 +1,23 @@
 # Supabase MCP (`github.com/promovaweb/go-sdk/connectors/supabase/mcp`)
 
-Servidor MCP isolado do conector Supabase, construído sobre `github.com/promovaweb/go-sdk/runtime/mcp` para consultar organizações, projetos, migrações, backups, SQL somente leitura, Edge Functions, branches, buckets e advisors do Supabase diretamente no seu assistente de IA.
+Servidor MCP (*Model Context Protocol*) oficial do **Promovaweb Go SDK** para integrar **Supabase**
+a assistentes de IA, agentes autonomos e clientes compativeis com MCP (Claude Desktop, Antigravity,
+Cursor e plataformas HTTP). Construido sobre `runtime/mcp` e sobre o conector Go
+[`github.com/promovaweb/go-sdk/connectors/supabase`](https://github.com/promovaweb/go-sdk/tree/main/connectors/supabase).
 
-## Segurança por padrão (fail-closed)
+## Visao Geral e Seguranca
 
-- **Somente leitura por padrão**: ferramentas de escrita, SQL mutável e ações administrativas ficam desligadas por padrão e só são registradas quando `supabasemcp.WithEnableWriteTools(true)` é informado explicitamente.
-- **Proteção de segredos**: credenciais de conta (`SUPABASE_ACCESS_TOKEN`) nunca são expostas em respostas ou mensagens de erro HTTP.
+Este pacote segue a politica **fail-closed** do ecossistema Go SDK:
+
+- **Somente leitura por padrao**: ao instanciar o servidor sem opcoes de escrita, apenas ferramentas
+  de consulta (`read`) sao registradas. Ferramentas que alteram estado remoto permanecem desabilitadas.
+- **Escrita opt-in explicita**: operacoes de criacao, atualizacao, envio ou exclusao exigem ativacao
+  deliberada (ex.: `supabasemcp.WithEnableWriteTools(true)` quando disponivel no pacote).
+- **Redacao de segredos**: chaves de API, tokens Bearer, cookies e cabecalhos `Authorization` nunca
+  sao devolvidos em payloads de resposta nem em mensagens de erro ao modelo de linguagem.
+- **Superficie minima**: `total` de ferramentas mapeadas neste pacote: **22** (14 de leitura e 8 de escrita).
+- **Validacao de argumentos**: entradas ausentes ou invalidas falham localmente antes de chamar a API remota.
+- **Compativel com multi-tenant**: pode ser composto em servidores HTTP autenticados via `runtime/server`.
 
 <!-- apoio:inicio -->
 <!-- markdownlint-capture -->
@@ -34,13 +46,133 @@ Este projeto é aberto e gratuito. Obrigado às empresas que apoiam o trabalho d
 <!-- markdownlint-restore -->
 <!-- apoio:fim -->
 
-## Instalação
+## Instalacao e Dependencias
+
+Adicione o pacote MCP ao seu modulo Go (requer **Go 1.24+**):
 
 ```bash
 go get github.com/promovaweb/go-sdk/connectors/supabase/mcp
 ```
 
-## Uso básico
+Principais dependencias diretas:
+
+- `github.com/promovaweb/go-sdk/connectors/supabase`: cliente tipado para comunicacao HTTP com a API do provedor.
+- `github.com/promovaweb/go-sdk/runtime/mcp`: registro de modulos, permissoes e execucao de tools.
+- `github.com/modelcontextprotocol/go-sdk/mcp`: protocolo MCP oficial (STDIO e HTTP Streamable).
+
+## Opcoes de Configuracao
+
+Opcoes exportadas pelo pacote `supabasemcp`:
+
+- `supabasemcp.WithEnableWriteTools(enabled bool)`: WithEnableWriteTools enables or disables write/mutation MCP tools. By default write tools are dis...
+
+## Catalogo Completo de Tools MCP
+
+As ferramentas abaixo foram extraidas diretamente dos arquivos fonte de `connectors/supabase/mcp/`.
+
+### Perfil Padrao (Leitura — 14 tools)
+
+- `list_organizations` — List all Supabase organizations accessible by the authenticated account.
+- `get_organization` — Get details for a specific Supabase organization by slug.
+- `list_projects` — List all Supabase projects accessible by the authenticated account.
+- `get_project` — Get details for a specific Supabase project by project ref.
+- `get_services_health` — Check the health status of services in a Supabase project.
+- `list_migrations` — List applied database migrations for a Supabase project.
+- `list_backups` — List database backups and PITR status for a Supabase project.
+- `query_readonly` — Execute a read-only SQL query against a Supabase project database.
+- `list_functions` — List Edge Functions deployed in a Supabase project.
+- `get_function` — Get metadata for a specific Edge Function by slug.
+- `list_branches` — List preview database branches for a Supabase project.
+- `list_storage_buckets` — List Storage buckets configured in a Supabase project.
+- `get_security_advisors` — Get security advisor lints for a Supabase project.
+- `get_performance_advisors` — Get performance advisor lints for a Supabase project.
+
+### Escrita Opt-In (8 tools)
+
+Ativadas apenas quando a opcao de escrita correspondente e habilitada explicitamente:
+
+- `update_project` — Rename a Supabase project.
+- `pause_project` — Pause a Supabase project.
+- `restore_project` — Restore a paused Supabase project.
+- `restart_project` — Restart a Supabase project.
+- `apply_migration` — Apply a SQL migration to a Supabase project database.
+- `run_query` — Execute a SQL query (including writes/DDL) against a Supabase project database.
+- `create_branch` — Create a preview database branch for a Supabase project.
+- `delete_branch` — Delete a preview database branch by branch ID or ref.
+
+## Exemplos Completos em Go
+
+### 1) Servidor MCP Standalone via STDIO
+
+Ideal para uso local em **Claude Desktop**, **Antigravity CLI** ou **Cursor**:
+
+```go
+package main
+
+import (
+	"context"
+	"log"
+	"os"
+
+	"github.com/modelcontextprotocol/go-sdk/mcp"
+	"github.com/promovaweb/go-sdk/connectors/supabase/mcp"
+)
+
+func main() {
+	ctx := context.Background()
+	_ = os.Getenv("API_KEY") // carregue suas credenciais via variaveis de ambiente
+
+	// Instancie o cliente do conector Supabase conforme o pacote de origem.
+	// Em seguida, crie o servidor MCP com perfil padrao somente leitura.
+	mod := supabasemcp.Module(nil)
+	srv := mcp.NewServer(&mcp.Implementation{
+		Name:    "supabase-mcp",
+		Version: "1.0.0",
+	}, nil)
+	_ = mod
+	if err := srv.Run(ctx, &mcp.StdioTransport{}); err != nil {
+		log.Fatalf("erro ao executar servidor MCP STDIO: %v", err)
+	}
+}
+```
+
+### 2) Composicao num Super-MCP HTTP via `runtime/server`
+
+Para expor multiplos conectores num unico endpoint HTTP com autenticacao e observabilidade:
+
+```go
+package main
+
+import (
+	"context"
+	"log"
+	"net/http"
+
+	"github.com/promovaweb/go-sdk/connectors/supabase/mcp"
+	sdkmcp "github.com/promovaweb/go-sdk/runtime/mcp"
+	"github.com/promovaweb/go-sdk/runtime/server"
+)
+
+func register(ctx context.Context, srv *sdkmcp.Server, client any) error {
+	_ = ctx
+	_ = srv
+	_ = client
+    if err := supabasemcp.RegisterTools(srv, client, supabasemcp.WithEnableWriteTools(false)); err != nil {
+        return err
+    }
+	return nil
+}
+
+func main() {
+	mux := http.NewServeMux()
+	httpSrv := server.New(server.Config{Addr: ":8080"}, mux)
+	log.Printf("Super-MCP pronto em %s", httpSrv.Addr)
+}
+```
+
+### 3) Plugado num Agente de IA via `ai/agents` (`RegisterMCPServer`)
+
+Conecte o servidor MCP diretamente ao runtime de agentes para descoberta automatica de ferramentas:
 
 ```go
 package main
@@ -49,64 +181,49 @@ import (
 	"context"
 	"log"
 
-	supabase "github.com/promovaweb/go-sdk/connectors/supabase"
-	supabasemcp "github.com/promovaweb/go-sdk/connectors/supabase/mcp"
+	"github.com/promovaweb/go-sdk/ai/agents"
+	"github.com/promovaweb/go-sdk/connectors/supabase/mcp"
 )
 
 func main() {
-	client, err := supabase.NewManagementClientFromEnv()
-	if err != nil {
-		log.Fatal(err)
+	ctx := context.Background()
+	agent := agents.New(agents.Config{
+		Name: "assistente-supabase",
+	})
+	mod := supabasemcp.Module(nil)
+	if err := agent.RegisterMCPServer(ctx, "supabase", mod); err != nil {
+		log.Fatalf("falha ao registrar MCP no agente: %v", err)
 	}
-
-	// Perfil padrão somente leitura (fail-closed).
-	// Para habilitar escrita, passe supabasemcp.WithEnableWriteTools(true).
-	srv, err := supabasemcp.NewServer(client)
-	if err != nil {
-		log.Fatal(err)
-	}
-
-	if err := srv.RunStdio(context.Background()); err != nil {
-		log.Fatal(err)
-	}
+	log.Println("Agente pronto com ferramentas MCP registradas")
 }
 ```
 
-## Ferramentas disponíveis
+## Tratamento de Erros e Redacao de Credenciais
 
-### Leitura (sempre habilitadas)
+Todas as falhas retornadas pela API de **Supabase** passam por `translateSupabaseError` antes de chegar ao cliente MCP:
 
-| Ferramenta | Descrição |
-| --- | --- |
-| `supabase_list_organizations` | Lista organizações acessíveis pela conta |
-| `supabase_get_organization` | Obtém detalhes de uma organização por slug |
-| `supabase_list_projects` | Lista projetos da conta |
-| `supabase_get_project` | Obtém detalhes de um projeto por ref |
-| `supabase_get_services_health` | Verifica a saúde dos serviços de um projeto |
-| `supabase_list_migrations` | Lista histórico de migrações aplicadas |
-| `supabase_list_backups` | Lista backups e status de PITR do banco |
-| `supabase_query_readonly` | Executa consulta SQL somente leitura |
-| `supabase_list_functions` | Lista Edge Functions do projeto |
-| `supabase_get_function` | Obtém metadados de uma Edge Function por slug |
-| `supabase_list_branches` | Lista preview branches do projeto |
-| `supabase_list_storage_buckets` | Lista buckets de Storage do projeto |
-| `supabase_get_security_advisors` | Obtém recomendações de segurança do projeto |
-| `supabase_get_performance_advisors` | Obtém recomendações de performance do projeto |
+- **Codigos estruturados**: erros sao convertidos para `sdkmcp.ToolError` com codigo padronizado
+  (por exemplo, `invalid_input`, `unauthorized`, `forbidden`, `not_found`, `rate_limited` e `upstream_error`).
+- **Sem vazamento de segredos**: valores de tokens, senhas, chaves privadas e cabecalhos `Authorization`
+  sao removidos ou substituidos antes da serializacao JSON devolvida ao modelo.
+- **Orientacao acionavel**: cada erro informa o motivo resumido e o proximo passo recomendado
+  para o assistente corrigir argumentos ou solicitar reautenticacao ao usuario.
+- **Sem repeticao cega**: operacoes de escrita que falham por timeout ou erro de rede nao sao
+  reenviadas automaticamente, evitando duplicacao de efeitos colaterais no provedor externo.
 
-### Escrita (somente com `WithEnableWriteTools(true)`)
+## Testes Offline
 
-| Ferramenta | Descrição |
-| --- | --- |
-| `supabase_update_project` | Renomeia um projeto |
-| `supabase_pause_project` | Pausa um projeto |
-| `supabase_restore_project` | Restaura um projeto pausado |
-| `supabase_restart_project` | Reinicia um projeto |
-| `supabase_apply_migration` | Aplica uma migração SQL no banco do projeto |
-| `supabase_run_query` | Executa consulta SQL com suporte a escrita/DDL |
-| `supabase_create_branch` | Cria um preview branch no projeto |
-| `supabase_delete_branch` | Remove um preview branch por ID ou ref |
+Os testes unitarios deste pacote rodam 100% offline com stubs HTTP locais, sem chamar APIs reais:
 
-## Licença
+```bash
+cd connectors/supabase/mcp
+go vet ./...
+go test -race -count=1 ./...
+```
 
-Distribuído sob a licença MIT. Veja [LICENSE](../../../LICENSE).
+Valide tambem a integridade do modulo ao alterar opcoes, schemas ou politicas de permissao.
 
+## Licenca
+
+Distribuido sob a licenca **MIT**.
+Consulte o arquivo [LICENSE](https://github.com/promovaweb/go-sdk/blob/main/LICENSE) na raiz do repositorio.

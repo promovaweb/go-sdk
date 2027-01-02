@@ -154,6 +154,27 @@ func main() {
 - Middlewares: `RequireActiveSubscription(extractor)` (HTTP 402) e `RequireFeature(extractor, feature)` (HTTP 403).
 - Hooks de scheduler: `ProcessTrialExpirations`, `ProcessDunning`, `ResetQuotaCycles`.
 
+### Migrations SQL & SQLStore
+
+O módulo embute suas migrations SQL (compatíveis com PostgreSQL e SQLite, prontas para `infra/db.Migrator`, com valores monetários 100% em `BIGINT` centavos) e oferece `SQLStore` sobre `*sql.DB` puro (zero CGO):
+
+```go
+store, err := billing.NewSQLStore(db, billing.WithPostgresPlaceholders()) // omita para SQLite (?)
+if err != nil {
+	log.Fatal(err)
+}
+svc := billing.NewService(store)
+
+// Migrations embutidas (fs.FS) prontas para infra/db.Migrator:
+mfs := billing.Migrations()
+_ = mfs
+```
+
+- `Migrations() fs.FS`: retorna os arquivos SQL embutidos em `migrations/*.sql` cobrindo `products`, `plans`, `addons`, `billing_profiles`, `payment_methods`, `subscriptions`, `trial_redemptions`, `allowance_grants`, `entitlements`, `usage_logs`, `invoices`, `refunds`, `credit_notes`, `coupons`, `audit_logs` e `billing_sequences`.
+- `NewSQLStore(db *sql.DB, opts ...SQLOption) (*SQLStore, error)`: implementa `Store` com isolamento por `tenant_id`.
+- `WithPostgresPlaceholders() SQLOption`: converte placeholders `?` para `$1, $2, ...`.
+- `ErrNilDB`: erro retornado quando `db == nil`.
+
 ---
 
 ## Licença
