@@ -61,6 +61,8 @@ Os módulos são organizados em **6 famílias oficiais**: `core/`, `runtime/`, `
 - `infra/mail/driver/ses` — [README](../infra/mail/driver/ses/README.md) · [Referência](modules/mail-ses.md)
 - `infra/media` — [README](../infra/media/README.md) · [Referência](modules/media.md)
 - `infra/notify` — [README](../infra/notify/README.md) · [Referência](modules/notify.md)
+- `infra/reports` — [README](../infra/reports/README.md) · [Referência](modules/reports.md)
+- `infra/reports/renderer/cloudflare` — [README](../infra/reports/renderer/cloudflare/README.md) · [Referência](modules/reports-cloudflare.md)
 - `infra/scheduler` — [README](../infra/scheduler/README.md) · [Referência](modules/scheduler.md)
 - `infra/storage` — [README](../infra/storage/README.md) · [Referência](modules/storage.md)
 - `infra/storage/driver/local` — [README](../infra/storage/driver/local/README.md) · [Referência](modules/storage-local.md)
