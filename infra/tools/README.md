@@ -1,10 +1,19 @@
-# `infra/tools`: Camada Unificada para Ferramentas CLI de Servidor Linux
+# `infra/tools`: Registry e Wrappers Seguros para Ferramentas de CLI
 
 [![Go Reference](https://pkg.go.dev/badge/github.com/promovaweb/go-sdk/infra/tools.svg)](https://pkg.go.dev/github.com/promovaweb/go-sdk/infra/tools)
 
-O módulo `infra/tools` oferece uma camada unificada, segura e 100% testável offline para executar ferramentas CLI de servidor Linux (`whisper`, `soffice`, `pandoc`, `gs`, `pdftotext`, `pdfinfo`, `cwebp` e `avifenc`).
+O pacote `tools` fornece um catálogo (`Registry`) de binários externos, execução segura sem shell via `CommandRunner` e wrappers prontos para `whisper`, `libreoffice`, `pandoc`, `ghostscript`, `poppler` e otimizadores de imagem — usando **apenas a biblioteca padrão do Go**.
 
-Todos os comandos são executados diretamente via `os/exec` sem invocar shell intermediário (`sh -c`), com suporte a `Timeout`, `IdleTimeout`, `MaxOutputBytes`, catálogo `Registry` e injeção de `CommandRunner` (`ExecRunner` / `FakeRunner`).
+## Visão Geral e Casos de Uso
+
+Serviços de processamento de documentos, transcrição de áudio e otimização de arquivos costumam depender de ferramentas de linha de comando instaladas no sistema operacional. Invocar `os/exec` diretamente em todo o código dificulta testes, validação de disponibilidade e controle de saída.
+
+O `infra/tools` centraliza esse padrão:
+
+- **Catálogo declarativo:** `DefaultRegistry()` registra especificações (`ToolSpec`) das ferramentas suportadas, permitindo checar disponibilidade com `Check` e `CheckAll`.
+- **Execução padronizada:** `ExecRunner` executa comandos diretamente com captura limitada de saída (`limitedWriter`) e respeito a `context.Context`.
+- **Wrappers tipados:** `WhisperTool`, `LibreOfficeTool`, `PandocTool`, `GhostscriptTool`, `PopplerTool` e `ImageOptTool`.
+- **Testes determinísticos offline:** `FakeRunner` simula caminhos no `PATH`, resultados e erros para qualquer binário sem precisar instalar nada no ambiente de CI.
 
 ---
 
@@ -45,32 +54,34 @@ go get github.com/promovaweb/go-sdk/infra/tools
 
 - **Módulo:** `github.com/promovaweb/go-sdk/infra/tools`
 - **Versão mínima do Go:** `go 1.27`
-- **Dependências Go:** zero (biblioteca padrão pura).
+- **Dependências externas Go:** nenhuma (apenas biblioteca padrão do Go).
+- **Binários opcionais no sistema operacional:**
 
-### Dependências de Servidor (`apt` / `apk` / `brew`)
+```bash
+# Debian / Ubuntu
+sudo apt-get update && sudo apt-get install -y libreoffice pandoc ghostscript poppler-utils
 
-| Binário | Debian / Ubuntu (`apt`) | Alpine (`apk`) | macOS (`brew`) |
-| --- | --- | --- | --- |
-| `whisper` | `pipx install openai-whisper` | `pip install openai-whisper` | `brew install openai-whisper` |
-| `soffice` | `sudo apt-get install -y libreoffice-core` | `apk add --no-cache libreoffice` | `brew install --cask libreoffice` |
-| `pandoc` | `sudo apt-get install -y pandoc` | `apk add --no-cache pandoc` | `brew install pandoc` |
-| `gs` | `sudo apt-get install -y ghostscript` | `apk add --no-cache ghostscript` | `brew install ghostscript` |
-| `pdftotext` | `sudo apt-get install -y poppler-utils` | `apk add --no-cache poppler-utils` | `brew install poppler` |
-| `pdfinfo` | `sudo apt-get install -y poppler-utils` | `apk add --no-cache poppler-utils` | `brew install poppler` |
-| `cwebp` | `sudo apt-get install -y webp` | `apk add --no-cache libwebp-tools` | `brew install webp` |
-| `avifenc` | `sudo apt-get install -y libavif-bin` | `apk add --no-cache libavif-apps` | `brew install libavif` |
+# Alpine Linux
+apk add --no-cache libreoffice pandoc ghostscript poppler-utils
+
+# macOS (Homebrew)
+brew install libreoffice pandoc ghostscript poppler
+```
 
 ---
 
 ## Arquitetura e Segurança
 
-- **Zero shell intermediário:** argumentos são passados diretamente para `os/exec.CommandContext`.
-- **Limites de execução:** `Timeout`, `IdleTimeout` e `MaxOutputBytes` evitam processos zumbis e exaustão de memória.
-- **Testabilidade offline:** `FakeRunner` permite testar todos os wrappers sem instalar binários no CI.
+- **Zero shell:** todos os comandos são executados com `name` e `args` separados via `RunRequest`, evitando command injection.
+- **Erros tipados:** quando um binário não é encontrado no `PATH`, retorna `*BinaryNotFoundError` com `Unwrap()` compatível com `errors.Is` e `errors.As`.
+- **Isolamento de memória:** a saída de `stdout`/`stderr` é protegida contra consumo ilimitado por um writer com teto de bytes.
+- **Substituição limpa em testes:** `FakeRunner` suporta `SetPath`, `RemovePath`, `SetResult`, `SetHandler`, `Calls` e `Reset`.
 
 ---
 
 ## Exemplos de Uso
+
+### 1. Setup Básico: Verificar Ferramentas Disponíveis
 
 ```go
 package main
@@ -78,24 +89,77 @@ package main
 import (
 	"context"
 	"fmt"
-	"log"
 
 	"github.com/promovaweb/go-sdk/infra/tools"
 )
 
 func main() {
-	ctx := context.Background()
+	reg := tools.DefaultRegistry()
 	runner := tools.NewExecRunner()
 
-	reg := tools.DefaultRegistry()
-	for _, st := range reg.CheckAll(ctx, runner) {
-		fmt.Printf("%-10s disponivel=%v versao=%q\n", st.Name, st.Available, st.Version)
+	for _, status := range reg.CheckAll(context.Background(), runner) {
+		fmt.Printf("%s: disponível=%v caminho=%s\n", status.Name, status.Available, status.Path)
+	}
+}
+```
+
+### 2. Uso Avançado: Transcrição e Conversão de PDF com `FakeRunner`
+
+```go
+package main
+
+import (
+	"context"
+	"fmt"
+
+	"github.com/promovaweb/go-sdk/infra/tools"
+)
+
+func main() {
+	runner := tools.NewFakeRunner()
+	runner.SetPath("pdftotext", "/usr/bin/pdftotext")
+	runner.SetResult("pdftotext", tools.RunResult{Stdout: []byte("Texto extraído")}, nil)
+
+	poppler := tools.NewPopplerTool(runner)
+	text, err := poppler.ExtractText(context.Background(), "contrato.pdf")
+	if err != nil {
+		panic(err)
+	}
+	fmt.Printf("Texto: %s (chamadas=%d)\n", text, len(runner.Calls()))
+}
+```
+
+### 3. Integração com `infra/tempdir` para Conversão de Documentos
+
+```go
+package main
+
+import (
+	"context"
+
+	"github.com/promovaweb/go-sdk/infra/tempdir"
+	"github.com/promovaweb/go-sdk/infra/tools"
+)
+
+func converterDocxParaPDF(ctx context.Context, inputPath string) error {
+	mgr, err := tempdir.NewManager()
+	if err != nil {
+		return err
+	}
+	scope, err := mgr.NewScope(ctx, tempdir.WithLabel("office-convert"))
+	if err != nil {
+		return err
+	}
+	defer scope.Close()
+
+	outDir, err := scope.Path("out")
+	if err != nil {
+		return err
 	}
 
-	gs := tools.NewGhostscriptTool(runner)
-	if _, err := gs.CompressPDF(ctx, "entrada.pdf", "saida.pdf", "ebook"); err != nil {
-		log.Fatal(err)
-	}
+	office := tools.NewLibreOfficeTool(tools.NewExecRunner())
+	_, err = office.ConvertTo(ctx, inputPath, "pdf", outDir)
+	return err
 }
 ```
 
@@ -103,13 +167,29 @@ func main() {
 
 ## Referência Completa da API
 
-- **`WhisperTool`**: `Transcribe(ctx, inputPath, model, language, outputFormat)`.
-- **`LibreOfficeTool`**: `ConvertTo(ctx, inputPath, targetFormat, outDir)`.
-- **`PandocTool`**: `Convert(ctx, inputPath, fromFormat, toFormat, outputPath)`.
-- **`GhostscriptTool`**: `CompressPDF(ctx, inputPath, outputPath, quality)` e `MergePDFs(ctx, inputs, outputPath)`.
-- **`PopplerTool`**: `ExtractText(ctx, pdfPath)` e `Info(ctx, pdfPath)`.
-- **`ImageOptTool`**: `ToWebP(ctx, inputPath, outputPath, quality)` e `ToAVIF(ctx, inputPath, outputPath, quality)`.
-- **Erros sentinela:** `ErrBinaryNotFound` (`*BinaryNotFoundError`), `ErrToolNotRegistered`, `ErrTimeout`, `ErrIdleTimeout`, `ErrOutputLimitExceeded`, `ErrInvalidInput`.
+### Registry e Erros
+
+- `BinaryNotFoundError` (`Error() string`, `Unwrap() error`)
+- `ToolSpec`, `CheckStatus`, `Registry`
+- `NewRegistry() *Registry`, `DefaultRegistry() *Registry`
+- `Register(spec ToolSpec) error`, `Get(name string) (ToolSpec, error)`, `List() []ToolSpec`
+- `Check(ctx context.Context, runner CommandRunner, name string) (CheckStatus, error)`
+- `CheckAll(ctx context.Context, runner CommandRunner) []CheckStatus`
+
+### Runner
+
+- `RunRequest`, `RunResult`, `CommandRunner` (interface)
+- `ExecRunner` (`NewExecRunner`, `LookPath`, `Run`)
+- `FakeRunner` (`NewFakeRunner`, `SetPath`, `RemovePath`, `SetResult`, `SetHandler`, `LookPath`, `Run`, `Calls`, `Reset`)
+
+### Wrappers
+
+- `WhisperTool` (`NewWhisperTool`, `Transcribe`)
+- `LibreOfficeTool` (`NewLibreOfficeTool`, `ConvertTo`)
+- `PandocTool` (`NewPandocTool`, `Convert`)
+- `GhostscriptTool` (`NewGhostscriptTool`, `CompressPDF`, `MergePDFs`)
+- `PopplerTool` (`NewPopplerTool`, `ExtractText`, `Info`)
+- `ImageOptTool` (`NewImageOptTool`)
 
 ---
 

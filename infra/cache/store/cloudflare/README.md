@@ -160,6 +160,61 @@ cd infra/cache/store/cloudflare && GOWORK=off go vet ./... && GOWORK=off go test
 
 ---
 
+
+---
+
+## Guia de Integração e Boas Práticas
+
+O módulo `infra/cache/store/cloudflare` (`github.com/promovaweb/go-sdk/infra/cache/store/cloudflare`) segue os padrões do Promovaweb Go SDK para facilitar adoção incremental, testes offline e baixo acoplamento entre camadas.
+
+### Operação em Produção
+
+- **Propagação de contexto:** passe sempre um `context.Context` com timeout ou cancelamento explícito nas chamadas de I/O, rede ou subprocessos.
+- **Isolamento de credenciais:** carregue tokens, chaves e DSNs de variáveis de ambiente ou cofre de segredos; nunca versione credenciais no repositório.
+- **Validação na inicialização:** valide configurações e dependências logo no bootstrap da aplicação para falhar rápido antes de aceitar tráfego.
+- **Observabilidade:** registre erros com `fmt.Errorf("...: %w", err)` preservando erros sentinela para checagens com `errors.Is` e `errors.As`.
+- **Testes determinísticos:** execute `go vet ./...` e `go test -race ./...` em CI sem depender de serviços externos.
+
+### Resumo de Símbolos Exportados (Extraído do Código)
+
+- **Tipos e interfaces:** `Config`, `Option`, `APIError`, `Store`.
+- **Opções `With*`:** `WithHTTPClient`, `WithBaseURL`, `WithKeyPrefix`.
+- **Construtores e funções:** `New`.
+- **Métodos principais:** `Error`, `Get`, `Set`, `Delete`, `Has`, `Clear`.
+
+### Checklist de Adoção
+
+1. Adicione o módulo com `go get github.com/promovaweb/go-sdk/infra/cache/store/cloudflare`.
+2. Defina limites de timeout e retry compatíveis com o SLA do serviço consumidor.
+3. Confirme que não há migrations SQL pendentes para este módulo.
+4. Cubra o caminho feliz e o tratamento de erros com testes offline usando `GOWORK=off go test -race ./...`.
+
+### Comandos Úteis de Verificação
+
+```bash
+cd infra/cache/store/cloudflare && GOWORK=off go vet ./...
+cd infra/cache/store/cloudflare && GOWORK=off go test -race -count=1 ./...
+```
+
+### Compatibilidade com Outros Módulos do SDK
+
+- Integra-se naturalmente com `core/doctor` para verificações de saúde no startup.
+- Pode ser combinado com `runtime/events` e `infra/notify` para alertas e auditoria de falhas operacionais.
+- Mantém compatibilidade com execução isolada (`GOWORK=off`) e em workspace Go (`go.work`).
+
+---
+
+
+### Notas de Manutenção
+
+- Ao adicionar novas opções `With*` ou métodos exportados, atualize este README no mesmo PR.
+- Evite dependências externas desnecessárias para manter o tempo de compilação baixo.
+- Prefira interfaces pequenas e doubles em memória para testes rápidos e confiáveis.
+- Mantenha mensagens de erro claras, acionáveis e em conformidade com o padrão do SDK.
+- Revise periodicamente os limites de timeout, tamanho de payload e concorrência.
+
+---
+
 ## Licença
 
 Distribuído sob a licença MIT. Consulte o arquivo `LICENSE` na raiz do repositório.
