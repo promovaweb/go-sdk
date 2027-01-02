@@ -88,6 +88,7 @@ Os módulos são organizados em **6 famílias oficiais**: `core/`, `runtime/`, `
 - `ai/agents` — [README](../ai/agents/README.md) · [Referência](modules/ai-agents.md)
 - `ai/guardrails` — [README](../ai/guardrails/README.md) · [Referência](modules/ai-guardrails.md)
 - `ai/memory` — [README](../ai/memory/README.md) · [Referência](modules/ai-memory.md)
+- `ai/prompts` — [README](../ai/prompts/README.md) · [Referência](modules/ai-prompts.md)
 - `ai/provider/openai` — [README](../ai/provider/openai/README.md) · [Referência](modules/ai-openai.md)
 - `ai/provider/anthropic` — [README](../ai/provider/anthropic/README.md) · [Referência](modules/ai-anthropic.md)
 - `ai/provider/gemini` — [README](../ai/provider/gemini/README.md) · [Referência](modules/ai-gemini.md)

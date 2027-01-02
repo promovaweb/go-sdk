@@ -7,6 +7,15 @@ e este projeto adere ao [Versionamento Semântico](https://semver.org/lang/pt-BR
 
 ## [Unreleased]
 
+## [0.39.0] - 2027-01-02
+
+### Added
+- **`ai/prompts/v0.39.0` (Spec 0085 — Prompts Versionados, Playbooks e Personas por Canal, 163 módulos Go):**
+  - **Templates Versionados & A/B Testing:** `PromptTemplate`, `PromptVersion` imutável (`draft`, `published`, `archived`), `PublishVersion`, `RollbackVersion`, validação de variáveis obrigatórias/opcionais e `Experiment` com seleção determinística por `subjectKey`.
+  - **Playbooks / SOPs sob Demanda:** `Playbook` com `Triggers`, `Steps` ordenados, `EscalationRules` e `MatchPlaybooks(ctx, intent, tags, limit)`.
+  - **Personas por Canal & Composição:** `Persona` com `ChannelRules` (`whatsapp`, `email`, `ticket`, `web`, `discord`) e `ComposeSystemPrompt`.
+  - **Persistência SQL + `Migrations() fs.FS`:** `MemoryStore` thread-safe, `SQLStore` sobre `*sql.DB` (zero CGO, `?` e `$1`) e `migrations/0001_create_prompts_tables.sql` (24 módulos com migrations SQL no SDK).
+
 ## [0.38.0] - 2027-01-02
 
 ### Added
