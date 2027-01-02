@@ -52,14 +52,15 @@ Este projeto é aberto e gratuito. Obrigado às empresas que apoiam o trabalho d
 | --- | --- | --- |
 | `gosdk version` | Exibe a versão da CLI (`-v`, `--version`). | — |
 | `gosdk help` | Exibe a ajuda resumida (`-h`, `--help`). | — |
-| `gosdk catalog` | Lista todos os `go.mod` do monorepo por categoria (`foundation`, `module`, `connector`, `connector-mcp`, `cmd`). | `--root <dir>`, `--json` |
+| `gosdk catalog` | Lista todos os `go.mod` do monorepo com metadados completos (família, resumo, MCP, migrations, docs, links GitHub) e gera `catalog.json`. | `--root <dir>`, `--json`, `--write`, `--out <arquivo>` |
+| `gosdk llms` | Gera o arquivo `llms.txt` canônico para agentes de IA com Mapa de Intenções Rápido e 100% dos módulos agrupados por família. | `--root <dir>`, `--write`, `--out <arquivo>` |
 | `gosdk spec list` | Lista todas as specs em `sdkspec/`. | `--root <dir>`, `--json` |
 | `gosdk spec new` | Cria uma nova spec em `sdkspec/` e a registra em `SDKSPEC.md`. | `--root <dir>`, `--title <título>`, `--id <NNNN>`, `--status <status>`, `--release <versão>` |
 | `gosdk spec status` | Atualiza o status (e opcionalmente o release) de uma spec e sincroniza `SDKSPEC.md`. | `--root <dir>`, `--id <NNNN>`, `--status <status>`, `--release <versão>` |
 | `gosdk spec check` | Valida formato, ordem das seções, status, checkboxes e sincronia entre `sdkspec/` e `SDKSPEC.md`. | `--root <dir>` |
 | `gosdk scaffold connector <nome>` | Gera um esqueleto de connector `stdlib`-only em `connectors/<nome>/` (`go.mod`, `README.md`, `doc.go`, `<nome>.go`, `<nome>_test.go`). | `--root <dir>` |
 | `gosdk scaffold module <nome>` | Gera um esqueleto de módulo de domínio `stdlib`-only em `modules/<nome>/` (`go.mod`, `README.md`, `doc.go`, `<nome>.go`, `<nome>_test.go`). | `--root <dir>` |
-| `gosdk check` | Valida isolamento de todos os `go.mod` (`go 1.27`, zero diretivas `replace`) e exige `README.md` não vazio em todo diretório com `go.mod`. | `--root <dir>` |
+| `gosdk check` | Valida isolamento de todos os `go.mod` (`go 1.27`, zero diretivas `replace`), `README.md` não vazio e cobertura 100% em `catalog.json`, `llms.txt` e `skills/go-sdk/SKILL.md` quando presentes. | `--root <dir>` |
 | `gosdk migrations list` | Lista todos os módulos do monorepo que possuem `migrations/*.sql`, seus arquivos e tabelas `CREATE TABLE` detectadas. | `--root <dir>`, `--json` |
 | `gosdk migrations export` | Exporta migrations de módulos selecionados (ou `all`) em formato SQL puro (`--format sql`) ou PHP Laravel 11/12 (`--format laravel`). | `--modules <lista\|all>`, `--format <sql\|laravel>`, `--out <dir>`, `--root <dir>`, `--prefix <YYYY_MM_DD_HHMMSS>` |
 
@@ -113,9 +114,21 @@ Com `--json`:
     }
   ]
 }
+# Gerar catalog.json na raiz do repositório (ou caminho customizado via --out)
+gosdk catalog --root . --write
+gosdk catalog --root . --write --out ./dist/catalog.json
 ```
 
-### `gosdk check`
+### `gosdk llms`
+
+```bash
+# Imprimir llms.txt canônico no stdout
+gosdk llms --root .
+
+# Gravar llms.txt na raiz do repositório (ou caminho customizado via --out)
+gosdk llms --root . --write
+gosdk llms --root . --write --out ./dist/llms.txt
+```
 
 ```bash
 gosdk check --root .

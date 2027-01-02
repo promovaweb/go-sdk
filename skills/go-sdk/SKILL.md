@@ -1,13 +1,61 @@
 ---
 name: go-sdk
-description: Guia oficial do Promovaweb Go SDK (github.com/promovaweb/go-sdk). Use para escolher e integrar módulos nas 6 famílias oficiais (core, runtime, infra, ai, modules, connectors) em projetos Go, Termfy Go, Full-Stack Go ou Laravel Go.
+description: Guia oficial e roteador agêntico do Promovaweb Go SDK (github.com/promovaweb/go-sdk, 157 módulos em 6 famílias). Use para descobrir, escolher, integrar e exportar migrations de módulos em projetos Go, Termfy Go, Full-Stack Go ou Laravel Go.
 ---
 
 # Promovaweb Go SDK
 
-Skill única do monorepo multi-módulo `github.com/promovaweb/go-sdk`. Carregue apenas a referência do módulo necessário para a tarefa atual.
+Skill única e roteador agêntico oficial do monorepo multi-módulo `github.com/promovaweb/go-sdk` (**157 módulos em 6 famílias**). Carregue apenas a referência do módulo necessário para a tarefa atual.
 
-## Leitura sob demanda (`references/`)
+## Descoberta Rápida (Local e GitHub)
+
+### Direto do GitHub (sem precisar clonar)
+- Índice conciso para agentes: `https://raw.githubusercontent.com/promovaweb/go-sdk/main/llms.txt`
+- Catálogo estruturado em JSON: `https://raw.githubusercontent.com/promovaweb/go-sdk/main/catalog.json`
+- Documentação por módulo: `https://github.com/promovaweb/go-sdk/blob/main/docs/modules/<mod>.md`
+
+### Localmente com a CLI `gosdk`
+- Listar catálogo de módulos em JSON:
+  ```bash
+  gosdk catalog --json
+  ```
+- Listar migrations SQL disponíveis nos módulos:
+  ```bash
+  gosdk migrations list
+  ```
+- Exportar migrations no formato Laravel (ou SQL puro) para o projeto alvo:
+  ```bash
+  gosdk migrations export --modules <lista|all> --format laravel --out database/migrations
+  ```
+- Referência da CLI `gosdk`: [references/gosdk.md](references/gosdk.md)
+
+## Mapa de Decisão Rápida por Problema
+
+Se o usuário pedir...
+
+- **SaaS multi-tenant (autenticação, isolamento por tenant e contas):** use `core/identity`, `core/tenant`, `modules/users` e `modules/accounts`. Carregue [references/identity-tenant.md](references/identity-tenant.md), [references/modules/users.md](references/modules/users.md) e [references/modules/accounts.md](references/modules/accounts.md).
+- **RBAC e permissões (papéis, wildcards, Gate/Policy e middlewares HTTP):** use `core/authz`. Carregue [references/authz.md](references/authz.md).
+- **Assinaturas e billing (planos, faturas, trial, Free Tier, cotas, Asaas e Stripe):** use `modules/billing` + `modules/billing/gateway/asaas` ou `modules/billing/gateway/stripe` (e `modules/credits` para saldo FIFO/metered). Carregue [references/modules/billing.md](references/modules/billing.md) e [references/modules/credits.md](references/modules/credits.md).
+- **Chat omnichannel e WhatsApp (atendimento, handoff humano ↔ IA, SLA, CSAT, Orkesio):** use `modules/chat` + `modules/chat/provider/orkesio` (ou `LocalProvider`) e `connectors/orkesio`. Carregue [references/modules/chat.md](references/modules/chat.md) e [references/connectors/orkesio.md](references/connectors/orkesio.md).
+- **CRM comercial (empresas, pipelines/estágios, deals, propostas HTML/PDF, forecast):** use `modules/crm`, `modules/contacts`, `modules/kanban` e `modules/pipeline`. Carregue [references/modules/crm.md](references/modules/crm.md), [references/modules/contacts.md](references/modules/contacts.md), [references/modules/kanban.md](references/modules/kanban.md) e [references/modules/pipeline.md](references/modules/pipeline.md).
+- **Suporte, tickets e SLA (helpdesk, notas internas, escalonamento, IA e CSAT):** use `modules/tickets` (com `modules/billing` para SLA por plano e `ai/agents` para `AIResponder`). Carregue [references/modules/tickets.md](references/modules/tickets.md).
+- **Base de conhecimento e RAG com Gemini (uploads SHA-256, citações, `QueryLog`):** use `modules/knowledge` sobre `ai/filesearch/gemini`. Carregue [references/modules/knowledge.md](references/modules/knowledge.md) e [references/ai-filesearch-gemini.md](references/ai-filesearch-gemini.md).
+- **Agentes de IA com MCP (tools customizadas, `search_knowledge`, memória e `UsageHook`):** use `ai`, `ai/agents` e `runtime/mcp`. Carregue [references/ai.md](references/ai.md), [references/ai-agents.md](references/ai-agents.md) e [references/mcp.md](references/mcp.md).
+- **Webinars e eventos online (séries, fases pre/live/replay/expired, waitlist, `.ics`):** use `modules/webinars`. Carregue [references/modules/webinars.md](references/modules/webinars.md).
+- **Agenda, slots e Google Agenda (múltiplas agendas, livre/ocupado, sync bidirecional):** use `modules/calendar` + `modules/calendar/sync/google` via `connectors/composio/google-calendar`. Carregue [references/modules/calendar.md](references/modules/calendar.md).
+- **Comentários Markdown (polimórficos, anti-XSS, threads, menções, reações, anexos):** use `modules/comments`. Carregue [references/modules/comments.md](references/modules/comments.md).
+- **Biblioteca de mídias e cota R2 (upload, *cascade delete*, cota de bytes por plano):** use `modules/medialibrary` sobre `infra/storage` (`local`, `cloudflare` R2 ou `supabase`). Carregue [references/modules/medialibrary.md](references/modules/medialibrary.md) e [references/storage.md](references/storage.md).
+- **Geração de PDF (Browserless, Chromium/Playwright/Puppeteer ou Cloudflare):** use `infra/pdf` e seus renderers. Carregue [references/pdf.md](references/pdf.md).
+- **Relatórios HTML/PDF/PNG:** use `infra/reports` (+ `renderer/cloudflare`). Carregue [references/reports.md](references/reports.md).
+- **Cron e scheduler (locks distribuídos, histórico SQL, pausa/trigger e alertas):** use `infra/scheduler`. Carregue [references/scheduler.md](references/scheduler.md).
+- **Notificações (in-app SQL, WhatsApp/Orkesio, Discord, Google Chat e e-mail):** use `infra/notify` + `infra/mail`. Carregue [references/notify.md](references/notify.md) e [references/mail.md](references/mail.md).
+- **Arquivos temporários seguros (limpeza em 4 camadas e reaper pós-crash):** use `infra/tempdir`. Carregue [references/tempdir.md](references/tempdir.md).
+- **Ferramentas Linux (Whisper, LibreOffice, Pandoc, Ghostscript, Poppler, WebP/AVIF):** use `infra/tools`. Carregue [references/tools.md](references/tools.md).
+- **Slugs e ShortID (PT-BR/Unicode, palavras reservadas, unicidade SQL e redirect 301):** use `core/slug`. Carregue [references/slug.md](references/slug.md).
+- **Migrations SQL e Laravel (exportação padronizada para banco):** use `infra/db` e a CLI `gosdk migrations list` / `gosdk migrations export --modules <lista|all> --format laravel --out database/migrations`. Carregue [references/db.md](references/db.md) e [references/gosdk.md](references/gosdk.md).
+- **32 conectores com servidor MCP (Asaas, Stripe, Orkesio, Hotmart, ClickUp, Chatwoot, Mautic, n8n, Supabase, Brevo, HubSpot, Todoist, Eduzz, Herdr + suíte Composio com 17 serviços):** use `connectors/<servico>` e `connectors/<servico>/mcp`. Carregue a referência correspondente em `references/connectors/`.
+
+## Leitura sob demanda (`references/`) — Catálogo Completo das 6 Famílias
 
 ### `core/`
 - `core/identity` e `core/tenant` (ator autenticado e multi-tenancy fail-closed): [references/identity-tenant.md](references/identity-tenant.md)
@@ -78,40 +126,40 @@ Skill única do monorepo multi-módulo `github.com/promovaweb/go-sdk`. Carregue 
 - `modules/tickets` (helpdesk `TKT-00001`, SLA dinâmico por plano com pausa/escalonamento, visão pública vs notas internas, `AIResponder`, CSAT, métricas, `Migrations() fs.FS` e `SQLStore`): [references/modules/tickets.md](references/modules/tickets.md)
 - `modules/webinars` (eventos online e séries, redirecionamento por fase `pre`/`live`/`replay`/`expired`, inscrições + waitlist automática, CSV, `.ics`, lembretes, feedback, `Migrations() fs.FS` e `SQLStore`): [references/modules/webinars.md](references/modules/webinars.md)
 
-### `connectors/` e ferramentas
-- Connector Asaas (API v3 + MCP): [references/connectors/asaas.md](references/connectors/asaas.md)
-- Connector Stripe (REST API v1 + Webhooks HMAC + MCP): [references/connectors/stripe.md](references/connectors/stripe.md)
-- Connector Orkesio (API `*.orkesio.dev` + SSE + Webhooks + MCP): [references/connectors/orkesio.md](references/connectors/orkesio.md)
-- Connector Hotmart (Developers API + OAuth 2.0 + Webhooks v2 + MCP): [references/connectors/hotmart.md](references/connectors/hotmart.md)
-- Connector ClickUp (APIs v2 e v3, 211 operações): [references/connectors/clickup.md](references/connectors/clickup.md)
-- Connector Chatwoot (163 operações): [references/connectors/chatwoot.md](references/connectors/chatwoot.md)
-- Connector Mautic (363 rotas): [references/connectors/mautic.md](references/connectors/mautic.md)
-- Connector n8n (227 operações): [references/connectors/n8n.md](references/connectors/n8n.md)
-- Connector Supabase (Management API, 176 operações): [references/connectors/supabase.md](references/connectors/supabase.md)
-- Connector Brevo (API v3, 326 operações): [references/connectors/brevo.md](references/connectors/brevo.md)
-- Connector HubSpot (CRM essencial, 53 operações): [references/connectors/hubspot.md](references/connectors/hubspot.md)
-- Connector Todoist (API v1, 126 operações): [references/connectors/todoist.md](references/connectors/todoist.md)
-- Connector Eduzz (113 operações): [references/connectors/eduzz.md](references/connectors/eduzz.md)
-- Connector Herdr Core (terminais, eventos e tela ao vivo): [references/connectors/herdr.md](references/connectors/herdr.md)
-- Connectors Composio (base v3.1 + 17 serviços + 18 módulos MCP): [references/connectors/composio.md](references/connectors/composio.md)
-- CLI `gosdk` (`catalog`, `spec`, `scaffold`, `check`): [references/gosdk.md](references/gosdk.md)
+### `connectors/` e ferramentas (32 conectores com `/mcp`)
+- `connectors/asaas` (API v3 + MCP): [references/connectors/asaas.md](references/connectors/asaas.md)
+- `connectors/stripe` (REST API v1 + Webhooks HMAC + MCP): [references/connectors/stripe.md](references/connectors/stripe.md)
+- `connectors/orkesio` (API `*.orkesio.dev` + SSE + Webhooks + MCP): [references/connectors/orkesio.md](references/connectors/orkesio.md)
+- `connectors/hotmart` (Developers API + OAuth 2.0 + Webhooks v2 + MCP): [references/connectors/hotmart.md](references/connectors/hotmart.md)
+- `connectors/clickup` (APIs v2 e v3, 211 operações + MCP): [references/connectors/clickup.md](references/connectors/clickup.md)
+- `connectors/chatwoot` (163 operações + MCP): [references/connectors/chatwoot.md](references/connectors/chatwoot.md)
+- `connectors/mautic` (363 rotas + MCP): [references/connectors/mautic.md](references/connectors/mautic.md)
+- `connectors/n8n` (227 operações + MCP): [references/connectors/n8n.md](references/connectors/n8n.md)
+- `connectors/supabase` (Management API, 176 operações + MCP): [references/connectors/supabase.md](references/connectors/supabase.md)
+- `connectors/brevo` (API v3, 326 operações + MCP): [references/connectors/brevo.md](references/connectors/brevo.md)
+- `connectors/hubspot` (CRM essencial, 53 operações + MCP): [references/connectors/hubspot.md](references/connectors/hubspot.md)
+- `connectors/todoist` (API v1, 126 operações + MCP): [references/connectors/todoist.md](references/connectors/todoist.md)
+- `connectors/eduzz` (113 operações + MCP): [references/connectors/eduzz.md](references/connectors/eduzz.md)
+- `connectors/herdr` (terminais, eventos e tela ao vivo + MCP): [references/connectors/herdr.md](references/connectors/herdr.md)
+- `connectors/composio` (base v3.1 + 17 serviços + 18 módulos MCP: `discord`, `facebook`, `gmail`, `google-calendar`, `google-docs`, `google-drive`, `google-meet`, `google-sheets`, `google-tasks`, `instagram`, `linkedin`, `meta-ads`, `notion`, `slack`, `tiktok`, `youtube`, `zoom`): [references/connectors/composio.md](references/connectors/composio.md)
+- CLI `gosdk` (`catalog`, `migrations`, `spec`, `scaffold`, `check`): [references/gosdk.md](references/gosdk.md)
 
 ## Arquitetura multi-módulo em 6 famílias
 
 Cada pacote possui seu próprio `go.mod` com versionamento sincronizado (`<família>/<módulo>/vX.Y.Z`):
 
-- `core/`: fundações sem acoplamento de transporte (`identity`, `tenant`, `vault`, `authz`, `config`).
-- `runtime/`: superfícies de execução e rede (`mcp`, `cli`, `tui`, `server`, `router`, `api`, `webhooks`).
-- `infra/`: persistência, filas, jobs, e-mail, notificações e workflows (`db`, `cache`, `queue`, `jobs`, `mail`, `notify`, `workflow` e seus drivers).
-- `ai/`: camada de inteligência artificial e provedores.
-- `modules/`: blocos de domínio multi-tenant (`users`, `accounts`, `contacts`, `activitylog`, `billing`, `tags`, `timeline`, `calendar`, `chat`, `kanban`, `pipeline`, `credits`, `licensing`).
+- `core/`: fundações sem acoplamento de transporte (`identity`, `tenant`, `vault`, `authz`, `config`, `spec`, `doctor`, `brand`, `scaffold`, `collections`, `slug`).
+- `runtime/`: superfícies de execução e rede (`mcp`, `cli`, `tui`, `server`, `router`, `api`, `webhooks`, `events`, `agentrun`, `openapi`, `proxy`).
+- `infra/`: persistência, filas, jobs, e-mail, notificações, mídia, PDF e workflows (`db`, `cache`, `csv`, `queue`, `jobs`, `mail`, `media`, `notify`, `pdf`, `reports`, `scheduler`, `storage`, `tempdir`, `tools`, `workflow` e seus drivers).
+- `ai/`: camada de inteligência artificial, agentes, RAG e provedores (`ai`, `agents`, `filesearch/gemini`, `media` e `provider/*`).
+- `modules/`: blocos de domínio multi-tenant (`users`, `contacts`, `accounts`, `activitylog`, `billing`, `tags`, `timeline`, `calendar`, `chat`, `comments`, `crm`, `knowledge`, `kanban`, `pipeline`, `credits`, `licensing`, `medialibrary`, `tickets`, `webinars`).
 - `connectors/`: integrações externas com clients em biblioteca padrão pura e submódulo `/mcp` separado.
 
 ## Uso nos alvos oficiais
 
 - **Termfy Go:** combine `runtime/cli`, `runtime/tui`, `core/vault`, `core/identity`, `core/tenant` e `runtime/mcp` conforme o perfil do comando.
 - **Full-Stack Go Starter Kit:** combine `core/identity`, `core/tenant`, `runtime/mcp`, `runtime/mcp/store/sqlite` e `runtime/server` para entregar `/api/v1`, OpenAPI, SPA embutido e `/mcp` no mesmo binário.
-- **Laravel Go:** conecte `core/identity`, `core/tenant`, `core/authz`, `core/config`, `runtime/router` e `infra/jobs` em middlewares `net/http` e exponha ferramentas via `runtime/mcp` e `runtime/server`.
+- **Laravel Go:** conecte `core/identity`, `core/tenant`, `core/authz`, `core/config`, `runtime/router` e `infra/jobs` em middlewares `net/http`, exporte migrations com `gosdk migrations export --format laravel` e exponha ferramentas via `runtime/mcp` e `runtime/server`.
 
 ## Instalação
 
