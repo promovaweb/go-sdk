@@ -20,6 +20,7 @@ Os módulos são organizados em **6 famílias oficiais**: `core/`, `runtime/`, `
 - `core/authz` — [README](../core/authz/README.md) · [Referência](modules/authz.md)
 - `core/config` — [README](../core/config/README.md) · [Referência](modules/config.md)
 - `core/spec` — [README](../core/spec/README.md) · [Referência](modules/spec.md)
+- `core/doctor` — [README](../core/doctor/README.md) · [Referência](modules/doctor.md)
 
 ### `runtime/` — Superfícies de execução e transporte
 
@@ -33,6 +34,8 @@ Os módulos são organizados em **6 famílias oficiais**: `core/`, `runtime/`, `
 - `runtime/webhooks` — [README](../runtime/webhooks/README.md) · [Referência](modules/webhooks.md)
 - `runtime/events` — [README](../runtime/events/README.md) · [Referência](modules/events.md)
 - `runtime/agentrun` — [README](../runtime/agentrun/README.md) · [Referência](modules/agentrun.md)
+- `runtime/openapi` — [README](../runtime/openapi/README.md) · [Referência](modules/openapi.md)
+- `runtime/proxy` — [README](../runtime/proxy/README.md) · [Referência](modules/proxy.md)
 
 ### `infra/` — Persistência, mensageria e drivers
 
