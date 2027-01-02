@@ -6,6 +6,7 @@ Serviços de infraestrutura do **Promovaweb Go SDK** com núcleos em biblioteca 
 
 - **[`infra/db`](db/README.md)** — Migrador SQL (`Migrator`), `WithTx`, `HealthCheck` e `TenantScope` *fail-closed*. Drivers: [`cloudflare` (D1)](db/driver/cloudflare/README.md) · [`supabase` (Postgres + PostgREST API)](db/driver/supabase/README.md).
 - **[`infra/cache`](cache/README.md)** — `Store`, `MemoryStore` com TTL/LRU, `NamespacedStore` e `Remember[T]`. Driver: [`cloudflare` (Workers KV)](cache/store/cloudflare/README.md).
+- **[`infra/csv`](csv/README.md)** — Importação e exportação CSV em streaming (`Import[T]`, `Export[T]`) com detecção automática de delimitador, BOM UTF-8 e proteção contra CSV Formula Injection. *(stdlib pura)*
 - **[`infra/queue`](queue/README.md)** — Fila `Queue`, `MemoryQueue` com agendamento/DLQ e `WorkerPool`. Drivers: [`sql`](queue/store/sql/README.md) · [`redis`](queue/store/redis/README.md) · [`rabbitmq`](queue/store/rabbitmq/README.md) · [`cloudflare`](queue/store/cloudflare/README.md) · [`supabase`](queue/store/supabase/README.md).
 - **[`infra/jobs`](jobs/README.md)** — `Dispatcher`, `Chain` e `Batch` (`Then`/`Catch`/`Finally`) sobre `infra/queue`.
 - **[`infra/mail`](mail/README.md)** — E-mails transacionais com `Message`, `BuildMIME`, `TemplateRenderer`, `MemoryMailer` e `SMTPMailer`.
