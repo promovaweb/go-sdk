@@ -99,7 +99,7 @@ Blocos multi-tenant *fail-closed* em biblioteca padrão pura sobre `core/identit
 - **[Tags (`modules/tags`)](modules/tags/README.md)** — Taxonomia com `Slugify` e associação polimórfica (`Attach`/`Detach`/`Sync`).
 - **[Timeline (`modules/timeline`)](modules/timeline/README.md)** — Feed cronológico por entidade com pin, arquivamento e filtros.
 - **[Calendar (`modules/calendar`)](modules/calendar/README.md)** — Múltiplas agendas, participantes, preço em centavos, link de reunião, blocos livres/ocupados, cálculo de slots disponíveis, recorrência e sync bidirecional com Google Agenda ([`modules/calendar/sync/google`](modules/calendar/sync/google/README.md)).
-- **[Kanban (`modules/kanban`)](modules/kanban/README.md)** — Quadros, colunas com limite WIP e movimentação atômica de cartões.
+- **[Kanban (`modules/kanban`)](modules/kanban/README.md)** — Quadros e Kanban de Deals multi-tenant com múltiplos pipelines, dono, usuários associados, valor em centavos, contato associado, limite WIP, `FilterCards`, `GetBoardSummary` e `MarkWon`/`MarkLost`.
 - **[Pipeline (`modules/pipeline`)](modules/pipeline/README.md)** — Funis com estágios, probabilidades, histórico de transições e resumo ponderado em centavos.
 - **[Credits (`modules/credits`)](modules/credits/README.md)** — Ledger de créditos e consumo por tenant com lotes FIFO, `Reserve`/`Commit`/`Release`, `RateTable` e `MeteredDebit`.
 - **[Licensing (`modules/licensing`)](modules/licensing/README.md)** — Chaves seriais com checksum SHA-256, ativação de assentos e verificação offline com Ed25519.

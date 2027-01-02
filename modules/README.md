@@ -11,7 +11,7 @@ Módulos de domínio independentes e *fail-closed* do **Promovaweb Go SDK**, con
 - **[`modules/tags`](tags/README.md)** — Taxonomia com `Slugify` e associação polimórfica (`Attach`/`Detach`/`Sync`).
 - **[`modules/timeline`](timeline/README.md)** — Feed cronológico por entidade com pin, arquivamento e filtros.
 - **[`modules/calendar`](calendar/README.md)** — Motor completo de agendas multi-tenant com múltiplas agendas, participantes, valor, link de reunião, blocos livres/ocupados, cálculo de slots disponíveis e sync com Google Agenda ([`sync/google`](calendar/sync/google/README.md) via `connectors/composio/google-calendar`).
-- **[`modules/kanban`](kanban/README.md)** — Quadros, colunas com limite WIP e movimentação atômica de cartões.
+- **[`modules/kanban`](kanban/README.md)** — Quadros e Kanban de Deals multi-tenant com múltiplos pipelines, dono (`OwnerID`), participantes (`AssigneeIDs`), valor em centavos (`ValueCents`), contato associado (`ContactID`), limite WIP, `FilterCards`, `GetBoardSummary` e `MarkWon`/`MarkLost`.
 - **[`modules/pipeline`](pipeline/README.md)** — Funis comerciais e operacionais com estágios, probabilidades, histórico e resumo em centavos (`int64`).
 - **[`modules/credits`](credits/README.md)** — Ledger de créditos e consumo por tenant com expiração FIFO, `Reserve`/`Commit`/`Release`, `RateTable` e `MeteredDebit` em `int64`.
 - **[`modules/licensing`](licensing/README.md)** — Chaves seriais com checksum SHA-256, ativação de assentos e verificação offline assinada com Ed25519.
