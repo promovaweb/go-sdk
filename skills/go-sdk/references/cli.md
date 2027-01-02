@@ -1,10 +1,6 @@
-
 # Usar `cli`
 
-O módulo `github.com/promovaweb/go-sdk/runtime/cli` entrega o motor reutilizável de CLI
-do Promovaweb Go SDK: registro declarativo de comandos, montagem da árvore
-Cobra (`BuildCobraTree`), parser consistente, exportação OpenCLI, saída `--json`,
-flag `--skill` e códigos de saída padronizados.
+O módulo `github.com/promovaweb/go-sdk/runtime/cli` entrega uma fundação declarativa para construir binários CLI em Go: a partir de uma única árvore `*cli.Command`, gera árvore Cobra (`BuildCobraTree`), parser determinístico (`Parse`), `--help`, OpenCLI 0.1 (`--opencli`), autocompletar (`bash`/`zsh`/`fish`), envelope `--json`, flag `--skill` e códigos de saída padronizados.
 
 ## Instalação
 
@@ -12,54 +8,99 @@ flag `--skill` e códigos de saída padronizados.
 go get github.com/promovaweb/go-sdk/runtime/cli
 ```
 
-## Registro declarativo e árvore Cobra
+## Quando usar e integrações recomendadas
 
-Defina a árvore de comandos usando `*cli.Command` e construa o `*cobra.Command`
-com `cli.BuildCobraTree(root)`. O motor preserva opções globais em qualquer
-posição, desativa agrupamento ambíguo de flags curtas e mantém a documentação
-sincronizada com o comportamento real do parser.
+Use `runtime/cli` para padronizar comandos, parsing, saída estruturada e documentação para humanos e agentes no mesmo registro.
+
+- **`runtime/tui`**: mantenha o motor CLI desacoplado da TUI; carregue a interface interativa apenas no subcomando ou flag correspondente.
+- **`core/identity` e `core/tenant`**: monte o contexto nos handlers e delegue a regra de negócio para serviços ou ferramentas MCP.
+- **`core/vault`**: combine `ReadSecret` e `Confirm` para entrada segura de credenciais em terminais interativos.
+
+## Exemplo completo de uso
 
 ```go
 package main
 
 import (
+	"embed"
 	"os"
 
 	"github.com/promovaweb/go-sdk/runtime/cli"
+	"github.com/promovaweb/go-sdk/runtime/cli/skill"
 )
 
+//go:embed docs/*.md
+var docsFS embed.FS
+
 func main() {
+	cli.SetManifest(cli.Manifest{
+		Bin:         "minhacli",
+		Title:       "Minha CLI",
+		Version:     "0.6.1",
+		Description: "CLI declarativa construída com go-sdk/cli.",
+		License:     "MIT",
+	})
+	skill.SetEmbeddedDocs(docsFS)
+
 	root := &cli.Command{
-		Name:        "myapp",
-		Description: "CLI de exemplo",
+		Name:        "minhacli",
+		Description: "Comando raiz.",
 		Subcommands: []*cli.Command{
 			{
-				Name:        "status",
-				Description: "Exibe o estado atual do serviço",
+				Name:        "ping",
+				Description: "Verifica disponibilidade.",
+				Run: func(ctx *cli.Context) (cli.Result, error) {
+					return cli.Result{
+						Data: map[string]any{"pong": true},
+						Text: cli.Color.OK("pong"),
+						Code: cli.ExitSuccess,
+					}, nil
+				},
 			},
 		},
 	}
 
-	cobraCmd := cli.BuildCobraTree(root)
-	if err := cobraCmd.Execute(); err != nil {
-		os.Exit(1)
-	}
+	code := cli.Run(root, os.Args[1:], cli.RunOptions{
+		IO:    cli.DefaultIO(),
+		Skill: skill.SkillText,
+	})
+	os.Exit(int(code))
 }
 ```
 
-## Contrato de saída e automação
+## Códigos de saída (`ExitCode`)
 
-Todo CLI construído com `go-sdk/cli` segue um contrato previsível para humanos
-e agentes:
+| Código | Constante | Nome | Descrição |
+| ---: | --- | --- | --- |
+| `0` | `ExitSuccess` | `SUCCESS` | Operação concluída. |
+| `1` | `ExitGenericError` | `GENERIC_ERROR` | Falha inesperada. |
+| `2` | `ExitUsage` | `USAGE` | Argumentos, opções ou subcomando inválidos. |
+| `3` | `ExitConfig` | `CONFIG` | Configuração ausente ou inválida. |
+| `4` | `ExitCredentials` | `CREDENTIALS` | Credenciais ilegíveis ou chave mestra ausente. |
+| `5` | `ExitNetworkOrAPI` | `NETWORK_OR_API` | Falha de rede ou API. |
+| `6` | `ExitNotFound` | `NOT_FOUND` | Recurso não encontrado. |
+| `7` | `ExitPermission` | `PERMISSION` | Permissão negada no filesystem. |
+| `8` | `ExitNoTTY` | `NO_TTY` | TTY obrigatório. |
+| `9` | `ExitMCP` | `MCP` | Falha no servidor MCP. |
+| `10` | `ExitServer` | `SERVER` | Falha ao iniciar servidor web. |
+| `11` | `ExitAuth` | `AUTH` | Autenticação ou autorização falhou. |
+| `130` | `ExitInterrupted` | `INTERRUPTED` | Processo interrompido. |
 
-- **`--json`**: saída estruturada estável em stdout, sem banners nem ruído decorativo. Logs e diagnósticos vão sempre para stderr.
-- **`--skill`**: expõe a documentação de uso para agentes diretamente do binário (pacote `cli/skill`), aceitando valor opcional separado por espaço.
-- **OpenCLI**: gera o manifesto OpenCLI a partir do registro declarativo de comandos (`opencli.go` e `manifest.go`), evitando divergência entre código e documentação.
-- **Códigos de saída (`exitcodes.go`)**: mapeia erros de uso, validação, autenticação, permissão e falha interna para códigos de saída consistentes.
-- **Autocompletar (`completion.go`)**: gera scripts de completion a partir da árvore registrada.
+## Principais tipos, funções e erros tipados
 
-## Separação de responsabilidades
+- **Tipos centrais**: `Command`, `ArgumentDefinition`, `OptionArgument`, `OptionDefinition`, `Options`, `Context`, `Result`, `Parsed`, `IO`, `SkillProvider`, `RunOptions`, `Manifest`, `Link`, `ExitCode`, `ExitCodeDescription`, `Error`, `ErrorJSON`, `CompletionShell`.
+- **Execução e parsing**: `Run`, `RunCLI`, `RunCLIWithIO`, `DefaultIO`, `Parse`, `BuildCobraTree`, `GlobalOptions`, `FindSubcommand`, `OptionKey`, `(Options).Bool`, `(Options).String`, `(Options).Has`, `(Result).RenderText`.
+- **Manifesto, help, OpenCLI e completion**: `SetManifest`, `GetManifest`, `UsageLine`, `UsageLineFor`, `RenderHelp`, `RenderHelpFor`, `GenerateOpenCLI`, `GenerateOpenCLIFor`, `CompletionShells`, `GenerateCompletion`.
+- **Erros tipados (`*Error`)**: `NewError`, `ErrUsage`, `ErrConfig`, `ErrCredentials`, `ErrNetwork`, `ErrNotFound`, `ErrPermission`, `ErrNoTTY`, `ErrMCP`, `ErrServer`, `ErrAuth`, `ErrInterrupted`, `AsError`, `ClassifyFSError`.
+- **Saída, TTY e skill**: `PrintJSON`, `PrintErrorJSON`, `MarshalJSONIndent`, `MarshalJSONCompact`, `Color`, `ForceColors`, `SetColorPreference`, `Table`, `Section`, `Blocks`, `OnInterrupt`, `IsTTY`, `ReadStdin`, `FirstLine`, `ReadSecret`, `Confirm`, e `skill.SkillText` / `skill.SetEmbeddedDocs` / `skill.CommandReference`.
 
-- Mantenha a lógica de negócio fora da camada `cli/`; comandos apenas validam argumentos, montam o contexto (`identity`, `tenant`) e chamam serviços ou ferramentas MCP.
-- Não acople o motor `cli/` ao pacote `tui/`. Quando o binário tiver modo interativo, carregue a TUI apenas no subcomando ou flag correspondente.
-- Teste parsing, `--json`, `--skill`, manifesto OpenCLI e códigos de saída 100% offline com `go test -race ./...`.
+## Regras práticas e testes offline
+
+- `--json` emite JSON estável em stdout sem banners; logs e diagnósticos vão sempre para stderr.
+- Agrupamento ambíguo de flags curtas (ex.: `-abc`) é rejeitado intencionalmente; use `--key value`, `--key=value` e `--` para encerrar opções.
+- Teste parsing, `--json`, `--skill`, OpenCLI e códigos de saída offline com `go test -race ./runtime/cli/...`.
+
+## Links
+
+- README: https://github.com/promovaweb/go-sdk/blob/main/runtime/cli/README.md
+- Guia completo: https://github.com/promovaweb/go-sdk/blob/main/docs/modules/cli.md

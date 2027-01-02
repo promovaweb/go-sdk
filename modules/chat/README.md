@@ -1,21 +1,24 @@
 # `modules/chat`: Motor Headless de Chat Omnichannel Multi-Tenant
 
 [![Go Reference](https://pkg.go.dev/badge/github.com/promovaweb/go-sdk/modules/chat.svg)](https://pkg.go.dev/github.com/promovaweb/go-sdk/modules/chat)
+[![Licença MIT](https://img.shields.io/github/license/promovaweb/go-sdk)](../../LICENSE)
 
-O módulo `modules/chat` oferece um motor headless de chat e atendimento omnichannel multi-tenant em modo fail-closed (WhatsApp, Instagram, Web standalone e canais customizados). A interface visual fica a cargo da aplicação; o SDK cuida de inboxes, conversas, mensagens, notas internas, persistência SQL/memória, handoff humano <-> IA, observadores, reações, edição, soft delete, busca, ganchos de IA (sentimento, resumo e compactação de histórico), SLA, roteamento automático, macros (`/atalho`), expediente, CSAT, métricas e eventos em tempo real via SSE (`runtime/events`).
+O módulo `modules/chat` oferece um motor headless de chat e atendimento
+omnichannel multi-tenant em modo fail-closed (WhatsApp, Instagram, Web
+standalone e canais customizados). A interface visual fica a cargo da
+aplicação; o SDK gerencia inboxes, conversas, mensagens, notas internas,
+persistência SQL/memória, handoff humano <-> IA, observadores, reações, edição,
+soft delete, busca, ganchos de IA (sentimento, resumo e compactação de
+histórico), SLA, roteamento automático, macros (`/atalho`), expediente, CSAT,
+métricas e eventos em tempo real via `runtime/events`.
 
----
+Use este módulo quando sua aplicação precisar de:
 
-## Instalação e Dependências
-
-```bash
-go get github.com/promovaweb/go-sdk/modules/chat
-```
-
-- **Módulo:** `github.com/promovaweb/go-sdk/modules/chat`
-- **Versão mínima do Go:** `go 1.27`
-- **Dependências internas:** `core/tenant`, `core/identity` e `runtime/events`
-- **Dependências externas:** nenhuma (apenas biblioteca padrão do Go, zero CGO).
+- Central de atendimento omnichannel multi-tenant em Go puro.
+- Alternância auditável entre agentes humanos e agentes de IA (`HandoffToAI` / `HandoffToHuman`).
+- Chat web standalone sem depender de gateway externo (`LocalProvider`).
+- SLA de primeira resposta e resolução com alertas em tempo real.
+- Roteamento automático (`round_robin` / `least_load`) e macros (`/atalho`).
 
 ---
 
@@ -46,18 +49,55 @@ Este projeto é aberto e gratuito. Obrigado às empresas que apoiam o trabalho d
 <!-- markdownlint-restore -->
 <!-- apoio:fim -->
 
-## Recursos Principais
+## Instalação e Dependências
 
-- **Persistência SQL e Migrações Embarcadas:** `MemoryStore` thread-safe para testes offline, `SQLStore` sobre `*sql.DB` (PostgreSQL e SQLite, zero CGO) e `Migrations() fs.FS` com tabelas multi-tenant (`chat_inboxes`, `chat_conversations`, `chat_messages`, `chat_reactions`, `chat_assignments`, `chat_summaries`, `chat_canned_responses`, `chat_ratings`).
-- **Chat Web Standalone (`LocalProvider`):** implementa `Provider` para chat web/in-app 100% independente, sem gateway externo.
-- **Responsáveis, Humano vs IA e Observadores:** `AssigneeKind` (`human`, `ai_agent`, `team`), histórico `AssignmentRecord`, `Transfer`, `HandoffToHuman`, `HandoffToAI`, `ListAssignments`, `AddWatcher` e `RemoveWatcher`.
-- **Reações, Edição, Soft Delete e Busca:** `AddReaction` / `RemoveReaction` idempotentes, `EditMessage`, `DeleteMessage` (soft delete) e `SearchMessages`.
-- **Sentimento, Resumos e Compactação de Histórico:** interface `Analyzer` + `FuncAnalyzer`, `AnalyzeConversationSentiment` (publica `chat.sentiment.updated`), `SummarizeConversation` e `CompactHistory` (consolida mensagens antigas em resumo e marca o lote como compactado).
-- **SLA, Roteamento, Macros, Expediente, CSAT e Métricas:** `SLAPolicy` + `CheckSLAs` (publica `chat.sla.breached`), `AutoAssign` (`round_robin` / `least_load`), CRUD de `CannedResponse` (`/atalho`), `BusinessHours` + `IsWithinBusinessHours`, `SubmitRating` (1..5) e `GetMetrics`.
+Requer Go 1.27 ou superior:
+
+```bash
+go get github.com/promovaweb/go-sdk/modules/chat
+```
+
+- **Módulo:** `github.com/promovaweb/go-sdk/modules/chat`
+- **Dependências internas:** `core/tenant`, `core/identity`, `runtime/events`
+- **Dependências externas:** nenhuma (apenas biblioteca padrão do Go, zero CGO).
 
 ---
 
-## Exemplo Completo
+## Conceitos, Arquitetura e Segurança
+
+### Multi-tenancy Fail-Closed
+
+Toda operação de `Service` exige um tenant válido no `context.Context` via
+`tenant.Require(ctx)`. Inboxes, conversas, mensagens, resumos, macros e
+avaliações CSAT são estritamente isolados por `tenantID`.
+
+### Providers Plugáveis e `LocalProvider`
+
+Cada inbox é vinculada a uma implementação de `Provider` via
+`RegisterProvider(inboxID, provider)`. Para chat web/in-app sem gateway
+externo, use `chat.NewLocalProvider()`. Para WhatsApp/Instagram, use
+`modules/chat/provider/orkesio`.
+
+### Arquitetura do Pacote
+
+```text
+modules/chat/
+  types.go           -> Inbox, Conversation, Message, Participant, SLAPolicy
+  provider.go        -> contrato Provider
+  local_provider.go  -> LocalProvider (chat web standalone)
+  ai_hooks.go        -> Analyzer, FuncAnalyzer, sentimento, resumo e compactação
+  suite.go           -> roteamento, macros, expediente, CSAT e métricas
+  service.go         -> Service, opções With*, handoff, eventos
+  store.go           -> interface Store e MemoryStore thread-safe
+  sql_store.go       -> SQLStore sobre *sql.DB (PostgreSQL e SQLite)
+  migrations.go      -> Migrations() fs.FS embutido via //go:embed
+```
+
+---
+
+## Exemplos de Uso
+
+### 1. Chat Web Standalone com Handoff IA -> Humano
 
 ```go
 package main
@@ -112,14 +152,8 @@ func main() {
 		log.Fatal(err)
 	}
 
-	_, _, err = svc.HandoffToAI(ctx, conv.ID, "bot_triagem", "triagem inicial")
-	if err != nil {
-		log.Fatal(err)
-	}
-	_, _, err = svc.HandoffToHuman(ctx, conv.ID, "agente_joao", "escalonado")
-	if err != nil {
-		log.Fatal(err)
-	}
+	_, _, _ = svc.HandoffToAI(ctx, conv.ID, "bot_triagem", "triagem inicial")
+	_, _, _ = svc.HandoffToHuman(ctx, conv.ID, "agente_joao", "escalonado")
 
 	msg, err := svc.SendMessage(ctx, chat.Message{
 		ConversationID: conv.ID,
@@ -132,22 +166,89 @@ func main() {
 }
 ```
 
+### 2. Reações, Edição, Soft Delete e Busca
+
+```go
+_, _ = svc.AddReaction(ctx, msg.ID, "👍", "visitor_1")
+_, _ = svc.EditMessage(ctx, msg.ID, "Olá Maria! Como posso ajudar hoje?")
+found, _ := svc.SearchMessages(ctx, "ajudar", 20)
+fmt.Printf("Encontradas: %d\n", len(found))
+```
+
+### 3. Sentimento, Resumo e Compactação de Histórico
+
+```go
+svcWithAI := chat.NewService(
+	chat.NewMemoryStore(),
+	chat.WithAnalyzer(chat.FuncAnalyzer(func(ctx context.Context, text string) (chat.AnalysisResult, error) {
+		return chat.AnalysisResult{Sentiment: "positive", Summary: "Cliente atendido"}, nil
+	})),
+)
+_ = svcWithAI
+```
+
 ---
 
-## Eventos SSE (`runtime/events`)
+## Persistência SQL, Migrations e Laravel
 
-- `chat.message.received`: nova mensagem recebida.
-- `chat.message.sent`: mensagem enviada ou nota interna criada.
-- `chat.message.status`: atualização de entrega/leitura.
-- `chat.message.edited` / `chat.message.deleted`: edição ou soft delete.
-- `chat.reaction.updated`: reação adicionada em mensagem.
-- `chat.conversation.updated` / `chat.conversation.assigned`: atualização ou transferência de conversa.
-- `chat.presence.changed`: estado de digitação ou gravação.
-- `chat.sentiment.updated`: resultado de análise de sentimento.
-- `chat.sla.breached`: violação de SLA detectada por `CheckSLAs`.
+```go
+migrator := db.NewMigrator(database)
+if err := migrator.Apply(chat.Migrations()); err != nil {
+	return err
+}
+store, err := chat.NewSQLStore(
+	database,
+	chat.WithPostgresPlaceholders(),
+)
+if err != nil {
+	return err
+}
+svc := chat.NewService(store)
+```
+
+Para exportar as migrations para Laravel:
+
+```bash
+gosdk migrations export --modules chat --format laravel
+```
+
+---
+
+## Referência Completa da API
+
+### Opções de `NewService(store Store, opts ...Option)`
+
+| Opção | Descrição |
+| --- | --- |
+| `WithEventBus(bus *events.Bus)` | Publica eventos em tempo real. |
+| `WithSLAPolicy(p SLAPolicy)` | Define timeouts de primeira resposta e resolução. |
+| `WithAnalyzer(a Analyzer)` | Habilita sentimento, resumo e compactação. |
+| `WithClock(fn func() time.Time)` | Substitui o relógio em testes. |
+
+### Métodos Principais de `Service`
+
+- **Inboxes e Conversas:** `CreateInbox`, `RegisterProvider`, `UpsertConversation`, `ListAssignments`.
+- **Mensagens:** `SendMessage`, `EditMessage`, `DeleteMessage`, `AddReaction`, `RemoveReaction`, `SearchMessages`.
+- **Handoff e Observadores:** `Transfer`, `HandoffToHuman`, `HandoffToAI`, `AddWatcher`, `RemoveWatcher`.
+- **IA e Operação:** `AnalyzeConversationSentiment`, `SummarizeConversation`, `CompactHistory`, `CheckSLAs`, `AutoAssign`, `IsWithinBusinessHours`, `SubmitRating`, `GetMetrics`.
+
+### Eventos Publicados (`runtime/events`)
+
+- `chat.message.received`, `chat.message.sent`, `chat.message.status`
+- `chat.message.edited`, `chat.message.deleted`, `chat.reaction.updated`
+- `chat.conversation.updated`, `chat.conversation.assigned`
+- `chat.presence.changed`, `chat.sentiment.updated`, `chat.sla.breached`
+
+---
+
+## Testes Offline
+
+```bash
+cd modules/chat && go vet ./... && go test -race -v ./...
+```
 
 ---
 
 ## Licença
 
-MIT. Consulte o arquivo `LICENSE` na raiz do repositório.
+MIT License. Consulte o arquivo [LICENSE](../../LICENSE) para mais detalhes.

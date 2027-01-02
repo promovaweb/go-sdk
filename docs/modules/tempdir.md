@@ -1,41 +1,70 @@
-# Módulo `infra/tempdir`
+# `infra/tempdir`
 
-O módulo `github.com/promovaweb/go-sdk/infra/tempdir` fornece gestão automática de diretórios temporários em disco com limpeza em quatro camadas, controle de cotas em bytes e proteção contra path traversal, utilizando apenas a biblioteca padrão do Go.
+Gerenciador automático de diretórios temporários em disco para o **Promovaweb Go SDK** (stdlib pura). Implementa limpeza em **4 camadas** (`Close`/`WithScope`, cancelamento de contexto, `runtime.AddCleanup` no GC e `Sweep`/Reaper pós-crash) e limite de espaço em disco.
 
-## Instalação e Dependências
+## Visão Geral e Casos de Uso
+
+Use `infra/tempdir` quando sua aplicação processa uploads, PDFs, vídeos ou exports em disco e precisa garantir que:
+
+- Nenhum arquivo temporário fique órfão após erros, *panics* ou reinicializações abruptas.
+- O consumo total de disco temporário fique dentro de um limite configurável.
+- Cada job/requisição receba um escopo isolado via `WithScope`.
+
+## Instalação
 
 ```bash
 go get github.com/promovaweb/go-sdk/infra/tempdir
 ```
 
-- **Import path:** `github.com/promovaweb/go-sdk/infra/tempdir`
-- **Go:** `1.27+`
-- **Dependências:** apenas biblioteca padrão do Go (zero dependências externas)
+Nenhuma dependência externa ou pacote de sistema é necessário.
 
----
+## Exemplos Completos de Código em Go
 
-## Visão Geral
+### 1. Escopo temporário com limpeza automática (`WithScope`)
 
-Cada escopo criado pelo `Manager` recebe um diretório isolado sob `Root` contendo metadados em `.scope.json` (`ID`, `PID`, `CreatedAt`, `ExpiresAt` e `Label`).
+```go
+package main
 
-Principais recursos:
+import (
+	"context"
+	"log"
+	"os"
+	"path/filepath"
 
-- **Limpeza em 4 camadas:**
-  1. `Scope.Close()` (idempotente) e `Manager.WithScope()` (captura `panic` e garante remoção).
-  2. `CloseOnCancel`: fecha o escopo automaticamente ao cancelar o `context.Context`.
-  3. `runtime.AddCleanup`: remove o diretório no GC do Go 1.27 caso o `Scope` seja coletado sem `Close()`.
-  4. `Sweep` e `StartReaper`: limpam diretórios expirados por TTL ou órfãos pós-crash via verificação de PID.
-- **Anti path-traversal:** `Path`, `WriteFile`, `CreateFile` e `Mkdir` bloqueiam caminhos absolutos, bytes nulos e escapes como `../` retornando `ErrPathTraversal`.
-- **Cotas de disco:** `WriteFile` valida `MaxScopeBytes` e `MaxTotalBytes` de forma concorrente, retornando `ErrQuotaExceeded` quando o limite seria excedido.
-- **Testabilidade offline:** `WithClock` e `WithPIDChecker` permitem simular expiração de TTL e processos mortos sem dependências externas.
+	"github.com/promovaweb/go-sdk/infra/tempdir"
+)
 
----
+func processExport(ctx context.Context) error {
+	mgr, err := tempdir.New(tempdir.Config{BaseDir: os.TempDir()})
+	if err != nil {
+		return err
+	}
 
-## Referência Rápida
+	return mgr.WithScope(ctx, "export", func(dir string) error {
+		out := filepath.Join(dir, "data.csv")
+		if err := os.WriteFile(out, []byte("id,name\n1,Ana\n"), 0o600); err != nil {
+			return err
+		}
+		log.Printf("processando arquivo temporário em %s", out)
+		return nil
+	})
+}
+```
 
-- **Erros:** `ErrQuotaExceeded`, `ErrPathTraversal`, `ErrScopeClosed`, `ErrInvalidConfig`.
-- **Opções do Manager:** `WithRoot`, `WithDefaultTTL`, `WithMaxTotalBytes`, `WithMaxScopeBytes`, `WithCloseOnCancel`, `WithClock`, `WithPIDChecker`.
-- **Opções do Scope:** `WithLabel`, `WithTTL`, `WithScopeMaxBytes`, `WithScopeCloseOnCancel`.
-- **Métodos do Manager:** `NewManager`, `NewScope`, `WithScope`, `Sweep`, `StartReaper`, `ListScopes`, `Stats`.
-- **Métodos do Scope:** `Path`, `WriteFile`, `CreateFile`, `Mkdir`, `SizeBytes`, `Files`, `Close`.
-- **Tipos auxiliares:** `Config`, `ScopeConfig`, `ScopeInfo`, `SweepReport`, `Stats`.
+## Referência Completa da API
+
+- `New(cfg Config) (*Manager, error)`: cria o gerenciador com diretório base, TTL e limite de espaço.
+- `(m *Manager) WithScope(ctx context.Context, prefix string, fn func(dir string) error) error`: cria, entrega e remove o diretório ao final da função.
+- `(m *Manager) Sweep(ctx context.Context) error`: varre e remove diretórios antigos órfãos (reaper pós-crash).
+
+## Testes Offline
+
+```bash
+go test -race ./infra/tempdir/...
+```
+
+## Links Relacionados
+
+- Mídia (`ffmpeg`/`magick`): [`media.md`](media.md)
+- Ferramentas CLI: [`tools.md`](tools.md)
+- Código-fonte: [`infra/tempdir`](../../infra/tempdir/README.md)

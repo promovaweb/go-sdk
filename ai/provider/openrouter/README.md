@@ -1,22 +1,10 @@
 # `ai/provider/openrouter`: Provedor OpenRouter para `go-sdk/ai`
 
-[![Go Reference](https://pkg.go.dev/badge/github.com/promovaweb/go-sdk/ai/provider/openrouter.svg)](https://pkg.go.dev/badge/github.com/promovaweb/go-sdk/ai/provider/openrouter)
+[![Go Reference](https://pkg.go.dev/badge/github.com/promovaweb/go-sdk/ai/provider/openrouter.svg)](https://pkg.go.dev/github.com/promovaweb/go-sdk/ai/provider/openrouter)
 
 O pacote `openrouter` implementa um provedor isolado para a API OpenRouter (`https://openrouter.ai/api/v1`), satisfazendo 100% das interfaces `ai.Provider`, `ai.StreamProvider` e `ai.Embedder` definidas em `github.com/promovaweb/go-sdk/ai`.
 
 Ele utiliza **apenas a biblioteca padrão do Go** (zero dependências externas além de `github.com/promovaweb/go-sdk/ai`) e oferece suporte nativo a cabeçalhos `HTTP-Referer` e `X-Title`, fallback automático via `FallbackModels`, streaming SSE, listagem de modelos (`/models`) e redação automática da `APIKey` em erros (`*APIError`).
-
----
-
-## Instalação e Dependências
-
-```bash
-go get github.com/promovaweb/go-sdk/ai/provider/openrouter
-```
-
-- **Módulo:** `github.com/promovaweb/go-sdk/ai/provider/openrouter`
-- **Versão mínima do Go:** `go 1.27`
-- **Dependências:** `github.com/promovaweb/go-sdk/ai` e biblioteca padrão do Go.
 
 ---
 
@@ -47,7 +35,29 @@ Este projeto é aberto e gratuito. Obrigado às empresas que apoiam o trabalho d
 <!-- markdownlint-restore -->
 <!-- apoio:fim -->
 
-## Configuração e Uso
+---
+
+## Instalação e Dependências
+
+```bash
+go get github.com/promovaweb/go-sdk/ai/provider/openrouter
+```
+
+- **Módulo:** `github.com/promovaweb/go-sdk/ai/provider/openrouter`
+- **Versão mínima do Go:** `go 1.27`
+- **Dependências:** `github.com/promovaweb/go-sdk/ai` e biblioteca padrão do Go.
+
+---
+
+## Arquitetura e Segurança
+
+- **Fallback multi-modelo nativo:** `FallbackModels` é enviado no campo `"models"` em `/chat/completions`, permitindo resiliência automática entre provedores.
+- **Redação da `APIKey`:** `*APIError` utiliza `ai.RedactSecrets` antes de expor mensagens de erro.
+- **Classificação de retentativa:** `(*APIError).IsRetryable()` facilita backoff em falhas transitórias.
+
+---
+
+## Exemplos de Uso
 
 ### 1. Chat Completion com Fallback e Headers de Identificação
 
@@ -127,30 +137,35 @@ for _, m := range models {
 
 ---
 
-## Referência Rápida
+## Referência Completa da API
 
-- **`Config`**:
-  - `APIKey`: chave de autenticação obrigatória (`Authorization: Bearer ...`).
-  - `BaseURL`: URL base da API (padrão: `https://openrouter.ai/api/v1`).
-  - `DefaultModel`: modelo padrão usado quando `req.Model` está vazio.
-  - `SiteURL`: enviado no header `HTTP-Referer` quando configurado.
-  - `AppTitle`: enviado no header `X-Title` quando configurado.
-  - `FallbackModels`: lista enviada no campo `"models"` em `/chat/completions`.
-- **`New(cfg Config, opts ...Option) (*Client, error)`**: cria o cliente thread-safe.
-- **`WithHTTPClient(hc *http.Client) Option`**: injeta um `*http.Client` customizado.
-- **`*APIError`**: erro estruturado (`StatusCode`, `Code`, `Type`, `Message`, `Err`) com `IsRetryable()`, `Unwrap()` e redação automática da `APIKey` via `ai.RedactSecrets`.
+| Símbolo | Descrição |
+| --- | --- |
+| `Config` | `APIKey`, `BaseURL` (padrão `https://openrouter.ai/api/v1`), `DefaultModel`, `SiteURL`, `AppTitle`, `FallbackModels` |
+| `New(cfg Config, opts ...Option)` | Cria o cliente *thread-safe* |
+| `WithHTTPClient(hc *http.Client)` | Injeta `*http.Client` customizado |
+| `(*Client) Chat(ctx, ai.ChatRequest)` | Executa `/chat/completions` |
+| `(*Client) Stream(ctx, ai.ChatRequest)` | Streaming SSE |
+| `(*Client) Embed(ctx, ai.EmbedRequest)` | Executa embeddings |
+| `(*Client) ListModels(ctx)` | Lista modelos disponíveis em `/models` |
+| `*APIError` | `StatusCode`, `Code`, `Type`, `Message`, `Err`, `IsRetryable()`, `Unwrap()` |
+
+---
+
+## Migrations SQL
+
+Este módulo não possui `Migrations() fs.FS`.
 
 ---
 
 ## Testes Offline
 
 ```bash
-cd ai/provider/openrouter && go vet ./... && go test -race -v ./...
+cd ai/provider/openrouter && GOWORK=off go vet ./... && GOWORK=off go test -race -v ./...
 ```
 
 ---
 
 ## Licença
 
-MIT. Consulte o arquivo `LICENSE` na raiz do repositório.
-
+Licença MIT. Consulte o arquivo `LICENSE` na raiz do repositório.

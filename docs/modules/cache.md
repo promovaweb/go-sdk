@@ -1,45 +1,106 @@
-# Módulo `cache`
+# `infra/cache`
 
-O módulo `github.com/promovaweb/go-sdk/infra/cache` fornece uma interface de cache agnóstica de backend (`Store`), uma implementação em memória com TTL e eviction LRU (`MemoryStore`), isolamento de chaves por namespace (`NamespacedStore`) e helpers genéricos JSON (`GetJSON`, `SetJSON`, `Remember`), tudo em biblioteca padrão pura do Go.
+Módulo de cache em Go puro do **Promovaweb Go SDK**. Define a interface `Store`, entrega `MemoryStore` thread-safe com TTL e política LRU, isolamento de chaves com `NamespacedStore` e helper genérico `Remember[T]` com serialização JSON.
 
-## Instalação e Dependências
+## Visão Geral e Casos de Uso
+
+Use `infra/cache` quando sua aplicação precisa de:
+
+- Cache de respostas HTTP, queries SQL ou tokens com expiração (TTL).
+- Isolamento de chaves por módulo ou tenant via `NamespacedStore`.
+- *Cache-aside* tipado em uma linha usando `Remember[T]`.
+- Troca transparente entre memória local (`MemoryStore`) e borda distribuída ([`cloudflare` Workers KV](cache-cloudflare.md)).
+
+## Instalação
 
 ```bash
 go get github.com/promovaweb/go-sdk/infra/cache
 ```
 
-- **Import path:** `github.com/promovaweb/go-sdk/infra/cache`
-- **Go:** `1.27+`
-- **Dependências externas:** nenhuma (apenas standard library).
+Driver opcional:
 
----
+```bash
+go get github.com/promovaweb/go-sdk/infra/cache/store/cloudflare
+```
 
-## Arquitetura e Garantias
+Nenhuma dependência externa ou pacote de sistema é necessário.
 
-1. **Interface `Store` desacoplada:** permite trocar `MemoryStore` por um adaptador Redis, Valkey ou SQL sem alterar a camada de domínio.
-2. **Concorrência segura:** `MemoryStore` usa `sync.RWMutex` e copia defensivamente os slices `[]byte` em `Get` e `Set` (`bytes.Clone`), evitando mutações externas e data races entre goroutines.
-3. **Eviction LRU determinística:** quando `WithMaxEntries(n)` está configurado e o limite é atingido, `MemoryStore` remove primeiro entradas expiradas e, se ainda estiver cheio, descarta a entrada menos recentemente utilizada (incrementando `Stats.Evictions`).
-4. **TTL previsível e testável:** `WithClock` permite injetar um relógio falso em testes unitários, eliminando a necessidade de `time.Sleep`. `Sweep()` permite limpeza manual de itens expirados.
-5. **Isolamento multi-tenant:** `NewNamespace(store, "tenant-a")` prefixa todas as chaves com `tenant-a:`, validando o namespace contra valores vazios, espaços ou o separador `:`.
+## Exemplos Completos de Código em Go
 
----
+### 1. `MemoryStore` com `Remember[T]`
 
-## Padrão Cache-Aside com `Remember[T]`
+```go
+package main
 
-`Remember[T]` encapsula o fluxo padrão de leitura com fallback:
+import (
+	"context"
+	"log"
+	"time"
 
-1. Tenta ler e desserializar a chave via `GetJSON[T]`.
-2. Em caso de hit, retorna o valor imediatamente sem chamar o `loader`.
-3. Em caso de miss (`ErrNotFound`), executa `loader(ctx)`.
-4. Se `loader` retornar erro, o erro é propagado e nada é gravado no cache.
-5. Se `loader` tiver sucesso, o valor é salvo via `SetJSON` com o `ttl` especificado e retornado ao chamador.
+	"github.com/promovaweb/go-sdk/infra/cache"
+)
 
----
+type UserProfile struct {
+	ID   string `json:"id"`
+	Name string `json:"name"`
+}
+
+func main() {
+	ctx := context.Background()
+	store := cache.NewMemory(cache.WithMaxEntries(1000))
+
+	profile, err := cache.Remember(ctx, store, "user:42", 5*time.Minute, func(ctx context.Context) (UserProfile, error) {
+		return UserProfile{ID: "42", Name: "Ana"}, nil
+	})
+	if err != nil {
+		log.Fatal(err)
+	}
+	log.Printf("perfil em cache: %+v", profile)
+}
+```
+
+### 2. Isolando tenants com `NamespacedStore`
+
+```go
+package main
+
+import (
+	"context"
+	"time"
+
+	"github.com/promovaweb/go-sdk/infra/cache"
+)
+
+func saveTenantFlag(ctx context.Context, base cache.Store, tenantID string) error {
+	scoped := cache.NewNamespaced(base, "tenant:"+tenantID)
+	return scoped.Set(ctx, "feature:billing", []byte("enabled"), 10*time.Minute)
+}
+```
+
+## Referência Completa da API
+
+### Interfaces e Tipos
+
+- `Store`: contrato com `Get`, `Set`, `Delete` e `Exists`.
+- `MemoryStore`: implementação em memória com TTL e remoção LRU.
+- `NamespacedStore`: decorator que prefixa todas as chaves com um namespace.
+- `ErrNotFound`: erro sentinela retornado quando a chave não existe ou expirou.
+
+### Funções Principais
+
+- `NewMemory(opts ...MemoryOption) *MemoryStore`
+- `NewNamespaced(store Store, namespace string) *NamespacedStore`
+- `Remember[T any](ctx context.Context, store Store, key string, ttl time.Duration, loader func(context.Context) (T, error)) (T, error)`
+- `GetJSON[T any](ctx context.Context, store Store, key string) (T, error)`
+- `SetJSON[T any](ctx context.Context, store Store, key string, value T, ttl time.Duration) error`
 
 ## Testes Offline
 
-Todos os cenários de `MemoryStore`, `NamespacedStore` e `Remember[T]` são 100% offline e determinísticos:
-
 ```bash
-cd cache && GOWORK=off go vet ./... && GOWORK=off go test -race -v ./...
+go test -race ./infra/cache/...
 ```
+
+## Links Relacionados
+
+- Driver Cloudflare Workers KV: [`cache-cloudflare.md`](cache-cloudflare.md)
+- Código-fonte: [`infra/cache`](../../infra/cache/README.md)

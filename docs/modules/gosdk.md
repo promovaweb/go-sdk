@@ -49,6 +49,7 @@ Commands:
   spec <list|new|status|check> [flags]            Manage SDKSPEC.md and sdkspec/ files
   scaffold <connector|module> <name> [--root dir] Generate a new stdlib-only skeleton
   check [--root <dir>]                            Validate go.mod isolation, Go version, and README.md
+  migrations <list|export> [flags]                List and export module SQL/Laravel migrations
   help                                            Show this help message
 ```
 
@@ -210,6 +211,39 @@ OK: 42 go.mod file(s) validated (go 1.27, zero replace directives, README.md pre
 gosdk: check failed with 2 violation(s):
   - connectors/foo/go.mod: forbidden replace directive found (1 entry/entries)
   - connectors/foo/README.md: missing README.md
+```
+
+---
+
+### `gosdk migrations`
+
+Descobre e exporta migrations SQL (`migrations/*.sql`) distribuídas pelos módulos do monorepo (`modules/*`, `infra/*`, etc.).
+
+#### `gosdk migrations list`
+
+Escaneia o repositório buscando diretórios `migrations/*.sql`, lista os arquivos ordenados e extrai automaticamente os nomes de tabelas declarados via `CREATE TABLE [IF NOT EXISTS]`.
+
+- `--root <dir>` — diretório raiz do repositório (padrão: `.`)
+- `--json` — emite array JSON estruturado `[{module, files, tables}]`
+
+```bash
+gosdk migrations list --root .
+gosdk migrations list --root . --json
+```
+
+#### `gosdk migrations export`
+
+Exporta as migrations de módulos específicos ou de todos os módulos (`--modules all`) para o diretório `--out`.
+
+- `--modules <lista|all>` — lista separada por vírgula (ex.: `billing,users` ou `modules/billing,infra/scheduler`) ou `all` (obrigatório)
+- `--format <sql|laravel>` — `sql` copia os arquivos com prefixo sequencial (`0001_modules_billing_0001_create_billing_tables.sql`); `laravel` gera classes anônimas PHP no padrão Laravel 11/12 (`YYYY_MM_DD_HHMMSS_create_gosdk_<modulo>_tables.php`, incrementando 1 segundo por arquivo, com `DB::unprepared(<<<'SQL' ... SQL)` em `up()` e `DROP TABLE IF EXISTS` em ordem reversa em `down()`) (obrigatório)
+- `--out <dir>` — diretório de destino (obrigatório; criado automaticamente se não existir)
+- `--root <dir>` — diretório raiz do repositório (padrão: `.`)
+- `--prefix <YYYY_MM_DD_HHMMSS>` — timestamp base opcional para `--format laravel` (padrão: UTC atual)
+
+```bash
+gosdk migrations export --modules billing,users --format sql --out ./migrations-sql
+gosdk migrations export --modules all --format laravel --out ./database/migrations --prefix 2026_05_01_120000
 ```
 
 ---

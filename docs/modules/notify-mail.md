@@ -1,65 +1,44 @@
-# Módulo `notify-mail` (`infra/notify/driver/mail`)
+# `infra/notify/driver/mail`
 
-O módulo `github.com/promovaweb/go-sdk/infra/notify/driver/mail` (pacote `notifymail`) implementa o contrato `notify.Channel` sobre `infra/mail`, conectando o roteador multi-canal de notificações a qualquer `mail.Mailer` (SMTP, `MemoryMailer` ou drivers externos).
+Driver de e-mail para `infra/notify`. Conecta a central de notificações multi-canal a qualquer `infra/mail.Mailer` (`MemoryMailer`, `SMTPMailer`, Resend, MailerSend ou AWS SES).
 
-## Instalação e Dependências
+## Visão Geral e Casos de Uso
+
+- Reaproveita o mesmo `mail.Mailer` já configurado na aplicação.
+- Permite trocar o provedor de e-mail sem alterar o código de notificações.
+
+## Instalação
 
 ```bash
 go get github.com/promovaweb/go-sdk/infra/notify/driver/mail
 ```
 
-- **Import path:** `github.com/promovaweb/go-sdk/infra/notify/driver/mail`
-- **Pacote:** `notifymail`
-- **Go:** `1.27+`
-- **Dependências:** `github.com/promovaweb/go-sdk/infra/notify` e `github.com/promovaweb/go-sdk/infra/mail` (sem dependências externas).
-
----
-
-## Configuração (`Config`)
-
-| Campo | Tipo | Obrigatório | Descrição |
-| --- | --- | --- | --- |
-| `Mailer` | `mail.Mailer` | Sim | Transporte de envio de e-mail (`infra/mail`). |
-| `From` | `string` | Sim | Endereço remetente das mensagens. |
-| `DefaultTo` | `[]string` | Não | Destinatários padrão quando a notificação não informar e-mail. |
-| `SubjectPrefix` | `string` | Não | Prefixo adicionado antes do assunto (`Subject`). |
-| `Name` | `string` | Não | Nome do canal no `notify.Router` (padrão: `"mail"`). |
-
----
-
-## Exemplo Prático
+## Exemplo em Go
 
 ```go
-mailer := mail.NewMemoryMailer()
-mailCh, err := notifymail.New(notifymail.Config{
-	Mailer:        mailer,
-	From:          "noreply@acme.com",
-	DefaultTo:     []string{"alerts@acme.com"},
-	SubjectPrefix: "[Sistema]",
-})
-if err != nil {
-	return err
-}
+package main
 
-router, err := notify.NewRouter(mailCh)
-if err != nil {
-	return err
-}
-
-_, err = router.Dispatch(
-	ctx,
-	notify.Recipient{ID: "usr_01", Email: "ana@acme.com"},
-	notify.Notification{
-		Subject: "Novo acesso detectado",
-		Body:    "Detectamos um login na sua conta.",
-	},
+import (
+	"github.com/promovaweb/go-sdk/infra/mail"
+	notifymail "github.com/promovaweb/go-sdk/infra/notify/driver/mail"
 )
+
+func newMailChannel(mailer mail.Mailer) *notifymail.Channel {
+	return notifymail.New(mailer, notifymail.Config{
+		From: "no-reply@example.com",
+	})
+}
 ```
 
----
+## Testes Offline
 
-## Comportamento e Segurança
+Use `mail.NewMemoryMailer()` para testar envios sem rede:
 
-- **Prioridade de destinatários:** `Metadata["email"]` → `Recipient.Email` → `Recipient.Address["email"]` → `Config.DefaultTo`.
-- **HTML seguro:** além do corpo em texto puro (`Text`), o driver gera um corpo `HTML` básico escapando caracteres especiais com `html.EscapeString` e convertendo quebras de linha em `<br>`.
-- **Erros sentinela:** `ErrNilMailer`, `ErrMissingFrom` e `ErrNoRecipients`.
+```bash
+go test -race ./infra/notify/driver/mail/...
+```
+
+## Links Relacionados
+
+- Núcleo `infra/notify`: [`notify.md`](notify.md)
+- Núcleo `infra/mail`: [`mail.md`](mail.md)

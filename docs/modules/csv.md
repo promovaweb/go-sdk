@@ -1,54 +1,90 @@
-# Módulo `csv`
+# `infra/csv`
 
-Processamento de arquivos CSV em streaming com detecção automática de delimitador, suporte a BOM UTF-8, aliases de cabeçalho, relatório de erros linha a linha e proteção contra CSV Formula Injection.
+Módulo de importação e exportação CSV em streaming para o **Promovaweb Go SDK**, escrito em **Go puro (stdlib)**. Suporta detecção automática de delimitador, remoção transparente de BOM UTF-8, mapeamento tipado para structs e proteção automática contra *CSV Formula Injection*.
 
-- **Import path:** `github.com/promovaweb/go-sdk/infra/csv`
-- **Dependências externas:** nenhuma (biblioteca padrão pura do Go)
+## Visão Geral e Casos de Uso
 
-## Recursos Principais
+Use `infra/csv` quando precisar de:
 
-- **Detecção automática de delimitador:** `DetectDelimiter` identifica `,` ou `;` mesmo com BOM UTF-8 e campos entre aspas.
-- **Mapeamento flexível de colunas:** `Row.Get` faz busca case-insensitive e `Row.GetAny` aceita múltiplos aliases de cabeçalho.
-- **Importação resiliente em streaming:** `Import[T]` processa linha a linha com `ImportReport` (`TotalRows`, `Imported`, `Skipped`, `Errors`), suporte a `MaxRows`, `StopOnError` e cancelamento via `context.Context`.
-- **Exportação segura:** `Export[T]` suporta delimitador configurável, `IncludeBOM` para Excel e `SanitizeFormulas` via `SanitizeCell` para neutralizar payloads iniciados por `=`, `+`, `-`, `@`, `\t` e `\r`.
+- Importar planilhas de clientes (`,` ou `;`) sem carregar o arquivo inteiro na memória.
+- Exportar relatórios para Excel/LibreOffice com BOM UTF-8 opcional e sanitização contra fórmulas (`=`, `+`, `-`, `@`).
+- Integrar importação/exportação com `infra/storage` ou `infra/jobs`.
 
-## Uso Rápido
+## Instalação
 
-### Importação
-
-```go
-report, err := csv.Import(
-	ctx,
-	reader,
-	csv.ReadOptions{TrimSpace: true, MaxRows: 10000},
-	func(r csv.Row) (MyRecord, error) {
-		email := r.GetAny("email", "E-mail")
-		if email == "" {
-			return MyRecord{}, csv.RowError{Field: "email", Message: "obrigatório"}
-		}
-		return MyRecord{Email: email}, nil
-	},
-	func(ctx context.Context, rec MyRecord) error {
-		return repo.Save(ctx, rec)
-	},
-)
+```bash
+go get github.com/promovaweb/go-sdk/infra/csv
 ```
 
-### Exportação
+Nenhuma dependência externa ou pacote de sistema é necessário.
+
+## Exemplos Completos de Código em Go
+
+### 1. Importando CSV em streaming com `Import[T]`
 
 ```go
-err := csv.Export(
-	ctx,
-	writer,
-	[]string{"Nome", "E-mail"},
-	records,
-	func(rec MyRecord) []string {
-		return []string{rec.Name, rec.Email}
-	},
-	csv.WriteOptions{
-		Delimiter:        ';',
-		IncludeBOM:       true,
-		SanitizeFormulas: true,
-	},
+package main
+
+import (
+	"context"
+	"log"
+	"strings"
+
+	"github.com/promovaweb/go-sdk/infra/csv"
 )
+
+type Contact struct {
+	Email string `csv:"email"`
+	Name  string `csv:"name"`
+}
+
+func main() {
+	raw := "email;name\nana@example.com;Ana\nbeto@example.com;Beto\n"
+	res, err := csv.Import[Contact](context.Background(), strings.NewReader(raw))
+	if err != nil {
+		log.Fatal(err)
+	}
+	log.Printf("importados: %d registros", len(res))
+}
 ```
+
+### 2. Exportando registros com proteção contra *Formula Injection*
+
+```go
+package main
+
+import (
+	"bytes"
+	"context"
+	"log"
+
+	"github.com/promovaweb/go-sdk/infra/csv"
+)
+
+func exportContacts(ctx context.Context, items []Contact) ([]byte, error) {
+	var buf bytes.Buffer
+	if err := csv.Export(ctx, &buf, items); err != nil {
+		return nil, err
+	}
+	log.Printf("exportados %d bytes", buf.Len())
+	return buf.Bytes(), nil
+}
+```
+
+## Referência Completa da API
+
+- `Import[T any](ctx context.Context, r io.Reader, opts ...ReadOption) ([]T, error)`: lê em streaming com detecção automática de delimitador e BOM UTF-8.
+- `Export[T any](ctx context.Context, w io.Writer, rows []T, opts ...WriteOption) error`: escreve cabeçalhos e linhas com sanitização opcional contra fórmulas.
+- `ReadOption` / `WriteOption`: opções para delimitador, BOM, tamanho máximo e tratamento de linhas inválidas.
+
+## Testes Offline
+
+```bash
+go test -race ./infra/csv/...
+```
+
+## Links Relacionados
+
+- Armazenamento de arquivos: [`storage.md`](storage.md)
+- Jobs em segundo plano: [`jobs.md`](jobs.md)
+- Código-fonte: [`infra/csv`](../../infra/csv/README.md)

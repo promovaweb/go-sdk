@@ -1,9 +1,6 @@
 # Usar `db`
 
-O módulo `github.com/promovaweb/go-sdk/infra/db` fornece migrador leve de esquema,
-transações seguras contra erro e panic, health check com timeout e guarda
-multi-tenant fail-closed usando apenas a biblioteca padrão do Go (`database/sql`,
-sem CGO e sem dependências externas).
+O módulo `github.com/promovaweb/go-sdk/infra/db` fornece migrador SQL idempotente (`Migrator`), transações seguras contra erro e panic (`WithTx`), verificação de saúde com timeout (`HealthCheck`) e guarda multi-tenant *fail-closed* (`TenantScope`) usando apenas `database/sql` da biblioteca padrão (zero CGO).
 
 ## Instalação
 
@@ -11,46 +8,92 @@ sem CGO e sem dependências externas).
 go get github.com/promovaweb/go-sdk/infra/db
 ```
 
-## Migrador (`Migrator`)
+Drivers opcionais:
 
-Crie o migrador com `db.NewMigrator(conn, opts...)`. Opções disponíveis:
-
-- `db.WithTableName(name)`: padrão `"schema_migrations"`, aceita apenas `[a-zA-Z0-9_]` (até 128 caracteres) para bloquear SQL injection.
-- `db.WithClock(fn)`: sobrescreve o relógio usado em `AppliedAt`.
-
-Cada `db.Migration` aceita `Version`, `Name`, `UpSQL`, `DownSQL`, `UpFunc` e
-`DownFunc` (funções Go têm precedência sobre strings SQL). Métodos principais:
-
-- `EnsureTable(ctx)`: cria a tabela de controle se ainda não existir.
-- `Applied(ctx)`: retorna `[]db.MigrationRecord` ordenado por `Version`.
-- `Pending(ctx, migrations)`: retorna migrações pendentes ordenadas por `Version`.
-- `Up(ctx, migrations)`: valida duplicidades, ordena por `Version` e aplica cada migração em transação atômica.
-- `Down(ctx, migrations, steps)`: reverte até `steps` migrações em ordem inversa, cada uma em transação atômica.
-
-```go
-migrator, err := db.NewMigrator(conn)
-if err != nil {
-	return err
-}
-applied, err := migrator.Up(ctx, []db.Migration{
-	{
-		Version: "001",
-		Name:    "create_users",
-		UpSQL:   "CREATE TABLE users (id TEXT PRIMARY KEY)",
-		DownSQL: "DROP TABLE users",
-	},
-})
+```bash
+go get github.com/promovaweb/go-sdk/infra/db/driver/cloudflare
+go get github.com/promovaweb/go-sdk/infra/db/driver/supabase
 ```
 
-## Transações, health check e multi-tenant
+## Quando usar e integrações recomendadas
 
-- `db.WithTx(ctx, conn, opts, fn)`: abre transação, faz `Commit` em sucesso e `Rollback` automático em erro ou panic (re-lançando o panic após o rollback).
-- `db.HealthCheck(ctx, conn, timeout)`: executa `PingContext` com timeout (`timeout == 0` usa o deadline de `ctx`; `timeout < 0` retorna `db.ErrInvalidTimeout`).
-- `db.RequireTenant(tenantID)`: valida `tenantID` em modo fail-closed (não vazio, até 128 caracteres, apenas `[a-zA-Z0-9._-]`, sem `..`).
-- `db.WithTenantScope(ctx, conn, tenantID, fn)` e `db.NewTenantScope(tenantID)`: validam o tenant antes de abrir a transação e executam `fn(ctx, tx, tenantID)` dentro de `WithTx`.
+Use `infra/db` quando precisar de migrations versionadas sem binários externos, rollback automático em erro/panic, readiness checks com timeout e isolamento multi-tenant garantido.
 
-## Erros sentinela principais
+- **Drivers oficiais**: compatível com qualquer `*sql.DB` (SQLite, PostgreSQL, MySQL) e com `infra/db/driver/cloudflare` e `infra/db/driver/supabase`.
+- **Módulos com `Migrations() fs.FS`**: use `Migrator` para aplicar os arquivos SQL embutidos de módulos como `infra/notify`.
+- **`core/tenant`**: combine `RequireTenant` e `WithTenantScope` para bloquear operações sem `tenant_id` válido antes mesmo de abrir a transação.
 
-`ErrNilDB`, `ErrNilFunc`, `ErrInvalidTableName`, `ErrInvalidMigration`,
-`ErrDuplicateMigration`, `ErrMigrationNotFound`, `ErrNoDownMigration`,
-`ErrInvalidSteps`, `ErrInvalidTimeout`, `ErrMissingTenant`, `ErrInvalidTenant`.
+## Exemplo completo de uso
+
+```go
+package main
+
+import (
+	"context"
+	"database/sql"
+	"log"
+	"time"
+
+	"github.com/promovaweb/go-sdk/infra/db"
+)
+
+func setupAndTransfer(ctx context.Context, conn *sql.DB, tenantID, fromID, toID string, amount int64) error {
+	if err := db.HealthCheck(ctx, conn, 2*time.Second); err != nil {
+		return err
+	}
+
+	migrator, err := db.NewMigrator(conn, db.WithTableName("schema_migrations"))
+	if err != nil {
+		return err
+	}
+
+	applied, err := migrator.Up(ctx, []db.Migration{
+		{
+			Version: "001",
+			Name:    "create_wallets",
+			UpSQL:   "CREATE TABLE IF NOT EXISTS wallets (id TEXT PRIMARY KEY, tenant_id TEXT NOT NULL, balance INTEGER NOT NULL)",
+			DownSQL: "DROP TABLE IF EXISTS wallets",
+		},
+	})
+	if err != nil {
+		return err
+	}
+	log.Printf("migrations aplicadas: %d", applied)
+
+	return db.WithTenantScope(ctx, conn, tenantID, func(ctx context.Context, tx *sql.Tx, tid string) error {
+		if _, err := tx.ExecContext(ctx, "UPDATE wallets SET balance = balance - ? WHERE id = ? AND tenant_id = ?", amount, fromID, tid); err != nil {
+			return err
+		}
+		_, err := tx.ExecContext(ctx, "UPDATE wallets SET balance = balance + ? WHERE id = ? AND tenant_id = ?", amount, toID, tid)
+		return err
+	})
+}
+```
+
+## Principais tipos, opções `With*` e métodos
+
+- **`Migrator`**: executor idempotente de migrations sobre `*sql.DB`.
+- **`NewMigrator`**: `func NewMigrator(conn *sql.DB, opts ...MigratorOption) (*Migrator, error)`.
+- **`WithTableName`**: define a tabela de controle (padrão `"schema_migrations"`, apenas `[a-zA-Z0-9_]`, até 128 chars).
+- **`WithClock`**: sobrescreve o relógio usado em `AppliedAt`.
+- **`Migration`**: `Version`, `Name`, `UpSQL`, `DownSQL`, `UpFunc`, `DownFunc` (funções Go têm precedência sobre SQL).
+- **`MigrationRecord`**: registro persistido com `Version` e timestamp de aplicação.
+- **Métodos `Migrator`**: `TableName()`, `EnsureTable(ctx)`, `Applied(ctx)`, `Pending(ctx, migrations)`, `Up(ctx, migrations)`, `Down(ctx, migrations, steps)`.
+- **`WithTx`**: `func WithTx(ctx, conn, opts, fn func(tx *sql.Tx) error) error` — `Commit` em sucesso e `Rollback` em erro/panic.
+- **`HealthCheck`**: `func HealthCheck(ctx, conn, timeout time.Duration) error` — `PingContext` com timeout (`0` usa deadline do `ctx`).
+- **`TenantScope`**: `RequireTenant(tenantID)`, `NewTenantScope(tenantID)`, `WithTenantScope(ctx, conn, tenantID, fn)`.
+
+## Erros sentinela
+
+`ErrNilDB`, `ErrNilFunc`, `ErrInvalidTableName`, `ErrInvalidMigration`, `ErrDuplicateMigration`, `ErrMigrationNotFound`, `ErrNoDownMigration`, `ErrInvalidSteps`, `ErrInvalidTimeout`, `ErrMissingTenant`, `ErrInvalidTenant`.
+
+## Regras práticas e testes offline
+
+- `RequireTenant` rejeita `tenantID` vazio, > 128 caracteres, fora de `[a-zA-Z0-9._-]` ou contendo `..`.
+- `Up` e `Down` executam cada migração em transação atômica e em ordem determinística por `Version`.
+- Valide idempotência, rollback em erro/panic e isolamento de tenant com `go test -race ./infra/db/...`.
+
+## Links
+
+- README: https://github.com/promovaweb/go-sdk/blob/main/infra/db/README.md
+- Guia completo: https://github.com/promovaweb/go-sdk/blob/main/docs/modules/db.md

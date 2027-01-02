@@ -1,105 +1,144 @@
-# Módulo `db`
+# `infra/db`
 
-O módulo `github.com/promovaweb/go-sdk/infra/db` oferece um migrador leve de esquema, gerenciamento seguro de transações, health check com timeout e guarda multi-tenant fail-closed sobre `database/sql`, escrito exclusivamente com a biblioteca padrão do Go (`go 1.27`, zero CGO e zero dependências externas).
+Núcleo de banco de dados do **Promovaweb Go SDK** construído sobre `database/sql` da biblioteca padrão. Fornece migrador SQL idempotente (`Migrator`), helper transacional seguro (`WithTx`), verificação de saúde com timeout (`HealthCheck`) e escopo multi-tenant *fail-closed* (`TenantScope`).
 
-## Instalação e Dependências
+## Visão Geral e Casos de Uso
+
+Use `infra/db` quando sua aplicação Go precisa de:
+
+- **Migrations versionadas** sem depender de binários externos ou ORMs pesados.
+- **Transações com rollback automático** em erros e *panics*, evitando vazamento de conexões.
+- **Readiness/Liveness checks** com timeout explícito para Kubernetes, Docker ou Cloud Run.
+- **Isolamento multi-tenant** onde consultas sem `tenant_id` válido falham imediatamente (*fail-closed*).
+- **Base comum para drivers**: compatível com qualquer `*sql.DB` (SQLite, PostgreSQL, MySQL) e com os drivers oficiais [`cloudflare` (D1)](db-cloudflare.md) e [`supabase` (Postgres + PostgREST)](db-supabase.md).
+
+## Instalação
 
 ```bash
 go get github.com/promovaweb/go-sdk/infra/db
 ```
 
-- **Import path:** `github.com/promovaweb/go-sdk/infra/db`
-- **Go:** `1.27+`
-- **Dependências externas:** nenhuma.
+Drivers opcionais:
 
----
+```bash
+go get github.com/promovaweb/go-sdk/infra/db/driver/cloudflare
+go get github.com/promovaweb/go-sdk/infra/db/driver/supabase
+```
 
-## Visão Geral
+O núcleo `infra/db` não exige dependências de sistema nem SDKs de terceiros.
 
-O pacote organiza operações essenciais de persistência em quatro blocos independentes:
+## Exemplos Completos de Código em Go
 
-1. **Migrador de esquema (`Migrator`, `Migration`, `MigrationRecord`):** ordena migrações por `Version`, rejeita versões vazias ou duplicadas, executa cada passo (`UpSQL`/`UpFunc` e `DownSQL`/`DownFunc`) em transação atômica junto ao registro na tabela de controle e garante idempotência.
-2. **Transações seguras (`WithTx`):** gerencia `BeginTx`, `Commit` e `Rollback` automático tanto em retorno de erro quanto em `panic` (executando rollback antes de propagar o panic).
-3. **Health check (`HealthCheck`):** verifica a saúde do pool com `PingContext` respeitando um timeout explícito (ou o deadline já presente no `context.Context` quando `timeout == 0`).
-4. **Guarda multi-tenant (`RequireTenant`, `WithTenantScope`, `TenantScope`):** valida o `tenantID` em modo fail-closed antes de abrir qualquer transação no banco.
-
----
-
-## Segurança e Comportamento Fail-Closed
-
-- **Proteção contra SQL Injection na tabela de migrações:** `WithTableName` aceita apenas nomes não vazios de até 128 caracteres compostos estritamente por `[a-zA-Z0-9_]`. Qualquer outro caractere retorna `ErrInvalidTableName` na criação do `Migrator`.
-- **Atomicidade de migrações:** cada migração em `Up` e cada reversão em `Down` executa a alteração de esquema e o `INSERT`/`DELETE` na tabela de controle dentro da mesma transação via `WithTx`. Em caso de falha, o estado do banco e da tabela de controle permanece consistente.
-- **Isolamento multi-tenant:** `RequireTenant` rejeita strings vazias (`ErrMissingTenant`), sequências de path traversal (`..`), tamanhos acima de 128 caracteres e caracteres fora de `[a-zA-Z0-9._-]` (`ErrInvalidTenant`). `WithTenantScope` e `TenantScope.Exec` executam essa validação antes de chamar `BeginTx`.
-
----
-
-## Exemplos Práticos
-
-### Aplicando e Revertendo Migrações
+### 1. Aplicando migrations SQL com `Migrator`
 
 ```go
-migrator, err := db.NewMigrator(
-	conn,
-	db.WithTableName("app_migrations"),
-	db.WithClock(func() time.Time { return time.Now().UTC() }),
+package main
+
+import (
+	"context"
+	"database/sql"
+	"log"
+
+	"github.com/promovaweb/go-sdk/infra/db"
 )
-if err != nil {
-	return err
-}
 
-migrations := []db.Migration{
-	{
-		Version: "20270101_01",
-		Name:    "create_customers",
-		UpSQL:   "CREATE TABLE customers (id TEXT PRIMARY KEY, tenant_id TEXT NOT NULL)",
-		DownSQL: "DROP TABLE customers",
-	},
-}
-
-pending, err := migrator.Pending(ctx, migrations)
-if err != nil {
-	return err
-}
-if len(pending) > 0 {
-	if _, err := migrator.Up(ctx, migrations); err != nil {
+func runMigrations(ctx context.Context, conn *sql.DB) error {
+	migrator, err := db.NewMigrator(conn, db.WithTableName("schema_migrations"))
+	if err != nil {
 		return err
 	}
-}
 
-// Reverter a última migração aplicada.
-if _, err := migrator.Down(ctx, migrations, 1); err != nil {
-	return err
-}
-```
+	migrations := []db.Migration{
+		{
+			Version: "001_create_users",
+			Name:    "create users table",
+			Up:      `CREATE TABLE IF NOT EXISTS users (id TEXT PRIMARY KEY, email TEXT NOT NULL UNIQUE);`,
+			Down:    `DROP TABLE IF EXISTS users;`,
+		},
+		{
+			Version: "002_add_users_name",
+			Name:    "add name column",
+			Up:      `ALTER TABLE users ADD COLUMN name TEXT NOT NULL DEFAULT '';`,
+			Down:    `ALTER TABLE users DROP COLUMN name;`,
+		},
+	}
 
-### Transação com Rollback Automático
-
-```go
-err := db.WithTx(ctx, conn, &sql.TxOptions{Isolation: sql.LevelSerializable}, func(txCtx context.Context, tx *sql.Tx) error {
-	if _, err := tx.ExecContext(txCtx, "UPDATE accounts SET balance = balance - ? WHERE id = ?", 100, "acc_1"); err != nil {
+	applied, err := migrator.Up(ctx, migrations)
+	if err != nil {
 		return err
 	}
-	_, err := tx.ExecContext(txCtx, "UPDATE accounts SET balance = balance + ? WHERE id = ?", 100, "acc_2")
-	return err
-})
+	log.Printf("migrations aplicadas: %d", applied)
+	return nil
+}
 ```
 
-### Escopo Multi-Tenant com `TenantScope`
+### 2. Transação segura com `WithTx` e `HealthCheck`
 
 ```go
-scope, err := db.NewTenantScope(reqTenantID)
-if err != nil {
-	return err // fail-closed: tenant ausente ou inválido
-}
+package main
 
-err = scope.Exec(ctx, conn, func(txCtx context.Context, tx *sql.Tx, tenantID string) error {
-	_, err := tx.ExecContext(txCtx, "INSERT INTO invoices (tenant_id, amount) VALUES (?, ?)", tenantID, 4900)
-	return err
-})
+import (
+	"context"
+	"database/sql"
+	"time"
+
+	"github.com/promovaweb/go-sdk/infra/db"
+)
+
+func transferCredits(ctx context.Context, conn *sql.DB, fromID, toID string, amount int64) error {
+	if err := db.HealthCheck(ctx, conn, 2*time.Second); err != nil {
+		return err
+	}
+
+	return db.WithTx(ctx, conn, nil, func(tx *sql.Tx) error {
+		if _, err := tx.ExecContext(ctx, `UPDATE wallets SET balance = balance - ? WHERE id = ?`, amount, fromID); err != nil {
+			return err
+		}
+		if _, err := tx.ExecContext(ctx, `UPDATE wallets SET balance = balance + ? WHERE id = ?`, amount, toID); err != nil {
+			return err
+		}
+		return nil
+	})
+}
 ```
 
----
+## Referência Completa da API
 
-## Testes 100% Offline
+### Tipos principais
 
-O módulo não exige banco externo nem CGO para testes unitários. A própria suíte (`db/mockdriver_test.go`) implementa um driver `database/sql/driver` em memória via `sql.OpenDB`, validando commits, rollbacks em erro e panic, timeouts de ping e migrações em ambiente isolado com `-race`.
+- `Migration`: struct com `Version`, `Name`, `Up` e `Down` (SQL).
+- `MigrationRecord`: registro persistido com versão aplicada e timestamp.
+- `Migrator`: executor idempotente de migrations sobre `*sql.DB`.
+- `MigratorOption`: opção funcional para `NewMigrator`.
+- `TenantScope`: helper *fail-closed* para exigir `tenant_id` válido em operações multi-tenant.
+
+### Opções do `Migrator`
+
+- `WithTableName(name string) MigratorOption`: define o nome da tabela de controle de migrations (validado contra caracteres inválidos).
+- `WithClock(fn func() time.Time) MigratorOption`: injeta relógio determinístico para testes.
+
+### Funções e Métodos
+
+- `NewMigrator(conn *sql.DB, opts ...MigratorOption) (*Migrator, error)`
+- `(m *Migrator) TableName() string`
+- `(m *Migrator) EnsureTable(ctx context.Context) error`
+- `(m *Migrator) Applied(ctx context.Context) ([]MigrationRecord, error)`
+- `(m *Migrator) Pending(ctx context.Context, migrations []Migration) ([]Migration, error)`
+- `(m *Migrator) Up(ctx context.Context, migrations []Migration) (int, error)`
+- `(m *Migrator) Down(ctx context.Context, migrations []Migration, steps int) (int, error)`
+- `WithTx(ctx context.Context, conn *sql.DB, opts *sql.TxOptions, fn func(tx *sql.Tx) error) error`
+- `HealthCheck(ctx context.Context, conn *sql.DB, timeout time.Duration) error`
+
+## Testes Offline
+
+A suíte do módulo usa um driver `database/sql` em memória próprio, permitindo validar idempotência, rollback em erro/panic, concorrência e `TenantScope` sem banco externo:
+
+```bash
+go test -race ./infra/db/...
+```
+
+## Links Relacionados
+
+- Driver Cloudflare D1: [`db-cloudflare.md`](db-cloudflare.md)
+- Driver Supabase (Postgres + PostgREST): [`db-supabase.md`](db-supabase.md)
+- Código-fonte: [`infra/db`](../../infra/db/README.md)

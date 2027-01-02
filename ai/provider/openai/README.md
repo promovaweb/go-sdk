@@ -6,18 +6,6 @@ O módulo `github.com/promovaweb/go-sdk/ai/provider/openai` (pacote `openai`) im
 
 ---
 
-## Instalação e Dependências
-
-```bash
-go get github.com/promovaweb/go-sdk/ai/provider/openai
-```
-
-- **Módulo:** `github.com/promovaweb/go-sdk/ai/provider/openai`
-- **Versão mínima do Go:** `go 1.27`
-- **Dependências:** apenas `github.com/promovaweb/go-sdk/ai` e biblioteca padrão do Go.
-
----
-
 <!-- apoio:inicio -->
 <!-- markdownlint-capture -->
 <!-- markdownlint-disable MD013 MD033 -->
@@ -45,9 +33,32 @@ Este projeto é aberto e gratuito. Obrigado às empresas que apoiam o trabalho d
 <!-- markdownlint-restore -->
 <!-- apoio:fim -->
 
+---
+
+## Instalação e Dependências
+
+```bash
+go get github.com/promovaweb/go-sdk/ai/provider/openai
+```
+
+- **Módulo:** `github.com/promovaweb/go-sdk/ai/provider/openai`
+- **Versão mínima do Go:** `go 1.27`
+- **Dependências:** apenas `github.com/promovaweb/go-sdk/ai` e biblioteca padrão do Go.
+
+---
+
+## Arquitetura e Segurança
+
+- **Compatível com `ai.Router`:** satisfaz `ai.Provider`, `ai.StreamProvider` e `ai.Embedder` sem adaptadores extras.
+- **Redação automática da `APIKey`:** `*APIError` aplica `ai.RedactSecrets` em mensagens de erro HTTP e transporte.
+- **Classificação de retentativa:** `(*APIError).Retryable()` sinaliza HTTP `429` e `5xx`.
+- **Transporte injetável:** `WithHTTPClient` permite configurar timeouts, proxies ou `httptest.NewServer` em testes offline.
+
+---
+
 ## Exemplos de Uso
 
-### 1. Chat e Structured Output
+### 1. Chat Completion
 
 ```go
 package main
@@ -105,7 +116,7 @@ for chunk := range ch {
 }
 ```
 
-### 3. Embeddings e Integração com `ai.Router`
+### 3. Embeddings e Fallback via `ai.Router`
 
 ```go
 emb, err := client.Embed(ctx, ai.EmbedRequest{
@@ -125,23 +136,34 @@ resp, err := router.ChatWithFallback(ctx, req, []ai.Route{
 
 ---
 
-## Configuração e Segurança
+## Referência Completa da API
 
-- **`Config`**: `APIKey` (obrigatório), `BaseURL` (padrão `https://api.openai.com/v1`), `Organization` (opcional) e `DefaultModel`.
-- **`WithHTTPClient(*http.Client)`**: permite injetar transporte customizado, timeouts ou servidores de teste.
-- **`*APIError`**: encapsula erros HTTP e de transporte com `StatusCode`, `Type`, `Code`, `Param`, `RequestID`, `Retryable()` e **redação automática da `APIKey`** via `ai.RedactSecrets`.
+| Símbolo | Descrição |
+| --- | --- |
+| `Config` | `APIKey` (obrigatório), `BaseURL` (padrão `https://api.openai.com/v1`), `Organization`, `DefaultModel` |
+| `New(cfg Config, opts ...Option)` | Cria o cliente *thread-safe* |
+| `WithHTTPClient(*http.Client)` | Injeta cliente HTTP customizado |
+| `(*Client) Chat(ctx, ai.ChatRequest)` | Executa `/v1/chat/completions` |
+| `(*Client) Stream(ctx, ai.ChatRequest)` | Streaming SSE em canal `<-chan ai.StreamChunk` |
+| `(*Client) Embed(ctx, ai.EmbedRequest)` | Executa `/v1/embeddings` |
+| `*APIError` | `StatusCode`, `Type`, `Code`, `Param`, `RequestID`, `Retryable()` |
+
+---
+
+## Migrations SQL
+
+Este módulo não possui `Migrations() fs.FS`.
 
 ---
 
 ## Testes Offline
 
 ```bash
-cd ai/provider/openai && go vet ./... && go test -race -v ./...
+cd ai/provider/openai && GOWORK=off go vet ./... && GOWORK=off go test -race -v ./...
 ```
 
 ---
 
 ## Licença
 
-MIT. Consulte o arquivo `LICENSE` na raiz do repositório.
-
+Licença MIT. Consulte o arquivo `LICENSE` na raiz do repositório.

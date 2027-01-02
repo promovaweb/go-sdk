@@ -1,51 +1,79 @@
-# Módulo `media`
+# `infra/media`
 
-O módulo `github.com/promovaweb/go-sdk/infra/media` oferece inspeção segura de arquivos, edição nativa de imagens em memória e processamento de vídeo, áudio e imagens avançadas via binários externos, construído apenas com a biblioteca padrão do Go (`go 1.27`).
+Módulo de mídia do **Promovaweb Go SDK** em **Go puro (stdlib)**. Combina validação de arquivos por *magic bytes*, edição nativa de imagens (`Resize`, `Fit`, `Thumbnail`, `Crop`, `Overlay`) e wrappers seguros para CLI de vídeo/áudio/imagem (`ffmpeg`, `ffprobe`, `magick`) com `CheckDependencies()`.
 
-## Instalação
+## Visão Geral e Casos de Uso
+
+Use `infra/media` quando precisar de:
+
+- Validar uploads reais por *magic bytes* (não confiar apenas na extensão ou `Content-Type` HTTP).
+- Redimensionar avatares, gerar miniaturas e aplicar marcas d'água sem chamar binários externos.
+- Inspecionar e transcodificar áudio/vídeo via `ffmpeg` / `ffprobe` / `magick` com verificação prévia de ambiente (`CheckDependencies`).
+
+## Instalação e Dependências de Servidor
 
 ```bash
 go get github.com/promovaweb/go-sdk/infra/media
 ```
 
-- **Import path:** `github.com/promovaweb/go-sdk/infra/media`
-- **Go:** `1.27+`
-- **Dependências Go:** zero (biblioteca padrão pura).
+As funções de *magic bytes* e edição nativa de imagem funcionam sem nada instalado. Para wrappers de vídeo/áudio/imagem avançada, instale no servidor:
 
----
+- **Debian / Ubuntu**: `apt-get install -y ffmpeg imagemagick`
+- **Alpine Linux**: `apk add ffmpeg imagemagick`
+- **macOS (Homebrew)**: `brew install ffmpeg imagemagick`
 
-## Camada 1 — Go Nativo (Zero Dependências no Servidor)
+## Exemplos Completos de Código em Go
 
-Todas as funções abaixo rodam integralmente em Go puro, sem exigir `ffmpeg`, `ffprobe` ou `magick`:
+### 1. Verificando dependências de servidor no startup
 
-- **Inspeção e sanitização:**
-  - `Inspect(data []byte) (FileInfo, error)`: detecta o tipo real por *magic bytes* (PNG, JPEG, WebP, GIF, SVG, PDF, MP3, WAV e MP4), calcula `Size` e `SHA256` em hexadecimal, e extrai `Width` e `Height` para PNG, JPEG e GIF.
-  - `SanitizeFilename(name string) string`: remove diretórios, bytes nulos e caracteres inseguros.
-- **Edição de imagens em memória:**
-  - `DecodeImage(r io.Reader) (image.Image, string, error)`
-  - `EncodePNG(img image.Image) ([]byte, error)` e `EncodeJPEG(img image.Image, quality int) ([]byte, error)`
-  - `Resize(img, w, h)`, `Fit(img, maxW, maxH)`, `Thumbnail(img, size)`, `Crop(img, rect)`
-  - `Rotate90(img)`, `FlipHorizontal(img)` e `Overlay(base, watermark, pos)`
+```go
+package main
 
----
+import (
+	"context"
+	"log"
 
-## Camada 2 — Processamento via Ferramentas do Servidor
+	"github.com/promovaweb/go-sdk/infra/media"
+)
 
-Os processadores abaixo executam binários instalados no servidor através da interface injetável `CommandRunner` (`ExecRunner` em produção e `FakeRunner` para testes 100% offline):
+func checkMediaEnv(ctx context.Context) {
+	status := media.CheckDependencies(ctx)
+	log.Printf("status de dependências de mídia: %+v", status)
+}
+```
 
-- **`VideoProcessor`** (requer `ffmpeg` e `ffprobe`): `Probe`, `Trim`, `ExtractFrame`, `Transcode` e `ExtractAudio`.
-- **`AudioProcessor`** (requer `ffmpeg` e `ffprobe`): `Probe`, `Trim`, `Convert` (ex.: `mp3`/`wav`/`ogg`/`m4a`, `SampleRate: 16000`, `Channels: 1`) e `Normalize` (`loudnorm`).
-- **`ImageMagickProcessor`** (requer `magick`): `Convert` para WebP, AVIF e rasterização de PDF/SVG.
+### 2. Redimensionando imagem em Go puro
 
-### Instalação das Dependências no Servidor
+```go
+package main
 
-- **Debian / Ubuntu (`apt`):** `sudo apt-get update && sudo apt-get install -y ffmpeg imagemagick`
-- **Alpine / Docker (`apk`):** `apk add --no-cache ffmpeg imagemagick`
-- **macOS (`brew`):** `brew install ffmpeg imagemagick`
+import (
+	"image"
 
----
+	"github.com/promovaweb/go-sdk/infra/media"
+)
 
-## Camada 3 — Verificação de Dependências e Erros Sentinela
+func makeAvatar(src image.Image) image.Image {
+	return media.Thumbnail(src, 256, 256)
+}
+```
 
-- `CheckDependencies(lookPath func(string) (string, error)) []DependencyStatus`: verifica `ffmpeg`, `ffprobe` e `magick` no servidor, retornando `Installed`, `Path` e `InstallHints` (`DebianUbuntu`, `Alpine`, `MacOS`).
-- Erros sentinela: `ErrEmptyData`, `ErrUnsupportedFormat`, `ErrInvalidDimensions`, `ErrInvalidInput`, `ErrBinaryNotFound` e `ErrCommandFailed`.
+## Referência Completa da API
+
+- Validação por *magic bytes* para formatos de imagem, áudio, vídeo e documentos comuns.
+- Edição nativa de imagem: `Resize`, `Fit`, `Thumbnail`, `Crop`, `Overlay`.
+- Wrappers CLI seguros (sem shell injection): `ffmpeg`, `ffprobe`, `magick`.
+- Diagnóstico de ambiente: `CheckDependencies(ctx)`.
+
+## Testes Offline
+
+```bash
+go test -race ./infra/media/...
+```
+
+## Links Relacionados
+
+- Armazenamento de arquivos: [`storage.md`](storage.md)
+- Diretórios temporários: [`tempdir.md`](tempdir.md)
+- Ferramentas CLI de servidor: [`tools.md`](tools.md)
+- Código-fonte: [`infra/media`](../../infra/media/README.md)

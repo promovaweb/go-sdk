@@ -1,49 +1,64 @@
-# Módulo `tools`
+# `infra/tools`
 
-O módulo `github.com/promovaweb/go-sdk/infra/tools` fornece uma camada unificada, segura e 100% testável offline para ferramentas CLI de servidor Linux, construído apenas com a biblioteca padrão do Go (`go 1.27`).
+Camada unificada e segura para execução de ferramentas CLI de servidor Linux (`Whisper`, `LibreOffice`, `Pandoc`, `Ghostscript`, `Poppler`, `WebP`/`AVIF`) no **Promovaweb Go SDK**. Escrito em Go puro com `Registry`, `CheckAll` e `FakeRunner` para testes 100% offline.
 
-## Instalação
+## Visão Geral e Casos de Uso
+
+Use `infra/tools` quando precisar de:
+
+- Transcrever áudio localmente (`Whisper`), converter documentos (`LibreOffice`, `Pandoc`), comprimir/extrair PDFs (`Ghostscript`, `Poppler`) ou otimizar imagens (`WebP`/`AVIF`).
+- Executar binários externos sem risco de *command injection* (argumentos passados via slice, nunca shell string).
+- Diagnosticar no startup quais ferramentas estão disponíveis na máquina (`CheckAll`).
+
+## Instalação e Dependências de Servidor
 
 ```bash
 go get github.com/promovaweb/go-sdk/infra/tools
 ```
 
-- **Import path:** `github.com/promovaweb/go-sdk/infra/tools`
-- **Go:** `1.27+`
-- **Dependências Go:** zero (biblioteca padrão pura).
+Exemplos de instalação no servidor:
 
----
+- **Debian / Ubuntu**: `apt-get install -y libreoffice pandoc ghostscript poppler-utils webp libavif-bin`
+- **Alpine Linux**: `apk add libreoffice pandoc ghostscript poppler-utils libwebp-tools libavif-apps`
+- **macOS (Homebrew)**: `brew install pandoc ghostscript poppler webp libavif`
 
-## Execução Segura (`CommandRunner`)
+## Exemplos Completos de Código em Go
 
-- `ExecRunner`: executa binários diretamente via `os/exec` (sem `sh -c`), com `Timeout`, `IdleTimeout` e `MaxOutputBytes`.
-- `FakeRunner`: implementação thread-safe para testes 100% offline.
+### 1. Verificando ferramentas instaladas com `Registry` e `CheckAll`
 
-## Catálogo (`Registry`)
+```go
+package main
 
-- `DefaultRegistry()` registra `whisper`, `soffice`, `pandoc`, `gs`, `pdftotext`, `pdfinfo`, `cwebp` e `avifenc`.
-- `Check` e `CheckAll` verificam disponibilidade no `PATH`, versão instalada e retornam `InstallHints` (`apt`, `apk`, `brew`).
+import (
+	"context"
+	"log"
 
-## Wrappers
+	"github.com/promovaweb/go-sdk/infra/tools"
+)
 
-- `WhisperTool`: `Transcribe(ctx, inputPath, model, language, outputFormat)` (`txt`/`srt`/`json`)
-- `LibreOfficeTool`: `ConvertTo(ctx, inputPath, targetFormat, outDir)` (`pdf`/`docx`/`xlsx`)
-- `PandocTool`: `Convert(ctx, inputPath, fromFormat, toFormat, outputPath)`
-- `GhostscriptTool`: `CompressPDF(ctx, inputPath, outputPath, quality)` (`screen`/`ebook`/`printer`/`prepress`) e `MergePDFs(ctx, inputs, outputPath)`
-- `PopplerTool`: `ExtractText(ctx, pdfPath)` e `Info(ctx, pdfPath)`
-- `ImageOptTool`: `ToWebP(ctx, inputPath, outputPath, quality)` e `ToAVIF(ctx, inputPath, outputPath, quality)`
+func checkServerTools(ctx context.Context) {
+	reg := tools.DefaultRegistry()
+	report := reg.CheckAll(ctx)
+	for _, item := range report {
+		log.Printf("tool=%s available=%v", item.Name, item.Available)
+	}
+}
+```
 
----
+## Referência Completa da API
 
-## Dependências de Servidor (`apt` / `apk` / `brew`)
+- `Registry` / `DefaultRegistry()`: catálogo de ferramentas CLI suportadas.
+- `CheckAll(ctx context.Context)`: verifica disponibilidade e versão de cada binário.
+- `Runner` / `FakeRunner`: abstração de execução que permite testar pipelines completos sem os binários instalados.
 
-| Binário | Debian / Ubuntu (`apt`) | Alpine / Docker (`apk`) | macOS (`brew`) |
-| --- | --- | --- | --- |
-| `whisper` | `pipx install openai-whisper` | `pip install --no-cache-dir openai-whisper` | `brew install openai-whisper` |
-| `soffice` | `sudo apt-get install -y libreoffice-core` | `apk add --no-cache libreoffice` | `brew install --cask libreoffice` |
-| `pandoc` | `sudo apt-get install -y pandoc` | `apk add --no-cache pandoc` | `brew install pandoc` |
-| `gs` | `sudo apt-get install -y ghostscript` | `apk add --no-cache ghostscript` | `brew install ghostscript` |
-| `pdftotext` | `sudo apt-get install -y poppler-utils` | `apk add --no-cache poppler-utils` | `brew install poppler` |
-| `pdfinfo` | `sudo apt-get install -y poppler-utils` | `apk add --no-cache poppler-utils` | `brew install poppler` |
-| `cwebp` | `sudo apt-get install -y webp` | `apk add --no-cache libwebp-tools` | `brew install webp` |
-| `avifenc` | `sudo apt-get install -y libavif-bin` | `apk add --no-cache libavif-apps` | `brew install libavif` |
+## Testes Offline
+
+```bash
+go test -race ./infra/tools/...
+```
+
+## Links Relacionados
+
+- Mídia: [`media.md`](media.md)
+- Diretórios temporários: [`tempdir.md`](tempdir.md)
+- Código-fonte: [`infra/tools`](../../infra/tools/README.md)

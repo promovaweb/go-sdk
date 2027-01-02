@@ -121,7 +121,7 @@ func main() {
 
 ### Persistência e Serviço
 
-- **`Store`** e **`NewMemoryStore() *MemoryStore`**: persistência multi-tenant thread-safe (`sync.RWMutex`) com unicidade de e-mail e telefone por tenant.
+- **`Store`**, **`NewMemoryStore() *MemoryStore`** e **`NewSQLStore(db *sql.DB, opts ...SQLOption) (*SQLStore, error)`**: persistência multi-tenant com unicidade de e-mail e telefone por tenant (`MemoryStore` thread-safe em memória e `SQLStore` em `database/sql` puro, zero CGO).
 - **`NewService(store Store, opts ...Option) *Service`**: suporta `WithClock` e `WithIDGenerator`. Se `OwnerID` estiver vazio e houver `identity.Actor` no contexto, o serviço preenche `OwnerID` automaticamente.
 - **Métodos de `Service`** (todos fail-closed via `tenant.FromContext`):
   - `Create`, `Get`, `Update`, `Delete`, `List`
@@ -131,10 +131,68 @@ func main() {
   - `ImportCSV(ctx, r, opts)`: leitura streaming via `infra/csv` com detecção automática de `,` ou `;` e BOM UTF-8.
   - `ExportCSV(ctx, w, filter, opts...)`: exportação CSV via `infra/csv` com proteção contra CSV Formula Injection ativada por padrão.
 
+## Migrations SQL & SQLStore
+
+O módulo embute suas migrations SQL padrão compatíveis com PostgreSQL e SQLite via `embed.FS`, prontas para uso com `infra/db.Migrator`:
+
+```go
+migrator := db.NewMigrator(sqlDB, contacts.Migrations())
+if err := migrator.Up(ctx); err != nil {
+	log.Fatal(err)
+}
+
+store, err := contacts.NewSQLStore(sqlDB, contacts.WithPostgresPlaceholders())
+if err != nil {
+	log.Fatal(err)
+}
+svc := contacts.NewService(store)
+```
+
+- `Migrations() fs.FS`: retorna os arquivos SQL embutidos (`0001_create_contacts_tables.sql`).
+- `WithPostgresPlaceholders()`: reescreve placeholders `?` para `$1, $2, ...` em PostgreSQL.
+- `ErrNilDB`: retornado por `NewSQLStore` quando `db == nil`.
+
 ### Erros Exportados
 
 - `ErrNotFound`, `ErrInvalidContactID`, `ErrInvalidContact`, `ErrInvalidEmail`, `ErrInvalidPhone`, `ErrInvalidHandle`, `ErrDuplicateEmail`, `ErrDuplicatePhone`, `ErrSameContact`.
 - `tenant.ErrMissingTenant` / `tenant.ErrInvalidTenant` quando o contexto não possui tenant válido.
+
+---
+
+## Conceitos, Arquitetura e Segurança
+
+### Multi-tenancy Fail-Closed
+
+Toda operação de `Service` exige um tenant válido no `context.Context` via
+`tenant.FromContext`. E-mail e telefone são únicos dentro de cada tenant.
+
+### Normalização e Deduplicação
+
+Os helpers `NormalizeEmail`, `NormalizePhone`, `NormalizeHandle` e
+`NormalizeTags` padronizam dados de entrada antes da persistência. `Merge`
+consolida dois contatos duplicados preservando campos preenchidos, tags, notas
+e `CustomFields`.
+
+### Segurança na Exportação CSV
+
+`ExportCSV` utiliza `infra/csv`, que aplica proteção contra CSV Formula
+Injection por padrão.
+
+---
+
+## Testes Offline
+
+```bash
+cd modules/contacts && go vet ./... && go test -race -v ./...
+```
+
+---
+
+## Exportação Laravel
+
+```bash
+gosdk migrations export --modules contacts --format laravel
+```
 
 ---
 

@@ -1,22 +1,10 @@
-# `brand`: Modelo Canônico de Marca, Contraste WCAG e Exportação de Tokens
+# `core/brand`: Modelo Canônico de Marca, Contraste WCAG e Exportação de Tokens
 
 [![Go Reference](https://pkg.go.dev/badge/github.com/promovaweb/go-sdk/core/brand.svg)](https://pkg.go.dev/github.com/promovaweb/go-sdk/core/brand)
 
 O pacote `brand` fornece um modelo canônico em Go para representar a identidade visual e verbal de uma marca — paleta de cores, tipografia, logotipos e tom de voz — com validação de acessibilidade WCAG 2.1 (AA e AAA) e exportação determinística para CSS Custom Properties (`:root`) e JSON.
 
-Construído exclusivamente com a biblioteca padrão do Go (`go 1.27`), sem dependências externas.
-
----
-
-## Instalação e Dependências
-
-```bash
-go get github.com/promovaweb/go-sdk/core/brand
-```
-
-- **Módulo:** `github.com/promovaweb/go-sdk/core/brand`
-- **Versão mínima do Go:** `go 1.27`
-- **Dependências:** apenas biblioteca padrão do Go.
+Construído exclusivamente com a biblioteca padrão do Go (`go 1.27`), sem dependências externas. É ideal para painéis multi-tenant com *white-label*, geradores de temas em CLIs, sistemas de e-mail/PDF e pipelines de design tokens.
 
 ---
 
@@ -47,7 +35,32 @@ Este projeto é aberto e gratuito. Obrigado às empresas que apoiam o trabalho d
 <!-- markdownlint-restore -->
 <!-- apoio:fim -->
 
-## Exemplo Completo
+---
+
+## Instalação e Dependências
+
+```bash
+go get github.com/promovaweb/go-sdk/core/brand
+```
+
+- **Módulo:** `github.com/promovaweb/go-sdk/core/brand`
+- **Versão mínima do Go:** `go 1.27`
+- **Dependências:** apenas biblioteca padrão do Go (zero dependências externas).
+
+---
+
+## Arquitetura e Segurança
+
+- **Validação estrita de cores:** `ParseHexColor` aceita exclusivamente `#RGB` ou `#RRGGBB`, impedindo injeção de CSS arbitrário através de valores de paleta.
+- **Acessibilidade embutida:** `Brand.Validate` verifica automaticamente a razão de contraste WCAG 2.1 AA entre `Text` e `Background`/`Surface`, evitando temas ilegíveis em aplicações *white-label*.
+- **Saída determinística:** `ExportCSS()` ordena chaves de `Palette.Custom` alfabeticamente, garantindo diffs limpos em controle de versão e cache HTTP estável.
+- **Zero estado global:** todas as funções são puras e seguras para uso concorrente em servidores HTTP.
+
+---
+
+## Exemplos de Uso
+
+### 1. Definição, Validação e Exportação CSS/JSON
 
 ```go
 package main
@@ -69,6 +82,9 @@ func main() {
 			Background: "#FFFFFF",
 			Surface:    "#F4F4F4",
 			Text:       "#161616",
+			Custom: map[string]string{
+				"badge-bg": "#E0ECFF",
+			},
 		},
 		Typography: brand.Typography{
 			HeadingFont: "Inter, sans-serif",
@@ -106,37 +122,87 @@ func main() {
 }
 ```
 
+### 2. Auditoria de Contraste WCAG AA / AAA
+
+```go
+package main
+
+import (
+	"fmt"
+	"log"
+
+	"github.com/promovaweb/go-sdk/core/brand"
+)
+
+func main() {
+	fg, err := brand.ParseHexColor("#161616")
+	if err != nil {
+		log.Fatal(err)
+	}
+	bg, err := brand.ParseHexColor("#FFFFFF")
+	if err != nil {
+		log.Fatal(err)
+	}
+
+	ratio := brand.ContrastRatio(fg, bg)
+	fmt.Printf("Contraste: %.2f:1 | AA=%v | AAA=%v\n",
+		ratio,
+		brand.MeetsAA(fg, bg, false),
+		brand.MeetsAAA(fg, bg, false),
+	)
+}
+```
+
 ---
 
-## Referência da API
+## Referência Completa da API
 
 ### Modelo de Marca
 
-- **`Brand`**: estrutura raiz com `Name`, `Tagline`, `Palette`, `Typography`, `Logos` e `Voice`.
-- **`Palette`**: cores hexadecimais `Primary`, `Secondary`, `Accent`, `Background`, `Surface`, `Text`, `TextMuted`, `Success`, `Warning`, `Error` e `Custom map[string]string`.
-- **`Typography`**: `HeadingFont`, `BodyFont`, `MonoFont`, `BaseSize` e `Scale`.
-- **`Logos`**: caminhos ou URLs para `Light`, `Dark`, `Icon` e `Social`.
-- **`Voice`**: `Tone` e `Guidelines []string`.
-- **`ValidationError`**: erro estruturado com `Field`, `Message` e método `Error() string`.
+| Tipo / Campo | Descrição |
+| --- | --- |
+| `Brand` | Struct raiz: `Name`, `Tagline`, `Palette`, `Typography`, `Logos`, `Voice` |
+| `Palette` | `Primary`, `Secondary`, `Accent`, `Background`, `Surface`, `Text`, `TextMuted`, `Success`, `Warning`, `Error`, `Custom` |
+| `Typography` | `HeadingFont`, `BodyFont`, `MonoFont`, `BaseSize`, `Scale` |
+| `Logos` | `Light`, `Dark`, `Icon`, `Social` (caminhos ou URLs) |
+| `Voice` | `Tone` e `Guidelines []string` |
+| `ValidationError` | `Field`, `Message` e método `Error() string` |
 
 ### Cores e Acessibilidade WCAG 2.1
 
-- **`RGB`**: estrutura `{R, G, B uint8}` com método `Hex() string`.
-- **`ParseHexColor(hex string) (RGB, error)`**: converte `#RGB` ou `#RRGGBB` em `RGB`, retornando `ErrInvalidHexColor` em caso de formato inválido.
-- **`RelativeLuminance(c RGB) float64`**: calcula a luminância relativa WCAG 2.1 em `[0, 1]`.
-- **`ContrastRatio(fg, bg RGB) float64`**: calcula a razão de contraste WCAG 2.1 em `[1, 21]` (preto sobre branco = `21.0`).
+- **`RGB`**: struct `{R, G, B uint8}` com método `Hex() string`.
+- **`ParseHexColor(hex string) (RGB, error)`**: converte `#RGB` ou `#RRGGBB` em `RGB`, retornando `ErrInvalidHexColor` se inválido.
+- **`RelativeLuminance(c RGB) float64`**: calcula a luminância relativa WCAG 2.1 no intervalo `[0, 1]`.
+- **`ContrastRatio(fg, bg RGB) float64`**: calcula a razão de contraste WCAG 2.1 no intervalo `[1, 21]` (preto sobre branco = `21.0`).
 - **`MeetsAA(fg, bg RGB, largeText bool) bool`**: valida contraste `>= 4.5` (normal) ou `>= 3.0` (texto grande).
 - **`MeetsAAA(fg, bg RGB, largeText bool) bool`**: valida contraste `>= 7.0` (normal) ou `>= 4.5` (texto grande).
 
 ### Validação e Exportação
 
-- **`(Brand) Validate() []ValidationError`**: valida campos obrigatórios (`Name`, `Palette.Primary`, `Palette.Background`, `Palette.Text`), formato hexadecimal das cores preenchidas e contraste mínimo WCAG AA entre texto e fundo/superfície.
+- **`(Brand) Validate() []ValidationError`**: valida campos obrigatórios (`Name`, `Palette.Primary`, `Palette.Background`, `Palette.Text`), formato hexadecimal e contraste mínimo WCAG AA entre texto e fundo/superfície.
 - **`(Brand) ExportCSS() string`**: gera bloco `:root { --brand-... }` com chaves ordenadas alfabeticamente.
 - **`(Brand) ExportJSON() ([]byte, error)`**: serializa o modelo em JSON indentado.
+
+### Erros Sentinela
+
+- **`ErrInvalidHexColor`**: retornado por `ParseHexColor` quando a string não segue `#RGB` ou `#RRGGBB`.
+
+---
+
+## Migrations SQL
+
+Este módulo não possui `Migrations() fs.FS`.
+
+---
+
+## Testes Offline
+
+```bash
+cd core/brand && GOWORK=off go vet ./... && GOWORK=off go test -race -v ./...
+```
 
 ---
 
 ## Licença
 
 Licença MIT. Consulte o arquivo `LICENSE` na raiz do repositório.
-

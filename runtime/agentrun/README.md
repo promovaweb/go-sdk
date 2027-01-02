@@ -1,22 +1,10 @@
-# `agentrun`: Executor Seguro de Processos e Agentes CLI
+# `runtime/agentrun`: Executor Seguro de Processos e Agentes CLI
 
 [![Go Reference](https://pkg.go.dev/badge/github.com/promovaweb/go-sdk/runtime/agentrun.svg)](https://pkg.go.dev/github.com/promovaweb/go-sdk/runtime/agentrun)
 
 O pacote `agentrun` fornece um executor seguro para processos e agentes CLI em Go 1.27, construído **exclusivamente com a biblioteca padrão do Go** (zero dependências externas).
 
 Ele oferece streaming linha a linha em tempo real para `stdout` e `stderr`, controle de `Timeout` total, detecção de inatividade via `IdleTimeout`, cancelamento via `context.Context`, limite de memória (`MaxOutputBytes`) para evitar crescimento ilimitado de buffers, execução paralela com `MaxConcurrency` e um `FakeBackend` thread-safe para testes 100% offline.
-
----
-
-## Instalação e Dependências
-
-```bash
-go get github.com/promovaweb/go-sdk/runtime/agentrun
-```
-
-- **Módulo:** `github.com/promovaweb/go-sdk/runtime/agentrun`
-- **Versão mínima do Go:** `go 1.27`
-- **Dependências externas:** nenhuma (apenas biblioteca padrão do Go).
 
 ---
 
@@ -47,7 +35,33 @@ Este projeto é aberto e gratuito. Obrigado às empresas que apoiam o trabalho d
 <!-- markdownlint-restore -->
 <!-- apoio:fim -->
 
-## Uso Básico
+---
+
+## Instalação e Dependências
+
+```bash
+go get github.com/promovaweb/go-sdk/runtime/agentrun
+```
+
+- **Módulo:** `github.com/promovaweb/go-sdk/runtime/agentrun`
+- **Versão mínima do Go:** `go 1.27`
+- **Dependências externas:** nenhuma (apenas biblioteca padrão do Go).
+
+---
+
+## Arquitetura e Segurança
+
+- **Execução direta sem shell:** `ExecBackend` invoca `os/exec.CommandContext(ctx, spec.Command, spec.Args...)`, evitando injeção de comandos por shell.
+- **Limitação de saída em memória:** `MaxOutputBytes` trunca `Stdout` e `Stderr` mantendo as flags `StdoutTruncated` e `StderrTruncated` no `Result`, protegendo contra exaustão de RAM.
+- **Watchdog de inatividade:** `IdleTimeout` encerra processos que param de emitir bytes em `stdout`/`stderr`, mesmo que o `Timeout` total ainda não tenha expirado.
+- **Concorrência controlada:** `RunParallel` respeita `WithMaxConcurrency(n)` para não sobrecarregar CPU ou descritores de arquivo.
+- **Isolamento em testes:** `FakeBackend` é thread-safe e permite registrar respostas estáticas, callbacks dinâmicos e inspecionar chamadas via `Calls()`.
+
+---
+
+## Exemplos de Uso
+
+### 1. Streaming em Tempo Real com `Timeout` e `IdleTimeout`
 
 ```go
 package main
@@ -85,59 +99,86 @@ func main() {
 }
 ```
 
----
-
-## Execução Paralela com Limite de Concorrência
+### 2. Execução Paralela com Limite de Concorrência
 
 ```go
-runner := agentrun.NewRunner(agentrun.WithMaxConcurrency(4))
+package main
 
-specs := []agentrun.Spec{
-	{Command: "agent-a", Args: []string{"--check"}, Timeout: 2 * time.Minute},
-	{Command: "agent-b", Args: []string{"--check"}, Timeout: 2 * time.Minute},
-}
+import (
+	"context"
+	"fmt"
+	"log"
+	"time"
 
-results, err := runner.RunParallel(context.Background(), specs)
-if err != nil {
-	log.Printf("uma ou mais execuções falharam: %v", err)
+	"github.com/promovaweb/go-sdk/runtime/agentrun"
+)
+
+func main() {
+	runner := agentrun.NewRunner(agentrun.WithMaxConcurrency(4))
+
+	specs := []agentrun.Spec{
+		{Command: "agent-a", Args: []string{"--check"}, Timeout: 2 * time.Minute},
+		{Command: "agent-b", Args: []string{"--check"}, Timeout: 2 * time.Minute},
+	}
+
+	results, err := runner.RunParallel(context.Background(), specs)
+	if err != nil {
+		log.Printf("uma ou mais execuções falharam: %v", err)
+	}
+	for i, res := range results {
+		fmt.Printf("[%d] exit=%d timedOut=%v\n", i, res.ExitCode, res.TimedOut)
+	}
 }
-for i, res := range results {
-	fmt.Printf("[%d] exit=%d timedOut=%v\n", i, res.ExitCode, res.TimedOut)
+```
+
+### 3. Testes Offline com `FakeBackend`
+
+```go
+package main
+
+import (
+	"context"
+	"fmt"
+
+	"github.com/promovaweb/go-sdk/runtime/agentrun"
+)
+
+func main() {
+	fake := agentrun.NewFakeBackend()
+	fake.Register("meu-agente", agentrun.FakeResponse{
+		ExitCode:    0,
+		StdoutLines: []string{"passo 1", "concluído"},
+	})
+
+	runner := agentrun.NewRunner(agentrun.WithBackend(fake))
+	res, err := runner.Run(context.Background(), agentrun.Spec{Command: "meu-agente"})
+	fmt.Println("err:", err, "exit:", res.ExitCode, "calls:", len(fake.Calls()))
 }
 ```
 
 ---
 
-## Testes Offline com `FakeBackend`
-
-```go
-fake := agentrun.NewFakeBackend()
-fake.Register("meu-agente", agentrun.FakeResponse{
-	ExitCode:    0,
-	StdoutLines: []string{"passo 1", "concluído"},
-})
-
-runner := agentrun.NewRunner(agentrun.WithBackend(fake))
-res, err := runner.Run(context.Background(), agentrun.Spec{Command: "meu-agente"})
-```
-
----
-
-## Referência da API
+## Referência Completa da API
 
 ### Tipos Principais
 
-- **`Spec`**: `Command`, `Args`, `Dir`, `Env`, `Timeout`, `IdleTimeout`, `OnStdout`, `OnStderr`, `MaxOutputBytes`.
-- **`Result`**: `ExitCode`, `Stdout`, `Stderr`, `StdoutTruncated`, `StderrTruncated`, `Duration`, `TimedOut`, `IdleTimedOut`, `Canceled`, `StartedAt`, `FinishedAt`.
-- **`Backend`**: interface injetável `Run(ctx context.Context, spec Spec) (Result, error)`.
-- **`ExecBackend`**: implementação padrão sobre `os/exec` com streaming via `bufio.Reader` e watchdog de `IdleTimeout`.
-- **`FakeBackend`**: implementação thread-safe para testes offline com `Register`, `RegisterFunc`, `SetDefault` e `Calls`.
-- **`Runner`**: `NewRunner(opts...)`, `Run(ctx, spec)` e `RunParallel(ctx, specs)`.
+| Símbolo | Descrição |
+| --- | --- |
+| `Spec` | `Command`, `Args`, `Dir`, `Env`, `Timeout`, `IdleTimeout`, `OnStdout`, `OnStderr`, `MaxOutputBytes` |
+| `Result` | `ExitCode`, `Stdout`, `Stderr`, `StdoutTruncated`, `StderrTruncated`, `Duration`, `TimedOut`, `IdleTimedOut`, `Canceled`, `StartedAt`, `FinishedAt` |
+| `Backend` | Interface `Run(ctx context.Context, spec Spec) (Result, error)` |
+| `ExecBackend` | Backend padrão sobre `os/exec` com streaming via `bufio.Reader` |
+| `FakeBackend` | Backend thread-safe para testes (`Register`, `RegisterFunc`, `SetDefault`, `Calls`) |
+| `FakeResponse` | Resposta simulada para `FakeBackend` |
+| `Runner` | `NewRunner(opts...)`, `Run(ctx, spec)` e `RunParallel(ctx, specs)` |
 
-### Opções e Erros Sentinela
+### Opções `With*`
 
 - **`WithBackend(b Backend)`**: injeta o backend utilizado pelo `Runner`.
 - **`WithMaxConcurrency(n int)`**: define o máximo de execuções simultâneas em `RunParallel`.
+
+### Erros Sentinela
+
 - **`ErrEmptyCommand`**: retornado quando `Spec.Command` está vazio.
 - **`ErrTimeout`**: retornado quando `Spec.Timeout` ou o deadline do contexto é atingido.
 - **`ErrIdleTimeout`**: retornado quando o processo excede `Spec.IdleTimeout` sem emitir saída.
@@ -145,7 +186,20 @@ res, err := runner.Run(context.Background(), agentrun.Spec{Command: "meu-agente"
 
 ---
 
+## Migrations SQL
+
+Este módulo não possui `Migrations() fs.FS`.
+
+---
+
+## Testes Offline
+
+```bash
+cd runtime/agentrun && GOWORK=off go vet ./... && GOWORK=off go test -race -v ./...
+```
+
+---
+
 ## Licença
 
-MIT. Consulte o arquivo `LICENSE` na raiz do repositório.
-
+Licença MIT. Consulte o arquivo `LICENSE` na raiz do repositório.

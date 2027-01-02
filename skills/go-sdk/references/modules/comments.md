@@ -1,33 +1,88 @@
 # Referência: `modules/comments`
 
-- **Módulo:** `github.com/promovaweb/go-sdk/modules/comments`
+Motor de comentários polimórficos multi-tenant fail-closed para qualquer entidade (`Target{Type, ID}`), com Markdown seguro anti-XSS em stdlib pura, threads, menções `@usuario`, reações idempotentes, histórico de edições, anexos de mídia e migrações SQL embarcadas.
+
+## Instalação
+
+```bash
+go get github.com/promovaweb/go-sdk/modules/comments
+```
+
 - **Pacote:** `comments`
 - **Dependências:** `core/identity`, `core/tenant`, `runtime/events`
 
-## Quando usar
+## Quando usar e integrações
 
-Use `modules/comments` para comentários polimórficos multi-tenant em qualquer entidade (`Target{Type, ID}`), com Markdown seguro anti-XSS, threads, menções `@usuario`, reações idempotentes, histórico de edições, anexos de mídia, migrações embarcadas e persistência em memória ou `*sql.DB`.
+Use para discussões em chamados, tarefas, artigos, faturas, cards de Kanban ou documentos.
 
-## Contrato principal
+- **`modules/medialibrary`**: implemente `AttachmentUploader` sobre `medialibrary.Service` para anexos de mídia.
+- **`runtime/events`**: escute `comment.mentioned` e `comment.created` para disparar notificações.
+- **`modules/tickets` / `modules/kanban`**: associe via `Target{Type: "ticket", ID: id}`.
 
-- `Target`: `{Type, ID}` (validado em `Create`).
-- `Attachment` / `AttachmentKind`: `image`, `audio`, `video`, `document`, com `ByteSize`, `StorageKey`, `URL`, `Width`, `Height`, `DurationSec`, `ChecksumSHA256`.
-- `AttachmentUploader`: `Upload(ctx, tenantID, AttachmentUpload) (Attachment, error)`.
-- `Comment`: `ID`, `TenantID`, `Target`, `ParentID`, `RootID`, `AuthorID`, `AuthorName`, `BodyMarkdown`, `BodyHTML`, `Attachments`, `Mentions`, `Reactions`, `Internal`, `Pinned`, `Resolved`, `EditHistory`, `ReplyCount`, `DeletedAt`, `CreatedAt`, `UpdatedAt`.
-- `Filter`: `Target`, `ParentID`, `RootID`, `AuthorID`, `IncludeInternal`, `IncludeDeleted`, `OnlyPinned`, `Resolved`, `Limit`, `Offset`.
-- `NewService(store Store, opts ...Option)`: `WithEventBus`, `WithUploader`, `WithMaxAttachmentBytes`, `WithClock`, `WithIDGenerator`.
-- `NewSQLStore(db *sql.DB, opts ...SQLOption)`: `WithPostgresPlaceholders`.
-- `Migrations() fs.FS`: SQL embarcado (`0001_create_comments_tables.sql`) compatível com `infra/db.Migrator`.
+## Exemplo completo de uso
 
-## Métodos de `Service` e Funções
+```go
+package main
 
-Todos os métodos de `Service` são fail-closed em `tenant.Require(ctx)`:
+import (
+	"context"
+	"fmt"
+	"log"
 
-- **CRUD e Threads:** `Create`, `Reply`, `Get`, `List`, `Edit`, `SoftDelete`.
-- **Reações e Estado:** `AddReaction`, `RemoveReaction`, `Pin`, `Unpin`, `Resolve`, `Reopen`.
-- **Markdown e Menções:** `RenderMarkdownHTML`, `ExtractMentions`.
+	"github.com/promovaweb/go-sdk/core/tenant"
+	"github.com/promovaweb/go-sdk/modules/comments"
+)
 
-## Tópicos no `runtime/events.Bus`
+func main() {
+	svc := comments.NewService(comments.NewMemoryStore())
+	ctx, err := tenant.WithTenant(context.Background(), "acme")
+	if err != nil {
+		log.Fatal(err)
+	}
+
+	c, err := svc.Create(ctx, comments.CreateInput{
+		Target: comments.Target{Type: "ticket", ID: "tkt_1"},
+		Body:   "Revisar com @ana antes de enviar ao cliente.",
+	})
+	if err != nil {
+		log.Fatal(err)
+	}
+
+	reply, err := svc.Reply(ctx, c.ID, comments.CreateInput{
+		Body: "Revisado e aprovado!",
+	})
+	if err != nil {
+		log.Fatal(err)
+	}
+
+	_ = svc.AddReaction(ctx, reply.ID, "👍")
+	_, err = svc.Resolve(ctx, c.ID)
+	if err != nil {
+		log.Fatal(err)
+	}
+	fmt.Println(c.ID, comments.ExtractMentions(c.Body))
+}
+```
+
+## Principais tipos, opções e métodos
+
+- **Alvo e anexos:**
+  - `Target`: `{Type, ID}` (validado em `Create`).
+  - `AttachmentKind`: `image`, `audio`, `video`, `document`.
+  - `Attachment`: `ByteSize`, `StorageKey`, `URL`, `Width`, `Height`, `DurationSec`, `ChecksumSHA256`.
+  - `AttachmentUploader`: `Upload(ctx, tenantID, AttachmentUpload) (Attachment, error)`.
+- **Entidade e filtros:**
+  - `Comment`: `ID`, `TenantID`, `Target`, `ParentID`, `RootID`, `AuthorID`, `AuthorName`, `BodyMarkdown`, `BodyHTML`, `Attachments`, `Mentions`, `Reactions`, `Internal`, `Pinned`, `Resolved`, `EditHistory`, `ReplyCount`, `DeletedAt`, `CreatedAt`, `UpdatedAt`.
+  - `Filter`: `Target`, `ParentID`, `RootID`, `AuthorID`, `IncludeInternal`, `IncludeDeleted`, `OnlyPinned`, `Resolved`, `Limit`, `Offset`.
+  - `CreateInput`, `EditInput`, `EditRecord`, `ReactionSummary`, `Store`, `MemoryStore`, `SQLStore`, `Service`.
+- **Opções `Service`:** `WithEventBus`, `WithUploader`, `WithMaxAttachmentBytes`, `WithClock`, `WithIDGenerator`.
+- **Opções `SQLStore`:** `WithPostgresPlaceholders`.
+- **Funções utilitárias:** `RenderMarkdownHTML`, `ExtractMentions`, `NewMemoryStore`, `NewService`.
+- **Métodos de `Service` (fail-closed em `tenant.Require`):**
+  - CRUD e threads: `Create`, `Reply`, `Get`, `List`, `Edit`, `SoftDelete`.
+  - Reações e estado: `AddReaction`, `RemoveReaction`, `Pin`, `Unpin`, `Resolve`, `Reopen`.
+
+## Eventos (`runtime/events.Bus`)
 
 - `comment.created`
 - `comment.updated`
@@ -36,9 +91,34 @@ Todos os métodos de `Service` são fail-closed em `tenant.Require(ctx)`:
 - `comment.reaction.changed`
 - `comment.resolved`
 
-## Erros sentinelas
+## Erros sentinela
 
 - `tenant.ErrMissingTenant`
 - `ErrNotFound`, `ErrParentNotFound`, `ErrInvalidTarget`, `ErrInvalidComment`
 - `ErrInvalidReaction`, `ErrInvalidAttachment`, `ErrAttachmentTooLarge`
 - `ErrCommentDeleted`, `ErrUploaderRequired`, `ErrNilDB`
+
+## Migrations SQL & SQLStore
+
+```go
+migrator := db.NewMigrator(sqlDB, comments.Migrations())
+if err := migrator.Up(ctx); err != nil {
+	return nil, err
+}
+store, err := comments.NewSQLStore(sqlDB, comments.WithPostgresPlaceholders())
+if err != nil {
+	return nil, err
+}
+svc := comments.NewService(store)
+```
+
+Exportação para Laravel:
+
+```bash
+gosdk migrations export --modules comments --format laravel
+```
+
+## Links diretos
+
+- README: https://github.com/promovaweb/go-sdk/blob/main/modules/comments/README.md
+- Guia completo: https://github.com/promovaweb/go-sdk/blob/main/docs/modules/comments.md

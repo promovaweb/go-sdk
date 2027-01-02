@@ -1,22 +1,10 @@
-# `proxy`: Gateway e Reverse Proxy HTTP Seguro
+# `runtime/proxy`: Gateway e Reverse Proxy HTTP Seguro
 
 [![Go Reference](https://pkg.go.dev/badge/github.com/promovaweb/go-sdk/runtime/proxy.svg)](https://pkg.go.dev/github.com/promovaweb/go-sdk/runtime/proxy)
 
 O pacote `proxy` implementa um gateway e *reverse proxy* HTTP seguro para pontes de API, construído **exclusivamente com a biblioteca padrão do Go** (zero dependências externas).
 
 Ele protege a aplicação contra SSRF bloqueando destinos privados, *loopback*, *link-local* e endereços de metadados em nuvem por padrão, injeta credenciais sem vazar segredos em logs ou erros, remove cabeçalhos *hop-by-hop* e emite eventos de auditoria estruturados.
-
----
-
-## Instalação e Dependências
-
-```bash
-go get github.com/promovaweb/go-sdk/runtime/proxy
-```
-
-- **Módulo:** `github.com/promovaweb/go-sdk/runtime/proxy`
-- **Versão mínima do Go:** `go 1.27`
-- **Dependências externas:** nenhuma (apenas biblioteca padrão do Go).
 
 ---
 
@@ -47,7 +35,35 @@ Este projeto é aberto e gratuito. Obrigado às empresas que apoiam o trabalho d
 <!-- markdownlint-restore -->
 <!-- apoio:fim -->
 
-## Uso Básico
+---
+
+## Instalação e Dependências
+
+```bash
+go get github.com/promovaweb/go-sdk/runtime/proxy
+```
+
+- **Módulo:** `github.com/promovaweb/go-sdk/runtime/proxy`
+- **Versão mínima do Go:** `go 1.27`
+- **Dependências externas:** nenhuma (apenas biblioteca padrão do Go).
+
+---
+
+## Arquitetura e Segurança Anti-SSRF
+
+Por padrão (`AllowPrivateHosts: false`), o pacote bloqueia:
+
+- Esquemas fora de `http` e `https` (como `file://`, `ftp://`, `gopher://`);
+- Hosts locais e internos (`localhost`, `*.localhost`, `*.local`, `*.internal`, `metadata.google.internal`);
+- Endereços IP de *loopback* (`127.0.0.0/8`, `::1`), redes privadas RFC 1918 (`10.0.0.0/8`, `172.16.0.0/12`, `192.168.0.0/16`, `fc00::/7`), *link-local* e metadados (`169.254.0.0/16`, incluindo `169.254.169.254`, e `fe80::/10`), CGNAT (`100.64.0.0/10`), *multicast* e não especificados (`0.0.0.0`, `::`).
+
+A verificação acontece tanto na criação (`ValidateTargetURL`) quanto na resolução DNS antes da discagem (`DialContext`), mitigando ataques de *DNS rebinding*. Use `AllowPrivateHosts: true` apenas em ambientes controlados ou testes locais com `httptest.NewServer`.
+
+---
+
+## Exemplos de Uso
+
+### 1. Gateway com Autenticação Bearer e Auditoria
 
 ```go
 package main
@@ -86,31 +102,60 @@ func main() {
 }
 ```
 
+### 2. Validar URL Externa Antes de Registrar Integração
+
+```go
+package main
+
+import (
+	"errors"
+	"fmt"
+
+	"github.com/promovaweb/go-sdk/runtime/proxy"
+)
+
+func main() {
+	err := proxy.ValidateTargetURL("http://169.254.169.254/latest/meta-data/", false)
+	if errors.Is(err, proxy.ErrPrivateHostBlocked) {
+		fmt.Println("Destino interno bloqueado com segurança!")
+	}
+}
+```
+
 ---
 
-## Segurança Anti-SSRF
+## Referência Completa da API
 
-Por padrão (`AllowPrivateHosts: false`), o pacote bloqueia:
+| Símbolo | Descrição |
+| --- | --- |
+| `ValidateTargetURL(raw string, allowPrivate bool) error` | Valida esquema HTTP(S), host e política anti-SSRF |
+| `New(cfg Config) (*Proxy, error)` | Valida configuração e retorna `*Proxy` (`http.Handler`) |
+| `Config` | `TargetURL`, `StripPrefix`, `AuthType`, `AuthName`, `AuthSecret`, `AllowedMethods`, `Timeout`, `MaxBodyBytes`, `AllowPrivateHosts`, `OnAudit` |
+| `AuthType` | `AuthNone`, `AuthBearer`, `AuthHeader`, `AuthQuery` |
+| `AuditEvent` | `Method`, `Path`, `StatusCode`, `Duration`, `RedactedTarget` |
 
-- Esquemas fora de `http` e `https` (como `file://`, `ftp://`, `gopher://`);
-- Hosts locais e internos (`localhost`, `*.localhost`, `*.local`, `*.internal`, `metadata.google.internal`);
-- Endereços IP de *loopback* (`127.0.0.0/8`, `::1`), redes privadas RFC 1918 (`10.0.0.0/8`, `172.16.0.0/12`, `192.168.0.0/16`, `fc00::/7`), *link-local* e metadados (`169.254.0.0/16`, incluindo `169.254.169.254`, e `fe80::/10`), CGNAT (`100.64.0.0/10`), *multicast* e não especificados (`0.0.0.0`, `::`).
+### Erros Sentinela
 
-A verificação acontece tanto na criação (`ValidateTargetURL`) quanto na resolução DNS antes da discagem (`DialContext`), mitigando ataques de *DNS rebinding*. Use `AllowPrivateHosts: true` apenas em ambientes controlados ou testes locais com `httptest.NewServer`.
+- **`ErrInvalidTargetURL`**: URL de destino vazia, malformada ou com esquema não permitido.
+- **`ErrPrivateHostBlocked`**: destino resolve para host/IP privado, *loopback*, *link-local* ou metadados.
+- **`ErrInvalidAuthConfig`**: combinação inválida de `AuthType`, `AuthName` e `AuthSecret`.
 
 ---
 
-## Referência da API
+## Migrations SQL
 
-- **`ValidateTargetURL(raw string, allowPrivate bool) error`**: valida esquema HTTP(S), host e política anti-SSRF.
-- **`New(cfg Config) (*Proxy, error)`**: valida configuração e retorna um `*Proxy` pronto para uso como `http.Handler`.
-- **`Config`**: `TargetURL`, `StripPrefix`, `AuthType` (`AuthNone`, `AuthBearer`, `AuthHeader`, `AuthQuery`), `AuthName`, `AuthSecret`, `AllowedMethods`, `Timeout`, `MaxBodyBytes`, `AllowPrivateHosts` e `OnAudit`.
-- **`AuditEvent`**: `Method`, `Path`, `StatusCode`, `Duration` e `RedactedTarget` (sempre sem `AuthSecret` ou query string sensível).
-- **Erros sentinela**: `ErrInvalidTargetURL`, `ErrPrivateHostBlocked` e `ErrInvalidAuthConfig`.
+Este módulo não possui `Migrations() fs.FS`.
+
+---
+
+## Testes Offline
+
+```bash
+cd runtime/proxy && GOWORK=off go vet ./... && GOWORK=off go test -race -v ./...
+```
 
 ---
 
 ## Licença
 
-MIT — consulte o arquivo `LICENSE` na raiz do repositório.
-
+Licença MIT — consulte o arquivo `LICENSE` na raiz do repositório.

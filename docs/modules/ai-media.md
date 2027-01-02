@@ -1,52 +1,76 @@
-# Módulo `ai/media`
+# `ai/media` — Imagem, Visão, Transcrição e Síntese de Voz (TTS)
 
-O módulo `github.com/promovaweb/go-sdk/ai/media` (pacote `media`) fornece contratos agnósticos e um cliente OpenAI-compatível em biblioteca padrão pura para processamento de imagens com IA, análise visual, transcrição de áudio e síntese de voz (Text-to-Speech).
+## Visão Geral e Casos de Uso
 
-## Instalação e Dependências
+O pacote `ai/media` define contratos agnósticos para mídia com IA — `ImageGenerator`, `VisionAnalyzer`, `AudioTranscriber` e `SpeechSynthesizer` — junto com implementação OpenAI-compatível (`openai.go`) e mock offline (`mock.go`). É **stdlib pura**.
+
+- **Termfy Go**: transcreve áudios locais, gera imagens e sintetiza voz em automações de CLI.
+- **Full-Stack Go**: analisa imagens enviadas por usuários (`VisionRequest`) contabilizando `ai.Usage` em inteiros.
+- **Laravel Go**: mantém domínio desacoplado do provedor usando interfaces pequenas e específicas.
+
+## Instalação
 
 ```bash
 go get github.com/promovaweb/go-sdk/ai/media
 ```
 
-- **Import path:** `github.com/promovaweb/go-sdk/ai/media`
-- **Go:** `1.27+`
-- **Dependências:** `github.com/promovaweb/go-sdk/ai` e biblioteca padrão do Go.
+Dependência interna: `github.com/promovaweb/go-sdk/ai`.
 
----
+## Arquitetura e Segurança
 
-## Contratos e Tipos
+- **Validação estrita de entrada**: erros sentinela explícitos (`ErrEmptyAPIKey`, `ErrEmptyPrompt`, `ErrEmptyImage`, `ErrEmptyAudio`, `ErrEmptyText`).
+- **Cópias defensivas**: `ImageRequest.Clone()`, `ImageEditRequest.Clone()`, `ImageResult.Clone()`, `VisionRequest.Clone()`, `TranscribeRequest.Clone()` e `TranscribeResult.Clone()` protegem slices de bytes e metadados contra mutação acidental.
 
-- **`ImageGenerator`**: `Generate(ctx, ImageRequest) (ImageResult, error)` e `Edit(ctx, ImageEditRequest) (ImageResult, error)`. `ImageResult` expõe `Bytes`, `URL`, `RevisedPrompt`, `MimeType`, `Width` e `Height`.
-- **`VisionAnalyzer`**: `Analyze(ctx, VisionRequest) (VisionResult, error)`, retornando texto, modelo e `ai.Usage`.
-- **`AudioTranscriber`**: `Transcribe(ctx, TranscribeRequest) (TranscribeResult, error)`, retornando `Text`, `Language`, `DurationSeconds` e `Segments` (`Start`, `End`, `Text`).
-- **`SpeechSynthesizer`**: `Synthesize(ctx, SpeechRequest) (SpeechResult, error)`, retornando `Bytes` e `MimeType`.
+## Exemplos Completos de Código em Go
 
----
+### Exemplo 1: Usar interfaces agnósticas de mídia
 
-## Configuração do `OpenAIClient`
+```go
+package main
 
-`media.NewOpenAIClient(cfg, opts...)` cria um `*media.OpenAIClient` seguro para uso concorrente:
+import (
+	"context"
+	"fmt"
 
-- **`Config.APIKey`**: chave da API (obrigatória; armazenada como `ai.Secret`).
-- **`Config.BaseURL`**: endpoint base opcional (padrão `https://api.openai.com/v1`), útil para proxies ou provedores compatíveis.
-- **`Config.Organization`**: cabeçalho `OpenAI-Organization` opcional.
-- **`DefaultImageModel` / `DefaultVisionModel` / `DefaultTranscribeModel` / `DefaultSpeechModel`**: modelos padrão opcionais.
-- **`WithHTTPClient(*http.Client)`**: opção para injetar um cliente HTTP customizado.
+	"github.com/promovaweb/go-sdk/ai/media"
+)
 
-### Endpoints Utilizados
+func generateBanner(ctx context.Context, gen media.ImageGenerator) (media.ImageResult, error) {
+	return gen.Generate(ctx, media.ImageRequest{
+		Prompt: "Banner minimalista azul marinho com tipografia limpa",
+		Size:   "1024x1024",
+	})
+}
 
-- `POST /images/generations` e `POST /images/edits` (`multipart/form-data`);
-- `POST /chat/completions` com `image_url` (data URI base64 ou URL) para visão;
-- `POST /audio/transcriptions` (`multipart/form-data` com `response_format=verbose_json` por padrão para retornar segmentos);
-- `POST /audio/speech` para Text-to-Speech.
+func main() {
+	fmt.Println("interface ImageGenerator pronta para uso com OpenAI ou Mock")
+}
+```
 
----
+## Referência Completa da API
 
-## Testes Offline e Segurança
+### Erros sentinela
 
-- **`MockClient`**: implementação thread-safe em memória das quatro interfaces, com configuração fluente (`WithImageResult`, `WithVisionResult`, `WithTranscribeResult`, `WithSpeechResult`, callbacks customizados) e registro de chamadas para testes unitários.
-- **`*APIError`**: expõe `StatusCode`, `Type`, `Code`, `Param`, `RequestID`, `Unwrap()` e `Retryable()` (HTTP 429 e 5xx), com redação automática de `APIKey` via `ai.RedactSecrets`.
+- `ErrInvalidRequest`, `ErrEmptyAPIKey`, `ErrEmptyPrompt`, `ErrEmptyImage`, `ErrEmptyAudio`, `ErrEmptyText`.
+
+### Interfaces
+
+- `ImageGenerator`: `Generate(ctx, ImageRequest) (ImageResult, error)`, `Edit(ctx, ImageEditRequest) (ImageResult, error)`.
+- `VisionAnalyzer`: `Analyze(ctx, VisionRequest) (VisionResult, error)`.
+- `AudioTranscriber`: `Transcribe(ctx, TranscribeRequest) (TranscribeResult, error)`.
+- `SpeechSynthesizer`: `Synthesize(ctx, SpeechRequest) (SpeechResult, error)`.
+
+### Tipos principais
+
+- `ImageRequest`, `ImageEditRequest`, `ImageResult`.
+- `VisionRequest`, `VisionResult` (`{Text, Model, Usage ai.Usage}`).
+- `TranscribeRequest`, `TranscribeSegment`, `TranscribeResult`.
+- `SpeechRequest`, `SpeechResult`.
+
+## Testes Offline
 
 ```bash
-cd ai/media && GOWORK=off go vet ./... && GOWORK=off go test -race -v ./...
+cd ai && go test -race ./media/...
 ```
+
+- Use os mocks de `ai/media/mock.go` para testar fluxos de imagem, visão, transcrição e TTS sem chamadas HTTP externas.

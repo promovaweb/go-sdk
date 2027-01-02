@@ -1,6 +1,12 @@
-# Módulo `router`
+# `runtime/router` — Roteador Ergonômico sobre `http.ServeMux`
 
-O módulo `github.com/promovaweb/go-sdk/runtime/router` oferece roteamento HTTP ergonômico sobre o `http.ServeMux` nativo do Go 1.27, sem dependências externas.
+## Visão Geral e Casos de Uso
+
+O pacote `runtime/router` adiciona ergonomia moderna sobre o `http.ServeMux` nativo do Go: grupos aninhados com prefixo e middlewares herdados, registro RESTful com `Resource`, rotas nomeadas com geração reversa de URL (`URL()`), middlewares utilitários e helpers JSON. É **stdlib pura**.
+
+- **Termfy Go**: monta endpoints HTTP locais para webhooks, healthchecks e dashboards embutidos sem puxar frameworks externos.
+- **Full-Stack Go**: organiza rotas `/api/v1` em grupos autenticados, multi-tenant e auditados combinando `core/identity`, `core/tenant` e `core/authz`.
+- **Laravel Go**: oferece `ResourceController` (`Index`, `Create`, `Show`, `Update`, `Patch`, `Delete`) e `Route.Name(...)` para URLs reversas seguras.
 
 ## Instalação
 
@@ -8,22 +14,51 @@ O módulo `github.com/promovaweb/go-sdk/runtime/router` oferece roteamento HTTP 
 go get github.com/promovaweb/go-sdk/runtime/router
 ```
 
-- **Import path:** `github.com/promovaweb/go-sdk/runtime/router`
-- **Go:** `1.27+`
-- **Dependências externas:** nenhuma (biblioteca padrão pura do Go).
+Zero dependências externas (apenas stdlib Go).
 
-## Recursos Principais
+## Arquitetura e Segurança
 
-- **Compatibilidade nativa:** `Router` implementa `http.Handler` diretamente sobre `http.ServeMux`.
-- **Verbos HTTP fluentes:** `Get`, `Post`, `Put`, `Patch`, `Delete` e `Handle` retornam `*Route` para encadear `.Name(...)`.
-- **Grupos aninhados e middlewares:** `Group(prefix, fn, mws...)` herda prefixo e middlewares na ordem de declaração (globais, grupo externo, grupo interno, rota).
-- **Recursos RESTful:** `Resource(prefix, ctrl, mws...)` registra automaticamente apenas os handlers não-nil (`Index`, `Create`, `Show`, `Update`, `Patch`, `Delete`).
-- **Rotas nomeadas:** `URL(name, params...)` gera URLs escapando valores com `url.PathEscape` e valida parâmetros ausentes.
-- **Inspeção:** `Routes()` devolve uma cópia defensiva de todas as rotas registradas.
-- **Helpers HTTP:** `Param`, `DecodeJSON[T]` (com `http.MaxBytesReader` e `DisallowUnknownFields`), `JSON`, `Error` e `NoContent`.
-- **Middlewares prontos:** `Recover()` (responde 500 JSON sem derrubar o servidor) e `RequestID(header)` (com leitura via `RequestIDFromContext`).
+- **Cadeia de middlewares determinística**: middlewares globais (`Use` no raiz) envolvem o `http.ServeMux` na ordem de registro; middlewares de grupo e de rota são aplicados de fora para dentro sem mutar o slice do grupo pai.
+- **Escape automático em URLs reversas**: `Router.URL(name, params...)` aplica `url.PathEscape` nos parâmetros `{nome}`, prevenindo injeção de caminho.
+- **Inspeção segura**: `Routes()` retorna snapshot com `Method`, `Pattern` e `Name` de todas as rotas registradas.
+- **Concorrência segura**: o registro de rotas, nomes e middlewares globais é protegido por `sync.RWMutex`.
 
-## Exemplo Prático
+## Exemplos Completos de Código em Go
+
+### Exemplo 1: Grupos aninhados, `Resource` e rotas nomeadas
+
+```go
+package main
+
+import (
+	"fmt"
+	"net/http"
+
+	"github.com/promovaweb/go-sdk/runtime/router"
+)
+
+func main() {
+	r := router.New()
+
+	r.Group("/api/v1", func(v1 *router.Router) {
+		v1.Get("/health", func(w http.ResponseWriter, _ *http.Request) {
+			w.WriteHeader(http.StatusOK)
+			_, _ = w.Write([]byte(`{"ok":true}`))
+		}).Name("api.health")
+
+		v1.Resource("/items", router.ResourceController{
+			Index: func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(http.StatusOK) },
+			Show:  func(w http.ResponseWriter, req *http.Request) { _, _ = w.Write([]byte(req.PathValue("id"))) },
+		})
+	})
+
+	u, _ := r.URL("api.health")
+	fmt.Println("health URL:", u)
+	_ = http.ListenAndServe(":8080", r)
+}
+```
+
+### Exemplo 2: Integrando com `http.ServeMux` existente
 
 ```go
 package main
@@ -34,19 +69,46 @@ import (
 	"github.com/promovaweb/go-sdk/runtime/router"
 )
 
-func newHandler() http.Handler {
-	r := router.New()
-	r.Use(router.RequestID("X-Request-ID"), router.Recover())
+func main() {
+	mux := http.NewServeMux()
+	r := router.New(router.WithMux(mux))
+	r.Get("/users/{id}", func(w http.ResponseWriter, req *http.Request) {
+		_, _ = w.Write([]byte("user=" + req.PathValue("id")))
+	}).Name("users.show")
 
-	r.Group("/api/v1", func(v1 *router.Router) {
-		v1.Get("/invoices/{id}", func(w http.ResponseWriter, req *http.Request) {
-			_ = router.JSON(w, http.StatusOK, map[string]string{
-				"id":         router.Param(req, "id"),
-				"request_id": router.RequestIDFromContext(req.Context()),
-			})
-		}).Name("invoices.show")
-	})
-
-	return r
+	_ = http.ListenAndServe(":8080", mux)
 }
 ```
+
+## Referência Completa da API
+
+### Erros sentinela
+
+- `ErrRouteNotFound` — rota nomeada não encontrada.
+- `ErrInvalidParams` — parâmetros de `URL()` não foram passados em pares chave/valor.
+- `ErrMissingParam` — parâmetro obrigatório ausente ao montar URL reversa.
+
+### Tipos e métodos principais
+
+- `Middleware`: `func(http.Handler) http.Handler`.
+- `Option`: `WithMux(mux *http.ServeMux)`.
+- `RouteInfo`: `{Method, Pattern, Name}`.
+- `Route`: `Name(name string) *Route`.
+- `ResourceController`: `{Index, Create, Show, Update, Patch, Delete http.HandlerFunc}`.
+- `Router`:
+  - `New(opts ...Option) *Router`
+  - `ServeHTTP(w http.ResponseWriter, req *http.Request)`
+  - `Use(mws ...Middleware)`
+  - `Group(prefix string, fn func(r *Router), mws ...Middleware)`
+  - `Handle(method, pattern string, h http.Handler, mws ...Middleware) *Route`
+  - `Get`, `Post`, `Put`, `Patch`, `Delete(pattern string, h http.HandlerFunc, mws ...Middleware) *Route`
+  - `Resource(prefix string, ctrl ResourceController, mws ...Middleware)`
+  - `URL(name string, params ...string) (string, error)`
+
+## Testes Offline
+
+```bash
+cd runtime/router && go test -race ./...
+```
+
+- Use `httptest.NewRequest` + `httptest.NewRecorder` diretamente contra `r.ServeHTTP(rec, req)` para testar grupos, precedência de middlewares e `ResourceController` sem abrir sockets TCP.

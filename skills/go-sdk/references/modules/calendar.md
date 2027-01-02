@@ -1,49 +1,139 @@
 # Referência: `modules/calendar`
 
-- **Módulo:** `github.com/promovaweb/go-sdk/modules/calendar`
+Motor multi-tenant fail-closed de agendas e agendamento, com tipos de evento (`EventType`), reservas atômicas e holds temporários (`SlotHold`), agendamento em equipe (`RoundRobin`/`Collective`), exceções de data (`DateOverride`), recorrência (`ExcludedDates`), lembretes via `runtime/events.Bus` e exportação `.ics` (RFC 5545).
+
+## Instalação
+
+```bash
+go get github.com/promovaweb/go-sdk/modules/calendar
+```
+
 - **Pacote:** `calendar`
 - **Dependências:** `core/identity`, `core/tenant`, `runtime/events`
 
-## Quando usar
+## Quando usar e integrações
 
-Use `modules/calendar` para agendas multi-tenant, tipos de evento agendáveis (`EventType`), reservas atômicas e holds temporários (`SlotHold`), agendamento em equipe (`RoundRobin`/`Collective`), exceções de data (`DateOverride`) e recorrência (`ExcludedDates`), lembretes via `runtime/events.Bus` e exportação `.ics` (RFC 5545).
+Use para consultas, mentorias, reuniões e reservas com prevenção de double-booking e distribuição em equipe.
 
-## Contrato principal
+- **`modules/billing`**: use `HoldSlot` durante o checkout e confirme com `ConfirmHold` após pagamento aprovado.
+- **`runtime/events`**: consuma `calendar.booking.*` e `calendar.reminder.due` para notificações.
+- **`modules/calendar/google`**: sincronize eventos com agendas externas.
 
-- `Calendar` / `TimeWindow` / `DateOverride`: expediente semanal, fuso, buffers e exceções por data `YYYY-MM-DD` (`Closed` ou `Windows`).
-- `EventType` / `BookingQuestion` / `ReminderRule`: duração, `SlotInterval`, `BufferBefore`/`BufferAfter`, `MinNotice`, `MaxAdvanceDays`, `MaxBookingsPerDay`/`Week`, `MaxSeats`, `RequiresConfirmation`, preço, `DefaultReminders`, `CancellationMinNotice`, `Active`.
-- `SlotHold`: reserva temporária com `ExpiresAt` e `ConfirmedEventID`.
-- `Event` / `NewEvent(...)`: inclui `EventTypeID`, `AttendanceStatus` (`pending`/`attended`/`no_show`), `RescheduledFrom`, `CancelReason`, `Answers`, `Participants`, `MeetingURL`, `ExternalID`/`ExternalSource`.
-- `Recurrence`: `Frequency`, `Interval`, `Until`, `Count`, `ExcludedDates []string`.
-- `TeamMode`: `TeamModeRoundRobin`, `TeamModeCollective`; `TeamSlot`: `Start`, `End`, `AvailableCalendarIDs`.
-- `ScheduledReminder` e `MeetingLinkProvider` (`CreateMeetingLink(ctx, Event) (string, error)`).
-- `NewService(store Store, opts ...Option)`: `WithClock`, `WithIDGenerator`, `WithEventBus`, `WithMeetingLinkProvider`.
+## Exemplo completo de uso
 
-## Métodos de `Service` e Funções
+```go
+package main
 
-Todos os métodos de `Service` são fail-closed em `tenant.FromContext(ctx)`:
+import (
+	"context"
+	"fmt"
+	"log"
+	"time"
 
-- **Agendas e Overrides:** `CreateCalendar`, `GetCalendar`, `ListCalendars`, `UpdateCalendar`, `DeleteCalendar`, `SetDateOverride`, `ListDateOverrides`, `DeleteDateOverride`.
-- **Blocos e Slots:** `AddBlock`, `ListBlocks`, `DeleteBlock`, `AvailableSlots`, `AvailableSlotsForEventType`.
-- **Tipos de Evento:** `CreateEventType`, `GetEventType`, `GetEventTypeBySlug`, `ListEventTypes`, `UpdateEventType`, `DeleteEventType`.
-- **Booking e Holds:** `HoldSlot`, `ReleaseHold`, `ConfirmHold`, `Book`, `Reschedule`, `Cancel`, `MarkAttended`, `MarkNoShow`.
-- **Equipe:** `AvailableTeamSlots`, `BookTeam`.
-- **Eventos e Recorrência:** `Create`, `Get`, `Update`, `Delete`, `FindByExternalID`, `Range`, `Conflicts`, `ExcludeOccurrence`.
-- **Lembretes e ICS:** `ProcessDueReminders`, `ExportEventICS`, `ExportCalendarICS`.
+	"github.com/promovaweb/go-sdk/core/tenant"
+	"github.com/promovaweb/go-sdk/modules/calendar"
+	"github.com/promovaweb/go-sdk/runtime/events"
+)
 
-## Tópicos no `runtime/events.Bus`
+func main() {
+	bus := events.NewBus()
+	svc := calendar.NewService(calendar.NewMemoryStore(), calendar.WithEventBus(bus))
+	ctx, err := tenant.WithTenant(context.Background(), "clinica-alpha")
+	if err != nil {
+		log.Fatal(err)
+	}
 
-- `calendar.booking.created`
-- `calendar.booking.rescheduled`
-- `calendar.booking.canceled`
-- `calendar.reminder.due`
+	cal, err := svc.CreateCalendar(ctx, calendar.Calendar{
+		ID:       "dra-ana",
+		Name:     "Agenda Dra. Ana",
+		Timezone: "America/Sao_Paulo",
+	})
+	if err != nil {
+		log.Fatal(err)
+	}
+	et, err := svc.CreateEventType(ctx, calendar.EventType{
+		CalendarID: cal.ID,
+		Slug:       "consulta-inicial",
+		Title:      "Consulta Inicial",
+		Duration:   30 * time.Minute,
+	})
+	if err != nil {
+		log.Fatal(err)
+	}
 
-## Erros sentinelas
+	startsAt := time.Now().UTC().Add(24 * time.Hour).Truncate(time.Hour)
+	hold, err := svc.HoldSlot(ctx, calendar.HoldSlotInput{
+		CalendarID:  cal.ID,
+		EventTypeID: et.ID,
+		StartsAt:    startsAt,
+		TTL:         10 * time.Minute,
+	})
+	if err != nil {
+		log.Fatal(err)
+	}
+	ev, err := svc.ConfirmHold(ctx, hold.ID, calendar.BookInput{
+		Title:        "Consulta - João Souza",
+		Participants: []calendar.Participant{{Email: "joao@exemplo.com", Name: "João Souza"}},
+	})
+	if err != nil {
+		log.Fatal(err)
+	}
+	icsData, err := svc.ExportEventICS(ctx, ev.ID)
+	if err != nil {
+		log.Fatal(err)
+	}
+	fmt.Println(ev.ID, len(icsData))
+}
+```
 
-- `tenant.ErrMissingTenant`
-- `ErrNotFound`, `ErrCalendarNotFound`, `ErrAlreadyExists`, `ErrNotSupported`
+## Principais tipos, opções e métodos
+
+- **Tipos:**
+  - `Calendar`, `TimeWindow`, `DateOverride`, `AvailabilityBlock`, `BlockKind`, `Slot`.
+  - `EventType`, `BookingQuestion`, `ReminderRule`, `ScheduledReminder`, `SlotHold`.
+  - `Event`, `EventStatus`, `AttendanceStatus`, `Participant`, `ParticipantStatus`.
+  - `Recurrence`, `Frequency`, `Occurrence`, `TeamMode` (`TeamModeRoundRobin`, `TeamModeCollective`), `TeamSlot`, `MeetingLinkProvider`.
+- **Opções `Service`:** `WithClock`, `WithIDGenerator`, `WithEventBus`, `WithMeetingLinkProvider`.
+- **Opções `SQLStore`:** `WithPostgresPlaceholders()`.
+- **Métodos de `Service` (fail-closed em `tenant.FromContext`):**
+  - Agendas e overrides: `CreateCalendar`, `GetCalendar`, `ListCalendars`, `UpdateCalendar`, `DeleteCalendar`, `SetDateOverride`, `ListDateOverrides`, `DeleteDateOverride`.
+  - Tipos e slots: `CreateEventType`, `GetEventType`, `GetEventTypeBySlug`, `ListEventTypes`, `UpdateEventType`, `DeleteEventType`, `AddBlock`, `ListBlocks`, `DeleteBlock`, `AvailableSlots`, `AvailableSlotsForEventType`.
+  - Booking e equipe: `HoldSlot`, `ReleaseHold`, `ConfirmHold`, `Book`, `Reschedule`, `Cancel`, `MarkAttended`, `MarkNoShow`, `AvailableTeamSlots`, `BookTeam`.
+  - Eventos, lembretes e ICS: `Create`, `Get`, `Update`, `Delete`, `FindByExternalID`, `Range`, `Conflicts`, `ExcludeOccurrence`, `ProcessDueReminders`, `ExportEventICS`, `ExportCalendarICS`.
+
+## Eventos (`runtime/events.Bus`)
+
+- `calendar.booking.created`, `calendar.booking.rescheduled`, `calendar.booking.canceled`, `calendar.reminder.due`
+
+## Erros sentinela
+
+- `tenant.ErrMissingTenant`, `ErrNotFound`, `ErrCalendarNotFound`, `ErrAlreadyExists`, `ErrNotSupported`
 - `ErrInvalidEvent`, `ErrInvalidCalendar`, `ErrInvalidBlock`, `ErrInvalidTimeRange`, `ErrInvalidRecurrence`
-- `ErrEventTypeNotFound`, `ErrInvalidEventType`, `ErrEventTypeInactive`
+- `ErrEventTypeNotFound`, `ErrInvalidEventType`, `ErrEventTypeInactive`, `ErrInvalidDateOverride`, `ErrInvalidTeamMode`
 - `ErrSlotUnavailable`, `ErrHoldNotFound`, `ErrHoldExpired`, `ErrHoldAlreadyConfirmed`
 - `ErrMinNoticeNotMet`, `ErrMaxAdvanceExceeded`, `ErrBookingLimitReached`, `ErrCancellationNotice`
-- `ErrInvalidDateOverride`, `ErrInvalidTeamMode`
+
+## Migrations SQL & SQLStore
+
+```go
+migrator := db.NewMigrator(sqlDB, calendar.Migrations())
+if err := migrator.Up(ctx); err != nil {
+	return nil, err
+}
+store, err := calendar.NewSQLStore(sqlDB, calendar.WithPostgresPlaceholders())
+if err != nil {
+	return nil, err
+}
+svc := calendar.NewService(store)
+```
+
+Exportação para Laravel:
+
+```bash
+gosdk migrations export --modules calendar --format laravel
+```
+
+## Links diretos
+
+- README: https://github.com/promovaweb/go-sdk/blob/main/modules/calendar/README.md
+- Guia completo: https://github.com/promovaweb/go-sdk/blob/main/docs/modules/calendar.md

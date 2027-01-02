@@ -100,7 +100,41 @@ func main() {
 
 ---
 
+## Arquitetura e Segurança
+
+- **Isolamento de `go.mod`:** `infra/reports/renderer/cloudflare` possui dependências isoladas para que o módulo principal permaneça enxuto.
+- **Credenciais e transporte:** segredos e tokens devem ser fornecidos via variáveis de ambiente ou `core/vault`, nunca versionados em código.
+- **Erros e timeouts:** chamadas externas respeitam `context.Context` e clientes HTTP injetáveis para timeouts previsíveis e testes offline com `httptest.NewServer`.
+- **Conformidade de contrato:** Renderer Cloudflare Browser Rendering para `infra/reports`, intercambiável com implementações em memória nos testes unitários.
+
+---
+
+## Símbolos Exportados (Extraídos do Código)
+
+- `type Config struct`
+- `type APIError struct`
+- `func (e *APIError) Error() string`
+- `type Renderer struct`
+- `func New(cfg Config) (*Renderer, error)`
+- `func (r *Renderer) RenderPDF(ctx context.Context, input reports.HTMLInput, opts reports.PDFOptions) ([]byte, error)`
+- `func (r *Renderer) RenderScreenshot(ctx context.Context, input reports.HTMLInput, opts reports.ScreenshotOptions) ([]byte, error)`
+
+---
+
+## Migrations SQL
+
+Este submódulo não possui `Migrations() fs.FS`.
+
+---
+
+## Testes Offline
+
+```bash
+cd infra/reports/renderer/cloudflare && GOWORK=off go vet ./... && GOWORK=off go test -race -v ./...
+```
+
+---
+
 ## Licença
 
-Licenciado sob a Licença MIT. Consulte o arquivo `LICENSE` na raiz do repositório.
-
+Distribuído sob a licença MIT. Consulte o arquivo `LICENSE` na raiz do repositório.

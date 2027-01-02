@@ -1,40 +1,115 @@
 # Referência: `modules/tickets`
 
-- **Módulo:** `github.com/promovaweb/go-sdk/modules/tickets`
-- **Pacote:** `tickets`
-- **Dependências:** `core/identity`, `core/tenant`, `runtime/events`
+Sistema de suporte e helpdesk multi-tenant fail-closed com numeração sequencial (`TKT-00001`), SLA dinâmico por plano, pausa de SLA em `waiting_customer`, respostas públicas vs. notas internas, `PublicView`, `AIResponder`, CSAT e métricas operacionais.
 
-## Quando usar
+## Instalação
 
-Use `modules/tickets` para sistemas de suporte e helpdesk multi-tenant fail-closed com numeração `TKT-00001`, SLA dinâmico por plano, pausa de SLA em `waiting_customer`, respostas públicas vs. notas internas, `PublicView` sem metadados internos, `AIResponder`, CSAT e métricas operacionais.
+```bash
+go get github.com/promovaweb/go-sdk/modules/tickets
+```
 
-## Contrato principal
+- **Import path:** `github.com/promovaweb/go-sdk/modules/tickets`
+- **Dependências internas:** `core/identity`, `core/tenant`, `runtime/events`
 
-- `Priority`: `low`, `normal`, `high`, `urgent`.
-- `Status`: `open`, `in_progress`, `waiting_customer`, `waiting_internal`, `resolved`, `closed`, `reopened`.
-- `SLAState`: `on_track`, `warning`, `breached`.
-- `AssigneeKind`: `human`, `ai_agent`.
-- `SLAPolicy`: `{FirstResponseMinutes, ResolutionMinutes, WarningThresholdPercent}`.
-- `SLAResolverFunc`: `func(ctx context.Context, requesterID, accountID string, priority Priority) (SLAPolicy, error)`.
-- `AIResponderFunc`: `func(ctx context.Context, t Ticket) (reply string, asInternalDraft bool, confidence float64, err error)`.
-- `InternalMetadata`: `{Urgency, Impact, Severity, RootCause}` (nunca exposto em `PublicView()`).
-- `NewService(store Store, opts ...Option)`: `WithEventBus`, `WithSLAResolver`, `WithAIResponder`, `WithClock`, `WithIDGenerator`.
-- `NewSQLStore(db *sql.DB, opts ...SQLOption)`: `WithPostgresPlaceholders`.
-- `Migrations() fs.FS`: SQL embarcado (`0001_create_tickets_tables.sql`).
+## Quando usar e integrações
 
-## Métodos de `Service`
+Use para filas de atendimento técnico ou suporte ao cliente com SLA diferenciado por plano/prioridade e separação estrita entre visão pública e metadados internos.
 
+- **`runtime/events`**: publique e consuma eventos `ticket.*` via `WithEventBus(bus)`.
+- **`modules/billing`**: use `WithSLAResolver` para definir prazos conforme o plano da conta.
+- **`infra/db`**: aplique `tickets.Migrations()` antes de instanciar `NewSQLStore`.
+
+## Exemplo completo
+
+```go
+package main
+
+import (
+	"context"
+	"fmt"
+	"log"
+
+	"github.com/promovaweb/go-sdk/core/tenant"
+	"github.com/promovaweb/go-sdk/modules/tickets"
+	"github.com/promovaweb/go-sdk/runtime/events"
+)
+
+func main() {
+	bus := events.NewBus()
+	svc := tickets.NewService(
+		tickets.NewMemoryStore(),
+		tickets.WithEventBus(bus),
+		tickets.WithSLAResolver(func(_ context.Context, _, _ string, p tickets.Priority) (tickets.SLAPolicy, error) {
+			if p == tickets.PriorityUrgent {
+				return tickets.SLAPolicy{FirstResponseMinutes: 15, ResolutionMinutes: 240}, nil
+			}
+			return tickets.SLAPolicy{FirstResponseMinutes: 60, ResolutionMinutes: 1440}, nil
+		}),
+	)
+	ctx, err := tenant.WithTenant(context.Background(), "acme")
+	if err != nil {
+		log.Fatal(err)
+	}
+
+	t, err := svc.Create(ctx, tickets.CreateInput{
+		Subject:     "Erro no checkout",
+		Description: "Botão de pagamento não responde.",
+		Priority:    tickets.PriorityUrgent,
+		RequesterID: "usr_cliente_1",
+	})
+	if err != nil {
+		log.Fatal(err)
+	}
+
+	if _, err := svc.AddInternalNote(ctx, t.ID, "Validando logs de gateway."); err != nil {
+		log.Fatal(err)
+	}
+	view, err := svc.GetPublicView(ctx, t.ID)
+	if err != nil {
+		log.Fatal(err)
+	}
+	fmt.Println(t.Number, view.Status)
+}
+```
+
+## Principais tipos, opções e métodos
+
+- **Construtor e opções:** `NewService(store Store, opts ...Option) *Service` (cria `NewMemoryStore()` se `store == nil`) com `WithEventBus`, `WithSLAResolver`, `WithAIResponder`, `WithClock` e `WithIDGenerator`.
+- **Enums:**
+  - `Priority`: `low`, `normal`, `high`, `urgent`.
+  - `Status`: `open`, `in_progress`, `waiting_customer`, `waiting_internal`, `resolved`, `closed`, `reopened`.
+  - `SLAState`: `on_track`, `warning`, `breached`.
+  - `AssigneeKind`: `human`, `ai_agent`.
+- **Tipos:** `SLAPolicy`, `SLAResolverFunc`, `AIResponderFunc`, `Attachment`, `TicketMessage`, `InternalMetadata` (nunca exposto em `PublicView`).
 - **Ciclo de vida:** `Create`, `Get`, `GetPublicView`, `List`, `Assign`, `UpdateStatus`, `UpdateInternalMetadata`, `Escalate`.
-- **Thread:** `Reply`, `AddInternalNote`, `ListMessages`.
-- **SLA, CSAT e Métricas:** `CheckSLAs`, `SubmitCSAT`, `GetMetrics`.
+- **Thread, SLA, CSAT e métricas:** `Reply`, `AddInternalNote`, `ListMessages`, `CheckSLAs`, `SubmitCSAT`, `GetMetrics`.
 
-## Tópicos no `runtime/events.Bus`
+## Eventos e erros sentinela
 
-- `ticket.created`, `ticket.replied`, `ticket.note.added`, `ticket.assigned`, `ticket.status.changed`, `ticket.escalated`
-- `ticket.sla.warning`, `ticket.sla.breached`
-- `ticket.csat.requested`, `ticket.csat.submitted`
+- **Tópicos:** `ticket.created`, `ticket.replied`, `ticket.note.added`, `ticket.assigned`, `ticket.status.changed`, `ticket.escalated`, `ticket.sla.warning`, `ticket.sla.breached`, `ticket.csat.requested`, `ticket.csat.submitted`.
+- **Erros:** `tenant.ErrMissingTenant`, `tickets.ErrNotFound`, `tickets.ErrInvalidInput`, `tickets.ErrInvalidStatus`, `tickets.ErrInvalidPriority`, `tickets.ErrInvalidCSAT`, `tickets.ErrNilDB`.
 
-## Erros sentinelas
+## Migrations SQL & SQLStore
 
-- `tenant.ErrMissingTenant`
-- `ErrNotFound`, `ErrInvalidInput`, `ErrInvalidStatus`, `ErrInvalidPriority`, `ErrInvalidCSAT`, `ErrNilDB`
+```go
+migrator := db.NewMigrator(sqlDB, tickets.Migrations())
+if err := migrator.Up(ctx); err != nil {
+	return err
+}
+store, err := tickets.NewSQLStore(sqlDB, tickets.WithPostgresPlaceholders())
+if err != nil {
+	return err
+}
+svc := tickets.NewService(store)
+```
+
+Exportação para Laravel:
+
+```bash
+gosdk migrations export --modules tickets --format laravel
+```
+
+## Links
+
+- README: `https://github.com/promovaweb/go-sdk/blob/main/modules/tickets/README.md`
+- Guia completo: `https://github.com/promovaweb/go-sdk/blob/main/docs/modules/tickets.md`

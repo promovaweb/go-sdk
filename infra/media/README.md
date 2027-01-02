@@ -1,20 +1,8 @@
-# `media`: Inspeção, Edição de Imagens e Processamento de Vídeo/Áudio
+# `infra/media`: Inspeção, Edição de Imagens e Processamento de Vídeo/Áudio
 
 [![Go Reference](https://pkg.go.dev/badge/github.com/promovaweb/go-sdk/infra/media.svg)](https://pkg.go.dev/github.com/promovaweb/go-sdk/infra/media)
 
 O pacote `media` oferece um conjunto de utilitários em Go puro (biblioteca padrão, zero dependências no `go.mod`) organizado em três camadas: inspeção e edição nativa de imagens em memória, processamento avançado de vídeo/áudio/imagens via binários do servidor e verificação de dependências instaladas no ambiente.
-
----
-
-## Instalação
-
-```bash
-go get github.com/promovaweb/go-sdk/infra/media
-```
-
-- **Módulo:** `github.com/promovaweb/go-sdk/infra/media`
-- **Versão mínima do Go:** `go 1.27`
-- **Dependências Go:** nenhuma (apenas biblioteca padrão).
 
 ---
 
@@ -45,45 +33,39 @@ Este projeto é aberto e gratuito. Obrigado às empresas que apoiam o trabalho d
 <!-- markdownlint-restore -->
 <!-- apoio:fim -->
 
-## O que roda em Go nativo vs. Dependências do Servidor
+---
 
-### Camada 1 — Go nativo (zero dependências no servidor)
+## Instalação e Dependências
 
-Funciona em qualquer ambiente, container `scratch` ou distroless, sem instalar nenhum binário externo:
+```bash
+go get github.com/promovaweb/go-sdk/infra/media
+```
 
-- `Inspect(data []byte) (FileInfo, error)`: detecção segura por *magic bytes* (PNG, JPEG, WebP, GIF, SVG, PDF, MP3, WAV, MP4), tamanho, hash `SHA-256` em hexadecimal e dimensões (`Width`, `Height`) para PNG, JPEG e GIF.
-- `SanitizeFilename(name string) string`: remove caminhos de diretório, bytes nulos e caracteres inseguros.
-- Edição de imagens em memória sobre `image`, `image/png`, `image/jpeg` e `image/draw`: `DecodeImage`, `EncodePNG`, `EncodeJPEG`, `Resize`, `Fit`, `Thumbnail`, `Crop`, `Rotate90`, `FlipHorizontal` e `Overlay`.
+- **Módulo:** `github.com/promovaweb/go-sdk/infra/media`
+- **Versão mínima do Go:** `go 1.27`
+- **Dependências Go:** nenhuma (apenas biblioteca padrão).
 
-### Camada 2 — Binários externos no servidor (`ffmpeg`, `ffprobe`, `magick`)
+### Dependências de Servidor (Apenas Camada 2)
 
-Exigem que as ferramentas correspondentes estejam instaladas no `PATH` do servidor:
-
-- **`ffmpeg`** e **`ffprobe`**: usados por `VideoProcessor` (`Probe`, `Trim`, `ExtractFrame`, `Transcode`, `ExtractAudio`) e `AudioProcessor` (`Probe`, `Trim`, `Convert`, `Normalize`).
-- **`magick`** (ImageMagick): usado por `ImageMagickProcessor` (`Convert` para WebP, AVIF e rasterização de PDF/SVG).
-
-Comandos de instalação no servidor:
-
-- **Debian / Ubuntu (`apt`)**:
-  ```bash
-  sudo apt-get update && sudo apt-get install -y ffmpeg imagemagick
-  ```
-- **Alpine / Docker (`apk`)**:
-  ```bash
-  apk add --no-cache ffmpeg imagemagick
-  ```
-- **macOS (`brew`)**:
-  ```bash
-  brew install ffmpeg imagemagick
-  ```
-
-### Camada 3 — Verificação de dependências
-
-`CheckDependencies(lookPath)` verifica `ffmpeg`, `ffprobe` e `magick`, retornando `Installed`, `Path` e `InstallHints` (`DebianUbuntu`, `Alpine`, `MacOS`). Quando um binário não está presente durante a execução via `ExecRunner`, o erro retornado envolve `ErrBinaryNotFound`.
+| Ferramenta | Debian / Ubuntu (`apt`) | Alpine (`apk`) | macOS (`brew`) |
+| --- | --- | --- | --- |
+| `ffmpeg` / `ffprobe` | `sudo apt-get install -y ffmpeg` | `apk add --no-cache ffmpeg` | `brew install ffmpeg` |
+| `magick` | `sudo apt-get install -y imagemagick` | `apk add --no-cache imagemagick` | `brew install imagemagick` |
 
 ---
 
-## Exemplo Rápido
+## Arquitetura e Segurança
+
+- **Detecção por *magic bytes*:** `Inspect` valida o conteúdo real (PNG, JPEG, WebP, GIF, SVG, PDF, MP3, WAV, MP4), não confiando apenas na extensão do arquivo.
+- **Sanitização de nomes:** `SanitizeFilename` remove caminhos de diretório, bytes nulos e caracteres inseguros.
+- **Execução segura sem shell:** `VideoProcessor`, `AudioProcessor` e `ImageMagickProcessor` executam binários diretamente via `CommandRunner`.
+- **Diagnóstico integrado:** `CheckDependencies(lookPath)` reporta disponibilidade e dicas de instalação (`apt`, `apk`, `brew`).
+
+---
+
+## Exemplos de Uso
+
+### 1. Camada Nativa + Diagnóstico + Extração de Frame
 
 ```go
 package main
@@ -97,30 +79,50 @@ import (
 )
 
 func main() {
-	// Camada 1: Go nativo (zero dependências no servidor)
 	safeName := media.SanitizeFilename("../../Foto Final (1).png")
 	fmt.Println("Nome seguro:", safeName)
 
-	// Camada 3: Diagnóstico de dependências no servidor
 	for _, dep := range media.CheckDependencies(nil) {
 		fmt.Printf("%s instalado=%v path=%s\n", dep.Name, dep.Installed, dep.Path)
 	}
 
-	// Camada 2: Processamento de vídeo via ffmpeg/ffprobe
-	vp := media.NewVideoProcessor(nil) // usa ExecRunner por padrão
+	vp := media.NewVideoProcessor(nil)
 	_ = vp.ExtractFrame(context.Background(), "video.mp4", "capa.jpg", 3*time.Second)
 }
 ```
 
+### 2. Testes Offline com `FakeRunner`
+
+```go
+runner := &media.FakeRunner{}
+vp := media.NewVideoProcessor(runner)
+_ = vp.Trim(context.Background(), "in.mp4", "out.mp4", 0, 5*time.Second)
+```
+
 ---
 
-## Testes Offline com `FakeRunner`
+## Referência Completa da API
 
-Os processadores aceitam qualquer implementação de `CommandRunner`. Em testes automatizados, injete `&media.FakeRunner{}` para validar os argumentos enviados ao `ffmpeg`, `ffprobe` e `magick` sem depender de binários instalados na máquina de CI.
+- **Camada 1 (Go nativo):** `Inspect(data)`, `SanitizeFilename(name)`, `DecodeImage`, `EncodePNG`, `EncodeJPEG`, `Resize`, `Fit`, `Thumbnail`, `Crop`, `Rotate90`, `FlipHorizontal`, `Overlay`.
+- **Camada 2 (CLI):** `VideoProcessor` (`Probe`, `Trim`, `ExtractFrame`, `Transcode`, `ExtractAudio`), `AudioProcessor` (`Probe`, `Trim`, `Convert`, `Normalize`), `ImageMagickProcessor` (`Convert`).
+- **Camada 3 (Diagnóstico):** `CheckDependencies(lookPath)`, `ExecRunner`, `FakeRunner`, `ErrBinaryNotFound`.
+
+---
+
+## Migrations SQL
+
+Este módulo não possui `Migrations() fs.FS`.
+
+---
+
+## Testes Offline
+
+```bash
+cd infra/media && GOWORK=off go vet ./... && GOWORK=off go test -race -v ./...
+```
 
 ---
 
 ## Licença
 
-Licenciado sob a Licença MIT. Consulte o arquivo `LICENSE` na raiz do repositório.
-
+Licença MIT. Consulte o arquivo `LICENSE` na raiz do repositório.

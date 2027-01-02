@@ -111,7 +111,48 @@ func main() {
 
 ---
 
+## Arquitetura e Segurança
+
+- **Isolamento de `go.mod`:** `infra/storage/driver/supabase` possui dependências isoladas para que o módulo principal permaneça enxuto.
+- **Credenciais e transporte:** segredos e tokens devem ser fornecidos via variáveis de ambiente ou `core/vault`, nunca versionados em código.
+- **Erros e timeouts:** chamadas externas respeitam `context.Context` e clientes HTTP injetáveis para timeouts previsíveis e testes offline com `httptest.NewServer`.
+- **Conformidade de contrato:** Driver Supabase Storage para `infra/storage`, intercambiável com implementações em memória nos testes unitários.
+
+---
+
+## Símbolos Exportados (Extraídos do Código)
+
+- `type Config struct`
+- `type Option func(*Disk)`
+- `func WithHTTPClient(client *http.Client) Option`
+- `type APIError struct`
+- `func (e *APIError) Error() string`
+- `type Disk struct`
+- `func New(cfg Config, opts ...Option) (*Disk, error)`
+- `func (d *Disk) Put(ctx context.Context, key string, r io.Reader, opts storage.PutOptions) (storage.ObjectInfo, error)`
+- `func (d *Disk) Get(ctx context.Context, key string) (io.ReadCloser, storage.ObjectInfo, error)`
+- `func (d *Disk) Stat(ctx context.Context, key string) (storage.ObjectInfo, error)`
+- `func (d *Disk) Exists(ctx context.Context, key string) (bool, error)`
+- `func (d *Disk) Delete(ctx context.Context, key string) error`
+- `func (d *Disk) List(ctx context.Context, prefix string) ([]storage.ObjectInfo, error)`
+- `func (d *Disk) SignedURL(ctx context.Context, key string, method string, ttl time.Duration) (string, error)`
+
+---
+
+## Migrations SQL
+
+Este submódulo não possui `Migrations() fs.FS`.
+
+---
+
+## Testes Offline
+
+```bash
+cd infra/storage/driver/supabase && GOWORK=off go vet ./... && GOWORK=off go test -race -v ./...
+```
+
+---
+
 ## Licença
 
-Licenciado sob a Licença MIT. Consulte o arquivo `LICENSE` na raiz do repositório.
-
+Distribuído sob a licença MIT. Consulte o arquivo `LICENSE` na raiz do repositório.

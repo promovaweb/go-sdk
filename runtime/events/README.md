@@ -1,20 +1,10 @@
-# `events`: Barramento de Eventos Multi-Tenant e SSE
+# `runtime/events`: Barramento de Eventos Multi-Tenant e SSE
 
 [![Go Reference](https://pkg.go.dev/badge/github.com/promovaweb/go-sdk/runtime/events.svg)](https://pkg.go.dev/github.com/promovaweb/go-sdk/runtime/events)
 
 O pacote `events` fornece um barramento de eventos (*event bus*) em memória, *thread-safe*, multi-tenant e *fail-closed*, com assinaturas por *wildcards*, *ring buffer* de replay por tenant (`Last-Event-ID`) e um handler nativo de Server-Sent Events (SSE), construído **exclusivamente com a biblioteca padrão do Go** e `core/tenant`.
 
----
-
-## Instalação e Dependências
-
-```bash
-go get github.com/promovaweb/go-sdk/runtime/events
-```
-
-- **Módulo:** `github.com/promovaweb/go-sdk/runtime/events`
-- **Versão mínima do Go:** `go 1.27`
-- **Dependências:** `github.com/promovaweb/go-sdk/core/tenant` (zero dependências externas).
+Ideal para notificações em tempo real, streaming de logs/progresso de jobs, dashboards ao vivo e sincronização de UI via `EventSource` sem depender de brokers externos em deploys monolíticos.
 
 ---
 
@@ -45,7 +35,32 @@ Este projeto é aberto e gratuito. Obrigado às empresas que apoiam o trabalho d
 <!-- markdownlint-restore -->
 <!-- apoio:fim -->
 
-## Uso Básico
+---
+
+## Instalação e Dependências
+
+```bash
+go get github.com/promovaweb/go-sdk/runtime/events
+```
+
+- **Módulo:** `github.com/promovaweb/go-sdk/runtime/events`
+- **Versão mínima do Go:** `go 1.27`
+- **Dependências:** `github.com/promovaweb/go-sdk/core/tenant` (zero dependências externas).
+
+---
+
+## Arquitetura e Segurança
+
+- **Multi-tenancy *fail-closed*:** `Publish`, `Subscribe`, `Replay` e `SSEHandler` exigem tenant válido via `tenant.Require(ctx)`. Eventos e *ring buffers* nunca cruzam fronteiras entre tenants.
+- **Publicação não bloqueante:** se um consumidor lento encher seu buffer, o evento é descartado para aquela assinatura e contabilizado em `Dropped()`, impedindo que um cliente trave os demais.
+- **Replay determinístico (`Last-Event-ID`):** cada tenant mantém um *ring buffer* próprio (padrão `256` eventos) para recuperação transparente após reconexões SSE.
+- **Compatibilidade com proxies reversos:** `SSEHandler` envia `X-Accel-Buffering: no`, `Cache-Control: no-cache` e `: keepalive` periódico para evitar bufferização e queda de conexão.
+
+---
+
+## Exemplos de Uso
+
+### 1. Publicação e Assinatura com Wildcards
 
 ```go
 package main
@@ -84,54 +99,57 @@ func main() {
 }
 ```
 
----
-
-## Server-Sent Events (`SSEHandler`)
-
-`SSEHandler(bus, pattern, opts...)` retorna um `http.Handler` pronto para streaming em tempo real:
-
-- Exige tenant válido no contexto via `tenant.Require(r.Context())` (*fail-closed*: responde `403 Forbidden`, ou `401 Unauthorized` com `WithUnauthorizedStatus`).
-- Envia cabeçalhos `Content-Type: text/event-stream`, `Cache-Control: no-cache`, `Connection: keep-alive` e `X-Accel-Buffering: no`.
-- Faz replay automático de eventos perdidos quando o cliente envia o cabeçalho `Last-Event-ID`.
-- Emite eventos formatados (`id`, `event`, `data`) e comentários periódicos `: keepalive`.
-- Encerra a assinatura de forma limpa quando `r.Context()` é cancelado.
+### 2. Endpoint Server-Sent Events (`SSEHandler`)
 
 ```go
-mux := http.NewServeMux()
-mux.Handle("/events/chat", events.SSEHandler(
-	bus,
-	"chat.*",
-	events.WithKeepAlive(15*time.Second),
-	events.WithRetry(3*time.Second),
-))
+package main
+
+import (
+	"net/http"
+	"time"
+
+	"github.com/promovaweb/go-sdk/runtime/events"
+)
+
+func newEventMux(bus *events.Bus) *http.ServeMux {
+	mux := http.NewServeMux()
+	mux.Handle("/events/chat", events.SSEHandler(
+		bus,
+		"chat.*",
+		events.WithKeepAlive(15*time.Second),
+		events.WithRetry(3*time.Second),
+		events.WithUnauthorizedStatus(http.StatusUnauthorized),
+	))
+	return mux
+}
 ```
 
 ---
 
-## Referência da API
+## Referência Completa da API
 
-### Tipos e Erros
+### Tipos e Erros Sentinela
 
-- **`Event`**: `ID`, `TenantID`, `Topic`, `Type`, `Payload` (`json.RawMessage`), `Timestamp` (`time.Time`), `Metadata` (`map[string]string`).
-- **`ErrEmptyTopic`**: tópico vazio ou inválido em `Publish`.
-- **`ErrInvalidPattern`**: padrão vazio em `Subscribe` ou `Replay`.
-- **`ErrBusClosed`**: operação em um `Bus` já encerrado.
+| Símbolo | Descrição |
+| --- | --- |
+| `Event` | `ID`, `TenantID`, `Topic`, `Type`, `Payload` (`json.RawMessage`), `Timestamp`, `Metadata` |
+| `ErrEmptyTopic` | Tópico vazio ou inválido em `Publish` |
+| `ErrInvalidPattern` | Padrão vazio em `Subscribe` ou `Replay` |
+| `ErrBusClosed` | Operação em um `Bus` já encerrado |
 
 ### Barramento (`Bus`)
 
 - **`NewBus(opts ...BusOption) *Bus`**: cria um barramento multi-tenant.
-  - `WithReplaySize(n int)`: capacidade do *ring buffer* de replay por tenant (padrão `256`; `0` desativa).
+  - `WithReplaySize(n int)`: capacidade do *ring buffer* por tenant (padrão `256`; `0` desativa).
   - `WithDefaultBufferSize(n int)`: tamanho padrão do canal por assinatura (padrão `64`).
-  - `WithClock(fn func() time.Time)`: relógio customizado para testes determinísticos.
-  - `WithIDGenerator(fn func() string)`: gerador customizado de IDs de evento.
-- **`(b *Bus) Publish(ctx, topic, payload, opts...) (Event, error)`**: publica evento para o tenant de `ctx` sem bloquear em consumidores lentos (contabiliza descartes em `Dropped()`).
-  - `WithEventID(id)`, `WithEventType(t)`, `WithMetadata(m)`.
-- **`(b *Bus) Subscribe(ctx, pattern, opts...) (*Subscription, error)`**: assina eventos do tenant compatíveis com `pattern` (`*`, `chat.*`, `chat.message.*`, `chat.*.created`).
-  - `WithBufferSize(n)`, `WithLastEventID(id)`.
+  - `WithClock(fn func() time.Time)`: relógio customizado para testes.
+  - `WithIDGenerator(fn func() string)`: gerador customizado de IDs.
+- **`(b *Bus) Publish(ctx, topic, payload, opts...) (Event, error)`**: opções `WithEventID`, `WithEventType`, `WithMetadata`.
+- **`(b *Bus) Subscribe(ctx, pattern, opts...) (*Subscription, error)`**: opções `WithBufferSize`, `WithLastEventID`.
 - **`(b *Bus) Replay(ctx, pattern, lastEventID) ([]Event, error)`**: consulta eventos no *ring buffer* do tenant após `lastEventID`.
 - **`(b *Bus) Dropped() int64`** e **`(b *Bus) Close()`**.
 - **`(s *Subscription) Events() <-chan Event`**, **`Dropped() int64`**, **`Close()`**.
-- **`MatchPattern(pattern, topic string) bool`**: verifica correspondência de tópico com *wildcards*.
+- **`MatchPattern(pattern, topic string) bool`**: avalia correspondência com *wildcards* (`*`, `chat.*`, `chat.*.created`).
 
 ### SSE (`SSEHandler`)
 
@@ -143,7 +161,20 @@ mux.Handle("/events/chat", events.SSEHandler(
 
 ---
 
+## Migrations SQL
+
+Este módulo não possui `Migrations() fs.FS`.
+
+---
+
+## Testes Offline
+
+```bash
+cd runtime/events && GOWORK=off go vet ./... && GOWORK=off go test -race -v ./...
+```
+
+---
+
 ## Licença
 
 Licença MIT. Consulte o arquivo `LICENSE` na raiz do repositório.
-

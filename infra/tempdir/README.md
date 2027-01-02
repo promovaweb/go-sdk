@@ -1,6 +1,6 @@
 # `infra/tempdir`: Gestão Automática de Diretórios Temporários
 
-[![Go Reference](https://pkg.go.dev/badge/github.com/promovaweb/go-sdk/infra/tempdir.svg)](https://pkg.go.dev/badge/github.com/promovaweb/go-sdk/infra/tempdir)
+[![Go Reference](https://pkg.go.dev/badge/github.com/promovaweb/go-sdk/infra/tempdir.svg)](https://pkg.go.dev/github.com/promovaweb/go-sdk/infra/tempdir)
 
 O módulo `infra/tempdir` oferece gestão segura e determinística de diretórios temporários em disco usando apenas a biblioteca padrão do Go (`go 1.27`, zero dependências externas), com limpeza em **quatro camadas**, controle de cotas em bytes e proteção contra path traversal.
 
@@ -33,6 +33,8 @@ Este projeto é aberto e gratuito. Obrigado às empresas que apoiam o trabalho d
 <!-- markdownlint-restore -->
 <!-- apoio:fim -->
 
+---
+
 ## Instalação e Dependências
 
 ```bash
@@ -41,20 +43,22 @@ go get github.com/promovaweb/go-sdk/infra/tempdir
 
 - **Módulo:** `github.com/promovaweb/go-sdk/infra/tempdir`
 - **Versão mínima do Go:** `go 1.27`
-- **Dependências:** apenas biblioteca padrão do Go (zero `require` e zero `replace`)
+- **Dependências:** apenas biblioteca padrão do Go (zero `require` e zero `replace`).
 
 ---
 
-## Limpeza em 4 Camadas
+## Arquitetura e Segurança: Limpeza em 4 Camadas
 
-1. **Determinística (`Close` / `WithScope`):** `Scope.Close()` é idempotente e seguro para chamadas concorrentes. `Manager.WithScope` garante a remoção ao final da função, capturando inclusive eventuais panics e convertendo-os em erro.
-2. **Reativa (`CloseOnCancel`):** quando habilitada, o cancelamento do `context.Context` fecha e remove o escopo automaticamente.
-3. **Coletor de Lixo (`runtime.AddCleanup`):** cada `Scope` registra um cleanup no GC do Go 1.27 (`runtime.AddCleanup`) sem reter referência ao objeto, removendo o diretório caso o escopo seja descartado sem `Close()`.
-4. **Pós-crash (`Sweep` / `StartReaper`):** cada escopo grava `.scope.json` com `PID`, `CreatedAt`, `ExpiresAt` e `Label`. `Sweep` e `StartReaper` removem escopos com TTL vencido ou cujo PID de origem não está mais ativo.
+1. **Determinística (`Close` / `WithScope`):** `Scope.Close()` é idempotente e seguro para concorrência; `Manager.WithScope` garante remoção inclusive em caso de panic.
+2. **Reativa (`CloseOnCancel`):** o cancelamento do `context.Context` fecha e remove o escopo automaticamente.
+3. **Coletor de Lixo (`runtime.AddCleanup`):** remove diretórios descartados sem `Close()` sem reter referência ao `Scope`.
+4. **Pós-crash (`Sweep` / `StartReaper`):** remove escopos com TTL vencido ou cujo PID de origem não está mais ativo via `.scope.json`.
+
+Além disso, `Scope.WriteFile` bloqueia path traversal (`ErrPathTraversal`) e aplica cotas (`MaxScopeBytes`, `MaxTotalBytes`).
 
 ---
 
-## Exemplo Completo
+## Exemplos de Uso
 
 ```go
 package main
@@ -71,8 +75,8 @@ import (
 func main() {
 	mgr, err := tempdir.NewManager(
 		tempdir.WithDefaultTTL(15*time.Minute),
-		tempdir.WithMaxScopeBytes(10<<20),  // 10 MiB por escopo
-		tempdir.WithMaxTotalBytes(100<<20), // 100 MiB no total
+		tempdir.WithMaxScopeBytes(10<<20),
+		tempdir.WithMaxTotalBytes(100<<20),
 		tempdir.WithCloseOnCancel(true),
 	)
 	if err != nil {
@@ -102,15 +106,29 @@ func main() {
 
 ---
 
-## Erros Sentinela
+## Referência Completa da API
 
-- `ErrQuotaExceeded`: operação ultrapassaria `MaxScopeBytes` ou `MaxTotalBytes`.
-- `ErrPathTraversal`: caminho absoluto, byte nulo ou tentativa de escape (`../`).
-- `ErrScopeClosed`: operação invocada após o fechamento do escopo.
-- `ErrInvalidConfig`: parâmetro inválido fornecido ao `Manager` ou `Scope`.
+- **`NewManager(opts...)`**: `WithDefaultTTL`, `WithMaxScopeBytes`, `WithMaxTotalBytes`, `WithCloseOnCancel`, `WithLabel`.
+- **`Manager`**: `WithScope`, `StartReaper`, `Sweep`.
+- **`Scope`**: `WriteFile`, `Files`, `Close`.
+- **Erros sentinela:** `ErrQuotaExceeded`, `ErrPathTraversal`, `ErrScopeClosed`, `ErrInvalidConfig`.
+
+---
+
+## Migrations SQL
+
+Este módulo não possui `Migrations() fs.FS`.
+
+---
+
+## Testes Offline
+
+```bash
+cd infra/tempdir && GOWORK=off go vet ./... && GOWORK=off go test -race -v ./...
+```
 
 ---
 
 ## Licença
 
-Distribuído sob a licença MIT.
+Licença MIT. Consulte o arquivo `LICENSE` na raiz do repositório.

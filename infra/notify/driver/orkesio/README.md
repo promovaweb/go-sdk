@@ -128,6 +128,39 @@ Se nenhum destinatário for encontrado, `Send` retorna `ErrMissingRecipient`.
 
 ---
 
+## Arquitetura e Segurança
+
+- **Isolamento de `go.mod`:** `infra/notify/driver/orkesio` possui dependências isoladas para que o módulo principal permaneça enxuto.
+- **Credenciais e transporte:** segredos e tokens devem ser fornecidos via variáveis de ambiente ou `core/vault`, nunca versionados em código.
+- **Erros e timeouts:** chamadas externas respeitam `context.Context` e clientes HTTP injetáveis para timeouts previsíveis e testes offline com `httptest.NewServer`.
+- **Conformidade de contrato:** Canal WhatsApp Orkesio para `infra/notify`, intercambiável com implementações em memória nos testes unitários.
+
+---
+
+## Símbolos Exportados (Extraídos do Código)
+
+- `type Config struct`
+- `type Channel struct`
+- `func New(cfg Config) (*Channel, error)`
+- `func (c *Channel) Name() string`
+- `func (c *Channel) Send(ctx context.Context, recipient notify.Recipient, n notify.Notification) error`
+
+---
+
+## Migrations SQL
+
+Este submódulo não possui `Migrations() fs.FS`.
+
+---
+
+## Testes Offline
+
+```bash
+cd infra/notify/driver/orkesio && GOWORK=off go vet ./... && GOWORK=off go test -race -v ./...
+```
+
+---
+
 ## Licença
 
-MIT
+Distribuído sob a licença MIT. Consulte o arquivo `LICENSE` na raiz do repositório.

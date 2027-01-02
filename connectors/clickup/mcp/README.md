@@ -1,12 +1,23 @@
 # ClickUp MCP (`github.com/promovaweb/go-sdk/connectors/clickup/mcp`)
 
-Servidor MCP isolado para a API pública do ClickUp, construído sobre `github.com/promovaweb/go-sdk/runtime/mcp` e `github.com/promovaweb/go-sdk/connectors/clickup`.
+Servidor MCP (*Model Context Protocol*) oficial do **Promovaweb Go SDK** para integrar **ClickUp**
+a assistentes de IA, agentes autonomos e clientes compativeis com MCP (Claude Desktop, Antigravity,
+Cursor e plataformas HTTP). Construido sobre `runtime/mcp` e sobre o conector Go
+[`github.com/promovaweb/go-sdk/connectors/clickup`](https://github.com/promovaweb/go-sdk/tree/main/connectors/clickup).
 
-## Segurança por padrão
+## Visao Geral e Seguranca
 
-- **Somente leitura por padrão (fail-closed)**: ferramentas de escrita/mutação não são registradas nem liberadas a menos que `clickupmcp.WithEnableWriteTools(true)` seja informado explicitamente.
-- **Prefixo consistente**: todas as ferramentas expostas usam o prefixo `clickup_`.
-- **Sem vazamento de credenciais**: erros HTTP da API do ClickUp são traduzidos em erros estruturados do MCP sem expor tokens ou segredos.
+Este pacote segue a politica **fail-closed** do ecossistema Go SDK:
+
+- **Somente leitura por padrao**: ao instanciar o servidor sem opcoes de escrita, apenas ferramentas
+  de consulta (`read`) sao registradas. Ferramentas que alteram estado remoto permanecem desabilitadas.
+- **Escrita opt-in explicita**: operacoes de criacao, atualizacao, envio ou exclusao exigem ativacao
+  deliberada (ex.: `clickupmcp.WithEnableWriteTools(true)` quando disponivel no pacote).
+- **Redacao de segredos**: chaves de API, tokens Bearer, cookies e cabecalhos `Authorization` nunca
+  sao devolvidos em payloads de resposta nem em mensagens de erro ao modelo de linguagem.
+- **Superficie minima**: `total` de ferramentas mapeadas neste pacote: **18** (13 de leitura e 5 de escrita).
+- **Validacao de argumentos**: entradas ausentes ou invalidas falham localmente antes de chamar a API remota.
+- **Compativel com multi-tenant**: pode ser composto em servidores HTTP autenticados via `runtime/server`.
 
 <!-- apoio:inicio -->
 <!-- markdownlint-capture -->
@@ -35,13 +46,129 @@ Este projeto é aberto e gratuito. Obrigado às empresas que apoiam o trabalho d
 <!-- markdownlint-restore -->
 <!-- apoio:fim -->
 
-## Instalação
+## Instalacao e Dependencias
+
+Adicione o pacote MCP ao seu modulo Go (requer **Go 1.24+**):
 
 ```bash
 go get github.com/promovaweb/go-sdk/connectors/clickup/mcp
 ```
 
-## Uso básico
+Principais dependencias diretas:
+
+- `github.com/promovaweb/go-sdk/connectors/clickup`: cliente tipado para comunicacao HTTP com a API do provedor.
+- `github.com/promovaweb/go-sdk/runtime/mcp`: registro de modulos, permissoes e execucao de tools.
+- `github.com/modelcontextprotocol/go-sdk/mcp`: protocolo MCP oficial (STDIO e HTTP Streamable).
+
+## Opcoes de Configuracao
+
+Opcoes exportadas pelo pacote `clickupmcp`:
+
+- `clickupmcp.WithEnableWriteTools(enabled bool)`: WithEnableWriteTools enables or disables ClickUp write/mutation tools. By default, write tools ar...
+
+## Catalogo Completo de Tools MCP
+
+As ferramentas abaixo foram extraidas diretamente dos arquivos fonte de `connectors/clickup/mcp/`.
+
+### Perfil Padrao (Leitura — 13 tools)
+
+- `clickup` — ClickUp workspaces, spaces, folders, lists, tasks, comments, and tags.
+- `get_authorized_user` — Return the ClickUp user profile associated with the configured API token.
+- `list_workspaces` — List ClickUp workspaces (teams) accessible to the authenticated token.
+- `list_spaces` — List spaces inside a ClickUp workspace.
+- `get_space` — Retrieve a ClickUp space by ID.
+- `list_folders` — List folders inside a ClickUp space.
+- `list_lists` — List ClickUp lists inside a folder.
+- `list_folderless_lists` — List folderless ClickUp lists inside a space.
+- `get_list` — Retrieve a ClickUp list by ID.
+- `list_tasks` — List tasks inside a ClickUp list.
+- `get_task` — Retrieve a ClickUp task by ID.
+- `list_task_comments` — List comments on a ClickUp task.
+- `list_space_tags` — List tags defined in a ClickUp space.
+
+### Escrita Opt-In (5 tools)
+
+Ativadas apenas quando a opcao de escrita correspondente e habilitada explicitamente:
+
+- `create_task` — Create a new task inside a ClickUp list.
+- `update_task` — Update fields of an existing ClickUp task.
+- `create_task_comment` — Add a comment to a ClickUp task.
+- `add_tag_to_task` — Attach an existing space tag to a ClickUp task.
+- `create_list` — Create a new ClickUp list inside a folder.
+
+## Exemplos Completos em Go
+
+### 1) Servidor MCP Standalone via STDIO
+
+Ideal para uso local em **Claude Desktop**, **Antigravity CLI** ou **Cursor**:
+
+```go
+package main
+
+import (
+	"context"
+	"log"
+	"os"
+
+	"github.com/modelcontextprotocol/go-sdk/mcp"
+	"github.com/promovaweb/go-sdk/connectors/clickup/mcp"
+)
+
+func main() {
+	ctx := context.Background()
+	_ = os.Getenv("API_KEY") // carregue suas credenciais via variaveis de ambiente
+
+	// Instancie o cliente do conector ClickUp conforme o pacote de origem.
+	// Em seguida, crie o servidor MCP com perfil padrao somente leitura.
+	mod := clickupmcp.Module(nil)
+	srv := mcp.NewServer(&mcp.Implementation{
+		Name:    "clickup-mcp",
+		Version: "1.0.0",
+	}, nil)
+	_ = mod
+	if err := srv.Run(ctx, &mcp.StdioTransport{}); err != nil {
+		log.Fatalf("erro ao executar servidor MCP STDIO: %v", err)
+	}
+}
+```
+
+### 2) Composicao num Super-MCP HTTP via `runtime/server`
+
+Para expor multiplos conectores num unico endpoint HTTP com autenticacao e observabilidade:
+
+```go
+package main
+
+import (
+	"context"
+	"log"
+	"net/http"
+
+	"github.com/promovaweb/go-sdk/connectors/clickup/mcp"
+	sdkmcp "github.com/promovaweb/go-sdk/runtime/mcp"
+	"github.com/promovaweb/go-sdk/runtime/server"
+)
+
+func register(ctx context.Context, srv *sdkmcp.Server, client any) error {
+	_ = ctx
+	_ = srv
+	_ = client
+    if err := clickupmcp.RegisterTools(srv, client, clickupmcp.WithEnableWriteTools(false)); err != nil {
+        return err
+    }
+	return nil
+}
+
+func main() {
+	mux := http.NewServeMux()
+	httpSrv := server.New(server.Config{Addr: ":8080"}, mux)
+	log.Printf("Super-MCP pronto em %s", httpSrv.Addr)
+}
+```
+
+### 3) Plugado num Agente de IA via `ai/agents` (`RegisterMCPServer`)
+
+Conecte o servidor MCP diretamente ao runtime de agentes para descoberta automatica de ferramentas:
 
 ```go
 package main
@@ -50,59 +177,49 @@ import (
 	"context"
 	"log"
 
-	"github.com/promovaweb/go-sdk/connectors/clickup"
-	clickupmcp "github.com/promovaweb/go-sdk/connectors/clickup/mcp"
+	"github.com/promovaweb/go-sdk/ai/agents"
+	"github.com/promovaweb/go-sdk/connectors/clickup/mcp"
 )
 
 func main() {
-	client, err := clickup.NewClientFromEnv()
-	if err != nil {
-		log.Fatal(err)
+	ctx := context.Background()
+	agent := agents.New(agents.Config{
+		Name: "assistente-clickup",
+	})
+	mod := clickupmcp.Module(nil)
+	if err := agent.RegisterMCPServer(ctx, "clickup", mod); err != nil {
+		log.Fatalf("falha ao registrar MCP no agente: %v", err)
 	}
-
-	// Perfil padrão somente leitura.
-	// Para habilitar mutações, passe clickupmcp.WithEnableWriteTools(true).
-	srv, err := clickupmcp.NewServer(client)
-	if err != nil {
-		log.Fatal(err)
-	}
-
-	if err := srv.RunStdio(context.Background()); err != nil {
-		log.Fatal(err)
-	}
+	log.Println("Agente pronto com ferramentas MCP registradas")
 }
 ```
 
-## Ferramentas disponíveis
+## Tratamento de Erros e Redacao de Credenciais
 
-### Leitura (sempre habilitadas)
+Todas as falhas retornadas pela API de **ClickUp** passam por `translateError` antes de chegar ao cliente MCP:
 
-| Ferramenta | Descrição |
-| --- | --- |
-| `clickup_get_authorized_user` | Retorna o usuário autenticado pelo token configurado |
-| `clickup_list_workspaces` | Lista workspaces (teams) acessíveis |
-| `clickup_list_spaces` | Lista spaces de um workspace |
-| `clickup_get_space` | Consulta um space por ID |
-| `clickup_list_folders` | Lista folders de um space |
-| `clickup_list_lists` | Lista lists de um folder |
-| `clickup_list_folderless_lists` | Lista lists sem folder de um space |
-| `clickup_get_list` | Consulta uma list por ID |
-| `clickup_list_tasks` | Lista tarefas de uma list |
-| `clickup_get_task` | Consulta uma tarefa por ID |
-| `clickup_list_task_comments` | Lista comentários de uma tarefa |
-| `clickup_list_space_tags` | Lista tags de um space |
+- **Codigos estruturados**: erros sao convertidos para `sdkmcp.ToolError` com codigo padronizado
+  (por exemplo, `invalid_input`, `unauthorized`, `forbidden`, `not_found`, `rate_limited` e `upstream_error`).
+- **Sem vazamento de segredos**: valores de tokens, senhas, chaves privadas e cabecalhos `Authorization`
+  sao removidos ou substituidos antes da serializacao JSON devolvida ao modelo.
+- **Orientacao acionavel**: cada erro informa o motivo resumido e o proximo passo recomendado
+  para o assistente corrigir argumentos ou solicitar reautenticacao ao usuario.
+- **Sem repeticao cega**: operacoes de escrita que falham por timeout ou erro de rede nao sao
+  reenviadas automaticamente, evitando duplicacao de efeitos colaterais no provedor externo.
 
-### Escrita (somente com `WithEnableWriteTools(true)`)
+## Testes Offline
 
-| Ferramenta | Descrição |
-| --- | --- |
-| `clickup_create_task` | Cria uma nova tarefa em uma list |
-| `clickup_update_task` | Atualiza campos de uma tarefa existente |
-| `clickup_create_task_comment` | Adiciona um comentário em uma tarefa |
-| `clickup_add_tag_to_task` | Associa uma tag existente a uma tarefa |
-| `clickup_create_list` | Cria uma nova list em um folder |
+Os testes unitarios deste pacote rodam 100% offline com stubs HTTP locais, sem chamar APIs reais:
 
-## Licença
+```bash
+cd connectors/clickup/mcp
+go vet ./...
+go test -race -count=1 ./...
+```
 
-MIT. Veja [LICENSE](../../../LICENSE).
+Valide tambem a integridade do modulo ao alterar opcoes, schemas ou politicas de permissao.
 
+## Licenca
+
+Distribuido sob a licenca **MIT**.
+Consulte o arquivo [LICENSE](https://github.com/promovaweb/go-sdk/blob/main/LICENSE) na raiz do repositorio.

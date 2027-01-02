@@ -1,77 +1,148 @@
-# Módulo `config`
+# `core/config` — Configuração em Camadas e Redação de Segredos
 
-O módulo `github.com/promovaweb/go-sdk/core/config` implementa configuração unificada em camadas com precedência determinística, validação de chaves obrigatórias no boot, leitores tipados, redação de segredos e overrides dinâmicos por tenant.
+## Visão Geral e Casos de Uso
 
-## Instalação e Dependências
+O pacote `core/config` carrega, valida e resolve configurações em 4 camadas determinísticas: **defaults do schema → `.env` → variáveis de ambiente → overrides por tenant (`Store`)**. Chaves marcadas como `Secret: true` são redigidas automaticamente em `Snapshot`.
+
+- **Termfy Go**: carrega configuração de CLIs/TUIs combinando `WithOptionalDotEnvFile(".env")`, variáveis de ambiente e `Validate(ctx)` na inicialização.
+- **Full-Stack Go**: usa `WithStore` acoplado ao `core/tenant` para permitir overrides por cliente sem reiniciar o servidor.
+- **Laravel Go**: lê valores tipados (`String`, `Int`, `Bool`, `Duration`, `Slice`) com erro explícito em valores malformados (`ErrInvalidValue`) ou ausentes (`ErrKeyNotFound`).
+
+## Instalação
 
 ```bash
 go get github.com/promovaweb/go-sdk/core/config
 ```
 
-- **Import path:** `github.com/promovaweb/go-sdk/core/config`
-- **Go:** `1.27+`
-- **Dependências:** `github.com/promovaweb/go-sdk/core/tenant` e biblioteca padrão do Go.
+Dependência interna do SDK: `github.com/promovaweb/go-sdk/core/tenant`.
 
----
+## Arquitetura e Segurança
 
-## Precedência das Camadas
+A ordem de precedência em `Lookup(ctx, key)` é estrita (da maior para a menor prioridade):
 
-A resolução de qualquer chave segue sempre a ordem crescente de prioridade:
+1. Override do tenant ativo no `Store` (somente quando `tenant.FromContext(ctx)` retorna um tenant válido).
+2. Variáveis de ambiente (`os.Environ()` ou mapa injetado via `WithEnvMap`).
+3. Arquivos/readers `.env` (`WithDotEnv`, `WithDotEnvFile`, `WithOptionalDotEnvFile`).
+4. `Default` definido no `KeySpec` do schema.
 
-1. **Defaults (`KeySpec.Default`)**: valores padrão declarados no schema.
-2. **Arquivo `.env`**: lido por `ParseDotEnv`, `WithDotEnv`, `WithDotEnvFile` ou `WithOptionalDotEnvFile`.
-3. **Variáveis de ambiente**: `os.Environ()` por padrão, ou mapa injetado com `WithEnvMap` para testes isolados.
-4. **Override por tenant (`Store`)**: consultado quando `tenant.FromContext(ctx)` retorna um tenant válido.
+### Garantias de segurança
 
----
+- **Redação automática**: `Snapshot(ctx)` substitui o valor de qualquer chave com `Secret: true` por `RedactedValue` (`"[REDACTED]"`).
+- **Cancelamento propagado**: `Lookup` e `Snapshot` respeitam `ctx.Err()`.
+- **Isolamento em testes**: `WithEnvMap` substitui completamente `os.Environ()`, evitando vazamento de variáveis do host entre testes.
+- **Fail-fast na inicialização**: `Validate(ctx)` agrega todas as chaves obrigatórias ausentes ou vazias em uma lista ordenada e retorna erro envolvendo `ErrMissingRequired`.
 
-## Parser `.env`
+## Exemplos Completos de Código em Go
 
-`ParseDotEnv(r io.Reader) (map[string]string, error)` aceita:
+### Exemplo 1: Carga completa com schema, `.env` opcional e redação
 
-- Linhas vazias e comentários iniciados por `#`.
-- Prefixo opcional `export KEY=VAL`.
-- Espaços ao redor de chaves e valores sem aspas.
-- Valores entre aspas simples (`'...'`) tratados literalmente.
-- Valores entre aspas duplas (`"..."`) com expansão de `\n`, `\r`, `\t`, `\"` e `\\`.
-- Comentários inline após espaço em valores sem aspas ou após o fechamento de aspas.
+```go
+package main
 
----
+import (
+	"context"
+	"fmt"
+	"strings"
 
-## Schema, Validação e Leitores Tipados
+	"github.com/promovaweb/go-sdk/core/config"
+)
 
-Cada chave pode ser declarada com `KeySpec`:
+func main() {
+	ctx := context.Background()
+	cfg, err := config.New(
+		config.WithSchema(
+			config.KeySpec{Key: "APP_PORT", Default: "8080"},
+			config.KeySpec{Key: "APP_DEBUG", Default: "false"},
+			config.KeySpec{Key: "API_KEY", Required: true, Secret: true},
+		),
+		config.WithDotEnv(strings.NewReader("API_KEY=sk_demo_123\nAPP_PORT=9090\n")),
+	)
+	if err != nil {
+		panic(err)
+	}
+	if err := cfg.Validate(ctx); err != nil {
+		panic(err)
+	}
 
-- `Key`: nome da chave.
-- `Default`: valor padrão quando ausente nas camadas superiores.
-- `Required`: quando `true`, faz `Validate(ctx)` falhar com `ErrMissingRequired` se o valor estiver vazio ou ausente.
-- `Secret`: quando `true`, faz `Snapshot(ctx)` substituir o valor real por `"[REDACTED]"`.
-- `Description`: documentação curta da chave.
+	port, _ := cfg.Int(ctx, "APP_PORT")
+	snap, _ := cfg.Snapshot(ctx)
+	fmt.Println("port:", port, "snapshot API_KEY:", snap["API_KEY"]) // [REDACTED]
+}
+```
 
-Leitores disponíveis em `*Config`:
+### Exemplo 2: Override por tenant com `WithStore` e `core/tenant`
 
-- `Lookup(ctx, key) (string, bool, error)`
-- `String(ctx, key) (string, error)`
-- `Int(ctx, key) (int, error)`
-- `Bool(ctx, key) (bool, error)`
-- `Duration(ctx, key) (time.Duration, error)`
-- `Slice(ctx, key) ([]string, error)` (separado por vírgula)
-- `Snapshot(ctx) (map[string]string, error)`
+```go
+package main
 
----
+import (
+	"context"
+	"fmt"
 
-## Overrides Dinâmicos por Tenant
+	"github.com/promovaweb/go-sdk/core/config"
+	"github.com/promovaweb/go-sdk/core/tenant"
+)
 
-A interface `Store` permite armazenar overrides isolados por `tenantID`:
+func main() {
+	store := config.NewMemoryStore()
+	ctxAcme := tenant.WithContext(context.Background(), "acme")
+	_ = store.Set(ctxAcme, "acme", "MAIL_FROM", "noreply@acme.example")
 
-- `Get(ctx, tenantID, key) (string, bool, error)`
-- `Set(ctx, tenantID, key, value) error`
-- `Delete(ctx, tenantID, key) error`
-- `List(ctx, tenantID) (map[string]string, error)`
+	cfg, err := config.New(
+		config.WithSchema(
+			config.KeySpec{Key: "MAIL_FROM", Default: "noreply@app.example"},
+		),
+		config.WithEnvMap(map[string]string{}),
+		config.WithStore(store),
+	)
+	if err != nil {
+		panic(err)
+	}
 
-Implementações incluídas:
+	fromDefault, _ := cfg.String(context.Background(), "MAIL_FROM")
+	fromAcme, _ := cfg.String(ctxAcme, "MAIL_FROM")
+	fmt.Println("default:", fromDefault, "acme:", fromAcme)
+}
+```
 
-- **`MemoryStore`**: segura para concorrência com `sync.RWMutex`, ideal para testes e cenários em memória.
-- **`SQLStore`**: persiste overrides em qualquer `*sql.DB` via `NewSQLStore(db, tableName)` e cria a tabela com `EnsureSchema(ctx)`.
+## Referência Completa da API
 
-Ambas validam `tenantID` com `tenant.Validate(tenantID)` e rejeitam chaves vazias com `ErrInvalidKey`.
+### Constantes e erros sentinela
+
+- `RedactedValue = "[REDACTED]"`
+- `ErrMissingRequired` — uma ou mais chaves `Required: true` não possuem valor.
+- `ErrKeyNotFound` — chave não encontrada em nenhuma camada.
+- `ErrInvalidKey` — chave vazia ou inválida.
+- `ErrInvalidValue` — falha ao converter valor para `int`, `bool` ou `time.Duration`.
+- `ErrInvalidDotEnv` — erro de sintaxe ao fazer parse de `.env`.
+
+### Tipos e construtores
+
+- `KeySpec`: `{Key, Default, Required, Secret, Description}`.
+- `Option`:
+  - `WithSchema(specs ...KeySpec)`
+  - `WithDotEnv(r io.Reader)`
+  - `WithDotEnvFile(path string)` (falha se não existir)
+  - `WithOptionalDotEnvFile(path string)` (ignora `os.ErrNotExist`)
+  - `WithEnvMap(env map[string]string)` (isola de `os.Environ()`)
+  - `WithStore(store Store)`
+- `NewLoader(opts ...Option) *Loader` e `(*Loader) Load() (*Config, error)`.
+- `New(opts ...Option) (*Config, error)`.
+- `Config`:
+  - `Validate(ctx) error`
+  - `Lookup(ctx, key) (string, bool, error)`
+  - `String(ctx, key) (string, error)`
+  - `Int(ctx, key) (int, error)`
+  - `Bool(ctx, key) (bool, error)`
+  - `Duration(ctx, key) (time.Duration, error)`
+  - `Slice(ctx, key) ([]string, error)` (separado por vírgula, com trim e remoção de vazios)
+  - `Snapshot(ctx) (map[string]string, error)` (segredos redigidos)
+
+## Testes Offline
+
+```bash
+cd core/config && go test -race ./...
+```
+
+- Use `WithEnvMap(map[string]string{...})` e `WithDotEnv(strings.NewReader(...))` para testar precedência sem tocar em arquivos reais ou no ambiente do processo.
+- Sempre valide em teste que `Snapshot` mascara chaves `Secret: true` como `config.RedactedValue`.

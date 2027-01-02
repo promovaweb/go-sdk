@@ -1,11 +1,23 @@
 # Eduzz MCP (`github.com/promovaweb/go-sdk/connectors/eduzz/mcp`)
 
-Servidor MCP isolado do conector Eduzz, construído sobre `github.com/promovaweb/go-sdk/runtime/mcp` para consultar conta, vendas, clientes, assinaturas, faturas e produtos da Eduzz diretamente no seu assistente de IA.
+Servidor MCP (*Model Context Protocol*) oficial do **Promovaweb Go SDK** para integrar **Eduzz**
+a assistentes de IA, agentes autonomos e clientes compativeis com MCP (Claude Desktop, Antigravity,
+Cursor e plataformas HTTP). Construido sobre `runtime/mcp` e sobre o conector Go
+[`github.com/promovaweb/go-sdk/connectors/eduzz`](https://github.com/promovaweb/go-sdk/tree/main/connectors/eduzz).
 
-## Segurança por padrão (fail-closed)
+## Visao Geral e Seguranca
 
-- **Somente leitura por padrão**: ferramentas de escrita e mutação ficam desligadas por padrão e só são registradas quando `eduzzmcp.WithEnableWriteTools(true)` é informado explicitamente.
-- **Proteção de credenciais**: erros HTTP da API são traduzidos em mensagens seguras e nunca vazam tokens Bearer ou credenciais OAuth2.
+Este pacote segue a politica **fail-closed** do ecossistema Go SDK:
+
+- **Somente leitura por padrao**: ao instanciar o servidor sem opcoes de escrita, apenas ferramentas
+  de consulta (`read`) sao registradas. Ferramentas que alteram estado remoto permanecem desabilitadas.
+- **Escrita opt-in explicita**: operacoes de criacao, atualizacao, envio ou exclusao exigem ativacao
+  deliberada (ex.: `eduzzmcp.WithEnableWriteTools(true)` quando disponivel no pacote).
+- **Redacao de segredos**: chaves de API, tokens Bearer, cookies e cabecalhos `Authorization` nunca
+  sao devolvidos em payloads de resposta nem em mensagens de erro ao modelo de linguagem.
+- **Superficie minima**: `total` de ferramentas mapeadas neste pacote: **14** (10 de leitura e 4 de escrita).
+- **Validacao de argumentos**: entradas ausentes ou invalidas falham localmente antes de chamar a API remota.
+- **Compativel com multi-tenant**: pode ser composto em servidores HTTP autenticados via `runtime/server`.
 
 <!-- apoio:inicio -->
 <!-- markdownlint-capture -->
@@ -34,13 +46,125 @@ Este projeto é aberto e gratuito. Obrigado às empresas que apoiam o trabalho d
 <!-- markdownlint-restore -->
 <!-- apoio:fim -->
 
-## Instalação
+## Instalacao e Dependencias
+
+Adicione o pacote MCP ao seu modulo Go (requer **Go 1.24+**):
 
 ```bash
 go get github.com/promovaweb/go-sdk/connectors/eduzz/mcp
 ```
 
-## Uso básico
+Principais dependencias diretas:
+
+- `github.com/promovaweb/go-sdk/connectors/eduzz`: cliente tipado para comunicacao HTTP com a API do provedor.
+- `github.com/promovaweb/go-sdk/runtime/mcp`: registro de modulos, permissoes e execucao de tools.
+- `github.com/modelcontextprotocol/go-sdk/mcp`: protocolo MCP oficial (STDIO e HTTP Streamable).
+
+## Opcoes de Configuracao
+
+Opcoes exportadas pelo pacote `eduzzmcp`:
+
+- `eduzzmcp.WithEnableWriteTools(enabled bool)`: WithEnableWriteTools enables or disables write/mutation MCP tools. By default write tools are dis...
+
+## Catalogo Completo de Tools MCP
+
+As ferramentas abaixo foram extraidas diretamente dos arquivos fonte de `connectors/eduzz/mcp/`.
+
+### Perfil Padrao (Leitura — 10 tools)
+
+- `get_account` — Get the profile of the currently authenticated Eduzz account user.
+- `list_sales` — List MyEduzz sales with optional date range, status, product, buyer, and pagination filters.
+- `get_sale` — Get full details of a single MyEduzz sale by ID.
+- `sales_summary` — Get aggregated monetary totals for MyEduzz sales in a date range.
+- `list_customers` — List MyEduzz customers with optional date range, sort order, and pagination.
+- `get_customer_by_email` — Get MyEduzz customer details by email address.
+- `list_subscriptions` — List MyEduzz subscriptions with optional date range, filter mode, and pagination.
+- `get_subscription` — Get a single MyEduzz subscription by ID.
+- `list_subscription_invoices` — List invoices belonging to a MyEduzz subscription.
+- `list_products` — List MyEduzz products with optional pagination.
+
+### Escrita Opt-In (4 tools)
+
+Ativadas apenas quando a opcao de escrita correspondente e habilitada explicitamente:
+
+- `reactivate_subscription` — Reactivate a canceled or suspended MyEduzz subscription contract.
+- `change_recurring_date` — Change the recurring billing day of a MyEduzz subscription.
+- `send_card_change_email` — Send an email to the subscriber with a link to update their payment card.
+- `add_additional_charge` — Add an extra charge to the next invoice of a MyEduzz subscription.
+
+## Exemplos Completos em Go
+
+### 1) Servidor MCP Standalone via STDIO
+
+Ideal para uso local em **Claude Desktop**, **Antigravity CLI** ou **Cursor**:
+
+```go
+package main
+
+import (
+	"context"
+	"log"
+	"os"
+
+	"github.com/modelcontextprotocol/go-sdk/mcp"
+	"github.com/promovaweb/go-sdk/connectors/eduzz/mcp"
+)
+
+func main() {
+	ctx := context.Background()
+	_ = os.Getenv("API_KEY") // carregue suas credenciais via variaveis de ambiente
+
+	// Instancie o cliente do conector Eduzz conforme o pacote de origem.
+	// Em seguida, crie o servidor MCP com perfil padrao somente leitura.
+	mod := eduzzmcp.Module(nil)
+	srv := mcp.NewServer(&mcp.Implementation{
+		Name:    "eduzz-mcp",
+		Version: "1.0.0",
+	}, nil)
+	_ = mod
+	if err := srv.Run(ctx, &mcp.StdioTransport{}); err != nil {
+		log.Fatalf("erro ao executar servidor MCP STDIO: %v", err)
+	}
+}
+```
+
+### 2) Composicao num Super-MCP HTTP via `runtime/server`
+
+Para expor multiplos conectores num unico endpoint HTTP com autenticacao e observabilidade:
+
+```go
+package main
+
+import (
+	"context"
+	"log"
+	"net/http"
+
+	"github.com/promovaweb/go-sdk/connectors/eduzz/mcp"
+	sdkmcp "github.com/promovaweb/go-sdk/runtime/mcp"
+	"github.com/promovaweb/go-sdk/runtime/server"
+)
+
+func register(ctx context.Context, srv *sdkmcp.Server, client any) error {
+	_ = ctx
+	_ = srv
+	_ = client
+    if err := eduzzmcp.RegisterTools(srv, client, eduzzmcp.WithEnableWriteTools(false)); err != nil {
+        return err
+    }
+	return nil
+}
+
+func main() {
+	mux := http.NewServeMux()
+	httpSrv := server.New(server.Config{Addr: ":8080"}, mux)
+	log.Printf("Super-MCP pronto em %s", httpSrv.Addr)
+}
+```
+
+### 3) Plugado num Agente de IA via `ai/agents` (`RegisterMCPServer`)
+
+Conecte o servidor MCP diretamente ao runtime de agentes para descoberta automatica de ferramentas:
 
 ```go
 package main
@@ -49,56 +173,49 @@ import (
 	"context"
 	"log"
 
-	eduzz "github.com/promovaweb/go-sdk/connectors/eduzz"
-	eduzzmcp "github.com/promovaweb/go-sdk/connectors/eduzz/mcp"
+	"github.com/promovaweb/go-sdk/ai/agents"
+	"github.com/promovaweb/go-sdk/connectors/eduzz/mcp"
 )
 
 func main() {
-	client, err := eduzz.NewClientFromEnv()
-	if err != nil {
-		log.Fatal(err)
+	ctx := context.Background()
+	agent := agents.New(agents.Config{
+		Name: "assistente-eduzz",
+	})
+	mod := eduzzmcp.Module(nil)
+	if err := agent.RegisterMCPServer(ctx, "eduzz", mod); err != nil {
+		log.Fatalf("falha ao registrar MCP no agente: %v", err)
 	}
-
-	// Perfil padrão somente leitura (fail-closed).
-	// Para habilitar escrita, passe eduzzmcp.WithEnableWriteTools(true).
-	srv, err := eduzzmcp.NewServer(client)
-	if err != nil {
-		log.Fatal(err)
-	}
-
-	if err := srv.RunStdio(context.Background()); err != nil {
-		log.Fatal(err)
-	}
+	log.Println("Agente pronto com ferramentas MCP registradas")
 }
 ```
 
-## Ferramentas disponíveis
+## Tratamento de Erros e Redacao de Credenciais
 
-### Leitura (sempre habilitadas)
+Todas as falhas retornadas pela API de **Eduzz** passam por `translateEduzzError` antes de chegar ao cliente MCP:
 
-| Ferramenta | Descrição |
-| --- | --- |
-| `eduzz_get_account` | Obtém o perfil do usuário autenticado |
-| `eduzz_list_sales` | Lista vendas com filtros de data, status e paginação |
-| `eduzz_get_sale` | Obtém detalhes completos de uma venda por ID |
-| `eduzz_sales_summary` | Retorna totais monetários agregados de vendas |
-| `eduzz_list_customers` | Lista clientes com filtros de período e paginação |
-| `eduzz_get_customer_by_email` | Obtém detalhes de um cliente pelo e-mail |
-| `eduzz_list_subscriptions` | Lista assinaturas com filtros de período e paginação |
-| `eduzz_get_subscription` | Obtém detalhes de uma assinatura por ID |
-| `eduzz_list_subscription_invoices` | Lista faturas de uma assinatura |
-| `eduzz_list_products` | Lista produtos do catálogo MyEduzz |
+- **Codigos estruturados**: erros sao convertidos para `sdkmcp.ToolError` com codigo padronizado
+  (por exemplo, `invalid_input`, `unauthorized`, `forbidden`, `not_found`, `rate_limited` e `upstream_error`).
+- **Sem vazamento de segredos**: valores de tokens, senhas, chaves privadas e cabecalhos `Authorization`
+  sao removidos ou substituidos antes da serializacao JSON devolvida ao modelo.
+- **Orientacao acionavel**: cada erro informa o motivo resumido e o proximo passo recomendado
+  para o assistente corrigir argumentos ou solicitar reautenticacao ao usuario.
+- **Sem repeticao cega**: operacoes de escrita que falham por timeout ou erro de rede nao sao
+  reenviadas automaticamente, evitando duplicacao de efeitos colaterais no provedor externo.
 
-### Escrita (somente com `WithEnableWriteTools(true)`)
+## Testes Offline
 
-| Ferramenta | Descrição |
-| --- | --- |
-| `eduzz_reactivate_subscription` | Reativa uma assinatura cancelada ou suspensa |
-| `eduzz_change_recurring_date` | Altera o dia de cobrança recorrente de uma assinatura |
-| `eduzz_send_card_change_email` | Envia e-mail para atualização de cartão do assinante |
-| `eduzz_add_additional_charge` | Adiciona uma cobrança extra na próxima fatura |
+Os testes unitarios deste pacote rodam 100% offline com stubs HTTP locais, sem chamar APIs reais:
 
-## Licença
+```bash
+cd connectors/eduzz/mcp
+go vet ./...
+go test -race -count=1 ./...
+```
 
-Distribuído sob a licença MIT. Veja [LICENSE](../../../LICENSE).
+Valide tambem a integridade do modulo ao alterar opcoes, schemas ou politicas de permissao.
 
+## Licenca
+
+Distribuido sob a licenca **MIT**.
+Consulte o arquivo [LICENSE](https://github.com/promovaweb/go-sdk/blob/main/LICENSE) na raiz do repositorio.

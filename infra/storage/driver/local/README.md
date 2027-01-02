@@ -111,7 +111,44 @@ store := storage.NewTenantStore(base)
 
 ---
 
+## Arquitetura e Segurança
+
+- **Isolamento de `go.mod`:** `infra/storage/driver/local` possui dependências isoladas para que o módulo principal permaneça enxuto.
+- **Credenciais e transporte:** segredos e tokens devem ser fornecidos via variáveis de ambiente ou `core/vault`, nunca versionados em código.
+- **Erros e timeouts:** chamadas externas respeitam `context.Context` e clientes HTTP injetáveis para timeouts previsíveis e testes offline com `httptest.NewServer`.
+- **Conformidade de contrato:** Driver de Sistema de Arquivos Local para `infra/storage`, intercambiável com implementações em memória nos testes unitários.
+
+---
+
+## Símbolos Exportados (Extraídos do Código)
+
+- `var ErrInvalidRoot = errors.New("storage/local: invalid root directory")`
+- `type Store struct`
+- `func New(rootDir string) (*Store, error)`
+- `func (s *Store) Root() string`
+- `func (s *Store) Put(ctx context.Context, key string, r io.Reader, opts storage.PutOptions) (storage.ObjectInfo, error)`
+- `func (s *Store) Get(ctx context.Context, key string) (io.ReadCloser, storage.ObjectInfo, error)`
+- `func (s *Store) Stat(ctx context.Context, key string) (storage.ObjectInfo, error)`
+- `func (s *Store) Exists(ctx context.Context, key string) (bool, error)`
+- `func (s *Store) Delete(ctx context.Context, key string) error`
+- `func (s *Store) List(ctx context.Context, prefix string) ([]storage.ObjectInfo, error)`
+
+---
+
+## Migrations SQL
+
+Este submódulo não possui `Migrations() fs.FS`.
+
+---
+
+## Testes Offline
+
+```bash
+cd infra/storage/driver/local && GOWORK=off go vet ./... && GOWORK=off go test -race -v ./...
+```
+
+---
+
 ## Licença
 
-Licenciado sob a Licença MIT. Consulte o arquivo `LICENSE` na raiz do repositório.
-
+Distribuído sob a licença MIT. Consulte o arquivo `LICENSE` na raiz do repositório.

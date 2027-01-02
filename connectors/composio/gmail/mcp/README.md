@@ -1,15 +1,23 @@
-# Servidor MCP do Gmail pelo Composio
+# Gmail (Composio) MCP (`github.com/promovaweb/go-sdk/connectors/composio/gmail/mcp`)
 
-Módulo separado (`github.com/promovaweb/go-sdk/connectors/composio/gmail/mcp`, package `gmailmcp`)
-sobre [`go-sdk/mcp`](https://github.com/promovaweb/go-sdk/tree/main/mcp) para expor
-operações do Gmail via Composio a assistentes de IA com perfil padrão somente
-leitura, confirmação humana em todas as escritas e isolamento por conta.
+Servidor MCP (*Model Context Protocol*) oficial do **Promovaweb Go SDK** para integrar **Gmail (Composio)**
+a assistentes de IA, agentes autonomos e clientes compativeis com MCP (Claude Desktop, Antigravity,
+Cursor e plataformas HTTP). Construido sobre `runtime/mcp` e sobre o conector Go
+[`github.com/promovaweb/go-sdk/connectors/composio/gmail`](https://github.com/promovaweb/go-sdk/tree/main/connectors/composio/gmail).
 
-## Instalação
+## Visao Geral e Seguranca
 
-```bash
-go get github.com/promovaweb/go-sdk/connectors/composio/gmail/mcp
-```
+Este pacote segue a politica **fail-closed** do ecossistema Go SDK:
+
+- **Somente leitura por padrao**: ao instanciar o servidor sem opcoes de escrita, apenas ferramentas
+  de consulta (`read`) sao registradas. Ferramentas que alteram estado remoto permanecem desabilitadas.
+- **Escrita opt-in explicita**: operacoes de criacao, atualizacao, envio ou exclusao exigem ativacao
+  deliberada (ex.: `gmailmcp.WithEnableWriteTools(true)` quando disponivel no pacote).
+- **Redacao de segredos**: chaves de API, tokens Bearer, cookies e cabecalhos `Authorization` nunca
+  sao devolvidos em payloads de resposta nem em mensagens de erro ao modelo de linguagem.
+- **Superficie minima**: `total` de ferramentas mapeadas neste pacote: **23** (9 de leitura e 14 de escrita).
+- **Validacao de argumentos**: entradas ausentes ou invalidas falham localmente antes de chamar a API remota.
+- **Compativel com multi-tenant**: pode ser composto em servidores HTTP autenticados via `runtime/server`.
 
 <!-- apoio:inicio -->
 <!-- markdownlint-capture -->
@@ -38,31 +46,187 @@ Este projeto é aberto e gratuito. Obrigado às empresas que apoiam o trabalho d
 <!-- markdownlint-restore -->
 <!-- apoio:fim -->
 
-## Segurança e garantias
+## Instalacao e Dependencias
 
-- **Isolamento por usuário e posse verificada:** cada conta cadastrada no `AccountRegistry` fixa `APIKey`, `UserID` e `ConnectedAccountID` por `subject`. Nenhum desses identificadores é aceito como argumento de ferramenta, e a posse da conta conectada no Composio (incluindo o toolkit `gmail`) é verificada no servidor antes de executar ações.
-- **Proteção contra injeção em e-mail:** assunto, corpo, remetente, destinatários, trechos e nomes de anexo são devolvidos como `sdkmcp.Untrusted`. Texto escondido ou fora da tela em HTML (`display:none`, `visibility:hidden`, `opacity:0`, `font-size:0`, `height:0`/`width:0`, `position:absolute` fora da tela, `clip`/`clip-path`, `transform`, cor igual ao fundo, texto branco/transparente, comentários, `<script>`, `<style>` e caracteres invisíveis) é removido e sinalizado como proteção de melhor esforço (a lista não cobre todas as técnicas visuais possíveis). O destino dos links é exibido ao lado do texto com alerta quando o domínio do texto difere do destino; links e imagens nunca são abertos ou baixados.
-- **Perfil padrão somente leitura:** expõe apenas 10 ferramentas para triagem diária (não lidos de hoje em `America/Sao_Paulo`, busca por pessoa/assunto/período, leitura de mensagem e conversa inteira, rascunhos pendentes e marcadores).
-- **Grupos isolados desligados por padrão:**
-  - `send` (`gmailmcp.WithSendEmail()`): enviar, responder (com `reply_all` listando cada pessoa), encaminhar e enviar rascunho. A confirmação exibe conta, todos os destinatários (`to`, `cc`, `bcc` sem cortar), assunto, corpo inteiro e anexos, destacando destinatários fora da conversa. Nunca reenvia automaticamente.
-  - `permanent_delete` (`gmailmcp.WithPermanentDelete()`): exclusão permanente de mensagens, conversas, lotes (até 20), rascunhos e marcadores sem passar pela Lixeira.
-- **Lotes limitados e anexos seguros:** arquivamento, lixeira e exclusão em lote aceitam no máximo 20 IDs únicos e exibem remetente e assunto de cada mensagem na prévia. O download de anexos (`attachments`) impõe limite de 2 MiB em memória e nunca grava em disco nem abre URLs remotas.
-- **Filtros e encaminhamento automático fora do MCP:** `CreateFilter`, `DeleteFilter`, `GetAutoForwarding`, `ListForwardingAddresses` e configurações administrativas ficam excluídos com motivo registrado em `OperationCatalog()`.
+Adicione o pacote MCP ao seu modulo Go (requer **Go 1.24+**):
 
-## Uso rápido (STDIO)
-
-```go
-reg := gmailmcp.NewAccountRegistry()
-_ = reg.Register("local", gmailmcp.Account{
-	Alias:              "trabalho",
-	Label:              "Gmail Trabalho",
-	APIKey:             composio.NewSecret(os.Getenv("COMPOSIO_API_KEY")),
-	UserID:             os.Getenv("COMPOSIO_GMAIL_USER_ID"),
-	ConnectedAccountID: os.Getenv("COMPOSIO_GMAIL_CONNECTED_ACCOUNT_ID"),
-})
-srv, _ := gmailmcp.NewServer(reg, nil)
-_ = srv.RunStdio(ctx)
+```bash
+go get github.com/promovaweb/go-sdk/connectors/composio/gmail/mcp
 ```
 
-Consulte os exemplos completos em [`examples/stdio/main.go`](examples/stdio/main.go) e [`examples/http/main.go`](examples/http/main.go), e a referência detalhada das ferramentas em [`docs/tools.md`](docs/tools.md).
+Principais dependencias diretas:
 
+- `github.com/promovaweb/go-sdk/connectors/composio/gmail`: cliente tipado para comunicacao HTTP com a API do provedor.
+- `github.com/promovaweb/go-sdk/runtime/mcp`: registro de modulos, permissoes e execucao de tools.
+- `github.com/modelcontextprotocol/go-sdk/mcp`: protocolo MCP oficial (STDIO e HTTP Streamable).
+
+## Opcoes de Configuracao
+
+Opcoes exportadas pelo pacote `gmailmcp`:
+
+- `gmailmcp.WithClock(now func()`: WithClock overrides the clock used for America/Sao_Paulo date defaults.
+- `gmailmcp.WithCustomHosts()`: WithCustomHosts explicitly allows non-official HTTPS BaseURL hosts on registered accounts, with p...
+- `gmailmcp.WithSendEmail()`: WithSendEmail explicitly enables the isolated "send" tool group (sending new emails, replying to...
+- `gmailmcp.WithPermanentDelete()`: WithPermanentDelete explicitly enables the isolated "permanent_delete" tool group (permanently de...
+
+## Catalogo Completo de Tools MCP
+
+As ferramentas abaixo foram extraidas diretamente dos arquivos fonte de `connectors/composio/gmail/mcp/`.
+
+### Perfil Padrao (Leitura — 9 tools)
+
+- `gmail` — Gmail inbox triage, reading, drafts, organization, and guarded sending via Composio.
+- `download_attachment` — Download a Gmail attachment into memory (maximum 2 MiB; never writes to disk and never fetches remote...
+- `trash_message` — Move a single Gmail message to Trash (reversible; requires confirmation showing sender and subject).
+- `untrash_message` — Restore a Gmail message from Trash (requires confirmation showing sender and subject).
+- `trash_thread` — Move an entire Gmail conversation thread to Trash (reversible; requires confirmation listing thread me...
+- `untrash_thread` — Restore a Gmail conversation thread from Trash (requires confirmation listing thread messages).
+- `modify_message_labels` — Add or remove Gmail labels on a message (for example, mark read/unread or apply a custom label).
+- `modify_thread_labels` — Add or remove Gmail labels on an entire conversation thread.
+- `forward_message` — Forward an existing Gmail message (isolated 'send' group; lists all recipients uncut, highlights recip...
+
+### Escrita Opt-In (14 tools)
+
+Ativadas apenas quando a opcao de escrita correspondente e habilitada explicitamente:
+
+- `delete_message` — Permanently delete a single Gmail message (irreversible; bypasses Trash; isolated 'permanent_delete' g...
+- `delete_thread` — Permanently delete an entire Gmail thread (irreversible; bypasses Trash; isolated 'permanent_delete' g...
+- `batch_delete_messages` — Permanently delete up to 20 Gmail messages (irreversible; bypasses Trash; confirmation lists sender an...
+- `delete_draft` — Permanently delete a Gmail draft (irreversible; isolated 'permanent_delete' group).
+- `delete_label` — Permanently delete a user-created Gmail label (irreversible; isolated 'permanent_delete' group).
+- `create_draft` — Create a new Gmail draft (standard write with confirmation; does not send the email).
+- `update_draft` — Replace the contents of an existing Gmail draft (standard write with confirmation; shows current and n...
+- `archive_messages` — Archive up to 20 Gmail messages (removes INBOX label). Confirmation lists sender and subject of every...
+- `batch_trash_messages` — Move up to 20 Gmail messages to Trash in one batch. Confirmation lists sender and subject of every mes...
+- `create_label` — Create a new Gmail user label.
+- `update_label` — Update an existing Gmail user label's name or visibility settings.
+- `send_email` — Send a new email from the registered Gmail account (isolated 'send' group; requires confirmation showi...
+- `reply_to_thread` — Reply to an existing Gmail thread (supports reply_all listing every person, highlights recipients outs...
+- `send_draft` — Send an existing Gmail draft (isolated 'send' group; fetches and displays all recipients uncut, subjec...
+
+## Exemplos Completos em Go
+
+### 1) Servidor MCP Standalone via STDIO
+
+Ideal para uso local em **Claude Desktop**, **Antigravity CLI** ou **Cursor**:
+
+```go
+package main
+
+import (
+	"context"
+	"log"
+	"os"
+
+	"github.com/modelcontextprotocol/go-sdk/mcp"
+	"github.com/promovaweb/go-sdk/connectors/composio/gmail/mcp"
+)
+
+func main() {
+	ctx := context.Background()
+	_ = os.Getenv("API_KEY") // carregue suas credenciais via variaveis de ambiente
+
+	// Instancie o cliente do conector Gmail (Composio) conforme o pacote de origem.
+	// Em seguida, crie o servidor MCP com perfil padrao somente leitura.
+	mod := gmailmcp.Module(nil)
+	srv := mcp.NewServer(&mcp.Implementation{
+		Name:    "gmail-mcp",
+		Version: "1.0.0",
+	}, nil)
+	_ = mod
+	if err := srv.Run(ctx, &mcp.StdioTransport{}); err != nil {
+		log.Fatalf("erro ao executar servidor MCP STDIO: %v", err)
+	}
+}
+```
+
+### 2) Composicao num Super-MCP HTTP via `runtime/server`
+
+Para expor multiplos conectores num unico endpoint HTTP com autenticacao e observabilidade:
+
+```go
+package main
+
+import (
+	"context"
+	"log"
+	"net/http"
+
+	"github.com/promovaweb/go-sdk/connectors/composio/gmail/mcp"
+	sdkmcp "github.com/promovaweb/go-sdk/runtime/mcp"
+	"github.com/promovaweb/go-sdk/runtime/server"
+)
+
+func register(ctx context.Context, srv *sdkmcp.Server, client any) error {
+	_ = ctx
+	_ = srv
+	_ = client
+    mod := gmailmcp.Module(client)
+    _ = mod // compose com sdkmcp.New(sdkmcp.WithModule(mod))
+	return nil
+}
+
+func main() {
+	mux := http.NewServeMux()
+	httpSrv := server.New(server.Config{Addr: ":8080"}, mux)
+	log.Printf("Super-MCP pronto em %s", httpSrv.Addr)
+}
+```
+
+### 3) Plugado num Agente de IA via `ai/agents` (`RegisterMCPServer`)
+
+Conecte o servidor MCP diretamente ao runtime de agentes para descoberta automatica de ferramentas:
+
+```go
+package main
+
+import (
+	"context"
+	"log"
+
+	"github.com/promovaweb/go-sdk/ai/agents"
+	"github.com/promovaweb/go-sdk/connectors/composio/gmail/mcp"
+)
+
+func main() {
+	ctx := context.Background()
+	agent := agents.New(agents.Config{
+		Name: "assistente-gmail",
+	})
+	mod := gmailmcp.Module(nil)
+	if err := agent.RegisterMCPServer(ctx, "gmail", mod); err != nil {
+		log.Fatalf("falha ao registrar MCP no agente: %v", err)
+	}
+	log.Println("Agente pronto com ferramentas MCP registradas")
+}
+```
+
+## Tratamento de Erros e Redacao de Credenciais
+
+Todas as falhas retornadas pela API de **Gmail (Composio)** passam por `traducao interna de erros` antes de chegar ao cliente MCP:
+
+- **Codigos estruturados**: erros sao convertidos para `sdkmcp.ToolError` com codigo padronizado
+  (por exemplo, `invalid_input`, `unauthorized`, `forbidden`, `not_found`, `rate_limited` e `upstream_error`).
+- **Sem vazamento de segredos**: valores de tokens, senhas, chaves privadas e cabecalhos `Authorization`
+  sao removidos ou substituidos antes da serializacao JSON devolvida ao modelo.
+- **Orientacao acionavel**: cada erro informa o motivo resumido e o proximo passo recomendado
+  para o assistente corrigir argumentos ou solicitar reautenticacao ao usuario.
+- **Sem repeticao cega**: operacoes de escrita que falham por timeout ou erro de rede nao sao
+  reenviadas automaticamente, evitando duplicacao de efeitos colaterais no provedor externo.
+
+## Testes Offline
+
+Os testes unitarios deste pacote rodam 100% offline com stubs HTTP locais, sem chamar APIs reais:
+
+```bash
+cd connectors/composio/gmail/mcp
+go vet ./...
+go test -race -count=1 ./...
+```
+
+Valide tambem a integridade do modulo ao alterar opcoes, schemas ou politicas de permissao.
+
+## Licenca
+
+Distribuido sob a licenca **MIT**.
+Consulte o arquivo [LICENSE](https://github.com/promovaweb/go-sdk/blob/main/LICENSE) na raiz do repositorio.

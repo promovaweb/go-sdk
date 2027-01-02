@@ -126,7 +126,7 @@ func main() {
   - `Limit int`: limite máximo de itens retornados.
   - `Offset int`: quantidade de itens iniciais ignorados.
 
-### Persistência (`Store` e `MemoryStore`)
+### Persistência (`Store`, `MemoryStore` e `SQLStore`)
 
 - **`Store`**: contrato de persistência multi-tenant.
   - `Create(ctx context.Context, user User) (User, error)`
@@ -136,6 +136,28 @@ func main() {
   - `Delete(ctx context.Context, tenantID, id string) error`
   - `List(ctx context.Context, tenantID string, filter ListFilter) ([]User, error)`
 - **`NewMemoryStore() *MemoryStore`**: cria um armazenamento em memória seguro para concorrência (`sync.RWMutex`), com isolamento estrito por `TenantID` e unicidade de e-mail por tenant.
+- **`NewSQLStore(db *sql.DB, opts ...SQLOption) (*SQLStore, error)`**: implementação SQL padrão (`database/sql` puro, zero CGO) compatível com PostgreSQL (`WithPostgresPlaceholders()`) e SQLite.
+
+## Migrations SQL & SQLStore
+
+O módulo embute suas migrations SQL padrão compatíveis com PostgreSQL e SQLite via `embed.FS`, prontas para uso com `infra/db.Migrator`:
+
+```go
+migrator := db.NewMigrator(sqlDB, users.Migrations())
+if err := migrator.Up(ctx); err != nil {
+	log.Fatal(err)
+}
+
+store, err := users.NewSQLStore(sqlDB, users.WithPostgresPlaceholders())
+if err != nil {
+	log.Fatal(err)
+}
+svc := users.NewService(store)
+```
+
+- `Migrations() fs.FS`: retorna os arquivos SQL embutidos (`0001_create_users_tables.sql`).
+- `WithPostgresPlaceholders()`: reescreve placeholders `?` para `$1, $2, ...` em PostgreSQL.
+- `ErrNilDB`: retornado por `NewSQLStore` quando `db == nil`.
 
 ### Serviço (`Service` e Opções)
 
@@ -165,6 +187,39 @@ func main() {
 - `ErrInvalidUserID`: identificador de usuário vazio.
 - `ErrInvalidRole`: nome de papel vazio.
 - `tenant.ErrMissingTenant` / `tenant.ErrInvalidTenant`: retornados quando o contexto não possui tenant válido (comportamento fail-closed).
+
+---
+
+## Conceitos, Arquitetura e Segurança
+
+### Multi-tenancy Fail-Closed
+
+Toda operação de `Service` exige um tenant válido em `context.Context` via
+`tenant.FromContext`. Sem tenant, retorna `tenant.ErrMissingTenant`. A
+unicidade de e-mail é garantida por `(tenant_id, email)`, permitindo que o
+mesmo e-mail exista em tenants distintos sem conflito.
+
+### Integração com `core/identity`
+
+`user.ToActor()` converte o registro de domínio diretamente em
+`identity.Actor` (`identity.TypeUser`), pronto para ser injetado no contexto
+e consumido por módulos como `activitylog`, `crm`, `tickets` e `comments`.
+
+---
+
+## Testes Offline
+
+```bash
+cd modules/users && go vet ./... && go test -race -v ./...
+```
+
+---
+
+## Exportação Laravel
+
+```bash
+gosdk migrations export --modules users --format laravel
+```
 
 ---
 

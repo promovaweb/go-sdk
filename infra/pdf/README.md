@@ -1,20 +1,8 @@
-# `pdf`: Motor Programático de Construção de PDFs com HTML/CSS e Renderer Plugável
+# `infra/pdf`: Motor Programático de Construção de PDFs com HTML/CSS
 
 [![Go Reference](https://pkg.go.dev/badge/github.com/promovaweb/go-sdk/infra/pdf.svg)](https://pkg.go.dev/github.com/promovaweb/go-sdk/infra/pdf)
 
 O pacote `pdf` fornece um builder programático fluente para construção de documentos PDF com layouts HTML/CSS customizáveis, regras `@page` prontas para impressão, escape seguro contra XSS e interface `Renderer` plugável — usando **apenas a biblioteca padrão do Go** (zero dependências externas).
-
----
-
-## Instalação e Dependências
-
-```bash
-go get github.com/promovaweb/go-sdk/infra/pdf
-```
-
-- **Módulo:** `github.com/promovaweb/go-sdk/infra/pdf`
-- **Versão mínima do Go:** `go 1.27`
-- **Dependências externas:** nenhuma (apenas biblioteca padrão do Go).
 
 ---
 
@@ -45,20 +33,31 @@ Este projeto é aberto e gratuito. Obrigado às empresas que apoiam o trabalho d
 <!-- markdownlint-restore -->
 <!-- apoio:fim -->
 
-## Recursos Principais
+---
 
-- **Builder Fluente (`Document`):** construa documentos com `NewDocument(title, opts...)`, `AddCover`, `AddSection`, `AddHeading`, `AddParagraph`, `AddColumns`, `AddTable`, `AddImage`, `AddCallout`, `AddDivider`, `AddPageBreak` e `AddRawHTML`.
-- **Layouts e Estilos Customizáveis:** personalize o template com `WithLayout`, adicione regras com `WithStylesheet` e configure `WithHeader` / `WithFooter`.
-- **Segurança contra XSS:** todo texto inserido nos blocos é escapado com `html.EscapeString`, e URLs com esquema `javascript:` ou `vbscript:` são neutralizadas automaticamente.
-- **Compilação Determinística (`BuildHTML`):** gera `HTMLInput` limpo com CSS `@page` pronto para impressão.
-- **Interface `Renderer` Plugável:** abstrai a renderização de PDF (`RenderPDF`) e capturas de tela (`RenderScreenshot`) com opções validadas (`PDFOptions`, `ScreenshotOptions`).
-- **Testes Offline (`MemoryRenderer`):** implementação thread-safe em memória que grava chamadas e retorna payloads `%PDF-1.4` e PNG válidos por padrão.
+## Instalação e Dependências
+
+```bash
+go get github.com/promovaweb/go-sdk/infra/pdf
+```
+
+- **Módulo:** `github.com/promovaweb/go-sdk/infra/pdf`
+- **Versão mínima do Go:** `go 1.27`
+- **Dependências externas:** nenhuma (apenas biblioteca padrão do Go).
+
+---
+
+## Arquitetura e Segurança
+
+- **Proteção contra XSS:** todo texto inserido nos blocos é escapado via `html.EscapeString`; URLs com esquema `javascript:` ou `vbscript:` são neutralizadas automaticamente.
+- **Compilação determinística:** `BuildHTML` gera `HTMLInput` limpo com CSS `@page` pronto para impressão.
+- **Renderers plugáveis:** escolha entre `infra/pdf/renderer/chromium`, `infra/pdf/renderer/browserless`, `infra/pdf/renderer/cloudflare` ou `MemoryRenderer` em testes offline.
 
 ---
 
 ## Exemplos de Uso
 
-### Construindo e Renderizando um Documento
+### 1. Construindo e Renderizando um Documento com Capa, Seção e Tabela
 
 ```go
 package main
@@ -75,22 +74,14 @@ func main() {
 		pdf.WithHeader(`<div>Promovaweb</div>`),
 		pdf.WithFooter(`<div>Página gerada automaticamente</div>`),
 	).
-		AddCover(pdf.Cover{
-			Title:    "Relatório Mensal",
-			Subtitle: "Indicadores de Desempenho",
-			Author:   "Equipe de Produto",
-			Date:     "02/01/2027",
-		}).
+		AddCover(pdf.Cover{Title: "Relatório Mensal", Subtitle: "Indicadores", Author: "Produto", Date: "02/01/2027"}).
 		AddSection("Resumo",
 			pdf.ParagraphBlock("Resultados consolidados do período."),
 			pdf.CalloutBlock("success", "Meta atingida", "Crescimento de 18%."),
 		).
 		AddTable(pdf.Table{
 			Headers: []string{"Métrica", "Valor"},
-			Rows: [][]string{
-				{"Novos clientes", "142"},
-				{"Retenção", "96%"},
-			},
+			Rows:    [][]string{{"Novos clientes", "142"}, {"Retenção", "96%"}},
 			Align:   []string{"left", "right"},
 			Striped: true,
 			Footer:  []string{"Status", "Aprovado"},
@@ -107,7 +98,20 @@ func main() {
 
 ---
 
-## Testes
+## Referência Completa da API
+
+- **Builder (`Document`):** `NewDocument(title, opts...)`, `WithLayout`, `WithStylesheet`, `WithHeader`, `WithFooter`, `AddCover`, `AddSection`, `AddHeading`, `AddParagraph`, `AddColumns`, `AddTable`, `AddImage`, `AddCallout`, `AddDivider`, `AddPageBreak`, `AddRawHTML`, `BuildHTML`, `Render`.
+- **Renderização:** `Renderer` (`RenderPDF`, `RenderScreenshot`), `PDFOptions`, `DefaultPDFOptions()`, `ScreenshotOptions`, `NewMemoryRenderer()`.
+
+---
+
+## Migrations SQL
+
+Este módulo não possui `Migrations() fs.FS`.
+
+---
+
+## Testes Offline
 
 ```bash
 cd infra/pdf && GOWORK=off go vet ./... && GOWORK=off go test -race -v ./...
@@ -117,4 +121,4 @@ cd infra/pdf && GOWORK=off go vet ./... && GOWORK=off go test -race -v ./...
 
 ## Licença
 
-MIT. Consulte o arquivo de licença na raiz do repositório.
+Licença MIT. Consulte o arquivo `LICENSE` na raiz do repositório.

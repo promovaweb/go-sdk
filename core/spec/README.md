@@ -1,22 +1,10 @@
-# `spec`: Parser, Validador e Índice de Especificações Markdown
+# `core/spec`: Parser, Validador e Índice de Especificações Markdown
 
 [![Go Reference](https://pkg.go.dev/badge/github.com/promovaweb/go-sdk/core/spec.svg)](https://pkg.go.dev/github.com/promovaweb/go-sdk/core/spec)
 
 O pacote `spec` oferece parser de especificações técnicas em Markdown com frontmatter YAML, extração de checklists de tarefas com cálculo de progresso, validação de metadados obrigatórios, carregamento ordenado de diretórios via `io/fs` e renderização de tabela de índice em Markdown.
 
-Construído com a biblioteca padrão do Go (`go 1.27`), sem dependências externas.
-
----
-
-## Instalação e Dependências
-
-```bash
-go get github.com/promovaweb/go-sdk/core/spec
-```
-
-- **Módulo:** `github.com/promovaweb/go-sdk/core/spec`
-- **Versão mínima do Go:** `go 1.27`
-- **Dependências:** apenas a biblioteca padrão do Go.
+Construído com a biblioteca padrão do Go (`go 1.27`), sem dependências externas. É útil para pipelines de documentação, verificadores de CI, ferramentas de planejamento técnico e CLIs que acompanham specs versionadas junto ao código.
 
 ---
 
@@ -47,7 +35,32 @@ Este projeto é aberto e gratuito. Obrigado às empresas que apoiam o trabalho d
 <!-- markdownlint-restore -->
 <!-- apoio:fim -->
 
-## Exemplo Completo
+---
+
+## Instalação e Dependências
+
+```bash
+go get github.com/promovaweb/go-sdk/core/spec
+```
+
+- **Módulo:** `github.com/promovaweb/go-sdk/core/spec`
+- **Versão mínima do Go:** `go 1.27`
+- **Dependências:** apenas biblioteca padrão do Go (zero dependências externas).
+
+---
+
+## Arquitetura e Segurança
+
+- **Parser estrito de frontmatter:** frontmatters iniciados com `---` sem fechamento retornam `ErrUnclosedFrontmatter`; linhas malformadas retornam `ErrInvalidFrontmatter`.
+- **Checklists conscientes de blocos de código:** itens `- [ ]` ou `- [x]` dentro de cercas Markdown (```` ``` ````) são ignorados no cálculo de `Progress`.
+- **Compatibilidade com `io/fs`:** `LoadDir` opera sobre qualquer `fs.FS` (`os.DirFS`, `embed.FS`, `fstest.MapFS`), facilitando validação offline e embutida em binários.
+- **Ordenação determinística:** os documentos retornados por `LoadDir` são ordenados por `ID`, garantindo índices Markdown reprodutíveis.
+
+---
+
+## Exemplos de Uso
+
+### 1. Carregar Diretório, Validar e Renderizar Índice
 
 ```go
 package main
@@ -96,25 +109,60 @@ modules:
 }
 ```
 
+### 2. Validar um Único Arquivo em Pipeline de CI
+
+```go
+package main
+
+import (
+	"fmt"
+	"os"
+
+	"github.com/promovaweb/go-sdk/core/spec"
+)
+
+func main() {
+	doc, err := spec.ParseFile("docs/specs/0001-intro.md")
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "erro de parse: %v\n", err)
+		os.Exit(1)
+	}
+	if errs := spec.Validate(doc); len(errs) > 0 {
+		for _, e := range errs {
+			fmt.Fprintf(os.Stderr, "inválido: %s\n", e)
+		}
+		os.Exit(1)
+	}
+	fmt.Printf("Spec %s OK: %.0f%% concluída (%d/%d)\n",
+		doc.ID, doc.Progress.Percent, doc.Progress.Done, doc.Progress.Total)
+}
+```
+
 ---
 
-## Referência da API
+## Referência Completa da API
 
 ### Tipos e Constantes
 
-- **Status válidos:** `StatusDraft` (`"draft"`), `StatusReady` (`"ready"`), `StatusInProgress` (`"in_progress"`), `StatusDone` (`"done"`), `StatusBlocked` (`"blocked"`).
-- **`Document`**: representa uma especificação com `ID`, `Slug`, `Title`, `Status`, `TargetRelease`, `Modules`, `Meta`, `Body`, `Tasks` e `Progress`.
-- **`Task`**: item de checklist Markdown (`- [ ]`, `- [x]`, `- [X]`) com `Text`, `Done` e `Line` (número da linha no arquivo).
-- **`Progress`**: métricas `Total`, `Done`, `Pending` e `Percent`.
-- **`ValidationError`**: erro de validação com `Field`, `Message` e método `Error() string`.
+| Símbolo | Descrição |
+| --- | --- |
+| `StatusDraft` (`"draft"`) | Especificação em rascunho |
+| `StatusReady` (`"ready"`) | Pronta para execução |
+| `StatusInProgress` (`"in_progress"`) | Em andamento |
+| `StatusDone` (`"done"`) | Concluída |
+| `StatusBlocked` (`"blocked"`) | Bloqueada |
+| `Document` | `ID`, `Slug`, `Title`, `Status`, `TargetRelease`, `Modules`, `Meta`, `Body`, `Tasks`, `Progress` |
+| `Task` | Item de checklist (`Text`, `Done`, `Line`) |
+| `Progress` | Métricas (`Total`, `Done`, `Pending`, `Percent`) |
+| `ValidationError` | Erro com `Field`, `Message` e `Error() string` |
 
 ### Funções Principais
 
-- **`Parse(r io.Reader) (*Document, error)`**: lê frontmatter YAML, corpo Markdown, checklists (ignorando blocos de código cercados) e calcula `Progress`.
+- **`Parse(r io.Reader) (*Document, error)`**: lê frontmatter YAML, corpo Markdown, checklists e calcula `Progress`.
 - **`ParseFile(filePath string) (*Document, error)`**: abre um arquivo em disco e executa `Parse`.
 - **`LoadDir(fsys fs.FS, dir string) ([]*Document, error)`**: carrega todos os arquivos `.md` de `dir` ordenados por `ID`.
 - **`Validate(doc *Document) []ValidationError`**: exige `ID`, `Slug`, `Title` e `Status` válido.
-- **`RenderIndex(docs []*Document) string`**: gera uma tabela Markdown limpa listando as especificações e seu progresso.
+- **`RenderIndex(docs []*Document) string`**: gera uma tabela Markdown listando as especificações e seu progresso.
 
 ### Erros Sentinela
 
@@ -125,7 +173,20 @@ modules:
 
 ---
 
+## Migrations SQL
+
+Este módulo não possui `Migrations() fs.FS`.
+
+---
+
+## Testes Offline
+
+```bash
+cd core/spec && GOWORK=off go vet ./... && GOWORK=off go test -race -v ./...
+```
+
+---
+
 ## Licença
 
 Licença MIT. Consulte o arquivo `LICENSE` na raiz do repositório.
-

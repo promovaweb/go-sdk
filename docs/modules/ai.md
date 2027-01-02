@@ -1,57 +1,108 @@
-# Módulo `ai`
+# `ai` — Contratos Unificados de IA, Roteamento com Fallback e Contabilidade
 
-O módulo `github.com/promovaweb/go-sdk/ai` inaugura a camada de IA do `go-sdk` com contratos unificados para LLMs, streaming, embeddings, structured outputs, roteamento com fallback e contabilidade de uso em inteiros (`int64`), utilizando exclusivamente a biblioteca padrão do Go.
+## Visão Geral e Casos de Uso
 
-## Instalação e Dependências
+O pacote `ai` define os contratos canônicos do **Promovaweb Go SDK** para provedores de LLM: mensagens multimodais (`PartText`, `PartImageURL`, `PartAudio`), definições e chamadas de ferramentas (`ToolDefinition`, `ToolCall`), `Usage` em microcentavos inteiros (sem `float64`), `StructuredOutput`, `Router` com fallback ordenado, `UsageHook` e `MockProvider` para testes offline. É **stdlib pura**.
+
+- **Termfy Go**: alterna entre provedores (OpenAI, OpenRouter, OpenCode) sem reescrever fluxos de CLI ou agentes.
+- **Full-Stack Go**: centraliza `UsageHook` para debitar créditos por tenant em cada chamada bem-sucedida.
+- **Laravel Go**: padroniza contratos de chat, streaming, embeddings e testes unitários determinísticos com `MockProvider`.
+
+## Instalação
 
 ```bash
 go get github.com/promovaweb/go-sdk/ai
 ```
 
-- **Import path:** `github.com/promovaweb/go-sdk/ai`
-- **Go:** `1.27+`
-- **Dependências:** nenhuma (biblioteca padrão pura do Go).
+Zero dependências externas (apenas stdlib Go).
 
----
+## Arquitetura e Segurança
 
-## Contratos e Tipos
+- **Contabilidade sem ponto flutuante**: `Usage` armazena tokens e custo em inteiros (`int64`), evitando erros de arredondamento financeiro.
+- **Cópias defensivas**: `Part.Clone()`, `ToolDefinition.Clone()`, `ToolCall.Clone()` e `Message.Clone()` evitam mutação concorrente de slices.
+- **Redação de segredos**: o tipo `ai.Secret` e o helper `ai.RedactSecrets` mascaram chaves de API em logs e erros.
+- **Fallback controlado**: `Router.ChatWithFallback` respeita cancelamento de `context.Context` imediatamente e agrega erros de todas as rotas via `errors.Join` quando todas falham (`ErrAllRoutesFailed`).
 
-- **`Provider`**: interface principal com `Name() string` e `Chat(ctx, ChatRequest) (ChatResponse, error)`.
-- **`StreamProvider`**: interface opcional com `Stream(ctx, ChatRequest) (<-chan StreamChunk, error)`.
-- **`Embedder`**: interface de embeddings com `Embed(ctx, EmbedRequest) (EmbedResponse, error)`.
-- **`Message` e `Part`**: suportam `RoleSystem`, `RoleUser`, `RoleAssistant` e `RoleTool`, conteúdo multimodal (`PartText`, `PartImageURL`, `PartAudio`) e chamadas de ferramentas (`ToolDefinition` e `ToolCall`).
-- **`Usage`**: contabiliza `InputTokens`, `OutputTokens`, `TotalTokens` e `CostMicroCents` em `int64` (sem `float64`), evitando erros de arredondamento ao integrar com `modules/credits`.
+## Exemplos Completos de Código em Go
 
----
+### Exemplo 1: `Router` com fallback ordenado e `UsageHook`
 
-## Structured Output
+```go
+package main
 
-`StructuredOutput[T any](ctx, provider, req) (T, ChatResponse, error)` executa a chamada de chat, extrai o JSON da resposta (removendo cercas markdown como ` ```json ` quando retornadas pelo modelo) e decodifica o payload em `T`.
+import (
+	"context"
+	"fmt"
 
-- Em conteúdo vazio ou JSON inválido, retorna erro envolvendo `ErrInvalidJSON`.
-- Quando `provider == nil`, retorna `ErrNilProvider`.
+	"github.com/promovaweb/go-sdk/ai"
+)
 
----
+func main() {
+	mock := ai.NewMockProvider("primary")
+	router := ai.NewRouter(mock).
+		WithDefaultRoutes(
+			ai.Route{Provider: "primary", Model: "gpt-4o-mini"},
+			ai.Route{Provider: "backup", Model: "anthropic/claude-3.5-sonnet"},
+		).
+		WithUsageHook(func(_ context.Context, usage ai.Usage, resp ai.ChatResponse) {
+			fmt.Printf("usage provider=%s model=%s in=%d\n", resp.Provider, resp.Model, usage.InputTokens)
+		})
 
-## Roteamento com Fallback e Hooks de Uso
+	_, err := router.Chat(context.Background(), ai.ChatRequest{
+		Messages: []ai.Message{
+			ai.SystemMessage("Seja direto."),
+			ai.UserMessage("Resuma em uma frase o que é Go."),
+		},
+	})
+	fmt.Println("erro:", err)
+}
+```
 
-`NewRouter(providers ...Provider)` registra provedores e permite:
+### Exemplo 2: Mensagens multimodais e `ToolDefinition`
 
-- **`ChatWithFallback(ctx, req, routes)`**: percorre `[]Route` em ordem, aplicando o `Model` da rota e avançando para o próximo destino em caso de falha. Se o contexto for cancelado, interrompe imediatamente.
-- **`WithUsageHook(func(ctx, Usage, ChatResponse))`**: executa callbacks após cada resposta bem-sucedida, pronto para conectar contabilidade de tokens e microcentavos a `modules/credits`.
-- **`MockProvider`**: provedor thread-safe em memória para testes 100% offline de `Chat`, `Stream`, `Embed`, `StructuredOutput` e `Router`.
+```go
+package main
 
----
+import (
+	"fmt"
 
-## Segurança de Credenciais (`Secret` e `ProviderError`)
+	"github.com/promovaweb/go-sdk/ai"
+)
 
-- **`Secret`**: mascara valores em `fmt`, `log/slog` (`LogValue`), `MarshalText` e `MarshalJSON` com `"[REDACTED]"`.
-- **`ProviderError`**: redige automaticamente segredos explícitos e padrões comuns de chaves de API tanto em `Message` quanto no erro subjacente retornado por `Error()`, preservando `Unwrap()` para `errors.Is` e `errors.As`.
+func main() {
+	msg := ai.Message{
+		Role: ai.RoleUser,
+		Parts: []ai.Part{
+			ai.TextPart("Descreva a imagem."),
+			ai.ImageURLPart("https://example.com/chart.png"),
+		},
+	}
+	fmt.Println("texto consolidado:", msg.Text())
+}
+```
 
----
+## Referência Completa da API
+
+### Erros sentinela
+
+- `ErrProviderNotFound`, `ErrNoRoutes`, `ErrAllRoutesFailed`, `ErrInvalidJSON`, `ErrNilProvider`.
+
+### Tipos e construtores principais
+
+- `Role`: `RoleSystem`, `RoleUser`, `RoleAssistant`, `RoleTool`.
+- `PartType`: `PartText`, `PartImageURL`, `PartAudio`.
+- `Part`: `TextPart(text)`, `ImageURLPart(url)`, `AudioPart(mimeType, data)`, `Clone()`.
+- `ToolDefinition`, `ToolCall`, `Message` (`SystemMessage`, `UserMessage`, `AssistantMessage`, `ToolMessage`, `Text()`, `Clone()`).
+- `Usage`: `{InputTokens int64, ...}`.
+- `Route`: `{Provider, Model}`.
+- `UsageHook`: `func(ctx context.Context, usage Usage, resp ChatResponse)`.
+- `Router`: `NewRouter(providers...)`, `Name()`, `Register(p)`, `Provider(name)`, `WithUsageHook(fn)`, `WithDefaultRoutes(routes...)`, `Chat(ctx, req)`, `ChatWithFallback(ctx, req, routes)`.
+- `MockProvider`: `NewMockProvider(name)`.
 
 ## Testes Offline
 
 ```bash
-cd ai && GOWORK=off go vet ./... && GOWORK=off go test -race -v ./...
+cd ai && go test -race ./...
 ```
+
+- Use `ai.NewMockProvider("nome")` para testar fallback, cancelamento de contexto, `UsageHook` e `StructuredOutput` 100% offline.

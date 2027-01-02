@@ -60,6 +60,8 @@ Este projeto é aberto e gratuito. Obrigado às empresas que apoiam o trabalho d
 | `gosdk scaffold connector <nome>` | Gera um esqueleto de connector `stdlib`-only em `connectors/<nome>/` (`go.mod`, `README.md`, `doc.go`, `<nome>.go`, `<nome>_test.go`). | `--root <dir>` |
 | `gosdk scaffold module <nome>` | Gera um esqueleto de módulo de domínio `stdlib`-only em `modules/<nome>/` (`go.mod`, `README.md`, `doc.go`, `<nome>.go`, `<nome>_test.go`). | `--root <dir>` |
 | `gosdk check` | Valida isolamento de todos os `go.mod` (`go 1.27`, zero diretivas `replace`) e exige `README.md` não vazio em todo diretório com `go.mod`. | `--root <dir>` |
+| `gosdk migrations list` | Lista todos os módulos do monorepo que possuem `migrations/*.sql`, seus arquivos e tabelas `CREATE TABLE` detectadas. | `--root <dir>`, `--json` |
+| `gosdk migrations export` | Exporta migrations de módulos selecionados (ou `all`) em formato SQL puro (`--format sql`) ou PHP Laravel 11/12 (`--format laravel`). | `--modules <lista\|all>`, `--format <sql\|laravel>`, `--out <dir>`, `--root <dir>`, `--prefix <YYYY_MM_DD_HHMMSS>` |
 
 > Flags podem ser passadas antes ou depois dos argumentos posicionais.
 
@@ -159,6 +161,20 @@ gosdk scaffold connector stripe-pay
 # created connectors/stripe-pay/doc.go
 # created connectors/stripe-pay/stripe_pay.go
 # created connectors/stripe-pay/stripe_pay_test.go
+```
+
+### `gosdk migrations`
+
+```bash
+# Listar módulos com migrations/*.sql e tabelas detectadas
+gosdk migrations list --root .
+gosdk migrations list --root . --json
+
+# Exportar migrations em SQL puro ordenado
+gosdk migrations export --modules users,billing --format sql --out ./db/migrations
+
+# Exportar migrations no padrão oficial Laravel 11/12 (anonymous class + DB::unprepared + down reverso)
+gosdk migrations export --modules all --format laravel --out ./database/migrations --prefix 2026_05_01_120000
 ```
 
 ## Códigos de saída
