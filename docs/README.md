@@ -62,6 +62,14 @@ Os módulos são organizados em **6 famílias oficiais**: `core/`, `runtime/`, `
 - `infra/mail/driver/ses` — [README](../infra/mail/driver/ses/README.md) · [Referência](modules/mail-ses.md)
 - `infra/media` — [README](../infra/media/README.md) · [Referência](modules/media.md)
 - `infra/notify` — [README](../infra/notify/README.md) · [Referência](modules/notify.md)
+- `infra/notify/driver/mail` — [README](../infra/notify/driver/mail/README.md) · [Referência](modules/notify-mail.md)
+- `infra/notify/driver/orkesio` — [README](../infra/notify/driver/orkesio/README.md) · [Referência](modules/notify-orkesio.md)
+- `infra/notify/driver/discord` — [README](../infra/notify/driver/discord/README.md) · [Referência](modules/notify-discord.md)
+- `infra/notify/driver/googlechat` — [README](../infra/notify/driver/googlechat/README.md) · [Referência](modules/notify-googlechat.md)
+- `infra/pdf` — [README](../infra/pdf/README.md) · [Referência](modules/pdf.md)
+- `infra/pdf/renderer/browserless` — [README](../infra/pdf/renderer/browserless/README.md) · [Referência](modules/pdf-browserless.md)
+- `infra/pdf/renderer/chromium` — [README](../infra/pdf/renderer/chromium/README.md) · [Referência](modules/pdf-chromium.md)
+- `infra/pdf/renderer/cloudflare` — [README](../infra/pdf/renderer/cloudflare/README.md) · [Referência](modules/pdf-cloudflare.md)
 - `infra/reports` — [README](../infra/reports/README.md) · [Referência](modules/reports.md)
 - `infra/reports/renderer/cloudflare` — [README](../infra/reports/renderer/cloudflare/README.md) · [Referência](modules/reports-cloudflare.md)
 - `infra/scheduler` — [README](../infra/scheduler/README.md) · [Referência](modules/scheduler.md)
@@ -103,6 +111,7 @@ Os módulos são organizados em **6 famílias oficiais**: `core/`, `runtime/`, `
 - `modules/pipeline` — [README](../modules/pipeline/README.md) · [Referência](modules/pipeline.md)
 - `modules/credits` — [README](../modules/credits/README.md) · [Referência](modules/credits.md)
 - `modules/licensing` — [README](../modules/licensing/README.md) · [Referência](modules/licensing.md)
+- `modules/medialibrary` — [README](../modules/medialibrary/README.md) · [Referência](modules/medialibrary.md)
 
 ### Ferramentas e exemplos
 

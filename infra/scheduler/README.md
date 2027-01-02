@@ -1,10 +1,8 @@
-# `scheduler`: Agendador Cron Distribuído sobre `cache` e `queue`
+# `scheduler`: Agendador Cron Distribuído com Histórico, Retries e Controle Operacional
 
 [![Go Reference](https://pkg.go.dev/badge/github.com/promovaweb/go-sdk/infra/scheduler.svg)](https://pkg.go.dev/github.com/promovaweb/go-sdk/infra/scheduler)
 
-O pacote `scheduler` oferece um agendador cron distribuído escrito em Go puro sobre os módulos `cache` e `queue`, com parser cron de 5 campos, suporte a fuso horário, lock anti-duplicidade por minuto, recuperação de panic e shutdown gracioso.
-
-Ele permite agendar funções recorrentes ou despachar jobs diretamente em qualquer implementação de `queue.Queue`, evitando execuções duplicadas quando múltiplas réplicas compartilham o mesmo `cache.Store`.
+O pacote `scheduler` oferece um agendador cron distribuído escrito em Go puro sobre os módulos `cache` e `queue`, com parser cron de 5 campos, fuso horário, lock anti-duplicidade por minuto, histórico de execuções (memória e SQL), retries por tarefa, controle operacional (`PauseTask`, `ResumeTask`, `TriggerNow`), métricas (`TaskStats`) e notificações de falha e recuperação.
 
 ---
 
@@ -16,7 +14,7 @@ go get github.com/promovaweb/go-sdk/infra/scheduler
 
 - **Módulo:** `github.com/promovaweb/go-sdk/infra/scheduler`
 - **Versão mínima do Go:** `go 1.27`
-- **Dependências:** apenas biblioteca padrão do Go, `github.com/promovaweb/go-sdk/infra/cache` e `github.com/promovaweb/go-sdk/infra/queue`.
+- **Dependências:** biblioteca padrão do Go, `github.com/promovaweb/go-sdk/infra/cache` e `github.com/promovaweb/go-sdk/infra/queue`.
 
 ---
 
@@ -47,7 +45,7 @@ Este projeto é aberto e gratuito. Obrigado às empresas que apoiam o trabalho d
 <!-- markdownlint-restore -->
 <!-- apoio:fim -->
 
-## Uso Básico (Cron, Timezone e `CacheLocker`)
+## Uso Básico (Cron, Timezone, Retries e Notificações)
 
 ```go
 package main
@@ -73,22 +71,21 @@ func main() {
 	sched := scheduler.New(
 		scheduler.WithLocation(loc),
 		scheduler.WithLocker(scheduler.CacheLocker(store)),
-		scheduler.WithOnError(func(name string, err error) {
-			log.Printf("erro na tarefa %s: %v", name, err)
+		scheduler.WithNotifier(func(ctx context.Context, ev scheduler.NotificationEvent) {
+			log.Printf("[%s] tarefa=%s status=%s", ev.Type, ev.TaskName, ev.Record.Status)
 		}),
 	)
 
-	if err := sched.Register("relatorio-matinal", scheduler.DailyAt(9, 0), func(ctx context.Context) error {
-		fmt.Println("gerando relatório das 09:00 em America/Sao_Paulo")
-		return nil
-	}); err != nil {
-		log.Fatal(err)
-	}
-
-	if err := sched.Register("limpeza-horaria", "@hourly", func(ctx context.Context) error {
-		fmt.Println("executando limpeza horária")
-		return nil
-	}); err != nil {
+	if err := sched.Register(
+		"relatorio-matinal",
+		scheduler.DailyAt(9, 0),
+		func(ctx context.Context) error {
+			fmt.Println("gerando relatório das 09:00 em America/Sao_Paulo")
+			return nil
+		},
+		scheduler.WithMaxRetries(2),
+		scheduler.WithRetryDelay(5*time.Second),
+	); err != nil {
 		log.Fatal(err)
 	}
 
@@ -103,49 +100,37 @@ func main() {
 
 ---
 
-## Despacho de Jobs no `queue.Queue` com `RegisterJob`
+## Histórico SQL, Controle Operacional e `queue.Queue`
 
 ```go
-package main
+sqlStore, err := scheduler.NewSQLExecutionStore(db,
+	scheduler.WithPlaceholderStyle(scheduler.PlaceholderDollar),
+)
+if err != nil {
+	log.Fatal(err)
+}
 
-import (
-	"context"
-	"encoding/json"
-	"fmt"
-	"log"
-	"time"
-
-	"github.com/promovaweb/go-sdk/infra/cache"
-	"github.com/promovaweb/go-sdk/infra/queue"
-	"github.com/promovaweb/go-sdk/infra/scheduler"
+sched := scheduler.New(
+	scheduler.WithExecutionStore(sqlStore),
+	scheduler.WithLocker(scheduler.CacheLocker(cacheStore)),
 )
 
-func main() {
-	now := time.Date(2027, 1, 1, 9, 0, 0, 0, time.UTC)
-	store := cache.NewMemoryStore(cache.WithClock(func() time.Time { return now }))
-	q := queue.NewMemoryQueue(queue.WithClock(func() time.Time { return now }))
+_ = sched.RegisterJob("digest-semanal", scheduler.WeeklyOn(time.Friday, 9, 0), q, queue.Job{
+	Type:        "email.digest",
+	TenantID:    "acme",
+	Payload:     json.RawMessage(`{"period":"weekly"}`),
+	MaxAttempts: 3,
+})
 
-	sched := scheduler.New(
-		scheduler.WithClock(func() time.Time { return now }),
-		scheduler.WithLocker(scheduler.CacheLocker(store)),
-	)
+// Controle operacional em tempo de execução:
+_ = sched.PauseTask("digest-semanal")
+rec, _ := sched.TriggerNow(ctx, "digest-semanal")
+_ = sched.ResumeTask("digest-semanal")
 
-	err := sched.RegisterJob("digest-semanal", scheduler.WeeklyOn(time.Friday, 9, 0), q, queue.Job{
-		Type:        "email.digest",
-		TenantID:    "acme",
-		Payload:     json.RawMessage(`{"period":"weekly"}`),
-		MaxAttempts: 3,
-	})
-	if err != nil {
-		log.Fatal(err)
-	}
-
-	report, err := sched.Tick(context.Background())
-	if err != nil {
-		log.Fatal(err)
-	}
-	fmt.Printf("executadas: %v | ignoradas: %v\n", report.Executed, report.Skipped)
-}
+tasks := sched.ListTasks()
+runs, _ := sched.ListRuns(ctx, scheduler.RunFilter{TaskName: "digest-semanal", Limit: 10})
+stats, _ := sched.GetTaskStats(ctx, "digest-semanal")
+fmt.Println(rec.Status, len(tasks), len(runs), stats.SuccessRate)
 ```
 
 ---
@@ -155,55 +140,43 @@ func main() {
 ### Parser Cron e Helpers (`cron.go`)
 
 - **`ParseCron(expr string) (*Schedule, error)`**: interpreta expressões cron de 5 campos (`minuto hora dia mes dia-da-semana`), com suporte a `*`, `*/n`, listas (`1,15`), intervalos (`1-5`) e atalhos `@hourly`, `@daily`, `@weekly`, `@monthly`.
-- **`(*Schedule).Matches(t time.Time) bool`**: informa se o instante `t` (no próprio fuso horário de `t`) corresponde à expressão.
-- **`(*Schedule).Next(after time.Time) time.Time`**: retorna o próximo instante estritamente posterior a `after` (preservando a `time.Location`) que satisfaz a agenda, ou `time.Time{}` se não houver ocorrência válida em até 8 anos.
-- **`(*Schedule).String() string`**: retorna a expressão original utilizada na criação do `Schedule`.
-- **Helpers de expressão:**
-  - `EveryMinute() string`: retorna `"* * * * *"`.
-  - `Hourly() string`: retorna `"0 * * * *"`.
-  - `DailyAt(hour, minute int) string`: retorna `"<minute> <hour> * * *"`.
-  - `WeeklyOn(weekday time.Weekday, hour, minute int) string`: retorna `"<minute> <hour> * * <weekday>"`.
+- **`(*Schedule).Matches(t time.Time) bool`**: informa se o instante `t` corresponde à expressão.
+- **`(*Schedule).Next(after time.Time) time.Time`**: retorna o próximo instante estritamente posterior a `after`.
+- **Helpers:** `EveryMinute()`, `Hourly()`, `DailyAt(hour, minute int)`, `WeeklyOn(weekday time.Weekday, hour, minute int)`.
 
 ### Lock Anti-Duplicidade (`locker.go`)
 
-- **`Locker` (interface)**:
-  - `Acquire(ctx context.Context, key string, ttl time.Duration) (bool, error)`: tenta reservar `key` pelo período `ttl`; retorna `(true, nil)` quando adquire o lock ou `(false, nil)` quando já está ativo.
-- **`NewMemoryLocker(opts ...MemoryLockerOption) *MemoryLocker`**: cria um `Locker` thread-safe em memória.
-  - `WithLockerClock(fn func() time.Time)`: injeta relógio determinístico para testes offline.
-- **`CacheLocker(store cache.Store) Locker`**: adapta qualquer `cache.Store` (como `cache.MemoryStore` ou backends distribuídos) para coordenar locks entre múltiplas réplicas.
+- **`Locker` (interface)**: `Acquire(ctx context.Context, key string, ttl time.Duration) (bool, error)`.
+- **`NewMemoryLocker(opts ...MemoryLockerOption) *MemoryLocker`**: lock thread-safe em memória (com `WithLockerClock`).
+- **`CacheLocker(store cache.Store) Locker`**: adapta qualquer `cache.Store` para coordenar locks entre réplicas.
 
-### Agendador (`scheduler.go`)
+### Histórico de Execuções e Migrations (`history.go`, `migrations.go`)
 
-- **`New(opts ...Option) *Scheduler`**: cria um agendador com UTC, `MemoryLocker` interno, TTL de lock de 2 minutos e intervalo de tick de 1 segundo por padrão.
-- **Opções (`Option`)**:
-  - `WithClock(fn func() time.Time)`: injeta relógio determinístico (compartilhado com o `MemoryLocker` padrão quando `WithLocker` não é definido).
-  - `WithLocation(loc *time.Location)`: define o fuso horário usado na avaliação cron e na chave do lock.
-  - `WithLocker(l Locker)`: define o `Locker` anti-duplicidade.
-  - `WithOnError(fn func(name string, err error))`: callback acionado em falhas, panics ou erros do locker.
-  - `WithLockTTL(ttl time.Duration)`: ajusta o TTL das chaves de lock (padrão `2m`).
-  - `WithTickInterval(d time.Duration)`: ajusta o intervalo do loop em `Run` (padrão `1s`).
+- **`ExecutionRecord`**: `RunID`, `TaskName`, `Expression`, `Status` (`running`, `succeeded`, `failed`, `panicked`, `skipped`), `StartedAt`, `FinishedAt`, `Duration`, `Attempt`, `Error`, `Output`, `NextRunAt`.
+- **`ExecutionStore` (interface)**: `Save`, `Get`, `List`, `Stats`.
+- **`NewMemoryExecutionStore() *MemoryExecutionStore`**: implementação thread-safe em memória (padrão do `Scheduler`).
+- **`NewSQLExecutionStore(db *sql.DB, opts ...SQLStoreOption) (*SQLExecutionStore, error)`**: persistência sobre `database/sql` sem CGO, com `WithTableName` e `WithPlaceholderStyle` (`PlaceholderQuestion` ou `PlaceholderDollar`).
+- **`Migrations() fs.FS`**: expõe os arquivos SQL embutidos (`0001_create_scheduler_tables.sql`) via `//go:embed`.
+- **`TaskInfo`** e **`TaskStats`**: resumo de tarefas registradas e métricas agregadas (`TotalRuns`, `Succeeded`, `Failed`, `Panicked`, `SuccessRate`, `AvgDuration`, `MaxDuration`, `LastError`).
+
+### Agendador e Controle Operacional (`scheduler.go`)
+
+- **Opções (`Option`)**: `WithClock`, `WithLocation`, `WithLocker`, `WithOnError`, `WithLockTTL`, `WithTickInterval`, `WithExecutionStore`, `WithNotifier`, `WithNotifyOnSuccess`.
+- **Opções por tarefa (`TaskOption`)**: `WithMaxRetries(n int)`, `WithRetryDelay(d time.Duration)`.
+- **Notificações (`NotificationEvent`)**: dispara `NotifyFailure` em falha/panic, `NotifyRecovery` quando volta a ter sucesso após falha, e `NotifySuccess` opcionalmente com `WithNotifyOnSuccess(true)`.
 - **Métodos**:
-  - `Register(name, cronExpr string, fn func(context.Context) error) error`: cadastra uma tarefa nomeada.
-  - `RegisterJob(name, cronExpr string, q queue.Queue, job queue.Job) error`: cadastra uma tarefa que enfileira uma cópia defensiva de `job` em `q` quando vencer.
-  - `Tick(ctx context.Context) (TickReport, error)`: avalia as tarefas no minuto atual, adquire lock por `<name>:<YYYYMMDDHHMM>`, executa com recuperação de panic e retorna `TickReport`.
-  - `Run(ctx context.Context) error`: executa o loop de avaliação com shutdown gracioso ao cancelar `ctx`.
-- **Relatório (`TickReport` e `TaskError`)**:
-  - `TickReport`: `At time.Time`, `Evaluated int`, `Matched int`, `Executed []string`, `Skipped []string`, `Failed []TaskError`.
-  - `TaskError`: `Name string`, `Err error`.
+  - `Register(name, cronExpr string, fn func(context.Context) error, opts ...TaskOption) error`
+  - `RegisterJob(name, cronExpr string, q queue.Queue, job queue.Job, opts ...TaskOption) error`
+  - `Tick(ctx context.Context) (TickReport, error)` e `Run(ctx context.Context) error`
+  - `ListTasks() []TaskInfo`, `ListRuns(ctx, RunFilter) ([]ExecutionRecord, error)`, `GetTaskStats(ctx, taskName) (TaskStats, error)`
+  - `PauseTask(name string) error`, `ResumeTask(name string) error`, `TriggerNow(ctx, name) (ExecutionRecord, error)`
 
 ### Erros Sentinela
 
-- `ErrInvalidCron`: expressão cron inválida em `ParseCron`, `Register` ou `RegisterJob`.
-- `ErrInvalidLockKey`: chave vazia em `Locker.Acquire`.
-- `ErrNilStore`: `CacheLocker` usado com `cache.Store` nulo.
-- `ErrInvalidTask`: nome vazio ou função nula em `Register`.
-- `ErrDuplicateTask`: tentativa de registrar tarefa com nome já existente.
-- `ErrNilQueue`: `RegisterJob` chamado com `queue.Queue` nula.
-- `ErrTaskPanic`: erro envolvido quando uma tarefa dispara panic durante `Tick`.
+- `ErrInvalidCron`, `ErrInvalidLockKey`, `ErrNilStore`, `ErrInvalidTask`, `ErrDuplicateTask`, `ErrNilQueue`, `ErrTaskPanic`, `ErrRunNotFound`, `ErrTaskNotFound`, `ErrNilDB`, `ErrInvalidTableName`.
 
 ---
 
 ## Licença
 
-Licença MIT. Consulte o arquivo `LICENSE` na raiz do repositório.
-
+MIT

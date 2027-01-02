@@ -1,6 +1,6 @@
 # Módulo `notify`
 
-O módulo `github.com/promovaweb/go-sdk/infra/notify` fornece roteamento desacoplado de notificações multi-canal escrito exclusivamente com a biblioteca padrão do Go.
+O módulo `github.com/promovaweb/go-sdk/infra/notify` fornece roteamento desacoplado de notificações multi-canal com persistência in-app pronta para sino de notificações, escrito exclusivamente com a biblioteca padrão do Go (zero CGO).
 
 ## Instalação e Dependências
 
@@ -16,96 +16,55 @@ go get github.com/promovaweb/go-sdk/infra/notify
 
 ## Visão Geral
 
-Aplicações modernas precisam notificar usuários e equipes por canais diferentes (e-mail, WhatsApp, Discord, Slack, webhooks HTTP) sem acoplar regras de negócio ao SDK de cada provedor. O pacote `notify` resolve isso com:
-
-1. **Contrato simples (`Channel`):** qualquer transporte implementa apenas `Name() string` e `Send(ctx, recipient, notification) error`.
+1. **Contrato simples (`Channel`):** qualquer transporte implementa `Name() string` e `Send(ctx, recipient, notification) error`.
 2. **Isolamento de falhas parciais:** `Router.Dispatch` continua entregando para os demais canais mesmo quando um canal falha ou não existe, retornando `DispatchReport` detalhado e erros agregados via `errors.Join`.
-3. **Testabilidade offline:** `MemoryChannel` e `FuncChannel` permitem testar fluxos completos sem rede; `WebhookChannel` funciona nativamente com `net/http/httptest`.
-4. **Segurança concorrente:** `Router` e `MemoryChannel` usam `sync.RWMutex` e cópias defensivas (`Clone`) de slices e mapas para evitar data races.
+3. **Persistência In-App (`Store`):** ao configurar `router.WithStore(store)`, toda notificação despachada é salva automaticamente como `NotificationRecord` com o mapa `Deliveries` por canal (sucesso e falha parcial).
+4. **Sino In-App Multi-Tenant:** `ListNotifications`, `MarkRead`, `MarkAllRead` e `UnreadCount` operam com isolamento estrito por `TenantID` e `RecipientID`.
+5. **SQL puro + Migrations embarcadas:** `SQLStore` opera sobre `*sql.DB` com placeholders `?` ou `$1` e `Migrations() fs.FS` entrega o schema SQL via `//go:embed`.
 
 ---
 
-## Exemplos Práticos
-
-### Roteamento Multi-Canal com Tratamento de Falha Parcial
+## Exemplo Prático
 
 ```go
 package main
 
 import (
 	"context"
-	"errors"
 	"fmt"
 
 	"github.com/promovaweb/go-sdk/infra/notify"
 )
 
 func main() {
+	ctx := context.Background()
 	email := notify.NewFuncChannel("email", func(ctx context.Context, r notify.Recipient, n notify.Notification) error {
 		fmt.Printf("enviando e-mail para %s: %s\n", r.Email, n.Subject)
 		return nil
 	})
 
-	whatsapp := notify.NewFuncChannel("whatsapp", func(ctx context.Context, r notify.Recipient, n notify.Notification) error {
-		if r.Phone == "" {
-			return errors.New("telefone ausente")
-		}
-		fmt.Printf("enviando WhatsApp para %s: %s\n", r.Phone, n.Body)
-		return nil
-	})
-
-	router, err := notify.NewRouter(email, whatsapp)
+	store := notify.NewMemoryStore()
+	router, err := notify.NewRouter(email)
 	if err != nil {
 		panic(err)
 	}
+	router.WithStore(store)
 
-	report, err := router.Dispatch(
-		context.Background(),
-		notify.Recipient{ID: "usr_10", Email: "ana@acme.com"},
+	_, _ = router.Dispatch(
+		ctx,
+		notify.Recipient{ID: "usr_10", TenantID: "acme", Email: "ana@acme.com"},
 		notify.Notification{
 			ID:       "ntf_10",
+			Category: "alerts",
 			Subject:  "Alerta de cota",
 			Body:     "Uso atingiu 80% do limite mensal.",
-			Level:    notify.LevelWarning,
-			Channels: []string{"email", "whatsapp"},
+			Severity: notify.SeverityWarning,
 		},
 	)
-	if err != nil {
-		fmt.Printf("entrega parcial (%d ok, %d falhas): %v\n",
-			report.Succeeded(), report.Failed(), err)
-	}
-}
-```
 
-### Integração com `WebhookChannel`
-
-```go
-ch, err := notify.NewWebhookChannel(
-	"discord-ops",
-	"https://hooks.example.com/notify",
-	notify.WithHeader("Authorization", "Bearer token"),
-)
-if err != nil {
-	return err
-}
-```
-
-O payload JSON enviado por `WebhookChannel` segue o formato `WebhookPayload`:
-
-```json
-{
-  "channel": "discord-ops",
-  "recipient": {
-    "id": "usr_10",
-    "tenant_id": "acme"
-  },
-  "notification": {
-    "id": "ntf_10",
-    "subject": "Deploy",
-    "body": "Versão v0.8.0 no ar",
-    "level": "success",
-    "created_at": "2027-01-01T19:45:00Z"
-  }
+	unread, _ := router.UnreadCount(ctx, "acme", "usr_10")
+	fmt.Println("nao lidas:", unread)
+	_ = router.MarkRead(ctx, "acme", "usr_10", "ntf_10")
 }
 ```
 
@@ -113,24 +72,27 @@ O payload JSON enviado por `WebhookChannel` segue o formato `WebhookPayload`:
 
 ## Referência da API
 
-### Níveis (`Level`)
+### Severidade (`Severity`) e Níveis (`Level`)
 
-- `LevelInfo` (`"info"`): padrão aplicado pelo `Router` quando `n.Level` está vazio.
-- `LevelSuccess` (`"success"`): operação concluída com êxito.
-- `LevelWarning` (`"warning"`): aviso operacional.
-- `LevelError` (`"error"`): falha crítica.
+- `SeverityInfo` (`"info"`), `SeveritySuccess` (`"success"`), `SeverityWarning` (`"warning"`), `SeverityError` (`"error"`).
+- `LevelInfo`, `LevelSuccess`, `LevelWarning`, `LevelError` (retrocompatíveis).
 
 ### Estruturas Principais
 
 - `Recipient`: `ID`, `TenantID`, `Name`, `Email`, `Phone`, `Address map[string]string` + `Clone()`.
-- `Notification`: `ID`, `TenantID`, `Subject`, `Body`, `Level`, `Channels []string`, `Metadata map[string]string`, `CreatedAt time.Time` + `Validate()` e `Clone()`.
-- `ChannelResult`: `Channel`, `Duration`, `Err`.
-- `DispatchReport`: `NotificationID`, `Results []ChannelResult` + `Succeeded()`, `Failed()`, `AllSucceeded()`.
+- `Notification`: `ID`, `TenantID`, `Category`, `Subject`, `Body`, `Level`, `Severity`, `Channels []string`, `Metadata map[string]string`, `CreatedAt time.Time` + `Validate()` e `Clone()`.
+- `DeliveryResult`: `Channel`, `Sent`, `Error`, `SentAt`.
+- `NotificationRecord`: `ID`, `TenantID`, `RecipientID`, `Category`, `Title`, `Body`, `Severity`, `Channels`, `Deliveries map[string]DeliveryResult`, `Metadata`, `ReadAt *time.Time`, `CreatedAt` + `Clone()`.
+- `Filter`: `TenantID`, `RecipientID`, `Category`, `Severity`, `UnreadOnly`, `Limit`, `Offset`.
+- `ChannelResult` e `DispatchReport`: `Succeeded()`, `Failed()`, `AllSucceeded()`.
+
+### Persistência e Migrations
+
+- `Store`: `Save`, `Get`, `List`, `MarkRead`, `MarkAllRead`, `UnreadCount`.
+- `NewMemoryStore() *MemoryStore`: implementação thread-safe em memória.
+- `NewSQLStore(db *sql.DB, opts ...SQLStoreOption) (*SQLStore, error)`: implementação SQL pura (`WithTableName`, `WithPlaceholderStyle`).
+- `Migrations() fs.FS`: retorna `migrations/0001_create_notifications_tables.sql`.
 
 ### Erros Sentinela
 
-- `ErrInvalidNotification`: erro de validação em `Notification.Validate()`.
-- `ErrInvalidChannel`: canal nulo, nome vazio, callback nulo em `FuncChannel` ou URL inválida em `WebhookChannel`.
-- `ErrDuplicateChannel`: canal já registrado no `Router`.
-- `ErrUnknownChannel`: canal solicitado em `n.Channels` não existe no `Router`.
-- `ErrNoChannels`: `Router.Dispatch` chamado sem canais registrados.
+- `ErrInvalidNotification`, `ErrInvalidChannel`, `ErrDuplicateChannel`, `ErrUnknownChannel`, `ErrNoChannels`, `ErrNotFound`, `ErrStoreNotConfigured`.
