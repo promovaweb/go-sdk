@@ -61,6 +61,8 @@ use (
 	./connectors/supabase
 	./connectors/todoist
 	./core/authz
+	./core/brand
+	./core/scaffold
 	./core/config
 	./core/doctor
 	./core/identity
@@ -75,6 +77,7 @@ use (
 	./infra/db/driver/supabase
 	./infra/jobs
 	./infra/mail
+	./infra/media
 	./infra/notify
 	./infra/queue
 	./infra/queue/store/cloudflare
