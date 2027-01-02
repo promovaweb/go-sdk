@@ -23,6 +23,7 @@ Os módulos são organizados em **6 famílias oficiais**: `core/`, `runtime/`, `
 - `core/doctor` — [README](../core/doctor/README.md) · [Referência](modules/doctor.md)
 - `core/brand` — [README](../core/brand/README.md) · [Referência](modules/brand.md)
 - `core/scaffold` — [README](../core/scaffold/README.md) · [Referência](modules/scaffold.md)
+- `core/collections` — [README](../core/collections/README.md) · [Referência](modules/collections.md)
 
 ### `runtime/` — Superfícies de execução e transporte
 
