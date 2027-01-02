@@ -31,21 +31,63 @@ type BlockStore interface {
 	DeleteBlock(ctx context.Context, tenantID, blockID string) error
 }
 
+// EventTypeStore is an optional Store extension for managing bookable EventTypes.
+type EventTypeStore interface {
+	CreateEventType(ctx context.Context, et EventType) error
+	GetEventType(ctx context.Context, tenantID, eventTypeID string) (EventType, error)
+	GetEventTypeBySlug(ctx context.Context, tenantID, slug string) (EventType, error)
+	ListEventTypes(ctx context.Context, tenantID, calendarID string) ([]EventType, error)
+	UpdateEventType(ctx context.Context, et EventType) error
+	DeleteEventType(ctx context.Context, tenantID, eventTypeID string) error
+}
+
+// HoldStore is an optional Store extension for managing temporary slot holds.
+type HoldStore interface {
+	CreateHold(ctx context.Context, hold SlotHold) error
+	GetHold(ctx context.Context, tenantID, holdID string) (SlotHold, error)
+	UpdateHold(ctx context.Context, hold SlotHold) error
+	DeleteHold(ctx context.Context, tenantID, holdID string) error
+	ListHoldsByCalendar(ctx context.Context, tenantID, calendarID string) ([]SlotHold, error)
+}
+
+// DateOverrideStore is an optional Store extension for managing per-date working-hours overrides.
+type DateOverrideStore interface {
+	SetDateOverride(ctx context.Context, override DateOverride) error
+	ListDateOverrides(ctx context.Context, tenantID, calendarID string) ([]DateOverride, error)
+	DeleteDateOverride(ctx context.Context, tenantID, calendarID, date string) error
+}
+
+// ReminderStore is an optional Store extension for managing scheduled event reminders.
+type ReminderStore interface {
+	CreateReminder(ctx context.Context, reminder ScheduledReminder) error
+	UpdateReminder(ctx context.Context, reminder ScheduledReminder) error
+	ListReminders(ctx context.Context, tenantID string) ([]ScheduledReminder, error)
+}
+
 // MemoryStore is a thread-safe in-memory implementation of Store, CalendarStore,
-// and BlockStore isolated by TenantID.
+// BlockStore, EventTypeStore, HoldStore, DateOverrideStore, and ReminderStore
+// isolated by TenantID.
 type MemoryStore struct {
-	mu        sync.RWMutex
-	events    map[string]map[string]Event             // tenantID -> eventID -> Event
-	calendars map[string]map[string]Calendar          // tenantID -> calendarID -> Calendar
-	blocks    map[string]map[string]AvailabilityBlock // tenantID -> blockID -> AvailabilityBlock
+	mu            sync.RWMutex
+	events        map[string]map[string]Event             // tenantID -> eventID -> Event
+	calendars     map[string]map[string]Calendar          // tenantID -> calendarID -> Calendar
+	blocks        map[string]map[string]AvailabilityBlock // tenantID -> blockID -> AvailabilityBlock
+	eventTypes    map[string]map[string]EventType         // tenantID -> eventTypeID -> EventType
+	holds         map[string]map[string]SlotHold          // tenantID -> holdID -> SlotHold
+	dateOverrides map[string]map[string]DateOverride      // tenantID -> "calendarID|date" -> DateOverride
+	reminders     map[string]map[string]ScheduledReminder // tenantID -> reminderID -> ScheduledReminder
 }
 
 // NewMemoryStore creates an empty, thread-safe MemoryStore.
 func NewMemoryStore() *MemoryStore {
 	return &MemoryStore{
-		events:    make(map[string]map[string]Event),
-		calendars: make(map[string]map[string]Calendar),
-		blocks:    make(map[string]map[string]AvailabilityBlock),
+		events:        make(map[string]map[string]Event),
+		calendars:     make(map[string]map[string]Calendar),
+		blocks:        make(map[string]map[string]AvailabilityBlock),
+		eventTypes:    make(map[string]map[string]EventType),
+		holds:         make(map[string]map[string]SlotHold),
+		dateOverrides: make(map[string]map[string]DateOverride),
+		reminders:     make(map[string]map[string]ScheduledReminder),
 	}
 }
 
@@ -271,4 +313,317 @@ func (s *MemoryStore) DeleteBlock(_ context.Context, tenantID, blockID string) e
 	}
 	delete(tenantBlocks, blockID)
 	return nil
+}
+
+// CreateEventType stores a new EventType in the tenant's namespace.
+func (s *MemoryStore) CreateEventType(_ context.Context, et EventType) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+
+	tenantETs, ok := s.eventTypes[et.TenantID]
+	if !ok {
+		tenantETs = make(map[string]EventType)
+		s.eventTypes[et.TenantID] = tenantETs
+	}
+	if _, exists := tenantETs[et.ID]; exists {
+		return ErrAlreadyExists
+	}
+	for _, existing := range tenantETs {
+		if existing.Slug == et.Slug {
+			return ErrAlreadyExists
+		}
+	}
+	tenantETs[et.ID] = et.Clone()
+	return nil
+}
+
+// GetEventType retrieves an EventType by ID within the tenant's namespace.
+func (s *MemoryStore) GetEventType(_ context.Context, tenantID, eventTypeID string) (EventType, error) {
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+
+	tenantETs, ok := s.eventTypes[tenantID]
+	if !ok {
+		return EventType{}, ErrEventTypeNotFound
+	}
+	et, ok := tenantETs[eventTypeID]
+	if !ok {
+		return EventType{}, ErrEventTypeNotFound
+	}
+	return et.Clone(), nil
+}
+
+// GetEventTypeBySlug retrieves an EventType by slug within the tenant's namespace.
+func (s *MemoryStore) GetEventTypeBySlug(_ context.Context, tenantID, slug string) (EventType, error) {
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+
+	tenantETs, ok := s.eventTypes[tenantID]
+	if !ok {
+		return EventType{}, ErrEventTypeNotFound
+	}
+	for _, et := range tenantETs {
+		if et.Slug == slug {
+			return et.Clone(), nil
+		}
+	}
+	return EventType{}, ErrEventTypeNotFound
+}
+
+// ListEventTypes returns EventTypes in the tenant's namespace, optionally filtered by calendarID.
+func (s *MemoryStore) ListEventTypes(_ context.Context, tenantID, calendarID string) ([]EventType, error) {
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+
+	tenantETs, ok := s.eventTypes[tenantID]
+	if !ok {
+		return nil, nil
+	}
+	result := make([]EventType, 0, len(tenantETs))
+	for _, et := range tenantETs {
+		if calendarID == "" || et.CalendarID == calendarID {
+			result = append(result, et.Clone())
+		}
+	}
+	sort.Slice(result, func(i, j int) bool {
+		return result[i].ID < result[j].ID
+	})
+	return result, nil
+}
+
+// UpdateEventType replaces an existing EventType within the tenant's namespace.
+func (s *MemoryStore) UpdateEventType(_ context.Context, et EventType) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+
+	tenantETs, ok := s.eventTypes[et.TenantID]
+	if !ok {
+		return ErrEventTypeNotFound
+	}
+	if _, exists := tenantETs[et.ID]; !exists {
+		return ErrEventTypeNotFound
+	}
+	for id, existing := range tenantETs {
+		if id != et.ID && existing.Slug == et.Slug {
+			return ErrAlreadyExists
+		}
+	}
+	tenantETs[et.ID] = et.Clone()
+	return nil
+}
+
+// DeleteEventType removes an EventType by ID within the tenant's namespace.
+func (s *MemoryStore) DeleteEventType(_ context.Context, tenantID, eventTypeID string) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+
+	tenantETs, ok := s.eventTypes[tenantID]
+	if !ok {
+		return ErrEventTypeNotFound
+	}
+	if _, exists := tenantETs[eventTypeID]; !exists {
+		return ErrEventTypeNotFound
+	}
+	delete(tenantETs, eventTypeID)
+	return nil
+}
+
+// CreateHold stores a new SlotHold in the tenant's namespace.
+func (s *MemoryStore) CreateHold(_ context.Context, hold SlotHold) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+
+	tenantHolds, ok := s.holds[hold.TenantID]
+	if !ok {
+		tenantHolds = make(map[string]SlotHold)
+		s.holds[hold.TenantID] = tenantHolds
+	}
+	if _, exists := tenantHolds[hold.ID]; exists {
+		return ErrAlreadyExists
+	}
+	tenantHolds[hold.ID] = hold
+	return nil
+}
+
+// GetHold retrieves a SlotHold by ID within the tenant's namespace.
+func (s *MemoryStore) GetHold(_ context.Context, tenantID, holdID string) (SlotHold, error) {
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+
+	tenantHolds, ok := s.holds[tenantID]
+	if !ok {
+		return SlotHold{}, ErrHoldNotFound
+	}
+	hold, ok := tenantHolds[holdID]
+	if !ok {
+		return SlotHold{}, ErrHoldNotFound
+	}
+	return hold, nil
+}
+
+// UpdateHold replaces an existing SlotHold within the tenant's namespace.
+func (s *MemoryStore) UpdateHold(_ context.Context, hold SlotHold) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+
+	tenantHolds, ok := s.holds[hold.TenantID]
+	if !ok {
+		return ErrHoldNotFound
+	}
+	if _, exists := tenantHolds[hold.ID]; !exists {
+		return ErrHoldNotFound
+	}
+	tenantHolds[hold.ID] = hold
+	return nil
+}
+
+// DeleteHold removes a SlotHold by ID within the tenant's namespace.
+func (s *MemoryStore) DeleteHold(_ context.Context, tenantID, holdID string) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+
+	tenantHolds, ok := s.holds[tenantID]
+	if !ok {
+		return ErrHoldNotFound
+	}
+	if _, exists := tenantHolds[holdID]; !exists {
+		return ErrHoldNotFound
+	}
+	delete(tenantHolds, holdID)
+	return nil
+}
+
+// ListHoldsByCalendar returns all SlotHolds for a calendar within the tenant's namespace.
+func (s *MemoryStore) ListHoldsByCalendar(_ context.Context, tenantID, calendarID string) ([]SlotHold, error) {
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+
+	tenantHolds, ok := s.holds[tenantID]
+	if !ok {
+		return nil, nil
+	}
+	result := make([]SlotHold, 0, len(tenantHolds))
+	for _, h := range tenantHolds {
+		if h.CalendarID == calendarID {
+			result = append(result, h)
+		}
+	}
+	sort.Slice(result, func(i, j int) bool {
+		if !result[i].StartsAt.Equal(result[j].StartsAt) {
+			return result[i].StartsAt.Before(result[j].StartsAt)
+		}
+		return result[i].ID < result[j].ID
+	})
+	return result, nil
+}
+
+func dateOverrideKey(calendarID, date string) string {
+	return calendarID + "|" + date
+}
+
+// SetDateOverride upserts a DateOverride for (calendarID, date) within the tenant's namespace.
+func (s *MemoryStore) SetDateOverride(_ context.Context, override DateOverride) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+
+	tenantOverrides, ok := s.dateOverrides[override.TenantID]
+	if !ok {
+		tenantOverrides = make(map[string]DateOverride)
+		s.dateOverrides[override.TenantID] = tenantOverrides
+	}
+	tenantOverrides[dateOverrideKey(override.CalendarID, override.Date)] = override.Clone()
+	return nil
+}
+
+// ListDateOverrides returns all DateOverrides for a calendar within the tenant's namespace.
+func (s *MemoryStore) ListDateOverrides(_ context.Context, tenantID, calendarID string) ([]DateOverride, error) {
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+
+	tenantOverrides, ok := s.dateOverrides[tenantID]
+	if !ok {
+		return nil, nil
+	}
+	result := make([]DateOverride, 0)
+	for _, o := range tenantOverrides {
+		if o.CalendarID == calendarID {
+			result = append(result, o.Clone())
+		}
+	}
+	sort.Slice(result, func(i, j int) bool {
+		return result[i].Date < result[j].Date
+	})
+	return result, nil
+}
+
+// DeleteDateOverride removes a DateOverride for (calendarID, date) within the tenant's namespace.
+func (s *MemoryStore) DeleteDateOverride(_ context.Context, tenantID, calendarID, date string) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+
+	tenantOverrides, ok := s.dateOverrides[tenantID]
+	if !ok {
+		return ErrNotFound
+	}
+	key := dateOverrideKey(calendarID, date)
+	if _, exists := tenantOverrides[key]; !exists {
+		return ErrNotFound
+	}
+	delete(tenantOverrides, key)
+	return nil
+}
+
+// CreateReminder stores a new ScheduledReminder in the tenant's namespace.
+func (s *MemoryStore) CreateReminder(_ context.Context, reminder ScheduledReminder) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+
+	tenantReminders, ok := s.reminders[reminder.TenantID]
+	if !ok {
+		tenantReminders = make(map[string]ScheduledReminder)
+		s.reminders[reminder.TenantID] = tenantReminders
+	}
+	if _, exists := tenantReminders[reminder.ID]; exists {
+		return ErrAlreadyExists
+	}
+	tenantReminders[reminder.ID] = reminder.Clone()
+	return nil
+}
+
+// UpdateReminder replaces an existing ScheduledReminder within the tenant's namespace.
+func (s *MemoryStore) UpdateReminder(_ context.Context, reminder ScheduledReminder) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+
+	tenantReminders, ok := s.reminders[reminder.TenantID]
+	if !ok {
+		return ErrNotFound
+	}
+	if _, exists := tenantReminders[reminder.ID]; !exists {
+		return ErrNotFound
+	}
+	tenantReminders[reminder.ID] = reminder.Clone()
+	return nil
+}
+
+// ListReminders returns all ScheduledReminders in the tenant's namespace, ordered by FireAt.
+func (s *MemoryStore) ListReminders(_ context.Context, tenantID string) ([]ScheduledReminder, error) {
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+
+	tenantReminders, ok := s.reminders[tenantID]
+	if !ok {
+		return nil, nil
+	}
+	result := make([]ScheduledReminder, 0, len(tenantReminders))
+	for _, r := range tenantReminders {
+		result = append(result, r.Clone())
+	}
+	sort.Slice(result, func(i, j int) bool {
+		if !result[i].FireAt.Equal(result[j].FireAt) {
+			return result[i].FireAt.Before(result[j].FireAt)
+		}
+		return result[i].ID < result[j].ID
+	})
+	return result, nil
 }

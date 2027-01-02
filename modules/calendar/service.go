@@ -6,11 +6,18 @@ import (
 	"encoding/hex"
 	"sort"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/promovaweb/go-sdk/core/identity"
 	"github.com/promovaweb/go-sdk/core/tenant"
+	"github.com/promovaweb/go-sdk/runtime/events"
 )
+
+// MeetingLinkProvider generates a video/meeting URL for a newly booked Event.
+type MeetingLinkProvider interface {
+	CreateMeetingLink(ctx context.Context, event Event) (string, error)
+}
 
 // Option configures a Service instance.
 type Option func(*Service)
@@ -33,13 +40,33 @@ func WithIDGenerator(fn func() string) Option {
 	}
 }
 
+// WithEventBus attaches a multi-tenant runtime/events Bus to publish booking
+// and reminder lifecycle events.
+func WithEventBus(bus *events.Bus) Option {
+	return func(s *Service) {
+		s.eventBus = bus
+	}
+}
+
+// WithMeetingLinkProvider attaches a MeetingLinkProvider invoked automatically
+// during Book / BookTeam / ConfirmHold when an event has no MeetingURL.
+func WithMeetingLinkProvider(provider MeetingLinkProvider) Option {
+	return func(s *Service) {
+		s.meetingProvider = provider
+	}
+}
+
 // Service coordinates multi-tenant calendar operations, availability blocks,
-// slot calculation, recurrence expansion, and conflict detection.
+// slot calculation, recurrence expansion, conflict detection, event types,
+// atomic bookings, slot holds, team scheduling, date overrides, and reminders.
 // All operations are fail-closed on tenant context.
 type Service struct {
-	store Store
-	now   func() time.Time
-	idGen func() string
+	store           Store
+	now             func() time.Time
+	idGen           func() string
+	eventBus        *events.Bus
+	meetingProvider MeetingLinkProvider
+	bookMu          sync.Mutex
 }
 
 // NewService creates a Service backed by store. If store is nil, a MemoryStore is used.
@@ -496,6 +523,14 @@ func expandEvent(ev Event, from, to time.Time) []Occurrence {
 	}
 	duration := ev.EndsAt.Sub(ev.StartsAt)
 
+	var excluded map[string]struct{}
+	if len(rec.ExcludedDates) > 0 {
+		excluded = make(map[string]struct{}, len(rec.ExcludedDates))
+		for _, d := range rec.ExcludedDates {
+			excluded[d] = struct{}{}
+		}
+	}
+
 	var out []Occurrence
 	for step := 0; ; step++ {
 		if rec.Count > 0 && step >= rec.Count {
@@ -510,6 +545,12 @@ func expandEvent(ev Event, from, to time.Time) []Occurrence {
 			break
 		}
 
+		if excluded != nil {
+			if _, skip := excluded[occStart.Format("2006-01-02")]; skip {
+				continue
+			}
+		}
+
 		occEnd := occStart.Add(duration)
 		if overlaps(occStart, occEnd, from, to) {
 			out = append(out, Occurrence{
@@ -522,6 +563,36 @@ func expandEvent(ev Event, from, to time.Time) []Occurrence {
 		}
 	}
 	return out
+}
+
+// ExcludeOccurrence adds a "YYYY-MM-DD" date to a recurring event's ExcludedDates
+// so that occurrence is skipped during Range, Conflicts, and AvailableSlots.
+func (s *Service) ExcludeOccurrence(ctx context.Context, eventID, date string) error {
+	tenantID, ok := tenant.FromContext(ctx)
+	if !ok {
+		return tenant.ErrMissingTenant
+	}
+	if strings.TrimSpace(eventID) == "" {
+		return ErrInvalidEvent
+	}
+	if _, err := time.Parse("2006-01-02", date); err != nil {
+		return ErrInvalidRecurrence
+	}
+
+	ev, err := s.store.Get(ctx, tenantID, eventID)
+	if err != nil {
+		return err
+	}
+	if ev.Recurrence == nil || ev.Recurrence.Frequency == "" || ev.Recurrence.Frequency == FreqNone {
+		return ErrInvalidRecurrence
+	}
+	for _, existing := range ev.Recurrence.ExcludedDates {
+		if existing == date {
+			return nil
+		}
+	}
+	ev.Recurrence.ExcludedDates = append(ev.Recurrence.ExcludedDates, date)
+	return s.store.Update(ctx, ev)
 }
 
 func advanceStart(base time.Time, freq Frequency, interval, step int) time.Time {

@@ -23,20 +23,6 @@ Todos os totais são somados com `asaas.Money` (centavos BRL, nunca `float64`), 
 quando a página não traz todos os registros a resposta avisa explicitamente
 (`total_scope: "page"` e `total_warning`).
 
-## Proteções de segurança
-
-- **Ambiente sempre visível**: toda resposta e toda prévia de confirmação trazem `environment: sandbox` ou `production`. Contas de produção são recusadas no registro e na subida do servidor sem a opção explícita `asaasmcp.WithProduction()`.
-- **Movimentação de dinheiro isolada**: transferências, pagamento de Pix QR Code, pagamento de boletos, recarga de celular, antecipações e estornos vivem no grupo `money_out`, desligado por padrão. Exige `asaasmcp.WithMoneyOut()`, permissão de escrita e confirmação humana mostrando o valor por extenso em reais, o destino completo e o saldo atual. Nunca repete sozinho; falha de rede, prazo ou 5xx retorna `uncertain_outcome`.
-- **Cobranças com aviso controlado**: criar ou alterar cobrança exige confirmação com nome do cliente consultado na API, valor por extenso, vencimento, forma e aviso ao cliente. Notificações ao cliente começam desligadas e só ligam com `notify_customer: true` explícito.
-- **Alteração segura**: toda ferramenta de alteração lê o registro atual e preserva os campos omitidos.
-- **Exclusões de segurança**: criar/encerrar/mudar conta e subcontas, chaves de API, dados de cartão (número, CVV), senhas, `walletId` e envio/download de documentos em arquivo ficam fora do servidor.
-
-## Instalação
-
-```bash
-go get github.com/promovaweb/go-sdk/connectors/asaas/mcp
-```
-
 <!-- apoio:inicio -->
 <!-- markdownlint-capture -->
 <!-- markdownlint-disable MD013 MD033 -->
@@ -64,6 +50,20 @@ Este projeto é aberto e gratuito. Obrigado às empresas que apoiam o trabalho d
 <!-- markdownlint-restore -->
 <!-- apoio:fim -->
 
+## Proteções de segurança
+
+- **Ambiente sempre visível**: toda resposta e toda prévia de confirmação trazem `environment: sandbox` ou `production`. Contas de produção são recusadas no registro e na subida do servidor sem a opção explícita `asaasmcp.WithProduction()`.
+- **Movimentação de dinheiro isolada**: transferências, pagamento de Pix QR Code, pagamento de boletos, recarga de celular, antecipações e estornos vivem no grupo `money_out`, desligado por padrão. Exige `asaasmcp.WithMoneyOut()`, permissão de escrita e confirmação humana mostrando o valor por extenso em reais, o destino completo e o saldo atual. Nunca repete sozinho; falha de rede, prazo ou 5xx retorna `uncertain_outcome`.
+- **Cobranças com aviso controlado**: criar ou alterar cobrança exige confirmação com nome do cliente consultado na API, valor por extenso, vencimento, forma e aviso ao cliente. Notificações ao cliente começam desligadas e só ligam com `notify_customer: true` explícito.
+- **Alteração segura**: toda ferramenta de alteração lê o registro atual e preserva os campos omitidos.
+- **Exclusões de segurança**: criar/encerrar/mudar conta e subcontas, chaves de API, dados de cartão (número, CVV), senhas, `walletId` e envio/download de documentos em arquivo ficam fora do servidor.
+
+## Instalação
+
+```bash
+go get github.com/promovaweb/go-sdk/connectors/asaas/mcp
+```
+
 ## Exemplos prontos
 
 - STDIO local: [`examples/stdio`](examples/stdio/main.go)
@@ -74,3 +74,4 @@ Este projeto é aberto e gratuito. Obrigado às empresas que apoiam o trabalho d
 - [Guia do servidor MCP](docs/mcp.md): configuração, segurança, perfis e exemplos de uso.
 - [Referência completa das ferramentas](docs/tools.md): todas as ferramentas MCP, parâmetros, permissões, prévia de confirmação, retorno e erros.
 - [Esquema estruturado das ferramentas](docs/tools.json): catálogo em JSON gerado da mesma fonte para sites e automações.
+

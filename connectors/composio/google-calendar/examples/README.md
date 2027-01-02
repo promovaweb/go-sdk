@@ -13,16 +13,6 @@ export COMPOSIO_GOOGLECALENDAR_CONNECTED_ACCOUNT_ID="ca_sua_conta"
 
 Exemplos que criam ou alteram eventos exigem também `COMPOSIO_CONFIRM_WRITE=yes`.
 
-## Como rodar cada exemplo
-
-| Exemplo | Tipo | Comando |
-| --- | --- | --- |
-| [Achar 3 horários livres](free-slots/main.go) | Leitura | `go run ./examples/free-slots` |
-| [Agendamento em linguagem natural](quick-add/main.go) | Escrita | `COMPOSIO_CONFIRM_WRITE=yes GOOGLECALENDAR_QUICK_ADD_TEXT="Alinhamento amanhã às 15h" go run ./examples/quick-add` |
-| [Resumo matinal de reuniões](morning-summary/main.go) | Leitura | `GOOGLECALENDAR_TIMEZONE="America/Sao_Paulo" go run ./examples/morning-summary` |
-| [Reagendar em lote](batch-reschedule/main.go) | Escrita | `COMPOSIO_CONFIRM_WRITE=yes GOOGLECALENDAR_EVENT_IDS="evt_1,evt_2" go run ./examples/batch-reschedule` |
-| [Auditoria de compartilhamento](acl-audit/main.go) | Leitura | `GOOGLECALENDAR_CALENDAR_ID="primary" go run ./examples/acl-audit` |
-
 <!-- apoio:inicio -->
 <!-- markdownlint-capture -->
 <!-- markdownlint-disable MD013 MD033 -->
@@ -49,3 +39,14 @@ Este projeto é aberto e gratuito. Obrigado às empresas que apoiam o trabalho d
 
 <!-- markdownlint-restore -->
 <!-- apoio:fim -->
+
+## Como rodar cada exemplo
+
+| Exemplo | Tipo | Comando |
+| --- | --- | --- |
+| [Achar 3 horários livres](free-slots/main.go) | Leitura | `go run ./examples/free-slots` |
+| [Agendamento em linguagem natural](quick-add/main.go) | Escrita | `COMPOSIO_CONFIRM_WRITE=yes GOOGLECALENDAR_QUICK_ADD_TEXT="Alinhamento amanhã às 15h" go run ./examples/quick-add` |
+| [Resumo matinal de reuniões](morning-summary/main.go) | Leitura | `GOOGLECALENDAR_TIMEZONE="America/Sao_Paulo" go run ./examples/morning-summary` |
+| [Reagendar em lote](batch-reschedule/main.go) | Escrita | `COMPOSIO_CONFIRM_WRITE=yes GOOGLECALENDAR_EVENT_IDS="evt_1,evt_2" go run ./examples/batch-reschedule` |
+| [Auditoria de compartilhamento](acl-audit/main.go) | Leitura | `GOOGLECALENDAR_CALENDAR_ID="primary" go run ./examples/acl-audit` |
+
