@@ -11,16 +11,6 @@ Servidor MCP do Composio construído sobre [`go-sdk/mcp`](https://github.com/pro
 - **Sem desvio de eventos**: `egress_url` só existe nos gatilhos quando o servidor configura explicitamente `WithEgressHosts(...)` com hosts HTTPS permitidos.
 - **Prévia completa e confirmação humana**: toda escrita, desconexão ou execução exibe serviço, conta, estado atual e argumentos completos (preservando números inteiros grandes e sem cortar destinatários), com proteção `uncertain_outcome` em falhas após envio.
 
-## Instalação
-
-```bash
-go get github.com/promovaweb/go-sdk/connectors/composio/mcp
-```
-
-## Referência das ferramentas
-
-Veja a lista completa de grupos, ferramentas, parâmetros, retornos e erros em [docs/tools.md](docs/tools.md) (e o espelho estruturado em [docs/tools.json](docs/tools.json)).
-
 <!-- apoio:inicio -->
 <!-- markdownlint-capture -->
 <!-- markdownlint-disable MD013 MD033 -->
@@ -48,7 +38,18 @@ Este projeto é aberto e gratuito. Obrigado às empresas que apoiam o trabalho d
 <!-- markdownlint-restore -->
 <!-- apoio:fim -->
 
+## Instalação
+
+```bash
+go get github.com/promovaweb/go-sdk/connectors/composio/mcp
+```
+
+## Referência das ferramentas
+
+Veja a lista completa de grupos, ferramentas, parâmetros, retornos e erros em [docs/tools.md](docs/tools.md) (e o espelho estruturado em [docs/tools.json](docs/tools.json)).
+
 ## Exemplos prontos
 
 - STDIO local: [`examples/stdio/`](examples/stdio/)
 - Streamable HTTP com OAuth 2.1: [`examples/http/`](examples/http/)
+

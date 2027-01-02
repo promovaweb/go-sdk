@@ -7,6 +7,19 @@ e este projeto adere ao [Versionamento Semântico](https://semver.org/lang/pt-BR
 
 ## [Unreleased]
 
+## [0.29.0] - 2027-01-02
+
+### Added
+- Evolução completa de `modules/calendar/v0.29.0` (100% retrocompatível):
+  - `EventType` (tipos de evento/serviços agendáveis com `Slug`, `Duration`, `SlotInterval`, `MinNotice`, `MaxAdvanceDays`, `MaxBookingsPerDay`/`Week`, `MaxSeats` para aulas/grupos, `RequiresConfirmation`, `PriceCents`, `Questions` e `CancellationMinNotice`).
+  - Reserva atômica com `HoldSlot` (TTL anti *double-booking* para agendamentos pagos), `ConfirmHold`, `Book`, `Reschedule`, `Cancel`, `MarkAttended` e `MarkNoShow`.
+  - `TeamScheduling` nos modos **Round-Robin** (união de horários + distribuição por menor carga) e **Collective** (interseção de horários de todos os anfitriões).
+  - `DateOverride` (feriados e horários especiais por data) e `ExcludedDates` em recorrências (`ExcludeOccurrence`).
+  - `ScheduledReminder` + `ProcessDueReminders` + eventos em tempo real no `runtime/events` (`calendar.booking.*`, `calendar.reminder.due`), exportação iCalendar **`.ics` (RFC 5545)** em stdlib pura (`ExportEventICS`/`ExportCalendarICS`) e hook `MeetingLinkProvider`.
+
+### Changed
+- Bloco oficial de **Apoio (StayCloud + Orkesio)** reposicionado para o topo-médio (logo após a primeira seção) em todos os `README.md` do repositório para maior visibilidade.
+
 ## [0.28.0] - 2027-01-02
 
 ### Added

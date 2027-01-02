@@ -143,6 +143,7 @@ use (
 )
 
 replace (
+	github.com/promovaweb/go-sdk/runtime/events v0.28.0 => ./runtime/events
 	github.com/promovaweb/go-sdk/connectors/stripe v0.28.0 => ./connectors/stripe
 	github.com/promovaweb/go-sdk/runtime/mcp v0.27.0 => ./runtime/mcp
 	github.com/promovaweb/go-sdk/core/tenant v0.27.0 => ./core/tenant

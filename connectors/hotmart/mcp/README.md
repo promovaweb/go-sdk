@@ -10,16 +10,6 @@ Servidor MCP da Hotmart construído sobre [`go-sdk-mcp`](https://github.com/prom
 - **Prévia completa e confirmação humana**: toda escrita e exclusão exibe ambiente, conta, dados atuais lidos da API e indicação de envio de email ao cliente.
 - **Proteção contra duplicidade**: falhas de rede, prazo, `WriteResponseError` ou HTTP 5xx após escrita retornam `uncertain_outcome` com a ferramenta de leitura que confere o estado antes de qualquer nova tentativa.
 
-## Instalação
-
-```bash
-go get github.com/promovaweb/go-sdk/connectors/hotmart/mcp
-```
-
-## Referência das ferramentas
-
-Veja a lista completa de grupos, ferramentas, parâmetros, retornos e erros em [docs/tools.md](docs/tools.md) (e o espelho estruturado em [docs/tools.json](docs/tools.json)).
-
 <!-- apoio:inicio -->
 <!-- markdownlint-capture -->
 <!-- markdownlint-disable MD013 MD033 -->
@@ -47,7 +37,18 @@ Este projeto é aberto e gratuito. Obrigado às empresas que apoiam o trabalho d
 <!-- markdownlint-restore -->
 <!-- apoio:fim -->
 
+## Instalação
+
+```bash
+go get github.com/promovaweb/go-sdk/connectors/hotmart/mcp
+```
+
+## Referência das ferramentas
+
+Veja a lista completa de grupos, ferramentas, parâmetros, retornos e erros em [docs/tools.md](docs/tools.md) (e o espelho estruturado em [docs/tools.json](docs/tools.json)).
+
 ## Exemplos prontos
 
 - STDIO local: [`examples/stdio/`](examples/stdio/)
 - Streamable HTTP com OAuth 2.1: [`examples/http/`](examples/http/)
+

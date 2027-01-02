@@ -45,3 +45,4 @@ Este projeto é aberto e gratuito. Obrigado às empresas que apoiam o trabalho d
 ## Licença
 
 Distribuído sob a licença [MIT](../LICENSE). Copyright (c) 2027 Promovaweb.
+

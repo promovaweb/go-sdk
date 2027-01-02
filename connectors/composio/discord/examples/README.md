@@ -10,19 +10,6 @@ Todos os exemplos leem `COMPOSIO_API_KEY` e a conta conectada correspondente (`C
 | [webhook-alert](webhook-alert/main.go) | Escrita | Enviar alerta por webhook oficial do Discord com `Secret` (`SendWebhook`) |
 | [direct-message](direct-message/main.go) | Escrita | Enviar mensagem direta 1-para-1 pelo bot (`SendDirectMessage`) |
 
-## Como executar
-
-```bash
-export COMPOSIO_API_KEY="sua-chave-composio"
-export COMPOSIO_DISCORDBOT_CONNECTED_ACCOUNT_ID="ca_seu_bot"
-
-# Leitura:
-DISCORD_CHANNEL_ID="111111111111111111" go run ./examples/channel-history
-
-# Escrita (exige confirmação):
-COMPOSIO_CONFIRM_WRITE=yes DISCORD_CHANNEL_ID="111111111111111111" go run ./examples/announcement-thread
-```
-
 <!-- apoio:inicio -->
 <!-- markdownlint-capture -->
 <!-- markdownlint-disable MD013 MD033 -->
@@ -49,3 +36,17 @@ Este projeto é aberto e gratuito. Obrigado às empresas que apoiam o trabalho d
 
 <!-- markdownlint-restore -->
 <!-- apoio:fim -->
+
+## Como executar
+
+```bash
+export COMPOSIO_API_KEY="sua-chave-composio"
+export COMPOSIO_DISCORDBOT_CONNECTED_ACCOUNT_ID="ca_seu_bot"
+
+# Leitura:
+DISCORD_CHANNEL_ID="111111111111111111" go run ./examples/channel-history
+
+# Escrita (exige confirmação):
+COMPOSIO_CONFIRM_WRITE=yes DISCORD_CHANNEL_ID="111111111111111111" go run ./examples/announcement-thread
+```
+

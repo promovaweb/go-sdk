@@ -17,13 +17,6 @@ SDK da Promovaweb para você integrar o Mautic no seu sistema desenvolvido em Go
 - [Testes e servidor falso](testing.md) — uso do pacote `mautictest` sem rede.
 - [Arquitetura](architecture.md) — organização dos arquivos, base genérica interna e contrato OpenAPI mantido no repositório.
 
-## Próximos passos (fora da 0.1.0)
-
-- **API v2 (`/api/v2/...`, API Platform — Mautic 7+ apenas)**: ficou fora da `0.1.0` porque não existe no Mautic 5 e 6 e não expõe rotas de ação (envio de e-mail, vínculo contato/segmento, DNC, pontos, UTM e batch). O suporte opcional à API v2 está previsto como próximo passo para instâncias exclusivamente Mautic 7+.
-- [Referência de métodos](methods.md): todos os métodos, parâmetros, constantes e erros.
-- [Servidor MCP](../mcp/docs/mcp.md): guia de segurança, grupos isolados, DNC, STDIO e HTTP + OAuth 2.1.
-- [Ferramentas do servidor MCP](../mcp/docs/tools.md): catálogo gerado com prévias reais de confirmação.
-
 <!-- apoio:inicio -->
 <!-- markdownlint-capture -->
 <!-- markdownlint-disable MD013 MD033 -->
@@ -50,3 +43,11 @@ Este projeto é aberto e gratuito. Obrigado às empresas que apoiam o trabalho d
 
 <!-- markdownlint-restore -->
 <!-- apoio:fim -->
+
+## Próximos passos (fora da 0.1.0)
+
+- **API v2 (`/api/v2/...`, API Platform — Mautic 7+ apenas)**: ficou fora da `0.1.0` porque não existe no Mautic 5 e 6 e não expõe rotas de ação (envio de e-mail, vínculo contato/segmento, DNC, pontos, UTM e batch). O suporte opcional à API v2 está previsto como próximo passo para instâncias exclusivamente Mautic 7+.
+- [Referência de métodos](methods.md): todos os métodos, parâmetros, constantes e erros.
+- [Servidor MCP](../mcp/docs/mcp.md): guia de segurança, grupos isolados, DNC, STDIO e HTTP + OAuth 2.1.
+- [Ferramentas do servidor MCP](../mcp/docs/tools.md): catálogo gerado com prévias reais de confirmação.
+
