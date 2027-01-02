@@ -50,6 +50,8 @@ O repositório é organizado em **famílias claras de módulos independentes** (
 - **[Config (`core/config`)](core/config/README.md)** — Configuração em camadas (defaults → `.env` → env → banco por tenant) com redação automática de `Secret`.
 - **[Spec (`core/spec`)](core/spec/README.md)** — Parser, validador e gerador de índice para especificações Markdown + frontmatter YAML com progresso de checklists. *(stdlib pura)*
 - **[Doctor (`core/doctor`)](core/doctor/README.md)** — Motor de diagnóstico de ambiente com checks paralelos (`EnvCheck`, `BinaryCheck`, `DirWritableCheck`, `HTTPCheck`) e relatórios JSON/Texto. *(stdlib pura)*
+- **[Brand (`core/brand`)](core/brand/README.md)** — Tokens de marca, cálculo de luminância/contraste WCAG AA/AAA e exportação CSS `:root` e JSON. *(stdlib pura)*
+- **[Scaffold (`core/scaffold`)](core/scaffold/README.md)** — Motor de templates sobre `fs.FS` com `DryRun`, helpers de casing e gravação atômica segura. *(stdlib pura)*
 
 ### [`runtime/`](runtime/README.md) — Superfícies de Entrada e Saída
 
@@ -72,6 +74,7 @@ O repositório é organizado em **famílias claras de módulos independentes** (
 - **[Queue (`infra/queue`)](infra/queue/README.md)** — Fila de jobs com agendamento (`RunAt`), dead-letter queue e `WorkerPool` *(stdlib pura)*. Drivers: [SQL (Postgres/SQLite/MySQL)](infra/queue/store/sql/README.md) · [Redis](infra/queue/store/redis/README.md) · [RabbitMQ](infra/queue/store/rabbitmq/README.md) · [Cloudflare Queues](infra/queue/store/cloudflare/README.md) · [Supabase Queues (`pgmq`)](infra/queue/store/supabase/README.md).
 - **[Jobs (`infra/jobs`)](infra/jobs/README.md)** — `Dispatcher`, `Chain` e `Batch` (`Then`/`Catch`/`Finally`) sobre `infra/queue`.
 - **[Mail (`infra/mail`)](infra/mail/README.md)** — E-mails transacionais com `Message`, `BuildMIME`, `TemplateRenderer`, `MemoryMailer` e `SMTPMailer`. *(stdlib pura)*
+- **[Media (`infra/media`)](infra/media/README.md)** — Validação por magic bytes, edição nativa de imagens em Go + corte de vídeo/áudio via `ffmpeg`/`ffprobe`/`magick` com `CheckDependencies()`. *(stdlib pura)*
 - **[Notify (`infra/notify`)](infra/notify/README.md)** — Roteador multi-canal (`Router`, `Channel`, `WebhookChannel`, `FuncChannel`, `MemoryChannel`). *(stdlib pura)*
 - **[Scheduler (`infra/scheduler`)](infra/scheduler/README.md)** — Agendador cron com parser de 5 campos, fuso horário, locks distribuídos (`MemoryLocker`, `CacheLocker`) e disparo para `infra/queue`. *(stdlib pura)*
 - **[Storage (`infra/storage`)](infra/storage/README.md)** — Armazenamento multi-tenant (`Store`, `MemoryStore`, `TenantStore`). Drivers: [Local FS](infra/storage/driver/local/README.md) · [Cloudflare R2 (SigV4)](infra/storage/driver/cloudflare/README.md) · [Supabase Storage](infra/storage/driver/supabase/README.md).
