@@ -10,6 +10,8 @@ Serviços de infraestrutura do **Promovaweb Go SDK** com núcleos em biblioteca 
 - **[`infra/jobs`](jobs/README.md)** — `Dispatcher`, `Chain` e `Batch` (`Then`/`Catch`/`Finally`) sobre `infra/queue`.
 - **[`infra/mail`](mail/README.md)** — E-mails transacionais com `Message`, `BuildMIME`, `TemplateRenderer`, `MemoryMailer` e `SMTPMailer`.
 - **[`infra/notify`](notify/README.md)** — Roteador multi-canal (`Router`, `Channel`, `WebhookChannel`, `FuncChannel`, `MemoryChannel`).
+- **[`infra/scheduler`](scheduler/README.md)** — Agendador cron com parser de 5 campos, fuso horário, locks distribuídos (`MemoryLocker`, `CacheLocker`) e integração com `infra/queue`.
+- **[`infra/storage`](storage/README.md)** — Armazenamento multi-tenant (`Store`, `MemoryStore`, `TenantStore`) com validação de chave e `MaxBytes`. Drivers: [`local`](storage/driver/local/README.md) · [`cloudflare` (R2)](storage/driver/cloudflare/README.md) · [`supabase` (Storage)](storage/driver/supabase/README.md).
 - **[`infra/workflow`](workflow/README.md)** — Workflows sequenciais e paralelos com compensação Saga (`Compensate`) e `StateStore`. Driver: [`cloudflare`](workflow/store/cloudflare/README.md).
 
 <!-- apoio:inicio -->

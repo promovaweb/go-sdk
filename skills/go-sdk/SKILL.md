@@ -31,6 +31,8 @@ Skill única do monorepo multi-módulo `github.com/promovaweb/go-sdk`. Carregue 
 - `infra/jobs` (dispatcher tipado, `Chain`, `Batch` sobre `infra/queue`): [references/jobs.md](references/jobs.md)
 - `infra/mail` (mensagens, MIME, templates, `SMTPMailer`, `MemoryMailer`): [references/mail.md](references/mail.md)
 - `infra/notify` (roteamento multi-canal: `Router`, `Channel`, `WebhookChannel`): [references/notify.md](references/notify.md)
+- `infra/scheduler` (cron de 5 campos, fuso horário, locks distribuídos, integração `infra/queue`): [references/scheduler.md](references/scheduler.md)
+- `infra/storage` (+ drivers `local`, `cloudflare` R2, `supabase`): [references/storage.md](references/storage.md)
 - `infra/workflow` (+ `store/cloudflare`, execução sequencial/paralela e compensação Saga): [references/workflow.md](references/workflow.md)
 
 ### `modules/`

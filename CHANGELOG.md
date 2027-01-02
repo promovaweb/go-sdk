@@ -7,6 +7,19 @@ e este projeto adere ao [Versionamento Semântico](https://semver.org/lang/pt-BR
 
 ## [Unreleased]
 
+## [0.11.0] - 2027-01-01
+
+### Added
+- 5 novos módulos independentes em biblioteca padrão pura (`go 1.27`, zero `replace`, testes 100% offline com `-race`, `README.md` com Apoio, `docs/modules/` e referências na skill `go-sdk`):
+  - `infra/storage/v0.11.0`: `Store`, `Signer`, `MemoryStore`, `TenantStore` *fail-closed* e validação de chaves/limites.
+  - `infra/storage/driver/local/v0.11.0`: filesystem local com gravação atômica e proteção contra path traversal e symlinks.
+  - `infra/storage/driver/cloudflare/v0.11.0`: Cloudflare R2 S3-compatível com assinatura AWS SigV4 em stdlib pura e URLs pré-assinadas.
+  - `infra/storage/driver/supabase/v0.11.0`: Supabase Storage REST API com `x-upsert`, `List`, `SignedURL` e redação de `APIKey`.
+  - `infra/scheduler/v0.11.0`: agendador cron de 5 campos com fuso horário, `MemoryLocker`, `CacheLocker` e disparo de jobs em `infra/queue`.
+
+### Changed
+- CI shardado em 4 runners paralelos (`matrix.shard`) + job dedicado `gosdk check`.
+
 ## [0.10.1] - 2027-01-01
 
 ### Added
