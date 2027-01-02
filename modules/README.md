@@ -12,6 +12,8 @@ Módulos de domínio independentes e *fail-closed* do **Promovaweb Go SDK**, con
 - **[`modules/calendar`](calendar/README.md)** — Agenda multi-tenant com recorrência, expansão por intervalo e detecção de conflitos.
 - **[`modules/kanban`](kanban/README.md)** — Quadros, colunas com limite WIP e movimentação atômica de cartões.
 - **[`modules/pipeline`](pipeline/README.md)** — Funis comerciais e operacionais com estágios, probabilidades, histórico e resumo em centavos (`int64`).
+- **[`modules/credits`](credits/README.md)** — Ledger de créditos e consumo por tenant com expiração FIFO, `Reserve`/`Commit`/`Release`, `RateTable` e `MeteredDebit` em `int64`.
+- **[`modules/licensing`](licensing/README.md)** — Chaves seriais com checksum SHA-256, ativação de assentos e verificação offline assinada com Ed25519.
 
 <!-- apoio:inicio -->
 <!-- markdownlint-capture -->

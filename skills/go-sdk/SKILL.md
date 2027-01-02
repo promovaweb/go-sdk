@@ -44,6 +44,8 @@ Skill única do monorepo multi-módulo `github.com/promovaweb/go-sdk`. Carregue 
 - `modules/calendar`: [references/modules/calendar.md](references/modules/calendar.md)
 - `modules/kanban`: [references/modules/kanban.md](references/modules/kanban.md)
 - `modules/pipeline`: [references/modules/pipeline.md](references/modules/pipeline.md)
+- `modules/credits` (ledger de créditos, lotes FIFO, reservas e `MeteredDebit`): [references/modules/credits.md](references/modules/credits.md)
+- `modules/licensing` (chaves seriais SHA-256, assentos e verificação offline Ed25519): [references/modules/licensing.md](references/modules/licensing.md)
 
 ### `connectors/` e ferramentas
 - Connector Asaas (API v3 + MCP): [references/connectors/asaas.md](references/connectors/asaas.md)
