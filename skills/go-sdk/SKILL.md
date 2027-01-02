@@ -35,6 +35,9 @@ Skill única do monorepo multi-módulo `github.com/promovaweb/go-sdk`. Carregue 
 - `infra/storage` (+ drivers `local`, `cloudflare` R2, `supabase`): [references/storage.md](references/storage.md)
 - `infra/workflow` (+ `store/cloudflare`, execução sequencial/paralela e compensação Saga): [references/workflow.md](references/workflow.md)
 
+### `ai/`
+- `ai` (+ provedores `openai`, `openrouter`, `opencode`, `StructuredOutput[T]` e `Router` com fallback): [references/ai.md](references/ai.md)
+
 ### `modules/`
 - `modules/users`: [references/modules/users.md](references/modules/users.md)
 - `modules/accounts`: [references/modules/accounts.md](references/modules/accounts.md)

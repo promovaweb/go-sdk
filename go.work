@@ -1,6 +1,10 @@
 go 1.27
 
 use (
+	./ai
+	./ai/provider/openrouter
+	./ai/provider/opencode
+	./ai/provider/openai
 	./cmd/gosdk
 	./connectors/asaas
 	./connectors/asaas/mcp
@@ -102,6 +106,7 @@ use (
 )
 
 replace (
+	github.com/promovaweb/go-sdk/ai v0.13.0 => ./ai
 	github.com/promovaweb/go-sdk/infra/storage v0.11.0 => ./infra/storage
 	github.com/promovaweb/go-sdk/infra/scheduler v0.11.0 => ./infra/scheduler
 	github.com/promovaweb/go-sdk/connectors/asaas v0.10.0 => ./connectors/asaas

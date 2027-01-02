@@ -71,6 +71,11 @@ O repositório é organizado em **famílias claras de módulos independentes** (
 - **[Storage (`infra/storage`)](infra/storage/README.md)** — Armazenamento multi-tenant (`Store`, `MemoryStore`, `TenantStore`). Drivers: [Local FS](infra/storage/driver/local/README.md) · [Cloudflare R2 (SigV4)](infra/storage/driver/cloudflare/README.md) · [Supabase Storage](infra/storage/driver/supabase/README.md).
 - **[Workflow (`infra/workflow`)](infra/workflow/README.md)** — Workflows sequenciais e paralelos com compensação Saga (`Compensate`) e `StateStore` *(stdlib pura)*. Driver: [Cloudflare Workflows + KV](infra/workflow/store/cloudflare/README.md).
 
+### [`ai/`](ai/README.md) — Inteligência Artificial e Provedores
+
+- **[AI Core (`ai`)](ai/README.md)** — Contratos unificados `Provider`, `StreamProvider`, `Embedder`, `StructuredOutput[T]`, `Router` com fallback e `MockProvider` *(stdlib pura)*.
+- **Provedores:** [OpenAI (`ai/provider/openai`)](ai/provider/openai/README.md) · [OpenRouter (`ai/provider/openrouter`)](ai/provider/openrouter/README.md) · [OpenCode (`ai/provider/opencode`)](ai/provider/opencode/README.md).
+
 ### [`modules/`](modules/README.md) — Módulos de Domínio Multi-Tenant
 
 Blocos multi-tenant *fail-closed* em biblioteca padrão pura sobre `core/identity` e `core/tenant`:
