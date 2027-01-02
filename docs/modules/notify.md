@@ -1,14 +1,14 @@
 # Módulo `notify`
 
-O módulo `github.com/promovaweb/go-sdk/notify` fornece roteamento desacoplado de notificações multi-canal escrito exclusivamente com a biblioteca padrão do Go.
+O módulo `github.com/promovaweb/go-sdk/infra/notify` fornece roteamento desacoplado de notificações multi-canal escrito exclusivamente com a biblioteca padrão do Go.
 
 ## Instalação e Dependências
 
 ```bash
-go get github.com/promovaweb/go-sdk/notify
+go get github.com/promovaweb/go-sdk/infra/notify
 ```
 
-- **Import path:** `github.com/promovaweb/go-sdk/notify`
+- **Import path:** `github.com/promovaweb/go-sdk/infra/notify`
 - **Go:** `1.27+`
 - **Dependências externas:** nenhuma (stdlib pura).
 
@@ -37,7 +37,7 @@ import (
 	"errors"
 	"fmt"
 
-	"github.com/promovaweb/go-sdk/notify"
+	"github.com/promovaweb/go-sdk/infra/notify"
 )
 
 func main() {

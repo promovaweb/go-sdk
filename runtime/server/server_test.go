@@ -15,12 +15,12 @@ import (
 	"time"
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
-	"github.com/promovaweb/go-sdk/identity"
-	sdkmcp "github.com/promovaweb/go-sdk/mcp"
-	"github.com/promovaweb/go-sdk/mcp/auth"
-	"github.com/promovaweb/go-sdk/mcp/httpserver"
-	"github.com/promovaweb/go-sdk/server"
-	"github.com/promovaweb/go-sdk/tenant"
+	"github.com/promovaweb/go-sdk/core/identity"
+	sdkmcp "github.com/promovaweb/go-sdk/runtime/mcp"
+	"github.com/promovaweb/go-sdk/runtime/mcp/auth"
+	"github.com/promovaweb/go-sdk/runtime/mcp/httpserver"
+	"github.com/promovaweb/go-sdk/runtime/server"
+	"github.com/promovaweb/go-sdk/core/tenant"
 )
 
 type staticTokenVerifier struct {

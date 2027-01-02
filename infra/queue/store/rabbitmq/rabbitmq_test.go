@@ -11,8 +11,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/promovaweb/go-sdk/queue"
-	"github.com/promovaweb/go-sdk/queue/store/rabbitmq"
+	"github.com/promovaweb/go-sdk/infra/queue"
+	"github.com/promovaweb/go-sdk/infra/queue/store/rabbitmq"
 	amqp091 "github.com/rabbitmq/amqp091-go"
 )
 

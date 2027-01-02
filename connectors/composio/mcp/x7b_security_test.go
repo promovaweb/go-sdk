@@ -10,8 +10,8 @@ import (
 
 	"github.com/promovaweb/go-sdk/connectors/composio"
 	composiomcp "github.com/promovaweb/go-sdk/connectors/composio/mcp"
-	sdkmcp "github.com/promovaweb/go-sdk/mcp"
-	"github.com/promovaweb/go-sdk/mcp/auth"
+	sdkmcp "github.com/promovaweb/go-sdk/runtime/mcp"
+	"github.com/promovaweb/go-sdk/runtime/mcp/auth"
 )
 
 // TestX7bEgressURLAllowlist verifies X7b #1: egress_url is absent from trigger

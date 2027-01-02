@@ -5,7 +5,7 @@ import (
 	"testing"
 
 	"github.com/promovaweb/go-sdk/connectors/composio"
-	"github.com/promovaweb/go-sdk/mcp/mcptest"
+	"github.com/promovaweb/go-sdk/runtime/mcp/mcptest"
 	calendarmcp "github.com/promovaweb/go-sdk/connectors/composio/google-calendar/mcp"
 )
 

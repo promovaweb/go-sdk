@@ -11,8 +11,8 @@ import (
 	"testing"
 	"time"
 
-	sdkmcp "github.com/promovaweb/go-sdk/mcp"
-	"github.com/promovaweb/go-sdk/mcp/auth"
+	sdkmcp "github.com/promovaweb/go-sdk/runtime/mcp"
+	"github.com/promovaweb/go-sdk/runtime/mcp/auth"
 )
 
 // PreviewVariant defines one test round for a tool's confirmation preview.

@@ -1,8 +1,8 @@
-# Módulo `queue/store/redis` (`github.com/promovaweb/go-sdk/queue/store/redis`)
+# Módulo `queue/store/redis` (`github.com/promovaweb/go-sdk/infra/queue/store/redis`)
 
 > **Voltar:** [Índice da Documentação](../README.md) · [Módulo `queue`](./queue.md) · [README do Módulo](../../queue/store/redis/README.md)
 
-O módulo `github.com/promovaweb/go-sdk/queue/store/redis` (pacote **`redis`**) fornece uma implementação persistente e distribuída da interface `queue.Queue` sobre **Redis**, **Valkey** ou **Dragonfly**, utilizando um cliente **RESP2/RESP3 nativo sobre `net.Conn`** escrito exclusivamente com a biblioteca padrão do Go.
+O módulo `github.com/promovaweb/go-sdk/infra/queue/store/redis` (pacote **`redis`**) fornece uma implementação persistente e distribuída da interface `queue.Queue` sobre **Redis**, **Valkey** ou **Dragonfly**, utilizando um cliente **RESP2/RESP3 nativo sobre `net.Conn`** escrito exclusivamente com a biblioteca padrão do Go.
 
 ---
 
@@ -11,13 +11,13 @@ O módulo `github.com/promovaweb/go-sdk/queue/store/redis` (pacote **`redis`**) 
 Requer **Go 1.27+**.
 
 ```bash
-go get github.com/promovaweb/go-sdk/queue/store/redis
+go get github.com/promovaweb/go-sdk/infra/queue/store/redis
 ```
 
 ### Por que vive em um submódulo próprio?
 
-- O módulo `github.com/promovaweb/go-sdk/queue` permanece focado no contrato (`Queue`, `Job`), na fila em memória (`MemoryQueue`) e no `WorkerPool`, sem carregar código de protocolo de rede.
-- `queue/store/redis/go.mod` depende **apenas** de `github.com/promovaweb/go-sdk/queue` — zero dependências externas, zero `replace` e compatibilidade imediata com qualquer servidor que fale RESP2/RESP3.
+- O módulo `github.com/promovaweb/go-sdk/infra/queue` permanece focado no contrato (`Queue`, `Job`), na fila em memória (`MemoryQueue`) e no `WorkerPool`, sem carregar código de protocolo de rede.
+- `queue/store/redis/go.mod` depende **apenas** de `github.com/promovaweb/go-sdk/infra/queue` — zero dependências externas, zero `replace` e compatibilidade imediata com qualquer servidor que fale RESP2/RESP3.
 - Permite trocar `queue.NewMemoryQueue()` (desenvolvimento e testes unitários) por `redisqueue.Dial(ctx, cfg)` (produção) sem alterar uma única linha dos handlers nem do `WorkerPool`.
 
 ---
@@ -81,8 +81,8 @@ import (
 	"log"
 	"time"
 
-	"github.com/promovaweb/go-sdk/queue"
-	redisqueue "github.com/promovaweb/go-sdk/queue/store/redis"
+	"github.com/promovaweb/go-sdk/infra/queue"
+	redisqueue "github.com/promovaweb/go-sdk/infra/queue/store/redis"
 )
 
 func main() {

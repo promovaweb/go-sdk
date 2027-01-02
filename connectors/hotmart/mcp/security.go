@@ -8,7 +8,7 @@ import (
 	"strings"
 	"time"
 
-	sdkmcp "github.com/promovaweb/go-sdk/mcp"
+	sdkmcp "github.com/promovaweb/go-sdk/runtime/mcp"
 	"github.com/promovaweb/go-sdk/connectors/hotmart"
 )
 

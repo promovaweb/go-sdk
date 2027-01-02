@@ -14,8 +14,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/promovaweb/go-sdk/workflow"
-	"github.com/promovaweb/go-sdk/workflow/store/cloudflare"
+	"github.com/promovaweb/go-sdk/infra/workflow"
+	"github.com/promovaweb/go-sdk/infra/workflow/store/cloudflare"
 )
 
 type mockCFServer struct {

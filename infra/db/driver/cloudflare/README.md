@@ -1,6 +1,6 @@
 # `db/driver/cloudflare` — Driver `database/sql` e Cliente HTTP para Cloudflare D1
 
-[![Go Reference](https://pkg.go.dev/badge/github.com/promovaweb/go-sdk/db/driver/cloudflare.svg)](https://pkg.go.dev/github.com/promovaweb/go-sdk/db/driver/cloudflare)
+[![Go Reference](https://pkg.go.dev/badge/github.com/promovaweb/go-sdk/infra/db/driver/cloudflare.svg)](https://pkg.go.dev/github.com/promovaweb/go-sdk/infra/db/driver/cloudflare)
 
 O submódulo `db/driver/cloudflare` implementa um driver `database/sql/driver` e um cliente HTTP para o **Cloudflare D1** (`POST /accounts/{account_id}/d1/database/{database_id}/query`), construído **exclusivamente com a biblioteca padrão do Go** (zero CGO e zero dependências externas).
 
@@ -11,10 +11,10 @@ Ele é 100% compatível com `sql.OpenDB(connector)` e com `db.NewMigrator`, pres
 ## Instalação e Dependências
 
 ```bash
-go get github.com/promovaweb/go-sdk/db/driver/cloudflare
+go get github.com/promovaweb/go-sdk/infra/db/driver/cloudflare
 ```
 
-- **Módulo:** `github.com/promovaweb/go-sdk/db/driver/cloudflare`
+- **Módulo:** `github.com/promovaweb/go-sdk/infra/db/driver/cloudflare`
 - **Versão mínima do Go:** `go 1.27`
 - **Dependências externas:** nenhuma (biblioteca padrão pura do Go, zero CGO).
 
@@ -33,8 +33,8 @@ import (
 	"os"
 	"time"
 
-	"github.com/promovaweb/go-sdk/db"
-	"github.com/promovaweb/go-sdk/db/driver/cloudflare"
+	"github.com/promovaweb/go-sdk/infra/db"
+	"github.com/promovaweb/go-sdk/infra/db/driver/cloudflare"
 )
 
 func main() {

@@ -6,7 +6,7 @@ package activitylog
 import (
 	"time"
 
-	"github.com/promovaweb/go-sdk/identity"
+	"github.com/promovaweb/go-sdk/core/identity"
 )
 
 // Entry represents a single immutable audit log record scoped to a tenant.

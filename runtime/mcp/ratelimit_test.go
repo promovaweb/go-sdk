@@ -7,11 +7,11 @@ import (
 	"testing"
 	"time"
 
-	sdkmcp "github.com/promovaweb/go-sdk/mcp"
-	"github.com/promovaweb/go-sdk/mcp/auth"
-	"github.com/promovaweb/go-sdk/mcp/auth/oauth"
-	"github.com/promovaweb/go-sdk/mcp/mcptest"
-	"github.com/promovaweb/go-sdk/mcp/store/memory"
+	sdkmcp "github.com/promovaweb/go-sdk/runtime/mcp"
+	"github.com/promovaweb/go-sdk/runtime/mcp/auth"
+	"github.com/promovaweb/go-sdk/runtime/mcp/auth/oauth"
+	"github.com/promovaweb/go-sdk/runtime/mcp/mcptest"
+	"github.com/promovaweb/go-sdk/runtime/mcp/store/memory"
 )
 
 // failingUserStore wraps auth.Store and fails GetUser with an unexpected error.

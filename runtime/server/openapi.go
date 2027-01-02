@@ -3,7 +3,7 @@ package server
 import (
 	"encoding/json"
 
-	sdkmcp "github.com/promovaweb/go-sdk/mcp"
+	sdkmcp "github.com/promovaweb/go-sdk/runtime/mcp"
 )
 
 // OpenAPIInfo holds the info block metadata for the generated OpenAPI 3.1 document.

@@ -1,6 +1,6 @@
 # `tenant` — Validação Multi-Tenant Fail-Closed, Contexto e Middleware `net/http`
 
-[![Go Reference](https://pkg.go.dev/badge/github.com/promovaweb/go-sdk/tenant.svg)](https://pkg.go.dev/github.com/promovaweb/go-sdk/tenant)
+[![Go Reference](https://pkg.go.dev/badge/github.com/promovaweb/go-sdk/tenant.svg)](https://pkg.go.dev/github.com/promovaweb/go-sdk/core/tenant)
 
 O pacote `tenant` oferece validação rigorosa (fail-closed) de identificadores de tenant, propagação segura via `context.Context` e middleware/extratores `net/http` construídos **exclusivamente com a biblioteca padrão do Go** (zero dependências externas).
 
@@ -11,10 +11,10 @@ Ele impede problemas clássicos de arquiteturas multi-tenant, como requisições
 ## Instalação e Dependências
 
 ```bash
-go get github.com/promovaweb/go-sdk/tenant
+go get github.com/promovaweb/go-sdk/core/tenant
 ```
 
-- **Módulo:** `github.com/promovaweb/go-sdk/tenant`
+- **Módulo:** `github.com/promovaweb/go-sdk/core/tenant`
 - **Versão mínima do Go:** `go 1.27`
 - **Dependências externas:** nenhuma (apenas `context`, `errors`, `fmt`, `net`, `net/http` e `strings`).
 
@@ -30,7 +30,7 @@ import (
 	"fmt"
 	"log"
 
-	"github.com/promovaweb/go-sdk/tenant"
+	"github.com/promovaweb/go-sdk/core/tenant"
 )
 
 func main() {
@@ -69,7 +69,7 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"github.com/promovaweb/go-sdk/tenant"
+	"github.com/promovaweb/go-sdk/core/tenant"
 )
 
 func newServer() http.Handler {

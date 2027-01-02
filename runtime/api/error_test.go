@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/promovaweb/go-sdk/api"
+	"github.com/promovaweb/go-sdk/runtime/api"
 )
 
 func TestAPIErrorSentinelsAndFormatting(t *testing.T) {

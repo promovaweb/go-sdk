@@ -1,6 +1,6 @@
-# `github.com/promovaweb/go-sdk/server`
+# `github.com/promovaweb/go-sdk/runtime/server`
 
-Servidor HTTP configurável construído diretamente sobre `github.com/promovaweb/go-sdk/mcp`, `github.com/promovaweb/go-sdk/identity` e `github.com/promovaweb/go-sdk/tenant`.
+Servidor HTTP configurável construído diretamente sobre `github.com/promovaweb/go-sdk/runtime/mcp`, `github.com/promovaweb/go-sdk/core/identity` e `github.com/promovaweb/go-sdk/core/tenant`.
 
 Expõe, a partir de uma única instância `*server.Server`:
 - `GET /healthz` e `GET /api/v1/status` para healthcheck e metadados de runtime
@@ -32,10 +32,10 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/promovaweb/go-sdk/identity"
-	sdkmcp "github.com/promovaweb/go-sdk/mcp"
-	"github.com/promovaweb/go-sdk/server"
-	"github.com/promovaweb/go-sdk/tenant"
+	"github.com/promovaweb/go-sdk/core/identity"
+	sdkmcp "github.com/promovaweb/go-sdk/runtime/mcp"
+	"github.com/promovaweb/go-sdk/runtime/server"
+	"github.com/promovaweb/go-sdk/core/tenant"
 )
 
 func main() {

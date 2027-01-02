@@ -10,7 +10,7 @@ este módulo adota [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 ### Adicionado
 
 - Spec: `../pkgspec/0002-mcp-server.md`.
-- Módulo `tasksmcp` sobre `github.com/promovaweb/go-sdk/mcp` v0.3.1 (sem `replace`) e `github.com/promovaweb/go-sdk/connectors/composio`.
+- Módulo `tasksmcp` sobre `github.com/promovaweb/go-sdk/runtime/mcp` v0.3.1 (sem `replace`) e `github.com/promovaweb/go-sdk/connectors/composio`.
 - `AccountRegistry` isolado por `subject` com `APIKey`, `UserID` e `ConnectedAccountID` fixos, validação de posse e toolkit `googletasks` no servidor e restrição ao host oficial `https://backend.composio.dev` (salvo `WithCustomHosts()`).
 - Perfil padrão somente leitura com leitura de contas, listas, detalhe de lista, tarefas por lista, pendências, tarefas atrasadas em `America/Sao_Paulo` e detalhe de tarefa, conferência de ID devolvido e conteúdo externo em `Untrusted`.
 - Grupos isolados desligados por padrão `tasks_write` (`WithTasksWrite()`) e `permanent_delete` (`WithPermanentDelete()`) sob confirmação humana completa, aviso de ocultação em `tasks_clear_completed_tasks`, contagem de subtarefas/ocultas, avisos de tarefas atribuídas pelo Google Docs/Chat, limites Unicode de título e notas, recusa de prazo com horário e `uncertain_outcome` em falhas 5xx/rede ou respostas sem confirmação.

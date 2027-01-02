@@ -1,14 +1,14 @@
 # Módulo `mail`
 
-O módulo `github.com/promovaweb/go-sdk/mail` oferece uma abstração de envio de e-mails transacionais escrita exclusivamente com a biblioteca padrão do Go (`go 1.27`, zero dependências externas).
+O módulo `github.com/promovaweb/go-sdk/infra/mail` oferece uma abstração de envio de e-mails transacionais escrita exclusivamente com a biblioteca padrão do Go (`go 1.27`, zero dependências externas).
 
 ## Instalação e Dependências
 
 ```bash
-go get github.com/promovaweb/go-sdk/mail
+go get github.com/promovaweb/go-sdk/infra/mail
 ```
 
-- **Import path:** `github.com/promovaweb/go-sdk/mail`
+- **Import path:** `github.com/promovaweb/go-sdk/infra/mail`
 - **Go:** `1.27+`
 - **Dependências externas:** nenhuma.
 

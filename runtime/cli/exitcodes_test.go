@@ -6,7 +6,7 @@ import (
 	"os"
 	"testing"
 
-	"github.com/promovaweb/go-sdk/cli"
+	"github.com/promovaweb/go-sdk/runtime/cli"
 )
 
 func TestExitCodesUniqueAndDescribed(t *testing.T) {

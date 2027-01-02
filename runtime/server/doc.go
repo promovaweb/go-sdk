@@ -1,5 +1,5 @@
 // Package server provides a configurable HTTP server built directly on top of
-// github.com/promovaweb/go-sdk/mcp, github.com/promovaweb/go-sdk/identity, and
+// github.com/promovaweb/go-sdk/runtime/mcp, github.com/promovaweb/go-sdk/core/identity, and
 // github.com/promovaweb/go-sdk/tenant.
 //
 // It serves:

@@ -1,8 +1,8 @@
 # `queue/store/cloudflare` — Backend Cloudflare Queues para `queue.Queue`
 
-[![Go Reference](https://pkg.go.dev/badge/github.com/promovaweb/go-sdk/queue/store/cloudflare.svg)](https://pkg.go.dev/github.com/promovaweb/go-sdk/queue/store/cloudflare)
+[![Go Reference](https://pkg.go.dev/badge/github.com/promovaweb/go-sdk/infra/queue/store/cloudflare.svg)](https://pkg.go.dev/github.com/promovaweb/go-sdk/infra/queue/store/cloudflare)
 
-O submódulo `queue/store/cloudflare` implementa a interface `queue.Queue` sobre a **Cloudflare Queues REST API** (Pull Consumer API: `/messages`, `/messages/batch`, `/messages/pull` e `/messages/ack`), utilizando **apenas a biblioteca padrão do Go** além de `github.com/promovaweb/go-sdk/queue`.
+O submódulo `queue/store/cloudflare` implementa a interface `queue.Queue` sobre a **Cloudflare Queues REST API** (Pull Consumer API: `/messages`, `/messages/batch`, `/messages/pull` e `/messages/ack`), utilizando **apenas a biblioteca padrão do Go** além de `github.com/promovaweb/go-sdk/infra/queue`.
 
 Ele permite conectar o `queue.WorkerPool` diretamente a filas gerenciadas na Cloudflare sem SDKs proprietários, com suporte a agendamento com `delay_seconds`, controle de `lease_id` thread-safe, retry com atraso, encaminhamento para Dead-Letter Queue (DLQ) e redação automática do `APIToken` em qualquer erro retornado.
 
@@ -11,12 +11,12 @@ Ele permite conectar o `queue.WorkerPool` diretamente a filas gerenciadas na Clo
 ## Instalação e Dependências
 
 ```bash
-go get github.com/promovaweb/go-sdk/queue/store/cloudflare
+go get github.com/promovaweb/go-sdk/infra/queue/store/cloudflare
 ```
 
-- **Módulo:** `github.com/promovaweb/go-sdk/queue/store/cloudflare`
+- **Módulo:** `github.com/promovaweb/go-sdk/infra/queue/store/cloudflare`
 - **Versão mínima do Go:** `go 1.27`
-- **Dependências:** `github.com/promovaweb/go-sdk/queue` e biblioteca padrão do Go (zero dependências externas).
+- **Dependências:** `github.com/promovaweb/go-sdk/infra/queue` e biblioteca padrão do Go (zero dependências externas).
 
 ---
 
@@ -45,8 +45,8 @@ import (
 	"os/signal"
 	"time"
 
-	"github.com/promovaweb/go-sdk/queue"
-	cfqueue "github.com/promovaweb/go-sdk/queue/store/cloudflare"
+	"github.com/promovaweb/go-sdk/infra/queue"
+	cfqueue "github.com/promovaweb/go-sdk/infra/queue/store/cloudflare"
 )
 
 func main() {

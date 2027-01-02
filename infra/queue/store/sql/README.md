@@ -1,8 +1,8 @@
 # `queue/store/sql` — Fila Persistente sobre `database/sql` (PostgreSQL, SQLite e MySQL)
 
-[![Go Reference](https://pkg.go.dev/badge/github.com/promovaweb/go-sdk/queue/store/sql.svg)](https://pkg.go.dev/github.com/promovaweb/go-sdk/queue/store/sql)
+[![Go Reference](https://pkg.go.dev/badge/github.com/promovaweb/go-sdk/infra/queue/store/sql.svg)](https://pkg.go.dev/github.com/promovaweb/go-sdk/infra/queue/store/sql)
 
-O submódulo `queue/store/sql` (pacote `sqlstore`) implementa a interface `queue.Queue` do módulo `github.com/promovaweb/go-sdk/queue` diretamente sobre `database/sql`, sem CGO e sem acoplamento a um driver específico.
+O submódulo `queue/store/sql` (pacote `sqlstore`) implementa a interface `queue.Queue` do módulo `github.com/promovaweb/go-sdk/infra/queue` diretamente sobre `database/sql`, sem CGO e sem acoplamento a um driver específico.
 
 Você conecta qualquer driver compatível com `database/sql` para **PostgreSQL**, **SQLite** ou **MySQL**, escolhe o `Dialect` correspondente e usa o mesmo `queue.WorkerPool` com persistência transacional, agendamento futuro (`RunAt`), *visibility timeout*, dead-letter queue, reenvio de jobs mortos (`RequeueDead`) e métricas (`Stats`).
 
@@ -11,13 +11,13 @@ Você conecta qualquer driver compatível com `database/sql` para **PostgreSQL**
 ## Instalação e Dependências
 
 ```bash
-go get github.com/promovaweb/go-sdk/queue/store/sql
+go get github.com/promovaweb/go-sdk/infra/queue/store/sql
 ```
 
-- **Módulo:** `github.com/promovaweb/go-sdk/queue/store/sql`
+- **Módulo:** `github.com/promovaweb/go-sdk/infra/queue/store/sql`
 - **Pacote Go:** `sqlstore`
 - **Versão mínima do Go:** `go 1.27`
-- **Dependências:** apenas `database/sql` (biblioteca padrão) e `github.com/promovaweb/go-sdk/queue` (zero CGO).
+- **Dependências:** apenas `database/sql` (biblioteca padrão) e `github.com/promovaweb/go-sdk/infra/queue` (zero CGO).
 - **Driver SQL:** traga o driver de sua preferência na aplicação (`pgx/v5/stdlib`, `modernc.org/sqlite`, `go-sql-driver/mysql`, etc.).
 
 ---
@@ -38,8 +38,8 @@ import (
 	"time"
 
 	_ "github.com/jackc/pgx/v5/stdlib"
-	"github.com/promovaweb/go-sdk/queue"
-	sqlstore "github.com/promovaweb/go-sdk/queue/store/sql"
+	"github.com/promovaweb/go-sdk/infra/queue"
+	sqlstore "github.com/promovaweb/go-sdk/infra/queue/store/sql"
 )
 
 func main() {

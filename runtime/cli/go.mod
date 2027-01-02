@@ -1,4 +1,4 @@
-module github.com/promovaweb/go-sdk/cli
+module github.com/promovaweb/go-sdk/runtime/cli
 
 go 1.27
 

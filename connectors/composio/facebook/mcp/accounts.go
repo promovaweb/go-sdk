@@ -10,7 +10,7 @@ import (
 
 	"github.com/promovaweb/go-sdk/connectors/composio"
 	facebook "github.com/promovaweb/go-sdk/connectors/composio/facebook"
-	"github.com/promovaweb/go-sdk/mcp/accounts"
+	"github.com/promovaweb/go-sdk/runtime/mcp/accounts"
 )
 
 const (

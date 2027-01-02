@@ -1,8 +1,8 @@
 # `workflow/store/cloudflare`: Cloudflare Workers KV `StateStore` e Cliente Cloudflare Workflows
 
-[![Go Reference](https://pkg.go.dev/badge/github.com/promovaweb/go-sdk/workflow/store/cloudflare.svg)](https://pkg.go.dev/github.com/promovaweb/go-sdk/workflow/store/cloudflare)
+[![Go Reference](https://pkg.go.dev/badge/github.com/promovaweb/go-sdk/infra/workflow/store/cloudflare.svg)](https://pkg.go.dev/github.com/promovaweb/go-sdk/infra/workflow/store/cloudflare)
 
-O submódulo `workflow/store/cloudflare` fornece duas integrações oficiais para o módulo `workflow` utilizando **apenas a biblioteca padrão do Go** e `github.com/promovaweb/go-sdk/workflow` (zero dependências externas):
+O submódulo `workflow/store/cloudflare` fornece duas integrações oficiais para o módulo `workflow` utilizando **apenas a biblioteca padrão do Go** e `github.com/promovaweb/go-sdk/infra/workflow` (zero dependências externas):
 
 - **`KVStateStore`**: implementa `workflow.StateStore` (`Save` e `Get`) persistindo `workflow.ExecutionReport` em JSON na **Cloudflare Workers KV REST API**.
 - **`WorkflowsClient`**: cliente leve para disparar, consultar e enviar eventos para instâncias na **Cloudflare Workflows REST API**.
@@ -12,12 +12,12 @@ O submódulo `workflow/store/cloudflare` fornece duas integrações oficiais par
 ## Instalação e Dependências
 
 ```bash
-go get github.com/promovaweb/go-sdk/workflow/store/cloudflare
+go get github.com/promovaweb/go-sdk/infra/workflow/store/cloudflare
 ```
 
-- **Módulo:** `github.com/promovaweb/go-sdk/workflow/store/cloudflare`
+- **Módulo:** `github.com/promovaweb/go-sdk/infra/workflow/store/cloudflare`
 - **Versão mínima do Go:** `go 1.27`
-- **Dependências:** `github.com/promovaweb/go-sdk/workflow` + standard library.
+- **Dependências:** `github.com/promovaweb/go-sdk/infra/workflow` + standard library.
 
 ---
 
@@ -31,8 +31,8 @@ import (
 	"fmt"
 	"os"
 
-	"github.com/promovaweb/go-sdk/workflow"
-	wfcf "github.com/promovaweb/go-sdk/workflow/store/cloudflare"
+	"github.com/promovaweb/go-sdk/infra/workflow"
+	wfcf "github.com/promovaweb/go-sdk/infra/workflow/store/cloudflare"
 )
 
 func main() {
@@ -85,7 +85,7 @@ import (
 	"fmt"
 	"os"
 
-	wfcf "github.com/promovaweb/go-sdk/workflow/store/cloudflare"
+	wfcf "github.com/promovaweb/go-sdk/infra/workflow/store/cloudflare"
 )
 
 func main() {

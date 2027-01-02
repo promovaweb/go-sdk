@@ -10,8 +10,8 @@ import (
 
 	"github.com/promovaweb/go-sdk/connectors/composio"
 	facebookmcp "github.com/promovaweb/go-sdk/connectors/composio/facebook/mcp"
-	sdkmcp "github.com/promovaweb/go-sdk/mcp"
-	"github.com/promovaweb/go-sdk/mcp/mcptest"
+	sdkmcp "github.com/promovaweb/go-sdk/runtime/mcp"
+	"github.com/promovaweb/go-sdk/runtime/mcp/mcptest"
 )
 
 // fixedClock returns a deterministic UTC timestamp (2027-01-01T12:00:00Z) so

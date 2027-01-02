@@ -8,7 +8,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/promovaweb/go-sdk/mcp/auth"
+	"github.com/promovaweb/go-sdk/runtime/mcp/auth"
 )
 
 // storedAuthCode wraps a CodeRecord with single-use and replay tracking flags.

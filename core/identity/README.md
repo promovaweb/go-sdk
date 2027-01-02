@@ -1,6 +1,6 @@
 # `identity` — Modelo de Ator Imutável e Propagação via `context.Context`
 
-[![Go Reference](https://pkg.go.dev/badge/github.com/promovaweb/go-sdk/identity.svg)](https://pkg.go.dev/github.com/promovaweb/go-sdk/identity)
+[![Go Reference](https://pkg.go.dev/badge/github.com/promovaweb/go-sdk/identity.svg)](https://pkg.go.dev/github.com/promovaweb/go-sdk/core/identity)
 
 O pacote `identity` fornece um modelo de ator (`Actor`) imutável, tipado e seguro para propagação via `context.Context`, construído **exclusivamente com a biblioteca padrão do Go** (zero dependências externas).
 
@@ -11,10 +11,10 @@ Ele resolve um problema recorrente em APIs, workers e sistemas multi-tenant: rep
 ## Instalação e Dependências
 
 ```bash
-go get github.com/promovaweb/go-sdk/identity
+go get github.com/promovaweb/go-sdk/core/identity
 ```
 
-- **Módulo:** `github.com/promovaweb/go-sdk/identity`
+- **Módulo:** `github.com/promovaweb/go-sdk/core/identity`
 - **Versão mínima do Go:** `go 1.27`
 - **Dependências externas:** nenhuma (apenas `context`, `maps` e `slices` da standard library).
 
@@ -29,7 +29,7 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/promovaweb/go-sdk/identity"
+	"github.com/promovaweb/go-sdk/core/identity"
 )
 
 func main() {
@@ -73,7 +73,7 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"github.com/promovaweb/go-sdk/identity"
+	"github.com/promovaweb/go-sdk/core/identity"
 )
 
 // AuthMiddleware injeta um ator autenticado no contexto da requisição.

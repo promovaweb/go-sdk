@@ -39,30 +39,39 @@ O **Promovaweb Go SDK** reúne blocos independentes, testados 100% offline e pro
 
 ## O que já vem pronto
 
-### Fundação
+O repositório é organizado em **famílias claras de módulos independentes** (cada pacote possui seu próprio `go.mod` e `README.md`):
 
-- **[Identity (`identity`)](identity/README.md)** — Usuários, serviços e agentes com papéis, escopos e propagação segura em `context.Context`. *(stdlib pura, zero deps)*
-- **[Tenant (`tenant`)](tenant/README.md)** — Isolamento multi-tenant *fail-closed* com validação estrita de ID e middleware `net/http`. *(stdlib pura, zero deps)*
-- **[Vault (`vault`)](vault/README.md)** — Cofre cifrado AES-256-GCM multiconta, rotação de chave mestra, redação em logs e `settings.toml`.
-- **[API (`api`)](api/README.md)** — Cliente HTTP REST reutilizável com `Secret` redigido, `APIError`, `Page[T]` e retry seguro apenas em `GET`/`HEAD`. *(stdlib pura)*
-- **[Webhooks (`webhooks`)](webhooks/README.md)** — Assinatura/verificação HMAC-SHA256 em tempo constante, proteção contra replay, deduplicação e `Dispatcher` outbound. *(stdlib pura)*
-- **[Mail (`mail`)](mail/README.md)** — E-mails transacionais com `Message`, `BuildMIME`, `TemplateRenderer`, `MemoryMailer` e `SMTPMailer`. *(stdlib pura)*
-- **[Notify (`notify`)](notify/README.md)** — Roteador multi-canal (`Router`, `Channel`, `WebhookChannel`, `FuncChannel`, `MemoryChannel`) com agregação de falhas parciais. *(stdlib pura)*
-- **[DB (`db`)](db/README.md)** — Migrador SQL sobre `database/sql` (`Up`/`Down`/`Pending`), `WithTx`, `HealthCheck` e `TenantScope` *fail-closed* *(stdlib pura, zero CGO)*. Drivers: [Cloudflare D1](db/driver/cloudflare/README.md) · [Supabase (Postgres + PostgREST API)](db/driver/supabase/README.md).
-- **[Cache (`cache`)](cache/README.md)** — `Store`, `MemoryStore` thread-safe com TTL/LRU, `NamespacedStore` por tenant e `Remember[T]` *(stdlib pura)*. Driver: [Cloudflare Workers KV](cache/store/cloudflare/README.md).
-- **[Queue (`queue`)](queue/README.md)** — Fila de jobs com agendamento (`RunAt`), dead-letter queue e `WorkerPool` com backoff exponencial e shutdown gracioso *(stdlib pura)*. Drivers: [SQL (Postgres/SQLite/MySQL)](queue/store/sql/README.md) · [Redis](queue/store/redis/README.md) · [RabbitMQ](queue/store/rabbitmq/README.md) · [Cloudflare Queues](queue/store/cloudflare/README.md) · [Supabase Queues (pgmq API + Postgres)](queue/store/supabase/README.md).
-- **[Workflow (`workflow`)](workflow/README.md)** — Motor de workflows sequenciais e paralelos com compensação automática (Saga rollback), timeout por etapa e `StateStore` *(stdlib pura)*. Driver: [Cloudflare Workflows + KV](workflow/store/cloudflare/README.md).
+### [`core/`](core/README.md) — Fundação e Utilitários Puros
 
-### Superfícies de entrega
+- **[Identity (`core/identity`)](core/identity/README.md)** — Usuários, serviços e agentes com papéis, escopos e propagação segura em `context.Context`. *(stdlib pura)*
+- **[Tenant (`core/tenant`)](core/tenant/README.md)** — Isolamento multi-tenant *fail-closed* com validação estrita de ID e middleware `net/http`. *(stdlib pura)*
+- **[Vault (`core/vault`)](core/vault/README.md)** — Cofre cifrado AES-256-GCM multiconta, rotação de chave mestra, redação em logs e `settings.toml`.
+- **[Authz (`core/authz`)](core/authz/README.md)** — Permissões com wildcards, papéis multi-tenant, `Gate`, `Policy` e middlewares `net/http`.
+- **[Config (`core/config`)](core/config/README.md)** — Configuração em camadas (defaults → `.env` → env → banco por tenant) com redação automática de `Secret`.
 
-- **[MCP (`mcp`)](mcp/README.md)** + **[SQLite Store (`mcp/store/sqlite`)](mcp/store/sqlite/README.md)** — Servidor MCP (STDIO e Streamable HTTP) com OAuth 2.1, permissões em duas camadas, confirmações com prévia, Resources, Prompts, Completion, `Catalog()` e execução in-process. *(nunca puxa CLI nem TUI)*
-- **[CLI (`cli`)](cli/README.md)** — Motor de CLIs com saída `--json`, descrição OpenCLI, documentação embutida `--skill`, autocomplete e exit codes padronizados.
-- **[TUI (`tui`)](tui/README.md)** — Motor visual em Bubble Tea v2 com shell, componentes, overlays, tema *modern unix* e testes por frame.
-- **[Server (`server`)](server/README.md)** — Servidor HTTP unificado com `/api/v1`, OpenAPI 3.1 automático, SPA embutida e endpoint `/mcp`.
+### [`runtime/`](runtime/README.md) — Superfícies de Entrada e Saída
 
-### Módulos de domínio (`modules/`)
+- **[MCP (`runtime/mcp`)](runtime/mcp/README.md)** + **[SQLite Store (`runtime/mcp/store/sqlite`)](runtime/mcp/store/sqlite/README.md)** — Servidor MCP (STDIO e Streamable HTTP) com OAuth 2.1, permissões em duas camadas, confirmações com prévia, Resources, Prompts, Completion, `Catalog()` e execução in-process.
+- **[CLI (`runtime/cli`)](runtime/cli/README.md)** — Motor de CLIs com saída `--json`, descrição OpenCLI, documentação embutida `--skill`, autocomplete e exit codes padronizados.
+- **[TUI (`runtime/tui`)](runtime/tui/README.md)** — Motor visual em Bubble Tea v2 com shell, componentes, overlays, tema e testes por frame.
+- **[Server (`runtime/server`)](runtime/server/README.md)** — Servidor HTTP unificado com `/api/v1`, OpenAPI 3.1 automático, SPA embutida e endpoint `/mcp`.
+- **[Router (`runtime/router`)](runtime/router/README.md)** — Roteador sobre `http.ServeMux` com grupos aninhados, `Resource`, rotas nomeadas e helpers JSON. *(stdlib pura)*
+- **[API (`runtime/api`)](runtime/api/README.md)** — Cliente HTTP REST reutilizável com `Secret` redigido, `APIError`, `Page[T]` e retry seguro apenas em `GET`/`HEAD`. *(stdlib pura)*
+- **[Webhooks (`runtime/webhooks`)](runtime/webhooks/README.md)** — Assinatura/verificação HMAC-SHA256 em tempo constante, proteção contra replay, deduplicação e `Dispatcher` outbound. *(stdlib pura)*
 
-Blocos multi-tenant *fail-closed* estilo Spatie em biblioteca padrão pura sobre `identity/` e `tenant/`:
+### [`infra/`](infra/README.md) — Infraestrutura e Drivers Plugáveis
+
+- **[DB (`infra/db`)](infra/db/README.md)** — Migrador SQL (`Migrator`), `WithTx`, `HealthCheck` e `TenantScope` *fail-closed* *(stdlib pura, zero CGO)*. Drivers: [Cloudflare D1](infra/db/driver/cloudflare/README.md) · [Supabase (Postgres + PostgREST API)](infra/db/driver/supabase/README.md).
+- **[Cache (`infra/cache`)](infra/cache/README.md)** — `Store`, `MemoryStore` com TTL/LRU, `NamespacedStore` e `Remember[T]` *(stdlib pura)*. Driver: [Cloudflare Workers KV](infra/cache/store/cloudflare/README.md).
+- **[Queue (`infra/queue`)](infra/queue/README.md)** — Fila de jobs com agendamento (`RunAt`), dead-letter queue e `WorkerPool` *(stdlib pura)*. Drivers: [SQL (Postgres/SQLite/MySQL)](infra/queue/store/sql/README.md) · [Redis](infra/queue/store/redis/README.md) · [RabbitMQ](infra/queue/store/rabbitmq/README.md) · [Cloudflare Queues](infra/queue/store/cloudflare/README.md) · [Supabase Queues (`pgmq`)](infra/queue/store/supabase/README.md).
+- **[Jobs (`infra/jobs`)](infra/jobs/README.md)** — `Dispatcher`, `Chain` e `Batch` (`Then`/`Catch`/`Finally`) sobre `infra/queue`.
+- **[Mail (`infra/mail`)](infra/mail/README.md)** — E-mails transacionais com `Message`, `BuildMIME`, `TemplateRenderer`, `MemoryMailer` e `SMTPMailer`. *(stdlib pura)*
+- **[Notify (`infra/notify`)](infra/notify/README.md)** — Roteador multi-canal (`Router`, `Channel`, `WebhookChannel`, `FuncChannel`, `MemoryChannel`). *(stdlib pura)*
+- **[Workflow (`infra/workflow`)](infra/workflow/README.md)** — Workflows sequenciais e paralelos com compensação Saga (`Compensate`) e `StateStore` *(stdlib pura)*. Driver: [Cloudflare Workflows + KV](infra/workflow/store/cloudflare/README.md).
+
+### [`modules/`](modules/README.md) — Módulos de Domínio Multi-Tenant
+
+Blocos multi-tenant *fail-closed* em biblioteca padrão pura sobre `core/identity` e `core/tenant`:
 
 - **[Users (`modules/users`)](modules/users/README.md)** — Gestão de usuários, status, papéis e ponte direta para `identity.Actor`.
 - **[Teams (`modules/teams`)](modules/teams/README.md)** — Equipes, papéis por equipe, proteção do último `owner` e convites com expiração.
@@ -73,7 +82,7 @@ Blocos multi-tenant *fail-closed* estilo Spatie em biblioteca padrão pura sobre
 - **[Kanban (`modules/kanban`)](modules/kanban/README.md)** — Quadros, colunas com limite WIP e movimentação atômica de cartões.
 - **[Pipeline (`modules/pipeline`)](modules/pipeline/README.md)** — Funis com estágios, probabilidades, histórico de transições e resumo ponderado em centavos.
 
-### Conectores prontos
+### [`connectors/`](connectors/README.md) — Integrações Externas e Servidores MCP
 
 - **Com servidor MCP nativo:** [Asaas](connectors/asaas/README.md) ([MCP](connectors/asaas/mcp/README.md)) · [Orkesio](connectors/orkesio/README.md) ([MCP](connectors/orkesio/mcp/README.md)) · [Hotmart](connectors/hotmart/README.md) ([MCP](connectors/hotmart/mcp/README.md))
 - **Conectores diretos (stdlib pura):** [ClickUp](connectors/clickup/README.md) · [Chatwoot](connectors/chatwoot/README.md) · [Mautic](connectors/mautic/README.md) · [n8n](connectors/n8n/README.md) · [Supabase](connectors/supabase/README.md) · [Brevo](connectors/brevo/README.md) · [HubSpot](connectors/hubspot/README.md) · [Todoist](connectors/todoist/README.md) · [Eduzz](connectors/eduzz/README.md) · [Herdr Core](connectors/herdr/README.md)
@@ -107,13 +116,13 @@ Depois, abra o guia passo a passo com tudo o que seu agente consegue fazer por v
 Instale apenas os blocos que o seu projeto precisa:
 
 ```bash
-go get github.com/promovaweb/go-sdk/identity
-go get github.com/promovaweb/go-sdk/tenant
-go get github.com/promovaweb/go-sdk/vault
-go get github.com/promovaweb/go-sdk/mcp
-go get github.com/promovaweb/go-sdk/cli
-go get github.com/promovaweb/go-sdk/tui
-go get github.com/promovaweb/go-sdk/server
+go get github.com/promovaweb/go-sdk/core/identity
+go get github.com/promovaweb/go-sdk/core/tenant
+go get github.com/promovaweb/go-sdk/core/vault
+go get github.com/promovaweb/go-sdk/runtime/mcp
+go get github.com/promovaweb/go-sdk/runtime/cli
+go get github.com/promovaweb/go-sdk/runtime/tui
+go get github.com/promovaweb/go-sdk/runtime/server
 ```
 
 ---

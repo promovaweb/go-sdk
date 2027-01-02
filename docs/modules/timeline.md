@@ -10,7 +10,7 @@ go get github.com/promovaweb/go-sdk/modules/timeline
 
 - **Import path:** `github.com/promovaweb/go-sdk/modules/timeline`
 - **Go:** `1.27+`
-- **Dependências:** `github.com/promovaweb/go-sdk/identity` e `github.com/promovaweb/go-sdk/tenant`
+- **Dependências:** `github.com/promovaweb/go-sdk/core/identity` e `github.com/promovaweb/go-sdk/core/tenant`
 
 ---
 

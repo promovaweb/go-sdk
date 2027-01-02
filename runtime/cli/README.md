@@ -1,8 +1,8 @@
-# `github.com/promovaweb/go-sdk/cli`
+# `github.com/promovaweb/go-sdk/runtime/cli`
 
 Pacote Go para construção de CLIs declarativas com registro único de comandos, parser determinístico, árvore Cobra, renderização de `--help`, geração de especificação OpenCLI 0.1 (`--opencli`), autocompletar standalone para Bash/Zsh/Fish, documentação embutida (`--skill`), helpers de entrada de terminal (`ReadSecret`, `Confirm`), formatação ANSI/JSON e códigos de saída semânticos fixos.
 
-Inclui também o subpacote `github.com/promovaweb/go-sdk/cli/skill` para servir documentação embutida e gerar referência Markdown a partir do registro de comandos.
+Inclui também o subpacote `github.com/promovaweb/go-sdk/runtime/cli/skill` para servir documentação embutida e gerar referência Markdown a partir do registro de comandos.
 
 ## Instalação
 
@@ -21,8 +21,8 @@ import (
 	"fmt"
 	"os"
 
-	"github.com/promovaweb/go-sdk/cli"
-	"github.com/promovaweb/go-sdk/cli/skill"
+	"github.com/promovaweb/go-sdk/runtime/cli"
+	"github.com/promovaweb/go-sdk/runtime/cli/skill"
 )
 
 func main() {
@@ -275,7 +275,7 @@ Códigos de saída semânticos fixos definidos em `exitcodes.go` (tipo `ExitCode
 - `func ReadSecret(label string, stdin *os.File, stderr io.Writer) (string, error)` — Lê segredo sem eco em TTY ou da primeira linha de stdin.
 - `func Confirm(question string, fallback bool, stdin *os.File, stderr io.Writer) bool` — Pergunta sim/não em TTY; fora de TTY retorna `fallback`.
 
-## Subpacote `github.com/promovaweb/go-sdk/cli/skill`
+## Subpacote `github.com/promovaweb/go-sdk/runtime/cli/skill`
 
 Serve documentação embutida (`--skill [topic]`) e gera a referência Markdown diretamente do registro `*cli.Command`.
 

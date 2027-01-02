@@ -1,20 +1,20 @@
 # `cache/store/cloudflare`: Driver Cloudflare Workers KV para `cache.Store`
 
-[![Go Reference](https://pkg.go.dev/badge/github.com/promovaweb/go-sdk/cache/store/cloudflare.svg)](https://pkg.go.dev/badge/github.com/promovaweb/go-sdk/cache/store/cloudflare)
+[![Go Reference](https://pkg.go.dev/badge/github.com/promovaweb/go-sdk/infra/cache/store/cloudflare.svg)](https://pkg.go.dev/badge/github.com/promovaweb/go-sdk/infra/cache/store/cloudflare)
 
-O submódulo `cache/store/cloudflare` implementa a interface `cache.Store` sobre a **Cloudflare Workers KV REST API** utilizando **exclusivamente a biblioteca padrão do Go** além de `github.com/promovaweb/go-sdk/cache` (zero dependências externas).
+O submódulo `cache/store/cloudflare` implementa a interface `cache.Store` sobre a **Cloudflare Workers KV REST API** utilizando **exclusivamente a biblioteca padrão do Go** além de `github.com/promovaweb/go-sdk/infra/cache` (zero dependências externas).
 
 ---
 
 ## Instalação e Dependências
 
 ```bash
-go get github.com/promovaweb/go-sdk/cache/store/cloudflare
+go get github.com/promovaweb/go-sdk/infra/cache/store/cloudflare
 ```
 
-- **Módulo:** `github.com/promovaweb/go-sdk/cache/store/cloudflare`
+- **Módulo:** `github.com/promovaweb/go-sdk/infra/cache/store/cloudflare`
 - **Versão mínima do Go:** `go 1.27`
-- **Dependências:** apenas `github.com/promovaweb/go-sdk/cache` e biblioteca padrão do Go.
+- **Dependências:** apenas `github.com/promovaweb/go-sdk/infra/cache` e biblioteca padrão do Go.
 
 ---
 
@@ -29,8 +29,8 @@ import (
 	"os"
 	"time"
 
-	"github.com/promovaweb/go-sdk/cache"
-	"github.com/promovaweb/go-sdk/cache/store/cloudflare"
+	"github.com/promovaweb/go-sdk/infra/cache"
+	"github.com/promovaweb/go-sdk/infra/cache/store/cloudflare"
 )
 
 type User struct {

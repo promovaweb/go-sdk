@@ -10,8 +10,8 @@ import (
 	"testing"
 
 	"github.com/promovaweb/go-sdk/connectors/composio"
-	sdkmcp "github.com/promovaweb/go-sdk/mcp"
-	"github.com/promovaweb/go-sdk/mcp/accounts"
+	sdkmcp "github.com/promovaweb/go-sdk/runtime/mcp"
+	"github.com/promovaweb/go-sdk/runtime/mcp/accounts"
 	instagram "github.com/promovaweb/go-sdk/connectors/composio/instagram"
 )
 

@@ -1,6 +1,6 @@
 # `cache`: Cache em Memória, Namespaces e Helpers Genéricos JSON
 
-[![Go Reference](https://pkg.go.dev/badge/github.com/promovaweb/go-sdk/cache.svg)](https://pkg.go.dev/github.com/promovaweb/go-sdk/cache)
+[![Go Reference](https://pkg.go.dev/badge/github.com/promovaweb/go-sdk/cache.svg)](https://pkg.go.dev/github.com/promovaweb/go-sdk/infra/cache)
 
 O pacote `cache` fornece uma abstração minimalista de cache (`Store`) construída **exclusivamente com a biblioteca padrão do Go** (zero dependências externas), incluindo uma implementação em memória segura para concorrência (`MemoryStore`) com TTL, eviction LRU determinística, cópia defensiva de bytes, isolamento por namespace/tenant (`NamespacedStore`) e helpers genéricos JSON (`GetJSON`, `SetJSON` e `Remember`).
 
@@ -9,10 +9,10 @@ O pacote `cache` fornece uma abstração minimalista de cache (`Store`) constru�
 ## Instalação e Dependências
 
 ```bash
-go get github.com/promovaweb/go-sdk/cache
+go get github.com/promovaweb/go-sdk/infra/cache
 ```
 
-- **Módulo:** `github.com/promovaweb/go-sdk/cache`
+- **Módulo:** `github.com/promovaweb/go-sdk/infra/cache`
 - **Versão mínima do Go:** `go 1.27`
 - **Dependências externas:** nenhuma (apenas standard library).
 
@@ -28,7 +28,7 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/promovaweb/go-sdk/cache"
+	"github.com/promovaweb/go-sdk/infra/cache"
 )
 
 type User struct {

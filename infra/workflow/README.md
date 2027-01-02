@@ -1,6 +1,6 @@
 # `workflow`: Motor de Workflows Sequenciais, Paralelos e Saga Rollback
 
-[![Go Reference](https://pkg.go.dev/badge/github.com/promovaweb/go-sdk/workflow.svg)](https://pkg.go.dev/github.com/promovaweb/go-sdk/workflow)
+[![Go Reference](https://pkg.go.dev/badge/github.com/promovaweb/go-sdk/workflow.svg)](https://pkg.go.dev/github.com/promovaweb/go-sdk/infra/workflow)
 
 O pacote `workflow` fornece um motor de orquestração de workflows sequenciais e paralelos construído **exclusivamente com a biblioteca padrão do Go** (zero dependências externas), com compensação automática em ordem reversa (padrão Saga), timeout por etapa, estado compartilhado seguro para concorrência e persistência de relatórios de execução.
 
@@ -9,10 +9,10 @@ O pacote `workflow` fornece um motor de orquestração de workflows sequenciais 
 ## Instalação e Dependências
 
 ```bash
-go get github.com/promovaweb/go-sdk/workflow
+go get github.com/promovaweb/go-sdk/infra/workflow
 ```
 
-- **Módulo:** `github.com/promovaweb/go-sdk/workflow`
+- **Módulo:** `github.com/promovaweb/go-sdk/infra/workflow`
 - **Versão mínima do Go:** `go 1.27`
 - **Dependências externas:** nenhuma (apenas standard library).
 
@@ -31,7 +31,7 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/promovaweb/go-sdk/workflow"
+	"github.com/promovaweb/go-sdk/infra/workflow"
 )
 
 func main() {

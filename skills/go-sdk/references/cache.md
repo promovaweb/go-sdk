@@ -1,11 +1,11 @@
 # Usar `cache`
 
-O módulo `github.com/promovaweb/go-sdk/cache` fornece abstração de cache (`Store`), cache em memória com TTL e eviction LRU (`MemoryStore`), isolamento por namespace (`NamespacedStore`) e helpers genéricos JSON usando apenas a biblioteca padrão do Go (`go 1.27`, zero dependências externas).
+O módulo `github.com/promovaweb/go-sdk/infra/cache` fornece abstração de cache (`Store`), cache em memória com TTL e eviction LRU (`MemoryStore`), isolamento por namespace (`NamespacedStore`) e helpers genéricos JSON usando apenas a biblioteca padrão do Go (`go 1.27`, zero dependências externas).
 
 ## Instalação
 
 ```bash
-go get github.com/promovaweb/go-sdk/cache
+go get github.com/promovaweb/go-sdk/infra/cache
 ```
 
 ## Interface `Store` e Erros

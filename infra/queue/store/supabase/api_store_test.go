@@ -12,7 +12,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/promovaweb/go-sdk/queue"
+	"github.com/promovaweb/go-sdk/infra/queue"
 )
 
 type fakePGMQMessage struct {

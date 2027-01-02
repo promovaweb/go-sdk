@@ -10,7 +10,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/promovaweb/go-sdk/queue"
+	"github.com/promovaweb/go-sdk/infra/queue"
 )
 
 func TestNewValidation(t *testing.T) {

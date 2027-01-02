@@ -10,8 +10,8 @@ import (
 	"testing"
 
 	"github.com/promovaweb/go-sdk/connectors/asaas"
-	"github.com/promovaweb/go-sdk/mcp/mcptest"
-	"github.com/promovaweb/go-sdk/mcp/tooldocs"
+	"github.com/promovaweb/go-sdk/runtime/mcp/mcptest"
+	"github.com/promovaweb/go-sdk/runtime/mcp/tooldocs"
 )
 
 // newPreviewFakeAsaasServer serves deterministic fictional Asaas JSON payloads

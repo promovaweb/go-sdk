@@ -9,7 +9,7 @@ import (
 	"strings"
 	"sync"
 
-	sdkmcp "github.com/promovaweb/go-sdk/mcp"
+	sdkmcp "github.com/promovaweb/go-sdk/runtime/mcp"
 )
 
 // Entry holds the metadata and SDK-specific configuration passed to

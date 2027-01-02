@@ -1,14 +1,14 @@
 # Módulo `api`
 
-O módulo `github.com/promovaweb/go-sdk/api` disponibiliza um cliente HTTP REST reutilizável escrito exclusivamente com a biblioteca padrão do Go (`go 1.27`, zero dependências externas).
+O módulo `github.com/promovaweb/go-sdk/runtime/api` disponibiliza um cliente HTTP REST reutilizável escrito exclusivamente com a biblioteca padrão do Go (`go 1.27`, zero dependências externas).
 
 ## Instalação
 
 ```bash
-go get github.com/promovaweb/go-sdk/api
+go get github.com/promovaweb/go-sdk/runtime/api
 ```
 
-- **Import path:** `github.com/promovaweb/go-sdk/api`
+- **Import path:** `github.com/promovaweb/go-sdk/runtime/api`
 - **Versão do Go:** `1.27+`
 - **Dependências externas:** nenhuma.
 
@@ -45,7 +45,7 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/promovaweb/go-sdk/api"
+	"github.com/promovaweb/go-sdk/runtime/api"
 )
 
 type Invoice struct {
@@ -104,7 +104,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/promovaweb/go-sdk/api"
+	"github.com/promovaweb/go-sdk/runtime/api"
 )
 
 func TestCreateOrderDoesNotRetry(t *testing.T) {

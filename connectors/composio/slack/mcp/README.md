@@ -1,6 +1,6 @@
 # Servidor MCP do Slack (pelo Composio)
 
-Módulo separado (`github.com/promovaweb/go-sdk/connectors/composio/slack/mcp`) construído sobre o [go-sdk-mcp](https://github.com/promovaweb/go-sdk/mcp) para expor o Slack, pelo Composio, a agentes de IA via Model Context Protocol (MCP).
+Módulo separado (`github.com/promovaweb/go-sdk/connectors/composio/slack/mcp`) construído sobre o [go-sdk-mcp](https://github.com/promovaweb/go-sdk/runtime/mcp) para expor o Slack, pelo Composio, a agentes de IA via Model Context Protocol (MCP).
 
 ## Instalação
 

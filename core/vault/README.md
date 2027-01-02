@@ -1,6 +1,6 @@
 # `vault` — Cofre de Credenciais AES-256-GCM, Caminhos de App e Configurações TOML
 
-[![Go Reference](https://pkg.go.dev/badge/github.com/promovaweb/go-sdk/vault.svg)](https://pkg.go.dev/github.com/promovaweb/go-sdk/vault)
+[![Go Reference](https://pkg.go.dev/badge/github.com/promovaweb/go-sdk/vault.svg)](https://pkg.go.dev/github.com/promovaweb/go-sdk/core/vault)
 
 O pacote `vault` fornece três blocos integrados para CLIs, daemons e serviços Go:
 
@@ -13,10 +13,10 @@ O pacote `vault` fornece três blocos integrados para CLIs, daemons e serviços 
 ## Instalação e Dependências
 
 ```bash
-go get github.com/promovaweb/go-sdk/vault
+go get github.com/promovaweb/go-sdk/core/vault
 ```
 
-- **Módulo:** `github.com/promovaweb/go-sdk/vault`
+- **Módulo:** `github.com/promovaweb/go-sdk/core/vault`
 - **Versão mínima do Go:** `go 1.27`
 - **Dependências externas:**
   - `github.com/BurntSushi/toml v1.6.0` (codificação/decodificação de `settings.toml`).
@@ -33,7 +33,7 @@ import (
 	"fmt"
 	"log"
 
-	"github.com/promovaweb/go-sdk/vault"
+	"github.com/promovaweb/go-sdk/core/vault"
 )
 
 func main() {
@@ -95,7 +95,7 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"github.com/promovaweb/go-sdk/vault"
+	"github.com/promovaweb/go-sdk/core/vault"
 )
 
 func StatusHandler(store *vault.Store) http.HandlerFunc {

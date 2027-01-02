@@ -4,7 +4,7 @@ import (
 	"fmt"
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
-	"github.com/promovaweb/go-sdk/mcp/auth"
+	"github.com/promovaweb/go-sdk/runtime/mcp/auth"
 )
 
 // Permission classifies the minimum capability required to list and execute a tool.

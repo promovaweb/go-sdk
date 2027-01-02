@@ -2,7 +2,7 @@
 
 Módulo separado `github.com/promovaweb/go-sdk/connectors/composio/google-meet/mcp`
 (package `meetmcp`) construído sobre o
-[go-sdk-mcp](https://github.com/promovaweb/go-sdk/mcp) e o
+[go-sdk-mcp](https://github.com/promovaweb/go-sdk/runtime/mcp) e o
 [google-meet-go-sdk/connectors/composio](https://github.com/promovaweb/go-sdk/tree/main/connectors/composio/google-meet)
 para conectar assistentes de IA ao Google Meet via Composio com segurança por padrão.
 

@@ -6,7 +6,7 @@ import (
 	"errors"
 	"time"
 
-	"github.com/promovaweb/go-sdk/identity"
+	"github.com/promovaweb/go-sdk/core/identity"
 )
 
 var (

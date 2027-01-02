@@ -12,7 +12,7 @@ import (
 	"sync/atomic"
 	"time"
 
-	"github.com/promovaweb/go-sdk/queue"
+	"github.com/promovaweb/go-sdk/infra/queue"
 )
 
 const (

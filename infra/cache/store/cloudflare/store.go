@@ -16,7 +16,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/promovaweb/go-sdk/cache"
+	"github.com/promovaweb/go-sdk/infra/cache"
 )
 
 const (

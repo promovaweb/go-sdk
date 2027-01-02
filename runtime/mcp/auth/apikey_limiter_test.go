@@ -6,8 +6,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/promovaweb/go-sdk/mcp/auth"
-	"github.com/promovaweb/go-sdk/mcp/store/memory"
+	"github.com/promovaweb/go-sdk/runtime/mcp/auth"
+	"github.com/promovaweb/go-sdk/runtime/mcp/store/memory"
 )
 
 // TestCryptoHelpers verifies random secrets, SHA-256 hashing, SafeEqual, and PKCE S256.

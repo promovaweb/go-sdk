@@ -3,7 +3,7 @@
 [![Go 1.27+](https://img.shields.io/badge/Go-1.27+-00ADD8?style=flat-square&logo=go&logoColor=white)](https://go.dev/)
 [![Licença MIT](https://img.shields.io/badge/Licença-MIT-14E0C8?style=flat-square)](../../../LICENSE)
 
-Implementação em **Go puro (sem CGO)** do contrato [`auth.Store`](../../auth/auth.go) usando `modernc.org/sqlite`, publicada em um **módulo Go independente** (`github.com/promovaweb/go-sdk/mcp/store/sqlite`, pacote `sqlite`).
+Implementação em **Go puro (sem CGO)** do contrato [`auth.Store`](../../auth/auth.go) usando `modernc.org/sqlite`, publicada em um **módulo Go independente** (`github.com/promovaweb/go-sdk/runtime/mcp/store/sqlite`, pacote `sqlite`).
 
 ---
 
@@ -11,7 +11,7 @@ Implementação em **Go puro (sem CGO)** do contrato [`auth.Store`](../../auth/a
 
 Servidores MCP que rodam apenas sobre **STDIO** não precisam baixar, compilar nem embarcar um banco de dados SQLite. Ao manter `mcp/store/sqlite` com `go.mod` próprio:
 
-- Usuários de `github.com/promovaweb/go-sdk/mcp` em STDIO mantêm binários enxutos.
+- Usuários de `github.com/promovaweb/go-sdk/runtime/mcp` em STDIO mantêm binários enxutos.
 - Servidores HTTP com OAuth 2.1, sessões de navegador, chaves de API e contas externas cifradas optam explicitamente por persistência durável em disco ou `:memory:`.
 - Zero dependência de Bubble Tea (`tui`), Cobra (`cli`) ou CGO (`gcc`/libc nativo).
 
@@ -22,14 +22,14 @@ Servidores MCP que rodam apenas sobre **STDIO** não precisam baixar, compilar n
 Requer **Go 1.27+**.
 
 ```bash
-go get github.com/promovaweb/go-sdk/mcp/store/sqlite
+go get github.com/promovaweb/go-sdk/runtime/mcp/store/sqlite
 ```
 
 ### Dependências diretas (`mcp/store/sqlite/go.mod`)
 
 | Dependência | Finalidade |
 | --- | --- |
-| `github.com/promovaweb/go-sdk/mcp` | Contrato `auth.Store`, tipos de registro e erros sentinela (`auth.Err*`) |
+| `github.com/promovaweb/go-sdk/runtime/mcp` | Contrato `auth.Store`, tipos de registro e erros sentinela (`auth.Err*`) |
 | `modernc.org/sqlite` | Driver `database/sql` SQLite em Go puro (sem CGO) |
 
 ---
@@ -45,11 +45,11 @@ import (
 	"net/http"
 	"time"
 
-	sdkmcp "github.com/promovaweb/go-sdk/mcp"
-	"github.com/promovaweb/go-sdk/mcp/auth"
-	"github.com/promovaweb/go-sdk/mcp/auth/oauth"
-	"github.com/promovaweb/go-sdk/mcp/httpserver"
-	"github.com/promovaweb/go-sdk/mcp/store/sqlite"
+	sdkmcp "github.com/promovaweb/go-sdk/runtime/mcp"
+	"github.com/promovaweb/go-sdk/runtime/mcp/auth"
+	"github.com/promovaweb/go-sdk/runtime/mcp/auth/oauth"
+	"github.com/promovaweb/go-sdk/runtime/mcp/httpserver"
+	"github.com/promovaweb/go-sdk/runtime/mcp/store/sqlite"
 )
 
 func main() {
@@ -155,7 +155,7 @@ Ao chamar `sqlite.Open(path)`:
 
 ### Erros Retornados
 
-`*Store` traduz condições de banco para os erros sentinela de `github.com/promovaweb/go-sdk/mcp/auth`:
+`*Store` traduz condições de banco para os erros sentinela de `github.com/promovaweb/go-sdk/runtime/mcp/auth`:
 
 - `auth.ErrNotFound`: registro ausente (`sql.ErrNoRows` ou `RowsAffected() == 0`).
 - `auth.ErrConflict`: violação de unicidade em `SaveUser`.

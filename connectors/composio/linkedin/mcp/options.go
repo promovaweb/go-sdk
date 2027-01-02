@@ -4,7 +4,7 @@ import (
 	"errors"
 	"strings"
 
-	sdkmcp "github.com/promovaweb/go-sdk/mcp"
+	sdkmcp "github.com/promovaweb/go-sdk/runtime/mcp"
 )
 
 // Version is the semantic version of the linkedin-composio-sdk-go/mcp module.

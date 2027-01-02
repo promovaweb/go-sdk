@@ -1,6 +1,6 @@
 # `cache/store/cloudflare` — Guia Técnico
 
-Este guia detalha o funcionamento interno do submódulo `github.com/promovaweb/go-sdk/cache/store/cloudflare`, que implementa `cache.Store` sobre a **Cloudflare Workers KV REST API** utilizando apenas a biblioteca padrão do Go e `github.com/promovaweb/go-sdk/cache`.
+Este guia detalha o funcionamento interno do submódulo `github.com/promovaweb/go-sdk/infra/cache/store/cloudflare`, que implementa `cache.Store` sobre a **Cloudflare Workers KV REST API** utilizando apenas a biblioteca padrão do Go e `github.com/promovaweb/go-sdk/infra/cache`.
 
 ---
 

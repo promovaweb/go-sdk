@@ -1,4 +1,4 @@
-module github.com/promovaweb/go-sdk/tui
+module github.com/promovaweb/go-sdk/runtime/tui
 
 go 1.27
 

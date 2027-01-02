@@ -6,7 +6,7 @@ import (
 	"testing"
 	"time"
 
-	sdkmcp "github.com/promovaweb/go-sdk/mcp"
+	sdkmcp "github.com/promovaweb/go-sdk/runtime/mcp"
 )
 
 // TestToolCallTypedArgs verifies all typed argument readers, pointer variants,

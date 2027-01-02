@@ -9,7 +9,7 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/promovaweb/go-sdk/cli"
+	"github.com/promovaweb/go-sdk/runtime/cli"
 )
 
 // Topics lists all topics accepted by --skill <topic> and the `skill` command.

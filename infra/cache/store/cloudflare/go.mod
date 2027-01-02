@@ -1,5 +1,5 @@
-module github.com/promovaweb/go-sdk/cache/store/cloudflare
+module github.com/promovaweb/go-sdk/infra/cache/store/cloudflare
 
 go 1.27
 
-require github.com/promovaweb/go-sdk/cache v0.8.0
+require github.com/promovaweb/go-sdk/infra/cache v0.10.0

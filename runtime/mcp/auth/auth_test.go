@@ -5,7 +5,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/promovaweb/go-sdk/mcp/auth"
+	"github.com/promovaweb/go-sdk/runtime/mcp/auth"
 )
 
 // TestIdentityScopeAndExpiration verifies scope lookup and expiration checks.

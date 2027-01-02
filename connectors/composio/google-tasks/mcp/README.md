@@ -1,6 +1,6 @@
 # Servidor MCP do Google Tarefas pelo Composio
 
-Módulo separado `github.com/promovaweb/go-sdk/connectors/composio/google-tasks/mcp` (package `tasksmcp`) construído sobre o [go-sdk-mcp](https://github.com/promovaweb/go-sdk/mcp) para conectar assistentes de IA ao Google Tarefas via Composio.
+Módulo separado `github.com/promovaweb/go-sdk/connectors/composio/google-tasks/mcp` (package `tasksmcp`) construído sobre o [go-sdk-mcp](https://github.com/promovaweb/go-sdk/runtime/mcp) para conectar assistentes de IA ao Google Tarefas via Composio.
 
 ## Instalação
 

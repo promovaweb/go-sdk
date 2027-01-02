@@ -10,7 +10,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/promovaweb/go-sdk/queue"
+	"github.com/promovaweb/go-sdk/infra/queue"
 	amqp091 "github.com/rabbitmq/amqp091-go"
 )
 

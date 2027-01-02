@@ -1,6 +1,6 @@
 # `notify` — Roteamento Multi-Canal de Notificações
 
-[![Go Reference](https://pkg.go.dev/badge/github.com/promovaweb/go-sdk/notify.svg)](https://pkg.go.dev/github.com/promovaweb/go-sdk/notify)
+[![Go Reference](https://pkg.go.dev/badge/github.com/promovaweb/go-sdk/notify.svg)](https://pkg.go.dev/github.com/promovaweb/go-sdk/infra/notify)
 
 O pacote `notify` oferece um roteador de notificações multi-canal desacoplado, escrito **exclusivamente com a biblioteca padrão do Go** (zero dependências externas).
 
@@ -11,10 +11,10 @@ Ele padroniza o envio de mensagens para múltiplos canais (e-mail, WhatsApp/Orke
 ## Instalação e Dependências
 
 ```bash
-go get github.com/promovaweb/go-sdk/notify
+go get github.com/promovaweb/go-sdk/infra/notify
 ```
 
-- **Módulo:** `github.com/promovaweb/go-sdk/notify`
+- **Módulo:** `github.com/promovaweb/go-sdk/infra/notify`
 - **Versão mínima do Go:** `go 1.27`
 - **Dependências externas:** nenhuma (apenas biblioteca padrão do Go).
 
@@ -30,7 +30,7 @@ import (
 	"fmt"
 	"log"
 
-	"github.com/promovaweb/go-sdk/notify"
+	"github.com/promovaweb/go-sdk/infra/notify"
 )
 
 func main() {
@@ -85,7 +85,7 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"github.com/promovaweb/go-sdk/notify"
+	"github.com/promovaweb/go-sdk/infra/notify"
 )
 
 func TestAlertDispatch(t *testing.T) {

@@ -12,8 +12,8 @@ import (
 	"time"
 
 	"github.com/promovaweb/go-sdk/connectors/composio"
-	sdkmcp "github.com/promovaweb/go-sdk/mcp"
-	"github.com/promovaweb/go-sdk/mcp/auth"
+	sdkmcp "github.com/promovaweb/go-sdk/runtime/mcp"
+	"github.com/promovaweb/go-sdk/runtime/mcp/auth"
 )
 
 // roundTripFunc adapts a function to http.RoundTripper in internal tests.

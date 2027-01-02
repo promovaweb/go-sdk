@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	sdkmcp "github.com/promovaweb/go-sdk/mcp"
+	sdkmcp "github.com/promovaweb/go-sdk/runtime/mcp"
 )
 
 // TestRenderV021FormattingAndSplit verifies the v0.2.1 Markdown rendering rules:

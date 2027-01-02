@@ -7,8 +7,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/promovaweb/go-sdk/mcp/auth"
-	"github.com/promovaweb/go-sdk/mcp/store/memory"
+	"github.com/promovaweb/go-sdk/runtime/mcp/auth"
+	"github.com/promovaweb/go-sdk/runtime/mcp/store/memory"
 )
 
 // TestMemoryStoreFullContract exercises every auth.Store method, concurrent

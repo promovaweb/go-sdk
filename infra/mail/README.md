@@ -1,6 +1,6 @@
 # `mail` — Envio de E-mails Transacionais em Go Puro
 
-[![Go Reference](https://pkg.go.dev/badge/github.com/promovaweb/go-sdk/mail.svg)](https://pkg.go.dev/github.com/promovaweb/go-sdk/mail)
+[![Go Reference](https://pkg.go.dev/badge/github.com/promovaweb/go-sdk/mail.svg)](https://pkg.go.dev/github.com/promovaweb/go-sdk/infra/mail)
 
 O pacote `mail` fornece uma abstração limpa e idiomática para envio de e-mails transacionais, geração de mensagens MIME, renderização de templates (`text/template` e `html/template`) e testes 100% offline, construído **exclusivamente com a biblioteca padrão do Go** (zero dependências externas).
 
@@ -9,10 +9,10 @@ O pacote `mail` fornece uma abstração limpa e idiomática para envio de e-mail
 ## Instalação e Dependências
 
 ```bash
-go get github.com/promovaweb/go-sdk/mail
+go get github.com/promovaweb/go-sdk/infra/mail
 ```
 
-- **Módulo:** `github.com/promovaweb/go-sdk/mail`
+- **Módulo:** `github.com/promovaweb/go-sdk/infra/mail`
 - **Versão mínima do Go:** `go 1.27`
 - **Dependências externas:** nenhuma (biblioteca padrão pura do Go).
 
@@ -28,7 +28,7 @@ import (
 	"fmt"
 	"log"
 
-	"github.com/promovaweb/go-sdk/mail"
+	"github.com/promovaweb/go-sdk/infra/mail"
 )
 
 func main() {

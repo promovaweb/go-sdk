@@ -10,7 +10,7 @@ import (
 	"sync"
 
 	"github.com/promovaweb/go-sdk/connectors/asaas"
-	sdkmcp "github.com/promovaweb/go-sdk/mcp"
+	sdkmcp "github.com/promovaweb/go-sdk/runtime/mcp"
 )
 
 const (

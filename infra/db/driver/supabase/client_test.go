@@ -11,7 +11,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/promovaweb/go-sdk/db/driver/supabase"
+	"github.com/promovaweb/go-sdk/infra/db/driver/supabase"
 )
 
 type testItem struct {

@@ -1,17 +1,17 @@
 # Módulo `queue/store/sql`
 
-O submódulo `github.com/promovaweb/go-sdk/queue/store/sql` (pacote `sqlstore`) implementa a fila persistente de jobs `queue.Queue` sobre `database/sql`, com suporte nativo a **PostgreSQL**, **SQLite** e **MySQL**, sem CGO e sem dependências além da biblioteca padrão e de `github.com/promovaweb/go-sdk/queue`.
+O submódulo `github.com/promovaweb/go-sdk/infra/queue/store/sql` (pacote `sqlstore`) implementa a fila persistente de jobs `queue.Queue` sobre `database/sql`, com suporte nativo a **PostgreSQL**, **SQLite** e **MySQL**, sem CGO e sem dependências além da biblioteca padrão e de `github.com/promovaweb/go-sdk/infra/queue`.
 
 ## Instalação e Dependências
 
 ```bash
-go get github.com/promovaweb/go-sdk/queue/store/sql
+go get github.com/promovaweb/go-sdk/infra/queue/store/sql
 ```
 
-- **Import path:** `github.com/promovaweb/go-sdk/queue/store/sql`
+- **Import path:** `github.com/promovaweb/go-sdk/infra/queue/store/sql`
 - **Pacote:** `sqlstore`
 - **Go:** `1.27+`
-- **Dependências:** `github.com/promovaweb/go-sdk/queue` e biblioteca padrão (`database/sql`).
+- **Dependências:** `github.com/promovaweb/go-sdk/infra/queue` e biblioteca padrão (`database/sql`).
 
 ---
 
@@ -75,7 +75,7 @@ import (
 	"context"
 	"fmt"
 
-	sqlstore "github.com/promovaweb/go-sdk/queue/store/sql"
+	sqlstore "github.com/promovaweb/go-sdk/infra/queue/store/sql"
 )
 
 func InspectAndRequeue(ctx context.Context, store *sqlstore.Store) error {

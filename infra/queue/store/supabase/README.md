@@ -1,8 +1,8 @@
 # `queue/store/supabase` — Backend Supabase Queues (`pgmq`) para `queue.Queue`
 
-[![Go Reference](https://pkg.go.dev/badge/github.com/promovaweb/go-sdk/queue/store/supabase.svg)](https://pkg.go.dev/github.com/promovaweb/go-sdk/queue/store/supabase)
+[![Go Reference](https://pkg.go.dev/badge/github.com/promovaweb/go-sdk/infra/queue/store/supabase.svg)](https://pkg.go.dev/github.com/promovaweb/go-sdk/infra/queue/store/supabase)
 
-O submódulo `queue/store/supabase` implementa a interface `queue.Queue` sobre **Supabase Queues (`pgmq`)** em dois modos complementares, usando **apenas a biblioteca padrão do Go** além de `github.com/promovaweb/go-sdk/queue` (zero CGO e zero dependências externas):
+O submódulo `queue/store/supabase` implementa a interface `queue.Queue` sobre **Supabase Queues (`pgmq`)** em dois modos complementares, usando **apenas a biblioteca padrão do Go** além de `github.com/promovaweb/go-sdk/infra/queue` (zero CGO e zero dependências externas):
 
 - **Modo API (`NewAPIStore`)**: invoca as funções RPC do `pgmq` via **Supabase PostgREST API** (`POST /rest/v1/rpc/send`, `/read`, `/delete`, `/archive`) com headers `apikey`, `Authorization: Bearer ...` e `Content-Profile: pgmq_public` configurável.
 - **Modo Postgres SQL (`NewSQLStore`)**: executa diretamente as funções SQL da extensão `pgmq` (`pgmq.create`, `pgmq.send`, `pgmq.read`, `pgmq.delete`, `pgmq.archive`) sobre qualquer `*sql.DB` (incluindo conexões abertas com `db/driver/supabase.OpenPostgres`), com `EnsureQueue(ctx)` e validação estrita de nome de fila (`[a-zA-Z0-9_]`) contra SQL injection.
@@ -12,12 +12,12 @@ O submódulo `queue/store/supabase` implementa a interface `queue.Queue` sobre *
 ## Instalação e Dependências
 
 ```bash
-go get github.com/promovaweb/go-sdk/queue/store/supabase
+go get github.com/promovaweb/go-sdk/infra/queue/store/supabase
 ```
 
-- **Módulo:** `github.com/promovaweb/go-sdk/queue/store/supabase`
+- **Módulo:** `github.com/promovaweb/go-sdk/infra/queue/store/supabase`
 - **Versão mínima do Go:** `go 1.27`
-- **Dependências:** `github.com/promovaweb/go-sdk/queue` e biblioteca padrão do Go (zero CGO, zero dependências externas).
+- **Dependências:** `github.com/promovaweb/go-sdk/infra/queue` e biblioteca padrão do Go (zero CGO, zero dependências externas).
 
 ---
 
@@ -37,8 +37,8 @@ import (
 	"os/signal"
 	"time"
 
-	"github.com/promovaweb/go-sdk/queue"
-	sbqueue "github.com/promovaweb/go-sdk/queue/store/supabase"
+	"github.com/promovaweb/go-sdk/infra/queue"
+	sbqueue "github.com/promovaweb/go-sdk/infra/queue/store/supabase"
 )
 
 func main() {
@@ -110,8 +110,8 @@ import (
 	"log"
 	"time"
 
-	"github.com/promovaweb/go-sdk/queue"
-	sbqueue "github.com/promovaweb/go-sdk/queue/store/supabase"
+	"github.com/promovaweb/go-sdk/infra/queue"
+	sbqueue "github.com/promovaweb/go-sdk/infra/queue/store/supabase"
 )
 
 func runSQLWorker(ctx context.Context, db *sql.DB) error {

@@ -1,6 +1,6 @@
 # Usar `db`
 
-O módulo `github.com/promovaweb/go-sdk/db` fornece migrador leve de esquema,
+O módulo `github.com/promovaweb/go-sdk/infra/db` fornece migrador leve de esquema,
 transações seguras contra erro e panic, health check com timeout e guarda
 multi-tenant fail-closed usando apenas a biblioteca padrão do Go (`database/sql`,
 sem CGO e sem dependências externas).
@@ -8,7 +8,7 @@ sem CGO e sem dependências externas).
 ## Instalação
 
 ```bash
-go get github.com/promovaweb/go-sdk/db
+go get github.com/promovaweb/go-sdk/infra/db
 ```
 
 ## Migrador (`Migrator`)

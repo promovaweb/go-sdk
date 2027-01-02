@@ -3,7 +3,7 @@ package tiktokmcp
 import (
 	"slices"
 
-	sdkmcp "github.com/promovaweb/go-sdk/mcp"
+	sdkmcp "github.com/promovaweb/go-sdk/runtime/mcp"
 )
 
 // OperationStatus classifies whether an exported *tiktok.Client method is

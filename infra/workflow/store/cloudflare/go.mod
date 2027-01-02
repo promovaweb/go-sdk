@@ -1,5 +1,5 @@
-module github.com/promovaweb/go-sdk/workflow/store/cloudflare
+module github.com/promovaweb/go-sdk/infra/workflow/store/cloudflare
 
 go 1.27
 
-require github.com/promovaweb/go-sdk/workflow v0.8.0
+require github.com/promovaweb/go-sdk/infra/workflow v0.10.0

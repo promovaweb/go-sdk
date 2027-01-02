@@ -12,6 +12,18 @@ import (
 
 const requiredGoVersion = "1.27"
 
+func isAllowedModulePath(p string) bool {
+	if p == "ai" || p == "examples" {
+		return true
+	}
+	for _, prefix := range []string{"core/", "runtime/", "infra/", "ai/", "modules/", "connectors/", "cmd/", "examples/"} {
+		if strings.HasPrefix(p, prefix) {
+			return true
+		}
+	}
+	return false
+}
+
 func runCheck(args []string, stdout io.Writer) error {
 	fs := flag.NewFlagSet("check", flag.ContinueOnError)
 	fs.SetOutput(io.Discard)
@@ -50,6 +62,9 @@ func runCheck(args []string, stdout io.Writer) error {
 		if m.HasReplace {
 			violations = append(violations, fmt.Sprintf("%s: forbidden replace directive found (%d entry/entries)", modFile, len(m.Replaces)))
 		}
+		if !isAllowedModulePath(m.Path) {
+			violations = append(violations, fmt.Sprintf("%s: module must live under core/, runtime/, infra/, ai/, modules/, connectors/, cmd/ or examples/", modFile))
+		}
 
 		readmePath := filepath.Join(filepath.Dir(m.FileAbsPath), "README.md")
 		info, statErr := os.Stat(readmePath)
@@ -67,6 +82,13 @@ func runCheck(args []string, stdout io.Writer) error {
 				violations = append(violations, fmt.Sprintf("%s: cannot read README.md: %v", readmeFile, readErr))
 			} else if strings.TrimSpace(string(raw)) == "" {
 				violations = append(violations, fmt.Sprintf("%s: README.md is empty", readmeFile))
+			} else {
+				lower := strings.ToLower(string(raw))
+				for _, banned := range []string{"spatie", "cal.com", "calendly"} {
+					if strings.Contains(lower, banned) {
+						violations = append(violations, fmt.Sprintf("%s: forbidden third-party reference %q", readmeFile, banned))
+					}
+				}
 			}
 		}
 	}

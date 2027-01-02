@@ -9,10 +9,10 @@ import (
 	"strings"
 	"time"
 
-	"github.com/promovaweb/go-sdk/identity"
-	sdkmcp "github.com/promovaweb/go-sdk/mcp"
-	"github.com/promovaweb/go-sdk/mcp/httpserver"
-	"github.com/promovaweb/go-sdk/tenant"
+	"github.com/promovaweb/go-sdk/core/identity"
+	sdkmcp "github.com/promovaweb/go-sdk/runtime/mcp"
+	"github.com/promovaweb/go-sdk/runtime/mcp/httpserver"
+	"github.com/promovaweb/go-sdk/core/tenant"
 )
 
 const (

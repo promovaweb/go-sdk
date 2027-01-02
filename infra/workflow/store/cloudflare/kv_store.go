@@ -9,7 +9,7 @@ import (
 	"net/url"
 	"strings"
 
-	"github.com/promovaweb/go-sdk/workflow"
+	"github.com/promovaweb/go-sdk/infra/workflow"
 )
 
 // Compile-time check that KVStateStore implements workflow.StateStore.

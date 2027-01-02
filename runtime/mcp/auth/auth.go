@@ -7,8 +7,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/promovaweb/go-sdk/identity"
-	"github.com/promovaweb/go-sdk/tenant"
+	"github.com/promovaweb/go-sdk/core/identity"
+	"github.com/promovaweb/go-sdk/core/tenant"
 )
 
 // Method identifies how a caller authenticated with the MCP server.

@@ -7,7 +7,7 @@ import (
 	"strings"
 
 	gmail "github.com/promovaweb/go-sdk/connectors/composio/gmail"
-	sdkmcp "github.com/promovaweb/go-sdk/mcp"
+	sdkmcp "github.com/promovaweb/go-sdk/runtime/mcp"
 )
 
 // sendTools builds the isolated "send" group (enabled only via WithSendEmail).

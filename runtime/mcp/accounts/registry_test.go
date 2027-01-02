@@ -6,8 +6,8 @@ import (
 	"strings"
 	"testing"
 
-	sdkmcp "github.com/promovaweb/go-sdk/mcp"
-	"github.com/promovaweb/go-sdk/mcp/accounts"
+	sdkmcp "github.com/promovaweb/go-sdk/runtime/mcp"
+	"github.com/promovaweb/go-sdk/runtime/mcp/accounts"
 )
 
 // fakeConfig is a minimal account configuration used in registry tests.

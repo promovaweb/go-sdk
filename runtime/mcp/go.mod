@@ -1,4 +1,4 @@
-module github.com/promovaweb/go-sdk/mcp
+module github.com/promovaweb/go-sdk/runtime/mcp
 
 go 1.27
 
@@ -6,8 +6,8 @@ require (
 	github.com/golang-jwt/jwt/v5 v5.3.1
 	github.com/google/jsonschema-go v0.4.3
 	github.com/modelcontextprotocol/go-sdk v1.9.1
-	github.com/promovaweb/go-sdk/identity v0.1.0
-	github.com/promovaweb/go-sdk/tenant v0.1.0
+	github.com/promovaweb/go-sdk/core/identity v0.10.0
+	github.com/promovaweb/go-sdk/core/tenant v0.10.0
 	golang.org/x/crypto v0.62.0
 )
 

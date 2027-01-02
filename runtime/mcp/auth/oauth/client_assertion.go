@@ -10,7 +10,7 @@ import (
 	"time"
 
 	"github.com/golang-jwt/jwt/v5"
-	"github.com/promovaweb/go-sdk/mcp/auth"
+	"github.com/promovaweb/go-sdk/runtime/mcp/auth"
 )
 
 const (

@@ -10,7 +10,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/promovaweb/go-sdk/mcp/auth"
+	"github.com/promovaweb/go-sdk/runtime/mcp/auth"
 	_ "modernc.org/sqlite" // Register pure-Go SQLite database/sql driver.
 )
 

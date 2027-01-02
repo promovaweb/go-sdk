@@ -1,14 +1,14 @@
 # Módulo `tenant`
 
-O módulo `github.com/promovaweb/go-sdk/tenant` provê validação multi-tenant fail-closed, propagação via `context.Context` e middleware/extratores `net/http` sem dependências externas.
+O módulo `github.com/promovaweb/go-sdk/core/tenant` provê validação multi-tenant fail-closed, propagação via `context.Context` e middleware/extratores `net/http` sem dependências externas.
 
 ## Instalação e Dependências
 
 ```bash
-go get github.com/promovaweb/go-sdk/tenant
+go get github.com/promovaweb/go-sdk/core/tenant
 ```
 
-- **Import path:** `github.com/promovaweb/go-sdk/tenant`
+- **Import path:** `github.com/promovaweb/go-sdk/core/tenant`
 - **Go:** `1.27+`
 - **Dependências externas:** nenhuma (apenas `context`, `errors`, `fmt`, `net`, `net/http`, `strings`).
 
@@ -39,7 +39,7 @@ import (
 	"fmt"
 	"log"
 
-	"github.com/promovaweb/go-sdk/tenant"
+	"github.com/promovaweb/go-sdk/core/tenant"
 )
 
 func main() {
@@ -70,7 +70,7 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"github.com/promovaweb/go-sdk/tenant"
+	"github.com/promovaweb/go-sdk/core/tenant"
 )
 
 func TestMiddlewareHeaderAndSubdomain(t *testing.T) {

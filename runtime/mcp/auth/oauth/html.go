@@ -7,8 +7,8 @@ import (
 	"net/url"
 	"strings"
 
-	sdkmcp "github.com/promovaweb/go-sdk/mcp"
-	"github.com/promovaweb/go-sdk/mcp/auth"
+	sdkmcp "github.com/promovaweb/go-sdk/runtime/mcp"
+	"github.com/promovaweb/go-sdk/runtime/mcp/auth"
 )
 
 // maxClientNameRunes bounds sanitized OAuth client display names.

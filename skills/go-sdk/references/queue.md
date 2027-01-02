@@ -1,13 +1,13 @@
 # Usar `queue`
 
-O módulo `github.com/promovaweb/go-sdk/queue` oferece uma fila de jobs em
+O módulo `github.com/promovaweb/go-sdk/infra/queue` oferece uma fila de jobs em
 background com agendamento futuro, dead-letter queue e pool de workers usando
 apenas a biblioteca padrão do Go (stdlib pura).
 
 ## Instalação
 
 ```bash
-go get github.com/promovaweb/go-sdk/queue
+go get github.com/promovaweb/go-sdk/infra/queue
 ```
 
 ## Modelo de dados e contrato
@@ -34,7 +34,7 @@ import (
 	"encoding/json"
 	"time"
 
-	"github.com/promovaweb/go-sdk/queue"
+	"github.com/promovaweb/go-sdk/infra/queue"
 )
 
 func runWorkers(ctx context.Context) error {

@@ -1,6 +1,6 @@
 # `api` — Cliente HTTP REST em Go Puro
 
-[![Go Reference](https://pkg.go.dev/badge/github.com/promovaweb/go-sdk/api.svg)](https://pkg.go.dev/github.com/promovaweb/go-sdk/api)
+[![Go Reference](https://pkg.go.dev/badge/github.com/promovaweb/go-sdk/api.svg)](https://pkg.go.dev/github.com/promovaweb/go-sdk/runtime/api)
 
 O pacote `api` fornece um cliente HTTP REST reutilizável, escrito **exclusivamente com a biblioteca padrão do Go** (zero dependências externas), projetado para integrações confiáveis com APIs externas e serviços internos.
 
@@ -16,10 +16,10 @@ Ele centraliza práticas essenciais de produção em uma superfície pequena e i
 ## Instalação e Dependências
 
 ```bash
-go get github.com/promovaweb/go-sdk/api
+go get github.com/promovaweb/go-sdk/runtime/api
 ```
 
-- **Módulo:** `github.com/promovaweb/go-sdk/api`
+- **Módulo:** `github.com/promovaweb/go-sdk/runtime/api`
 - **Versão mínima do Go:** `go 1.27`
 - **Dependências externas:** nenhuma (apenas biblioteca padrão do Go).
 
@@ -37,7 +37,7 @@ import (
 	"log"
 	"time"
 
-	"github.com/promovaweb/go-sdk/api"
+	"github.com/promovaweb/go-sdk/runtime/api"
 )
 
 type Customer struct {

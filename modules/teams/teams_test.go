@@ -8,9 +8,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/promovaweb/go-sdk/identity"
+	"github.com/promovaweb/go-sdk/core/identity"
 	"github.com/promovaweb/go-sdk/modules/teams"
-	"github.com/promovaweb/go-sdk/tenant"
+	"github.com/promovaweb/go-sdk/core/tenant"
 )
 
 func tenantCtx(id string) context.Context {

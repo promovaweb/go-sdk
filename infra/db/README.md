@@ -1,6 +1,6 @@
 # `db` — Migrações, Transações Seguras, Health Check e Guarda Multi-Tenant em Go Puro
 
-[![Go Reference](https://pkg.go.dev/badge/github.com/promovaweb/go-sdk/db.svg)](https://pkg.go.dev/github.com/promovaweb/go-sdk/db)
+[![Go Reference](https://pkg.go.dev/badge/github.com/promovaweb/go-sdk/db.svg)](https://pkg.go.dev/github.com/promovaweb/go-sdk/infra/db)
 
 O pacote `db` fornece um migrador leve de esquema, gerenciamento de transações com rollback automático em erro ou panic, health check com timeout e guarda multi-tenant fail-closed sobre `database/sql`, construído **exclusivamente com a biblioteca padrão do Go** (zero CGO e zero dependências externas).
 
@@ -9,10 +9,10 @@ O pacote `db` fornece um migrador leve de esquema, gerenciamento de transações
 ## Instalação e Dependências
 
 ```bash
-go get github.com/promovaweb/go-sdk/db
+go get github.com/promovaweb/go-sdk/infra/db
 ```
 
-- **Módulo:** `github.com/promovaweb/go-sdk/db`
+- **Módulo:** `github.com/promovaweb/go-sdk/infra/db`
 - **Versão mínima do Go:** `go 1.27`
 - **Dependências externas:** nenhuma (biblioteca padrão pura do Go sobre `database/sql`).
 
@@ -29,7 +29,7 @@ import (
 	"fmt"
 	"log"
 
-	"github.com/promovaweb/go-sdk/db"
+	"github.com/promovaweb/go-sdk/infra/db"
 )
 
 func runMigrations(ctx context.Context, conn *sql.DB) error {

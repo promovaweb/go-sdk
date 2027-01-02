@@ -16,8 +16,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/promovaweb/go-sdk/cache"
-	"github.com/promovaweb/go-sdk/cache/store/cloudflare"
+	"github.com/promovaweb/go-sdk/infra/cache"
+	"github.com/promovaweb/go-sdk/infra/cache/store/cloudflare"
 )
 
 type kvEntry struct {

@@ -1,6 +1,6 @@
 # `webhooks` — Recebimento Seguro (Inbound) e Envio Confiável (Outbound)
 
-[![Go Reference](https://pkg.go.dev/badge/github.com/promovaweb/go-sdk/webhooks.svg)](https://pkg.go.dev/github.com/promovaweb/go-sdk/webhooks)
+[![Go Reference](https://pkg.go.dev/badge/github.com/promovaweb/go-sdk/webhooks.svg)](https://pkg.go.dev/github.com/promovaweb/go-sdk/runtime/webhooks)
 
 O módulo `webhooks` fornece primitivos de produção para receber e enviar webhooks em Go, construído **exclusivamente com a biblioteca padrão do Go** (zero dependências externas).
 
@@ -11,10 +11,10 @@ Ele resolve de ponta a ponta os requisitos críticos de segurança e confiabilid
 ## Instalação e Dependências
 
 ```bash
-go get github.com/promovaweb/go-sdk/webhooks
+go get github.com/promovaweb/go-sdk/runtime/webhooks
 ```
 
-- **Módulo:** `github.com/promovaweb/go-sdk/webhooks`
+- **Módulo:** `github.com/promovaweb/go-sdk/runtime/webhooks`
 - **Versão mínima do Go:** `go 1.27`
 - **Dependências externas:** nenhuma (apenas biblioteca padrão do Go).
 
@@ -31,7 +31,7 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/promovaweb/go-sdk/webhooks"
+	"github.com/promovaweb/go-sdk/runtime/webhooks"
 )
 
 func main() {
@@ -67,7 +67,7 @@ import (
 	"log"
 	"time"
 
-	"github.com/promovaweb/go-sdk/webhooks"
+	"github.com/promovaweb/go-sdk/runtime/webhooks"
 )
 
 func main() {

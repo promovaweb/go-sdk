@@ -15,8 +15,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/promovaweb/go-sdk/queue"
-	sqlstore "github.com/promovaweb/go-sdk/queue/store/sql"
+	"github.com/promovaweb/go-sdk/infra/queue"
+	sqlstore "github.com/promovaweb/go-sdk/infra/queue/store/sql"
 )
 
 // --- In-memory database/sql/driver for 100% offline, zero-CGO testing ---

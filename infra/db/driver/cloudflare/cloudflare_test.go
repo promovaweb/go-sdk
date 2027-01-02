@@ -14,7 +14,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/promovaweb/go-sdk/db/driver/cloudflare"
+	"github.com/promovaweb/go-sdk/infra/db/driver/cloudflare"
 )
 
 type queryPayload struct {

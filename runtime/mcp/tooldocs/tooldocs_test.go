@@ -9,8 +9,8 @@ import (
 	"strings"
 	"testing"
 
-	sdkmcp "github.com/promovaweb/go-sdk/mcp"
-	"github.com/promovaweb/go-sdk/mcp/tooldocs"
+	sdkmcp "github.com/promovaweb/go-sdk/runtime/mcp"
+	"github.com/promovaweb/go-sdk/runtime/mcp/tooldocs"
 )
 
 // spyTB records Errorf calls without failing the outer test.

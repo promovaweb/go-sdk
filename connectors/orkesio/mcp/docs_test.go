@@ -9,8 +9,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/promovaweb/go-sdk/mcp/mcptest"
-	"github.com/promovaweb/go-sdk/mcp/tooldocs"
+	"github.com/promovaweb/go-sdk/runtime/mcp/mcptest"
+	"github.com/promovaweb/go-sdk/runtime/mcp/tooldocs"
 	"github.com/promovaweb/go-sdk/connectors/orkesio"
 )
 

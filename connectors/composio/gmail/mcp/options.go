@@ -6,7 +6,7 @@ import (
 	"time"
 
 	gmail "github.com/promovaweb/go-sdk/connectors/composio/gmail"
-	sdkmcp "github.com/promovaweb/go-sdk/mcp"
+	sdkmcp "github.com/promovaweb/go-sdk/runtime/mcp"
 )
 
 // moduleConfig holds options for the Gmail MCP module, server, and account registry.

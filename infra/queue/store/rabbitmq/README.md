@@ -1,6 +1,6 @@
 # `queue/store/rabbitmq` — Backend RabbitMQ (AMQP 0-9-1) para `queue.Queue`
 
-[![Go Reference](https://pkg.go.dev/badge/github.com/promovaweb/go-sdk/queue/store/rabbitmq.svg)](https://pkg.go.dev/github.com/promovaweb/go-sdk/queue/store/rabbitmq)
+[![Go Reference](https://pkg.go.dev/badge/github.com/promovaweb/go-sdk/infra/queue/store/rabbitmq.svg)](https://pkg.go.dev/github.com/promovaweb/go-sdk/infra/queue/store/rabbitmq)
 
 O submódulo `queue/store/rabbitmq` implementa o contrato [`queue.Queue`](../../README.md) sobre **RabbitMQ (AMQP 0-9-1)** utilizando `github.com/rabbitmq/amqp091-go`, mantendo o módulo principal `queue` livre de dependências externas.
 
@@ -11,12 +11,12 @@ Ele oferece persistência de mensagens (`DeliveryMode: Persistent`), controle th
 ## Instalação e Dependências
 
 ```bash
-go get github.com/promovaweb/go-sdk/queue/store/rabbitmq
+go get github.com/promovaweb/go-sdk/infra/queue/store/rabbitmq
 ```
 
-- **Módulo:** `github.com/promovaweb/go-sdk/queue/store/rabbitmq`
+- **Módulo:** `github.com/promovaweb/go-sdk/infra/queue/store/rabbitmq`
 - **Versão mínima do Go:** `go 1.27`
-- **Dependências diretas:** `github.com/promovaweb/go-sdk/queue`, `github.com/rabbitmq/amqp091-go`
+- **Dependências diretas:** `github.com/promovaweb/go-sdk/infra/queue`, `github.com/rabbitmq/amqp091-go`
 
 ---
 
@@ -45,8 +45,8 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/promovaweb/go-sdk/queue"
-	"github.com/promovaweb/go-sdk/queue/store/rabbitmq"
+	"github.com/promovaweb/go-sdk/infra/queue"
+	"github.com/promovaweb/go-sdk/infra/queue/store/rabbitmq"
 )
 
 func main() {

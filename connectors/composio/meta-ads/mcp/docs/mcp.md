@@ -1,6 +1,6 @@
 # Servidor MCP do Meta Ads
 
-Este guia explica como conectar assistentes de IA às suas contas do Meta Ads pelo Composio usando o módulo `github.com/promovaweb/go-sdk/connectors/composio/meta-ads/mcp`, construído sobre o [go-sdk-mcp](https://github.com/promovaweb/go-sdk/mcp).
+Este guia explica como conectar assistentes de IA às suas contas do Meta Ads pelo Composio usando o módulo `github.com/promovaweb/go-sdk/connectors/composio/meta-ads/mcp`, construído sobre o [go-sdk-mcp](https://github.com/promovaweb/go-sdk/runtime/mcp).
 
 ## Modelo de segurança
 

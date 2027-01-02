@@ -20,10 +20,10 @@ import (
 	"time"
 
 	"github.com/golang-jwt/jwt/v5"
-	sdkmcp "github.com/promovaweb/go-sdk/mcp"
-	"github.com/promovaweb/go-sdk/mcp/auth"
-	"github.com/promovaweb/go-sdk/mcp/auth/oauth"
-	"github.com/promovaweb/go-sdk/mcp/store/memory"
+	sdkmcp "github.com/promovaweb/go-sdk/runtime/mcp"
+	"github.com/promovaweb/go-sdk/runtime/mcp/auth"
+	"github.com/promovaweb/go-sdk/runtime/mcp/auth/oauth"
+	"github.com/promovaweb/go-sdk/runtime/mcp/store/memory"
 )
 
 // TestTrustedProxyXFFRightToLeft verifies that spoofed leftmost XFF

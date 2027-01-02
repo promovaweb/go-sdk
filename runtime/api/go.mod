@@ -1,3 +1,3 @@
-module github.com/promovaweb/go-sdk/api
+module github.com/promovaweb/go-sdk/runtime/api
 
 go 1.27

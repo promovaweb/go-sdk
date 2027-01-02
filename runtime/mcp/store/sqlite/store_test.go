@@ -8,8 +8,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/promovaweb/go-sdk/mcp/auth"
-	"github.com/promovaweb/go-sdk/mcp/store/sqlite"
+	"github.com/promovaweb/go-sdk/runtime/mcp/auth"
+	"github.com/promovaweb/go-sdk/runtime/mcp/store/sqlite"
 )
 
 // TestSQLiteStoreFullContract verifies every auth.Store operation, concurrent

@@ -8,7 +8,7 @@ import (
 	"net/url"
 	"strings"
 
-	"github.com/promovaweb/go-sdk/mcp/accounts"
+	"github.com/promovaweb/go-sdk/runtime/mcp/accounts"
 	"github.com/promovaweb/go-sdk/connectors/hotmart"
 )
 

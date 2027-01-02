@@ -13,7 +13,7 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
-	"github.com/promovaweb/go-sdk/tui"
+	"github.com/promovaweb/go-sdk/runtime/tui"
 )
 
 type harness struct {

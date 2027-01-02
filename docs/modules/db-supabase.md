@@ -1,6 +1,6 @@
 # `db/driver/supabase` — Guia Técnico
 
-Este guia detalha a arquitetura e o comportamento interno do submódulo `github.com/promovaweb/go-sdk/db/driver/supabase`, escrito exclusivamente com a biblioteca padrão do Go (`go 1.27`, zero dependências externas e zero CGO).
+Este guia detalha a arquitetura e o comportamento interno do submódulo `github.com/promovaweb/go-sdk/infra/db/driver/supabase`, escrito exclusivamente com a biblioteca padrão do Go (`go 1.27`, zero dependências externas e zero CGO).
 
 ---
 

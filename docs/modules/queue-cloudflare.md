@@ -1,6 +1,6 @@
 # `queue/store/cloudflare` — Guia Técnico
 
-Este guia detalha o funcionamento interno do submódulo `github.com/promovaweb/go-sdk/queue/store/cloudflare`, que implementa `queue.Queue` sobre a **Cloudflare Queues REST API** (Pull Consumer API) sem dependências externas além de `github.com/promovaweb/go-sdk/queue`.
+Este guia detalha o funcionamento interno do submódulo `github.com/promovaweb/go-sdk/infra/queue/store/cloudflare`, que implementa `queue.Queue` sobre a **Cloudflare Queues REST API** (Pull Consumer API) sem dependências externas além de `github.com/promovaweb/go-sdk/infra/queue`.
 
 ---
 

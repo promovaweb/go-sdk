@@ -1,8 +1,8 @@
 # `queue/store/redis` — Fila Persistente em Redis / Valkey / Dragonfly
 
-[![Go Reference](https://pkg.go.dev/badge/github.com/promovaweb/go-sdk/queue/store/redis.svg)](https://pkg.go.dev/github.com/promovaweb/go-sdk/queue/store/redis)
+[![Go Reference](https://pkg.go.dev/badge/github.com/promovaweb/go-sdk/infra/queue/store/redis.svg)](https://pkg.go.dev/github.com/promovaweb/go-sdk/infra/queue/store/redis)
 
-O módulo `queue/store/redis` implementa a interface `queue.Queue` do pacote [`github.com/promovaweb/go-sdk/queue`](../../README.md) sobre **Redis**, **Valkey** ou **Dragonfly** usando um cliente **RESP2/RESP3 nativo sobre `net.Conn`**, sem dependências externas pesadas.
+O módulo `queue/store/redis` implementa a interface `queue.Queue` do pacote [`github.com/promovaweb/go-sdk/infra/queue`](../../README.md) sobre **Redis**, **Valkey** ou **Dragonfly** usando um cliente **RESP2/RESP3 nativo sobre `net.Conn`**, sem dependências externas pesadas.
 
 Ele permite escalar o processamento assíncrono do `queue.WorkerPool` entre múltiplos processos e instâncias mantendo persistência de jobs prontos, agendados (`delayed`), em andamento (`inflight`) e falhos (`dead-letter`), além de aceitar qualquer cliente externo (como `go-redis` ou `rueidis`) por meio da interface `Commander`.
 
@@ -11,12 +11,12 @@ Ele permite escalar o processamento assíncrono do `queue.WorkerPool` entre múl
 ## Instalação e Dependências
 
 ```bash
-go get github.com/promovaweb/go-sdk/queue/store/redis
+go get github.com/promovaweb/go-sdk/infra/queue/store/redis
 ```
 
-- **Módulo:** `github.com/promovaweb/go-sdk/queue/store/redis`
+- **Módulo:** `github.com/promovaweb/go-sdk/infra/queue/store/redis`
 - **Versão mínima do Go:** `go 1.27`
-- **Dependências externas:** apenas `github.com/promovaweb/go-sdk/queue` (cliente RESP construído 100% com a biblioteca padrão do Go).
+- **Dependências externas:** apenas `github.com/promovaweb/go-sdk/infra/queue` (cliente RESP construído 100% com a biblioteca padrão do Go).
 
 ---
 
@@ -34,8 +34,8 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/promovaweb/go-sdk/queue"
-	redisqueue "github.com/promovaweb/go-sdk/queue/store/redis"
+	"github.com/promovaweb/go-sdk/infra/queue"
+	redisqueue "github.com/promovaweb/go-sdk/infra/queue/store/redis"
 )
 
 func main() {

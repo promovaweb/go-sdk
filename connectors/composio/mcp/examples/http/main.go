@@ -13,9 +13,9 @@ import (
 
 	"github.com/promovaweb/go-sdk/connectors/composio"
 	composiomcp "github.com/promovaweb/go-sdk/connectors/composio/mcp"
-	"github.com/promovaweb/go-sdk/mcp/auth/oauth"
-	"github.com/promovaweb/go-sdk/mcp/httpserver"
-	"github.com/promovaweb/go-sdk/mcp/store/memory"
+	"github.com/promovaweb/go-sdk/runtime/mcp/auth/oauth"
+	"github.com/promovaweb/go-sdk/runtime/mcp/httpserver"
+	"github.com/promovaweb/go-sdk/runtime/mcp/store/memory"
 )
 
 // buildHandler constructs the authenticated Streamable HTTP handler for Composio MCP.

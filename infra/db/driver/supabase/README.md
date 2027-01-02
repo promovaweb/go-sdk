@@ -1,6 +1,6 @@
 # `db/driver/supabase` — Supabase em Go Puro (Postgres/Pooler + Data API PostgREST)
 
-[![Go Reference](https://pkg.go.dev/badge/github.com/promovaweb/go-sdk/db/driver/supabase.svg)](https://pkg.go.dev/github.com/promovaweb/go-sdk/db/driver/supabase)
+[![Go Reference](https://pkg.go.dev/badge/github.com/promovaweb/go-sdk/infra/db/driver/supabase.svg)](https://pkg.go.dev/github.com/promovaweb/go-sdk/infra/db/driver/supabase)
 
 O submódulo `db/driver/supabase` oferece suporte completo ao **Supabase** nos dois modos oficiais, construído **exclusivamente com a biblioteca padrão do Go** (zero CGO e zero dependências externas):
 
@@ -12,10 +12,10 @@ O submódulo `db/driver/supabase` oferece suporte completo ao **Supabase** nos d
 ## Instalação e Dependências
 
 ```bash
-go get github.com/promovaweb/go-sdk/db/driver/supabase
+go get github.com/promovaweb/go-sdk/infra/db/driver/supabase
 ```
 
-- **Módulo:** `github.com/promovaweb/go-sdk/db/driver/supabase`
+- **Módulo:** `github.com/promovaweb/go-sdk/infra/db/driver/supabase`
 - **Versão mínima do Go:** `go 1.27`
 - **Dependências externas:** nenhuma (biblioteca padrão pura do Go).
 
@@ -35,8 +35,8 @@ import (
 	// Registre o driver Postgres da sua aplicação (ex.: pgx/v5/stdlib ou lib/pq).
 	// _ "github.com/jackc/pgx/v5/stdlib"
 
-	"github.com/promovaweb/go-sdk/db"
-	"github.com/promovaweb/go-sdk/db/driver/supabase"
+	"github.com/promovaweb/go-sdk/infra/db"
+	"github.com/promovaweb/go-sdk/infra/db/driver/supabase"
 )
 
 func main() {
@@ -91,7 +91,7 @@ import (
 	"log"
 	"os"
 
-	"github.com/promovaweb/go-sdk/db/driver/supabase"
+	"github.com/promovaweb/go-sdk/infra/db/driver/supabase"
 )
 
 type Order struct {

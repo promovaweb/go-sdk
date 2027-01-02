@@ -18,7 +18,7 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/promovaweb/go-sdk/mcp/auth"
+	"github.com/promovaweb/go-sdk/runtime/mcp/auth"
 )
 
 const (

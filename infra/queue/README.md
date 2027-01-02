@@ -1,6 +1,6 @@
 # `queue` — Fila de Jobs em Background, Dead-Letter e WorkerPool
 
-[![Go Reference](https://pkg.go.dev/badge/github.com/promovaweb/go-sdk/queue.svg)](https://pkg.go.dev/github.com/promovaweb/go-sdk/queue)
+[![Go Reference](https://pkg.go.dev/badge/github.com/promovaweb/go-sdk/queue.svg)](https://pkg.go.dev/github.com/promovaweb/go-sdk/infra/queue)
 
 O pacote `queue` fornece uma fila de jobs em background com agendamento futuro, rastreamento de execuções em andamento, dead-letter queue e um pool de workers com backoff exponencial, recuperação de panic e shutdown gracioso, escrito **exclusivamente com a biblioteca padrão do Go** (zero dependências externas).
 
@@ -11,10 +11,10 @@ Ele resolve o processamento assíncrono em APIs, CLIs e serviços multi-tenant s
 ## Instalação e Dependências
 
 ```bash
-go get github.com/promovaweb/go-sdk/queue
+go get github.com/promovaweb/go-sdk/infra/queue
 ```
 
-- **Módulo:** `github.com/promovaweb/go-sdk/queue`
+- **Módulo:** `github.com/promovaweb/go-sdk/infra/queue`
 - **Versão mínima do Go:** `go 1.27`
 - **Dependências externas:** nenhuma (apenas biblioteca padrão do Go).
 
@@ -32,7 +32,7 @@ import (
 	"log"
 	"time"
 
-	"github.com/promovaweb/go-sdk/queue"
+	"github.com/promovaweb/go-sdk/infra/queue"
 )
 
 func main() {
@@ -89,7 +89,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/promovaweb/go-sdk/queue"
+	"github.com/promovaweb/go-sdk/infra/queue"
 )
 
 func TestDelayedRetryAndDeadLetter(t *testing.T) {

@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	sdkmcp "github.com/promovaweb/go-sdk/mcp"
+	sdkmcp "github.com/promovaweb/go-sdk/runtime/mcp"
 )
 
 // TestPreviewHelpersAndUntrusted verifies single-line sanitization, invisible

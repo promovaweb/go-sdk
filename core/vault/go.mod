@@ -1,4 +1,4 @@
-module github.com/promovaweb/go-sdk/vault
+module github.com/promovaweb/go-sdk/core/vault
 
 go 1.27
 

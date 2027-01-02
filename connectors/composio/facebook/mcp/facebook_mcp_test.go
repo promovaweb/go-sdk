@@ -9,7 +9,7 @@ import (
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 	"github.com/promovaweb/go-sdk/connectors/composio"
 	facebookmcp "github.com/promovaweb/go-sdk/connectors/composio/facebook/mcp"
-	"github.com/promovaweb/go-sdk/mcp/mcptest"
+	"github.com/promovaweb/go-sdk/runtime/mcp/mcptest"
 )
 
 // newTestHarness creates an AccountRegistry registered with Alice's fake

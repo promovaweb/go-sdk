@@ -7,8 +7,8 @@ import (
 	"testing"
 	"testing/fstest"
 
-	"github.com/promovaweb/go-sdk/cli"
-	"github.com/promovaweb/go-sdk/cli/skill"
+	"github.com/promovaweb/go-sdk/runtime/cli"
+	"github.com/promovaweb/go-sdk/runtime/cli/skill"
 )
 
 func skillDemoRoot() *cli.Command {

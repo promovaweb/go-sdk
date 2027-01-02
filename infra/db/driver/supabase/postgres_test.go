@@ -11,7 +11,7 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/promovaweb/go-sdk/db/driver/supabase"
+	"github.com/promovaweb/go-sdk/infra/db/driver/supabase"
 )
 
 func TestPostgresConfigBuildDSN_Direct(t *testing.T) {

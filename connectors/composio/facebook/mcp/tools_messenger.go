@@ -7,7 +7,7 @@ import (
 	"unicode/utf8"
 
 	facebook "github.com/promovaweb/go-sdk/connectors/composio/facebook"
-	sdkmcp "github.com/promovaweb/go-sdk/mcp"
+	sdkmcp "github.com/promovaweb/go-sdk/runtime/mcp"
 )
 
 // maxMessengerTextChars is the Meta Messenger Platform Send API character limit

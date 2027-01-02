@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/promovaweb/go-sdk/cli"
+	"github.com/promovaweb/go-sdk/runtime/cli"
 )
 
 func demoRoot() *cli.Command {

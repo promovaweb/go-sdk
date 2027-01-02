@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/promovaweb/go-sdk/api"
+	"github.com/promovaweb/go-sdk/runtime/api"
 )
 
 func TestSecretMasking(t *testing.T) {

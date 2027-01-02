@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	sdkmcp "github.com/promovaweb/go-sdk/mcp"
+	sdkmcp "github.com/promovaweb/go-sdk/runtime/mcp"
 )
 
 // TestValidatePublicHTTPSURL verifies SSRF and disguised-host rejection,

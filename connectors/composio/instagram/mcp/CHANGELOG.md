@@ -15,7 +15,7 @@ este projeto adota [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 ### Adicionado
 
 - Spec: `../pkgspec/0002-mcp-server.md`.
-- Módulo separado `github.com/promovaweb/go-sdk/connectors/composio/instagram/mcp` (`package instagrammcp`) sobre `github.com/promovaweb/go-sdk/mcp` v0.3.1.
+- Módulo separado `github.com/promovaweb/go-sdk/connectors/composio/instagram/mcp` (`package instagrammcp`) sobre `github.com/promovaweb/go-sdk/runtime/mcp` v0.3.1.
 - `AccountRegistry` com isolamento por `subject`, verificação de posse no Composio e restrição ao host oficial (salvo `WithCustomHosts`).
 - Perfil padrão somente leitura com marcação `sdkmcp.Untrusted` e filtro de comentários sem resposta.
 - Grupo opcional `write` (`instagram_set_comment_hidden`) e grupos isolados `publish` (`WithPublish` + `WithAllowedMediaHosts`), `comment_reply` (`WithCommentReply`) e `permanent_delete` (`WithPermanentDelete`).

@@ -6,8 +6,8 @@ import (
 	"time"
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
-	"github.com/promovaweb/go-sdk/identity"
-	"github.com/promovaweb/go-sdk/mcp/auth"
+	"github.com/promovaweb/go-sdk/core/identity"
+	"github.com/promovaweb/go-sdk/runtime/mcp/auth"
 )
 
 // PrefixPolicy controls how module names prefix registered MCP tool names.

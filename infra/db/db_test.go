@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/promovaweb/go-sdk/db"
+	"github.com/promovaweb/go-sdk/infra/db"
 )
 
 func TestNewMigratorValidation(t *testing.T) {

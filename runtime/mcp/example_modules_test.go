@@ -3,7 +3,7 @@ package sdkmcp_test
 import (
 	"fmt"
 
-	sdkmcp "github.com/promovaweb/go-sdk/mcp"
+	sdkmcp "github.com/promovaweb/go-sdk/runtime/mcp"
 )
 
 // ExampleToolCall_RequiredString demonstrates typed argument reading with

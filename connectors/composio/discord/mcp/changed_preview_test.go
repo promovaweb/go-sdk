@@ -6,8 +6,8 @@ import (
 
 	"github.com/promovaweb/go-sdk/connectors/composio"
 	discordmcp "github.com/promovaweb/go-sdk/connectors/composio/discord/mcp"
-	sdkmcp "github.com/promovaweb/go-sdk/mcp"
-	"github.com/promovaweb/go-sdk/mcp/mcptest"
+	sdkmcp "github.com/promovaweb/go-sdk/runtime/mcp"
+	"github.com/promovaweb/go-sdk/runtime/mcp/mcptest"
 )
 
 // TestRejectsChangedPreview verifies via mcptest.AssertRejectsChangedPreview

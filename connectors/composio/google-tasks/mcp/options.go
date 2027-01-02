@@ -5,7 +5,7 @@ import (
 	"strings"
 	"time"
 
-	sdkmcp "github.com/promovaweb/go-sdk/mcp"
+	sdkmcp "github.com/promovaweb/go-sdk/runtime/mcp"
 )
 
 // moduleConfig holds options for the Google Tasks MCP module, server, and

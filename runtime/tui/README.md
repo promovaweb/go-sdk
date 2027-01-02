@@ -1,4 +1,4 @@
-# `github.com/promovaweb/go-sdk/tui`
+# `github.com/promovaweb/go-sdk/runtime/tui`
 
 Shell e kit de componentes TUI sobre Bubble Tea v2 (`charm.land/bubbletea/v2`) com renderização em grade de células (`Canvas`), temas baseados exclusivamente nos 16 slots da paleta ANSI do terminal (sem RGB fixo), suporte completo a teclado + mouse + paleta de comandos (`Ctrl+K` / `:`), diálogos modais (`Confirm`, `Prompt`, `Choose`, `Secret`), toasts, renderização de Markdown com `glamour`, watch de arquivos em disco e modo determinístico para testes por frame.
 
@@ -18,7 +18,7 @@ package main
 import (
 	"log"
 
-	"github.com/promovaweb/go-sdk/tui"
+	"github.com/promovaweb/go-sdk/runtime/tui"
 )
 
 type overviewScreen struct {

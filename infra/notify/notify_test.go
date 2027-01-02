@@ -10,7 +10,7 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/promovaweb/go-sdk/notify"
+	"github.com/promovaweb/go-sdk/infra/notify"
 )
 
 func TestNotificationValidate(t *testing.T) {

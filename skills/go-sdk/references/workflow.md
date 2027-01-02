@@ -1,11 +1,11 @@
 # Usar `workflow`
 
-O módulo `github.com/promovaweb/go-sdk/workflow` implementa um motor de workflows sequenciais e paralelos com compensação Saga em ordem reversa, timeout por etapa, estado compartilhado seguro para concorrência e persistência de relatórios usando apenas a biblioteca padrão do Go (`go 1.27`, zero dependências externas).
+O módulo `github.com/promovaweb/go-sdk/infra/workflow` implementa um motor de workflows sequenciais e paralelos com compensação Saga em ordem reversa, timeout por etapa, estado compartilhado seguro para concorrência e persistência de relatórios usando apenas a biblioteca padrão do Go (`go 1.27`, zero dependências externas).
 
 ## Instalação
 
 ```bash
-go get github.com/promovaweb/go-sdk/workflow
+go get github.com/promovaweb/go-sdk/infra/workflow
 ```
 
 ## Definição e Etapas

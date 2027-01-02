@@ -8,7 +8,7 @@ import (
 	"strings"
 
 	"github.com/promovaweb/go-sdk/connectors/composio"
-	sdkmcp "github.com/promovaweb/go-sdk/mcp"
+	sdkmcp "github.com/promovaweb/go-sdk/runtime/mcp"
 )
 
 // executeTools returns the isolated "tool_execute" group containing

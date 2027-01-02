@@ -26,7 +26,7 @@ import (
 	"log"
 
 	"github.com/promovaweb/go-sdk/modules/users"
-	"github.com/promovaweb/go-sdk/tenant"
+	"github.com/promovaweb/go-sdk/core/tenant"
 )
 
 func main() {

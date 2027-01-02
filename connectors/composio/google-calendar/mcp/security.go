@@ -12,7 +12,7 @@ import (
 	"time"
 
 	"github.com/promovaweb/go-sdk/connectors/composio"
-	sdkmcp "github.com/promovaweb/go-sdk/mcp"
+	sdkmcp "github.com/promovaweb/go-sdk/runtime/mcp"
 	calendar "github.com/promovaweb/go-sdk/connectors/composio/google-calendar"
 )
 

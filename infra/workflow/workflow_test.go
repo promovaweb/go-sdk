@@ -10,7 +10,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/promovaweb/go-sdk/workflow"
+	"github.com/promovaweb/go-sdk/infra/workflow"
 )
 
 func TestExecuteSequentialSuccess(t *testing.T) {

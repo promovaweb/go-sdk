@@ -1,3 +1,3 @@
-module github.com/promovaweb/go-sdk/db/driver/cloudflare
+module github.com/promovaweb/go-sdk/infra/db/driver/cloudflare
 
 go 1.27
