@@ -110,6 +110,8 @@ use (
 	./infra/workflow
 	./infra/workflow/store/cloudflare
 	./modules/activitylog
+	./modules/billing
+	./modules/billing/gateway/asaas
 	./modules/calendar
 	./modules/calendar/sync/google
 	./modules/chat
@@ -138,6 +140,11 @@ use (
 )
 
 replace (
+	github.com/promovaweb/go-sdk/modules/billing v0.27.0 => ./modules/billing
+	github.com/promovaweb/go-sdk/connectors/asaas v0.26.0 => ./connectors/asaas
+	github.com/promovaweb/go-sdk/core/identity v0.26.0 => ./core/identity
+	github.com/promovaweb/go-sdk/core/tenant v0.26.0 => ./core/tenant
+	github.com/promovaweb/go-sdk/runtime/events v0.26.0 => ./runtime/events
 	github.com/promovaweb/go-sdk/modules/chat v0.26.0 => ./modules/chat
 	github.com/promovaweb/go-sdk/connectors/orkesio v0.25.0 => ./connectors/orkesio
 	github.com/promovaweb/go-sdk/core/identity v0.25.0 => ./core/identity
