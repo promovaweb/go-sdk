@@ -369,14 +369,12 @@ deleteTool := sdkmcp.Tool{
 
 ### Constantes e Versionamento
 
-| Constante | Valor padrão | Descrição |
-| --- | --- | --- |
-| `Version` | `"0.3.2"` | Versão semântica do módulo `mcp`. |
-| `DefaultMaxResponseBytes` | `32 * 1024` (32 KiB) | Tamanho máximo serializado de resposta de ferramenta. |
-| `DefaultConfirmTTL` | `2 * time.Minute` | Validade padrão de `confirm_token` e `RequestState`. |
-| `DefaultMaxPendingConfirms` | `1024` | Limite em memória de tokens de confirmação pendentes. |
-| `MaxConfirmationMessageBytes` | `32 * 1024` (32 KiB) | Limite da mensagem de confirmação (recusa com `preview_too_large` em vez de truncar). |
-| `DefaultPreviewLabelMaxRunes` | `60` | Comprimento máximo de rótulos em `QuotePreviewLabel`. |
+- **`Version`** (`"0.3.2"`): Versão semântica do módulo `mcp`.
+- **`DefaultMaxResponseBytes`** (`32 * 1024`, 32 KiB): Tamanho máximo serializado de resposta de ferramenta.
+- **`DefaultConfirmTTL`** (`2 * time.Minute`): Validade padrão de `confirm_token` e `RequestState`.
+- **`DefaultMaxPendingConfirms`** (`1024`): Limite em memória de tokens de confirmação pendentes.
+- **`MaxConfirmationMessageBytes`** (`32 * 1024`, 32 KiB): Limite da mensagem de confirmação (recusa com `preview_too_large` em vez de truncar).
+- **`DefaultPreviewLabelMaxRunes`** (`60`): Comprimento máximo de rótulos em `QuotePreviewLabel`.
 
 ### Servidor (`Server`) e Construtor
 
@@ -384,49 +382,50 @@ deleteTool := sdkmcp.Tool{
 func New(opts ...Option) (*Server, error)
 ```
 
-| Método | Assinatura | Descrição |
-| --- | --- | --- |
-| `RunStdio` | `(s *Server) RunStdio(ctx context.Context) error` | Executa o servidor sobre `stdin`/`stdout` (logs apenas em `stderr`). |
-| `RunTransport` | `(s *Server) RunTransport(ctx context.Context, transport mcp.Transport) error` | Executa sobre um `mcp.Transport` local e marca a sessão como local. |
-| `ConnectStdio` | `(s *Server) ConnectStdio(ctx context.Context, transport mcp.Transport) (*mcp.ServerSession, error)` | Conecta sessão STDIO/local sem bloquear. |
-| `CallTool` | `(s *Server) CallTool(ctx context.Context, name string, args map[string]any) (*mcp.CallToolResult, error)` | Invoca uma ferramenta diretamente em memória passando por todo o pipeline. |
-| `Catalog` | `(s *Server) Catalog() Catalog` | Retorna snapshot determinístico de ferramentas, recursos, templates e prompts. |
-| `AddResource` | `(s *Server) AddResource(r Resource) error` | Registra um recurso MCP estático. |
-| `AddResourceTemplate` | `(s *Server) AddResourceTemplate(t ResourceTemplate) error` | Registra um template de recurso RFC 6570. |
-| `AddPrompt` | `(s *Server) AddPrompt(p Prompt) error` | Registra um prompt MCP. |
-| `MCPServer` | `(s *Server) MCPServer() *mcp.Server` | Expõe o `*mcp.Server` subjacente do SDK oficial. |
-| `Branding` | `(s *Server) Branding() Branding` | Retorna a configuração `Branding`. |
-| `Permissions` | `(s *Server) Permissions() Permissions` | Retorna o teto de permissões do servidor. |
-| `RegisteredTools` | `(s *Server) RegisteredTools() []string` | Lista os nomes expostos das ferramentas ativas em ordem determinística. |
+- **`(s *Server) RunStdio(ctx context.Context) error`**: Executa o servidor sobre `stdin`/`stdout` (logs apenas em `stderr`).
+- **`(s *Server) RunTransport(ctx context.Context, transport mcp.Transport) error`**: Executa sobre um `mcp.Transport` local e marca a sessão como local.
+- **`(s *Server) ConnectStdio(ctx context.Context, transport mcp.Transport) (*mcp.ServerSession, error)`**: Conecta sessão STDIO/local sem bloquear.
+- **`(s *Server) CallTool(ctx context.Context, name string, args map[string]any) (*mcp.CallToolResult, error)`**: Invoca uma ferramenta diretamente em memória passando por todo o pipeline.
+- **`(s *Server) Catalog() Catalog`**: Retorna snapshot determinístico de ferramentas, recursos, templates e prompts.
+- **`(s *Server) AddResource(r Resource) error`**: Registra um recurso MCP estático.
+- **`(s *Server) AddResourceTemplate(t ResourceTemplate) error`**: Registra um template de recurso RFC 6570.
+- **`(s *Server) AddPrompt(p Prompt) error`**: Registra um prompt MCP.
+- **`(s *Server) MCPServer() *mcp.Server`**: Expõe o `*mcp.Server` subjacente do SDK oficial.
+- **`(s *Server) Branding() Branding`**: Retorna a configuração `Branding`.
+- **`(s *Server) Permissions() Permissions`**: Retorna o teto de permissões do servidor.
+- **`(s *Server) RegisteredTools() []string`**: Lista os nomes expostos das ferramentas ativas em ordem determinística.
 
 ### Opções (`Option`)
 
-| Opção | Descrição |
-| --- | --- |
-| `WithBranding(b Branding)` | Define nome, versão, instruções e identidade visual (telas OAuth). |
-| `WithPermissions(p Permissions)` | Substitui a política de permissões do servidor. |
-| `AllowWrite()` | Habilita ferramentas `PermissionWrite`. |
-| `AllowBulkWrite()` | Habilita ferramentas `BulkWrite` (requer `Write`). |
-| `AllowDelete()` | Habilita ferramentas `PermissionDelete`. |
-| `AllowBulkDestructive()` | Habilita ferramentas `BulkDestructive` (requer `Delete`). |
-| `RequireElicitationForBulk()` | Exige MCP Elicitation para ações `BulkDestructive`, recusando `confirm_token`. |
-| `WithModule(m Module)` | Registra um módulo (ferramentas, recursos, templates e prompts). |
-| `WithGroups(groups ...string)` | Ativa ferramentas dos grupos informados em todos os módulos. |
-| `WithAllGroups()` | Ativa todos os grupos **não isolados** (`IsolatedGroups` exigem nomeação explícita). |
-| `WithTools(names ...string)` | Ativa ferramentas específicas (nome local ou prefixado). |
-| `WithIncludeDefault()` | Mantém ferramentas `Default: true` ativas junto a `WithGroups`/`WithTools`. |
-| `WithPrefixPolicy(policy PrefixPolicy)` | `PrefixAlways` (padrão) ou `PrefixMultiOnly` (omite prefixo com 1 módulo). |
-| `WithMaxResponseBytes(n int)` | Define o teto de resposta (mínimo 256 bytes). |
-| `WithConfirmTTL(d time.Duration)` | Define o TTL dos tokens de confirmação. |
-| `WithMaxPendingConfirms(n int)` | Define o limite de confirmações pendentes em memória. |
-| `WithUsageRecorder(r UsageRecorder)` | Configura o destino dos eventos sanitizados `UsageEvent`. |
-| `WithErrorTranslator(fn ErrorTranslator)` | Traduz erros de domínio em `*ToolError`. |
-| `WithStderr(w io.Writer)` | Redireciona diagnósticos e logs de correlação (padrão `os.Stderr`). |
-| `WithClock(now func() time.Time)` | Injeta relógio customizado (testes determinísticos). |
-| `WithResource(r Resource)` | Registra recurso estático na construção do servidor. |
-| `WithResourceTemplate(t ResourceTemplate)` | Registra template de recurso na construção do servidor. |
-| `WithPrompt(p Prompt)` | Registra prompt na construção do servidor. |
-| `WithCompletionHandler(fn CompletionHandler)` | Configura handler para `completion/complete`. |
+<details>
+<summary>Ver todas as 24 opções de configuração (<code>Option</code>)</summary>
+
+- **`WithBranding(b Branding)`**: Define nome, versão, instruções e identidade visual (telas OAuth).
+- **`WithPermissions(p Permissions)`**: Substitui a política de permissões do servidor.
+- **`AllowWrite()`**: Habilita ferramentas `PermissionWrite`.
+- **`AllowBulkWrite()`**: Habilita ferramentas `BulkWrite` (requer `Write`).
+- **`AllowDelete()`**: Habilita ferramentas `PermissionDelete`.
+- **`AllowBulkDestructive()`**: Habilita ferramentas `BulkDestructive` (requer `Delete`).
+- **`RequireElicitationForBulk()`**: Exige MCP Elicitation para ações `BulkDestructive`, recusando `confirm_token`.
+- **`WithModule(m Module)`**: Registra um módulo (ferramentas, recursos, templates e prompts).
+- **`WithGroups(groups ...string)`**: Ativa ferramentas dos grupos informados em todos os módulos.
+- **`WithAllGroups()`**: Ativa todos os grupos **não isolados** (`IsolatedGroups` exigem nomeação explícita).
+- **`WithTools(names ...string)`**: Ativa ferramentas específicas (nome local ou prefixado).
+- **`WithIncludeDefault()`**: Mantém ferramentas `Default: true` ativas junto a `WithGroups`/`WithTools`.
+- **`WithPrefixPolicy(policy PrefixPolicy)`**: `PrefixAlways` (padrão) ou `PrefixMultiOnly` (omite prefixo com 1 módulo).
+- **`WithMaxResponseBytes(n int)`**: Define o teto de resposta (mínimo 256 bytes).
+- **`WithConfirmTTL(d time.Duration)`**: Define o TTL dos tokens de confirmação.
+- **`WithMaxPendingConfirms(n int)`**: Define o limite de confirmações pendentes em memória.
+- **`WithUsageRecorder(r UsageRecorder)`**: Configura o destino dos eventos sanitizados `UsageEvent`.
+- **`WithErrorTranslator(fn ErrorTranslator)`**: Traduz erros de domínio em `*ToolError`.
+- **`WithStderr(w io.Writer)`**: Redireciona diagnósticos e logs de correlação (padrão `os.Stderr`).
+- **`WithClock(now func() time.Time)`**: Injeta relógio customizado (testes determinísticos).
+- **`WithResource(r Resource)`**: Registra recurso estático na construção do servidor.
+- **`WithResourceTemplate(t ResourceTemplate)`**: Registra template de recurso na construção do servidor.
+- **`WithPrompt(p Prompt)`**: Registra prompt na construção do servidor.
+- **`WithCompletionHandler(fn CompletionHandler)`**: Configura handler para `completion/complete`.
+
+</details>
 
 ### Tipos Principais
 
@@ -445,26 +444,42 @@ func New(opts ...Option) (*Server, error)
 
 `ToolError` (`NewToolError(code, message, hint)`) encapsula `Code`, `Message`, `Hint`, `Retryable` e `CorrelationID`:
 
-| Categoria | Códigos |
-| --- | --- |
-| Autenticação e Permissão | `CodeUnauthorized`, `CodePermissionDenied`, `CodeBulkWriteDisabled`, `CodeBulkDestructiveDisabled` |
-| Confirmação e Prévia | `CodeElicitationRequired`, `CodeConfirmationDeclined`, `CodeConfirmationCancelled`, `CodeConfirmationFailed`, `CodeInvalidConfirmToken`, `CodePreviewChanged`, `CodePreviewTooLarge` |
-| Argumentos, Contas e URLs | `CodeInvalidArguments`, `CodeAccountNotConfigured`, `CodeAccountRequired`, `CodeAccountNotFound`, `CodeInvalidURL` |
-| Upstream e Sistema | `CodeNotFound`, `CodeRateLimited`, `CodeUpstreamUnauthorized`, `CodeUpstreamForbidden`, `CodeUpstreamRejected`, `CodeUncertainOutcome`, `CodeUpstreamTimeout`, `CodeUpstreamError`, `CodeInternalError` |
+- **Autenticação e Permissão:** `CodeUnauthorized`, `CodePermissionDenied`, `CodeBulkWriteDisabled`, `CodeBulkDestructiveDisabled`.
+- **Confirmação e Prévia:** `CodeElicitationRequired`, `CodeConfirmationDeclined`, `CodeConfirmationCancelled`, `CodeConfirmationFailed`, `CodeInvalidConfirmToken`, `CodePreviewChanged`, `CodePreviewTooLarge`.
+- **Argumentos, Contas e URLs:** `CodeInvalidArguments`, `CodeAccountNotConfigured`, `CodeAccountRequired`, `CodeAccountNotFound`, `CodeInvalidURL`.
+- **Upstream e Sistema:** `CodeNotFound`, `CodeRateLimited`, `CodeUpstreamUnauthorized`, `CodeUpstreamForbidden`, `CodeUpstreamRejected`, `CodeUncertainOutcome`, `CodeUpstreamTimeout`, `CodeUpstreamError`, `CodeInternalError`.
 
 ---
 
 ## Subpacotes de `mcp`
 
-| Subpacote | Import Path | Responsabilidade |
-| --- | --- | --- |
-| `accounts` | `github.com/promovaweb/go-sdk/mcp/accounts` | Registro genérico multiconta isolado por usuário (`Registry[Cfg, Client]`, `NewRegistry`, `Entry`, `Resolved`, `Summary`, `WithServiceName`, `WithListToolName`, `WithAllowedEnvironments`). Implementa `sdkmcp.AccountLister`. |
-| `auth` | `github.com/promovaweb/go-sdk/mcp/auth` | Contratos de autenticação sem dependências externas: `Identity`, `Method` (`MethodEnv`, `MethodOAuth`, `MethodAPIKey`), escopos (`ScopeRead`, `ScopeWrite`, `ScopeBulkWrite`, `ScopeDelete`, `ScopeBulkDelete`), `EnrichContext`, `IdentityFromActor`, `TokenVerifier`, `APIKeyValidator`, `SessionAuthenticator`, `Store`, `KeyManager` (`NewKeyManager`, prefixo `mcpk_`), `RateLimiter`, helpers criptográficos (`RandomSecret`, `SHA256Hex`, `SafeEqual`, `PKCES256`, `IsCodeVerifier`, `IsCodeChallenge`) e erros (`ErrUnauthorized`, `ErrForbidden`, `ErrNotFound`, `ErrConflict`). |
-| `auth/oauth` | `github.com/promovaweb/go-sdk/mcp/auth/oauth` | Servidor OAuth 2.1 completo (RFC 9728, RFC 8414, RFC 7591 DCR, RFC 7009 Revocation, PKCE S256, CIMD anti-SSRF, `private_key_jwt`, Argon2id, telas HTML em PT-BR customizáveis via `Texts`), ponte de sessão host (`Authenticator`, `ActorAuthenticator`), hooks (`SessionHooks`) e verificador externo (`ExternalVerifier`, `NewJWKSKeyFunc`). |
-| `httpserver` | `github.com/promovaweb/go-sdk/mcp/httpserver` | Transporte Streamable HTTP com autenticação obrigatória (`New`, `Config`, `Handler`, `RegisterRoutes`, `MCPHandler`, `OAuthHandler`, `MCPPath`), validação estrita de `Host`/`Origin`, isolamento de `Mcp-Session-Id`, `TenantExtractor`, `Middleware` e hooks `OnSessionStart`/`OnSessionEnd`. |
-| `mcptest` | `github.com/promovaweb/go-sdk/mcp/mcptest` | Harness 100% offline em memória (`NewHarness`, `WithElicitation`, `DecodeJSONResult`, `RecordingUsage`) e suíte de contratos (`AssertAllToolsAnnotated`, `AssertNoSecrets`, `AssertCatalogContract`, `AssertPreviewCoversInputSchema`, `AssertRejectsChangedPreview`, `AssertElicitationShowsFullPreview`, `RecordPreviews`, `UpdateCatalogPreviews`, `AssertPreviewsMatch`). |
-| `store/memory` | `github.com/promovaweb/go-sdk/mcp/store/memory` | Implementação thread-safe em memória de `auth.Store` (`memory.New()`) para desenvolvimento e testes offline, incluindo detecção de replay de authorization code e rotação de refresh token. |
-| `tooldocs` | `github.com/promovaweb/go-sdk/mcp/tooldocs` | Gerador e validador de documentação bilíngue/PT-BR de ferramentas MCP (`LoadCatalog`, `Build`, `Skeleton`, `RenderJSON`, `RenderMarkdown`, `RenderMarkdownFiles`, `WriteFiles`, `CheckFiles`, `AssertUpToDate`), com divisão automática acima de `DefaultMaxPageBytes` (~400 KB). |
+### `accounts` (`github.com/promovaweb/go-sdk/mcp/accounts`)
+
+Registro genérico multiconta isolado por usuário (`Registry[Cfg, Client]`, `NewRegistry`, `Entry`, `Resolved`, `Summary`, `WithServiceName`, `WithListToolName`, `WithAllowedEnvironments`). Implementa `sdkmcp.AccountLister`.
+
+### `auth` (`github.com/promovaweb/go-sdk/mcp/auth`)
+
+Contratos de autenticação sem dependências externas: `Identity`, `Method` (`MethodEnv`, `MethodOAuth`, `MethodAPIKey`), escopos (`ScopeRead`, `ScopeWrite`, `ScopeBulkWrite`, `ScopeDelete`, `ScopeBulkDelete`), `EnrichContext`, `IdentityFromActor`, `TokenVerifier`, `APIKeyValidator`, `SessionAuthenticator`, `Store`, `KeyManager` (`NewKeyManager`, prefixo `mcpk_`), `RateLimiter`, helpers criptográficos (`RandomSecret`, `SHA256Hex`, `SafeEqual`, `PKCES256`, `IsCodeVerifier`, `IsCodeChallenge`) e erros (`ErrUnauthorized`, `ErrForbidden`, `ErrNotFound`, `ErrConflict`).
+
+### `auth/oauth` (`github.com/promovaweb/go-sdk/mcp/auth/oauth`)
+
+Servidor OAuth 2.1 completo (RFC 9728, RFC 8414, RFC 7591 DCR, RFC 7009 Revocation, PKCE S256, CIMD anti-SSRF, `private_key_jwt`, Argon2id, telas HTML em PT-BR customizáveis via `Texts`), ponte de sessão host (`Authenticator`, `ActorAuthenticator`), hooks (`SessionHooks`) e verificador externo (`ExternalVerifier`, `NewJWKSKeyFunc`).
+
+### `httpserver` (`github.com/promovaweb/go-sdk/mcp/httpserver`)
+
+Transporte Streamable HTTP com autenticação obrigatória (`New`, `Config`, `Handler`, `RegisterRoutes`, `MCPHandler`, `OAuthHandler`, `MCPPath`), validação estrita de `Host`/`Origin`, isolamento de `Mcp-Session-Id`, `TenantExtractor`, `Middleware` e hooks `OnSessionStart`/`OnSessionEnd`.
+
+### `mcptest` (`github.com/promovaweb/go-sdk/mcp/mcptest`)
+
+Harness 100% offline em memória (`NewHarness`, `WithElicitation`, `DecodeJSONResult`, `RecordingUsage`) e suíte de contratos (`AssertAllToolsAnnotated`, `AssertNoSecrets`, `AssertCatalogContract`, `AssertPreviewCoversInputSchema`, `AssertRejectsChangedPreview`, `AssertElicitationShowsFullPreview`, `RecordPreviews`, `UpdateCatalogPreviews`, `AssertPreviewsMatch`).
+
+### `store/memory` (`github.com/promovaweb/go-sdk/mcp/store/memory`)
+
+Implementação thread-safe em memória de `auth.Store` (`memory.New()`) para desenvolvimento e testes offline, incluindo detecção de replay de authorization code e rotação de refresh token.
+
+### `tooldocs` (`github.com/promovaweb/go-sdk/mcp/tooldocs`)
+
+Gerador e validador de documentação bilíngue/PT-BR de ferramentas MCP (`LoadCatalog`, `Build`, `Skeleton`, `RenderJSON`, `RenderMarkdown`, `RenderMarkdownFiles`, `WriteFiles`, `CheckFiles`, `AssertUpToDate`), com divisão automática acima de `DefaultMaxPageBytes` (~400 KB).
 
 Para referência aprofundada de cada subpacote, veja [`docs/modules/mcp.md`](../docs/modules/mcp.md) e [`mcp/store/sqlite/README.md`](./store/sqlite/README.md).
 

@@ -39,23 +39,31 @@ O **Promovaweb Go SDK** reúne blocos independentes, testados 100% offline e pro
 
 ## O que já vem pronto
 
-| Bloco | O que resolve no seu projeto | Peso |
-| --- | --- | --- |
-| **Identity (`identity`)** | Representa usuários, serviços e agentes com papéis, escopos e propagação segura no contexto. | Biblioteca padrão do Go (zero deps) |
-| **Tenant (`tenant`)** | Isolamento multi-tenant *fail-closed* com validação de ID e middleware HTTP pronto. | Biblioteca padrão do Go (zero deps) |
-| **Vault (`vault`)** | Cofre cifrado AES-256-GCM para credenciais multiconta, rotação de chave, mascaramento em logs e `settings.toml`. | Mínimo (`toml`, `x/crypto`) |
-| **MCP (`mcp` + `mcp/store/sqlite`)** | Servidor MCP (stdio e Streamable HTTP) com OAuth 2.1, permissões, confirmações, Resources, Prompts, Completion, `Catalog()` e execução in-process. | Isolado (sem CLI nem TUI) |
-| **CLI (`cli`)** | Motor completo para CLIs modernas com saída `--json`, descrição OpenCLI, documentação embutida `--skill`, autocomplete e códigos de saída padronizados. | Somente motor CLI |
-| **TUI (`tui`)** | Motor visual em Bubble Tea v2 com shell, componentes, overlays, tema *modern unix* e testes por frame. | Somente motor visual |
-| **Server (`server`)** | Servidor HTTP com `/api/v1`, OpenAPI automático, front-end SPA embutido e endpoint `/mcp` unificados. | Construído sobre `go-sdk/mcp` |
-| **Connector Asaas (`connectors/asaas` + `/mcp`)** | 224 operações da API Asaas v3, `Money` em centavos, webhooks e servidor MCP com isolamento financeiro. | Client stdlib pura + MCP isolado |
-| **Connector Orkesio (`connectors/orkesio` + `/mcp`)** | 156 operações da API nova da Orkesio, SSE, Standard Webhooks e servidor MCP. | Client stdlib pura + MCP isolado |
-| **Connector Hotmart (`connectors/hotmart` + `/mcp`)** | 55 operações da API Hotmart Developers, OAuth 2.0, Webhooks v2 e servidor MCP. | Client stdlib pura + MCP isolado |
-| **10 Connectors Diretos (`connectors/{clickup,chatwoot,mautic,n8n,supabase,brevo,hubspot,todoist,eduzz,herdr}`)** | ClickUp (211 ops), Chatwoot (163 ops), Mautic (363 rotas), n8n (227 ops), Supabase (176 ops), Brevo (326 ops), HubSpot (53 ops), Todoist (126 ops), Eduzz (113 ops) e Herdr Core. | 100% stdlib pura (zero deps) |
-| **Suíte Composio (`connectors/composio` + 17 serviços + `/mcp`)** | Base Composio v3.1 + Discord, Facebook, Gmail, Google (Calendar, Docs, Drive, Meet, Sheets, Tasks), Instagram, LinkedIn, Meta Ads, Notion, Slack, TikTok, YouTube e Zoom — todos com módulo `/mcp`. | Client stdlib pura + MCP isolado |
-| **CLI `gosdk` (`cmd/gosdk`)** | Catálogo de módulos (`catalog`), validação de isolamento (`check`), scaffold de novos connectors/módulos (`scaffold`) e gestão `sdk-spec` (`spec`). | Biblioteca padrão do Go (zero deps) |
+### Fundação
 
-👉 **[Documentação completa (`docs/`)](docs/README.md)** · **[Catálogo de Connectors (`docs/connectors.md`)](docs/connectors.md)** · **[Exemplos práticos (`examples/`)](examples/)**
+- **[Identity (`identity`)](identity/README.md)** — Usuários, serviços e agentes com papéis, escopos e propagação segura em `context.Context`. *(stdlib pura, zero deps)*
+- **[Tenant (`tenant`)](tenant/README.md)** — Isolamento multi-tenant *fail-closed* com validação estrita de ID e middleware `net/http`. *(stdlib pura, zero deps)*
+- **[Vault (`vault`)](vault/README.md)** — Cofre cifrado AES-256-GCM multiconta, rotação de chave mestra, redação em logs e `settings.toml`.
+
+### Superfícies de entrega
+
+- **[MCP (`mcp`)](mcp/README.md)** + **[SQLite Store (`mcp/store/sqlite`)](mcp/store/sqlite/README.md)** — Servidor MCP (STDIO e Streamable HTTP) com OAuth 2.1, permissões em duas camadas, confirmações com prévia, Resources, Prompts, Completion, `Catalog()` e execução in-process. *(nunca puxa CLI nem TUI)*
+- **[CLI (`cli`)](cli/README.md)** — Motor de CLIs com saída `--json`, descrição OpenCLI, documentação embutida `--skill`, autocomplete e exit codes padronizados.
+- **[TUI (`tui`)](tui/README.md)** — Motor visual em Bubble Tea v2 com shell, componentes, overlays, tema *modern unix* e testes por frame.
+- **[Server (`server`)](server/README.md)** — Servidor HTTP unificado com `/api/v1`, OpenAPI 3.1 automático, SPA embutida e endpoint `/mcp`.
+
+### Conectores prontos
+
+- **Com servidor MCP nativo:** [Asaas](connectors/asaas/README.md) ([MCP](connectors/asaas/mcp/README.md)) · [Orkesio](connectors/orkesio/README.md) ([MCP](connectors/orkesio/mcp/README.md)) · [Hotmart](connectors/hotmart/README.md) ([MCP](connectors/hotmart/mcp/README.md))
+- **Conectores diretos (stdlib pura):** [ClickUp](connectors/clickup/README.md) · [Chatwoot](connectors/chatwoot/README.md) · [Mautic](connectors/mautic/README.md) · [n8n](connectors/n8n/README.md) · [Supabase](connectors/supabase/README.md) · [Brevo](connectors/brevo/README.md) · [HubSpot](connectors/hubspot/README.md) · [Todoist](connectors/todoist/README.md) · [Eduzz](connectors/eduzz/README.md) · [Herdr Core](connectors/herdr/README.md)
+- **Suíte Composio (base + 17 serviços com `/mcp`):** [Composio](connectors/composio/README.md) · [Discord](connectors/composio/discord/README.md) · [Facebook](connectors/composio/facebook/README.md) · [Gmail](connectors/composio/gmail/README.md) · [Google Calendar](connectors/composio/google-calendar/README.md) · [Google Docs](connectors/composio/google-docs/README.md) · [Google Drive](connectors/composio/google-drive/README.md) · [Google Meet](connectors/composio/google-meet/README.md) · [Google Sheets](connectors/composio/google-sheets/README.md) · [Google Tasks](connectors/composio/google-tasks/README.md) · [Instagram](connectors/composio/instagram/README.md) · [LinkedIn](connectors/composio/linkedin/README.md) · [Meta Ads](connectors/composio/meta-ads/README.md) · [Notion](connectors/composio/notion/README.md) · [Slack](connectors/composio/slack/README.md) · [TikTok](connectors/composio/tiktok/README.md) · [YouTube](connectors/composio/youtube/README.md) · [Zoom](connectors/composio/zoom/README.md)
+
+### Ferramentas e exemplos
+
+- **[CLI `gosdk` (`cmd/gosdk`)](cmd/gosdk/README.md)** — Catálogo de módulos (`catalog`), validação de isolamento e READMEs (`check`), scaffold (`scaffold`) e gestão de specs (`spec`). *(stdlib pura)*
+- **[Exemplos práticos (`examples`)](examples/README.md)** — Servidor `super-mcp` multi-connector e API `http-tenant` fail-closed, 100% testados offline.
+
+👉 **[Documentação completa (`docs/`)](docs/README.md)** · **[Catálogo de Connectors (`docs/connectors.md`)](docs/connectors.md)** · **[Exemplos (`examples/`)](examples/README.md)**
 
 ---
 
