@@ -35,6 +35,7 @@ Skill única do monorepo multi-módulo `github.com/promovaweb/go-sdk`. Carregue 
 ### `infra/`
 - `infra/db` (+ `driver/cloudflare`, `driver/supabase`): [references/db.md](references/db.md)
 - `infra/cache` (+ `store/cloudflare`): [references/cache.md](references/cache.md)
+- `infra/csv` (`Import[T]`/`Export[T]` streaming, BOM UTF-8 e anti Formula Injection): [references/csv.md](references/csv.md)
 - `infra/queue` (+ `store/sql`, `store/redis`, `store/rabbitmq`, `store/cloudflare`, `store/supabase`): [references/queue.md](references/queue.md)
 - `infra/jobs` (dispatcher tipado, `Chain`, `Batch` sobre `infra/queue`): [references/jobs.md](references/jobs.md)
 - `infra/mail` (mensagens, MIME, templates, `SMTPMailer`, `MemoryMailer`): [references/mail.md](references/mail.md)
@@ -51,6 +52,7 @@ Skill única do monorepo multi-módulo `github.com/promovaweb/go-sdk`. Carregue 
 
 ### `modules/`
 - `modules/users`: [references/modules/users.md](references/modules/users.md)
+- `modules/contacts` (contatos multi-tenant, deduplicação, `Merge` e import/export CSV): [references/modules/contacts.md](references/modules/contacts.md)
 - `modules/accounts`: [references/modules/accounts.md](references/modules/accounts.md)
 - `modules/activitylog`: [references/modules/activitylog.md](references/modules/activitylog.md)
 - `modules/tags`: [references/modules/tags.md](references/modules/tags.md)

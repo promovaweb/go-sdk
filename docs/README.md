@@ -46,6 +46,7 @@ Os módulos são organizados em **6 famílias oficiais**: `core/`, `runtime/`, `
 - `infra/db/driver/supabase` — [README](../infra/db/driver/supabase/README.md) · [Referência](modules/db-supabase.md)
 - `infra/cache` — [README](../infra/cache/README.md) · [Referência](modules/cache.md)
 - `infra/cache/store/cloudflare` — [README](../infra/cache/store/cloudflare/README.md) · [Referência](modules/cache-cloudflare.md)
+- `infra/csv` — [README](../infra/csv/README.md) · [Referência](modules/csv.md)
 - `infra/queue` — [README](../infra/queue/README.md) · [Referência](modules/queue.md)
 - `infra/queue/store/sql` — [README](../infra/queue/store/sql/README.md) · [Referência](modules/queue-sql.md)
 - `infra/queue/store/redis` — [README](../infra/queue/store/redis/README.md) · [Referência](modules/queue-redis.md)
@@ -76,6 +77,7 @@ Os módulos são organizados em **6 famílias oficiais**: `core/`, `runtime/`, `
 ### `modules/` — Módulos de domínio multi-tenant
 
 - `modules/users` — [README](../modules/users/README.md) · [Referência](modules/users.md)
+- `modules/contacts` — [README](../modules/contacts/README.md) · [Referência](modules/contacts.md)
 - `modules/accounts` — [README](../modules/accounts/README.md) · [Referência](modules/accounts.md)
 - `modules/activitylog` — [README](../modules/activitylog/README.md) · [Referência](modules/activitylog.md)
 - `modules/tags` — [README](../modules/tags/README.md) · [Referência](modules/tags.md)
