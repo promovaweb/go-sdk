@@ -10,30 +10,6 @@ Cinco exemplos curtos e executáveis. Os exemplos que escrevem ou publicam exige
 | [recent-videos](recent-videos/main.go) | Lista vídeos públicos recentes e consulta visualizações e curtidas em lotes de até 20 IDs | Não |
 | [oembed](oembed/main.go) | Puxa HTML de embed público de um vídeo ou perfil via `GetOEmbed` | Não |
 
-## Como rodar
-
-Defina as variáveis da Composio:
-
-```bash
-export COMPOSIO_API_KEY="sua-chave-composio"
-export COMPOSIO_TIKTOK_CONNECTED_ACCOUNT_ID="ca_sua_conta"
-```
-
-### Exemplos de leitura
-
-```bash
-go run ./examples/recent-videos
-TIKTOK_VIDEO_URL="https://www.tiktok.com/@scout2015/video/6718335390845095173" go run ./examples/oembed
-```
-
-### Exemplos de escrita
-
-```bash
-COMPOSIO_CONFIRM_WRITE=yes TIKTOK_VIDEO_FILE="./corte.mp4" go run ./examples/upload-draft
-COMPOSIO_CONFIRM_WRITE=yes TIKTOK_PHOTO_URLS="https://seu-dominio-verificado.com/slide1.jpg,https://seu-dominio-verificado.com/slide2.jpg" go run ./examples/post-photos
-COMPOSIO_CONFIRM_WRITE=yes TIKTOK_BATCH_S3_KEYS="s3/corte1.mp4,s3/corte2.mp4,s3/corte3.mp4" go run ./examples/upload-batch
-```
-
 <!-- apoio:inicio -->
 <!-- markdownlint-capture -->
 <!-- markdownlint-disable MD013 MD033 -->
@@ -60,3 +36,28 @@ Este projeto é aberto e gratuito. Obrigado às empresas que apoiam o trabalho d
 
 <!-- markdownlint-restore -->
 <!-- apoio:fim -->
+
+## Como rodar
+
+Defina as variáveis da Composio:
+
+```bash
+export COMPOSIO_API_KEY="sua-chave-composio"
+export COMPOSIO_TIKTOK_CONNECTED_ACCOUNT_ID="ca_sua_conta"
+```
+
+### Exemplos de leitura
+
+```bash
+go run ./examples/recent-videos
+TIKTOK_VIDEO_URL="https://www.tiktok.com/@scout2015/video/6718335390845095173" go run ./examples/oembed
+```
+
+### Exemplos de escrita
+
+```bash
+COMPOSIO_CONFIRM_WRITE=yes TIKTOK_VIDEO_FILE="./corte.mp4" go run ./examples/upload-draft
+COMPOSIO_CONFIRM_WRITE=yes TIKTOK_PHOTO_URLS="https://seu-dominio-verificado.com/slide1.jpg,https://seu-dominio-verificado.com/slide2.jpg" go run ./examples/post-photos
+COMPOSIO_CONFIRM_WRITE=yes TIKTOK_BATCH_S3_KEYS="s3/corte1.mp4,s3/corte2.mp4,s3/corte3.mp4" go run ./examples/upload-batch
+```
+

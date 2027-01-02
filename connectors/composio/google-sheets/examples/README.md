@@ -20,16 +20,6 @@ Exemplos que escrevem na planilha exigem confirmação explícita:
 export COMPOSIO_CONFIRM_WRITE="yes"
 ```
 
-## Como executar cada exemplo
-
-| Exemplo | Tipo | Comando |
-| --- | --- | --- |
-| [upsert-customers](upsert-customers/main.go) — Upsert por e-mail sem duplicar linhas | Escrita (`COMPOSIO_CONFIRM_WRITE=yes`) | `go run ./examples/upsert-customers` |
-| [query-sales](query-sales/main.go) — Consulta SQL SELECT direto na aba | Leitura | `go run ./examples/query-sales` |
-| [export-pdf-report](export-pdf-report/main.go) — Exportar aba em PDF paisagem ajustado à largura | Leitura | `go run ./examples/export-pdf-report` |
-| [monitor-metric-trigger](monitor-metric-trigger/main.go) — Soma de coluna com cliente compartilhado e referência de gatilho | Leitura | `go run ./examples/monitor-metric-trigger` |
-| [clean-and-sort](clean-and-sort/main.go) — Localizar/substituir padrões e ordenar a tabela | Escrita (`COMPOSIO_CONFIRM_WRITE=yes`) | `go run ./examples/clean-and-sort` |
-
 <!-- apoio:inicio -->
 <!-- markdownlint-capture -->
 <!-- markdownlint-disable MD013 MD033 -->
@@ -56,3 +46,14 @@ Este projeto é aberto e gratuito. Obrigado às empresas que apoiam o trabalho d
 
 <!-- markdownlint-restore -->
 <!-- apoio:fim -->
+
+## Como executar cada exemplo
+
+| Exemplo | Tipo | Comando |
+| --- | --- | --- |
+| [upsert-customers](upsert-customers/main.go) — Upsert por e-mail sem duplicar linhas | Escrita (`COMPOSIO_CONFIRM_WRITE=yes`) | `go run ./examples/upsert-customers` |
+| [query-sales](query-sales/main.go) — Consulta SQL SELECT direto na aba | Leitura | `go run ./examples/query-sales` |
+| [export-pdf-report](export-pdf-report/main.go) — Exportar aba em PDF paisagem ajustado à largura | Leitura | `go run ./examples/export-pdf-report` |
+| [monitor-metric-trigger](monitor-metric-trigger/main.go) — Soma de coluna com cliente compartilhado e referência de gatilho | Leitura | `go run ./examples/monitor-metric-trigger` |
+| [clean-and-sort](clean-and-sort/main.go) — Localizar/substituir padrões e ordenar a tabela | Escrita (`COMPOSIO_CONFIRM_WRITE=yes`) | `go run ./examples/clean-and-sort` |
+

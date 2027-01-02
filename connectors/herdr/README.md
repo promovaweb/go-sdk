@@ -68,6 +68,33 @@ Instale o submódulo MCP, me diga como configurar a sessão local ou SSH, suba c
 
 Quer ler o passo a passo completo antes de enviar? Veja [COMECE-COM-AGENTE.md](../../COMECE-COM-AGENTE.md).
 
+<!-- apoio:inicio -->
+<!-- markdownlint-capture -->
+<!-- markdownlint-disable MD013 MD033 -->
+
+## Apoio
+
+Este projeto é aberto e gratuito. Obrigado às empresas que apoiam o trabalho da Promovaweb e ajudam a manter este repositório.
+
+<table>
+  <tr>
+    <td width="50%" align="center" valign="top">
+      <a href="https://cart.staycloud.com/aff?aff=343&amp;to=vps-cloud&amp;utm_source=afiliado&amp;utm_campaign=promovaweb&amp;utm_medium=readme&amp;utm_content=go-sdk" rel="sponsored noopener"><img src="https://media.promovaweb.com/apoiadores/staycloud.png" alt="StayCloud: feche o notebook, seus agentes continuam no servidor. VPS em São Paulo, com acesso root e NVMe."></a><br><br>
+      <a href="https://cart.staycloud.com/aff?aff=343&amp;to=vps-cloud&amp;utm_source=afiliado&amp;utm_campaign=promovaweb&amp;utm_medium=readme&amp;utm_content=go-sdk" rel="sponsored noopener"><strong>StayCloud</strong></a><br>
+      VPS no Brasil para aplicações e agentes de código.<br>
+      <sub>Link de afiliado: a Promovaweb recebe comissão pelas contratações.</sub>
+    </td>
+    <td width="50%" align="center" valign="top">
+      <a href="https://orkesio.com/?utm_source=github&amp;utm_medium=readme&amp;utm_campaign=promovaweb&amp;utm_content=go-sdk"><img src="https://media.promovaweb.com/apoiadores/orkesio.png" alt="Orkesio: uma chamada de API, mensagem entregue no WhatsApp. API de WhatsApp com suporte humano."></a><br><br>
+      <a href="https://orkesio.com/?utm_source=github&amp;utm_medium=readme&amp;utm_campaign=promovaweb&amp;utm_content=go-sdk"><strong>Orkesio</strong></a><br>
+      API para integrar o seu sistema ao WhatsApp.
+    </td>
+  </tr>
+</table>
+
+<!-- markdownlint-restore -->
+<!-- apoio:fim -->
+
 ## Recursos
 
 - Biblioteca padrão pura: zero dependências externas no `go.mod`.
@@ -130,33 +157,6 @@ client, err := herdrcore.NewClient(
 	),
 )
 ```
-
-<!-- apoio:inicio -->
-<!-- markdownlint-capture -->
-<!-- markdownlint-disable MD013 MD033 -->
-
-## Apoio
-
-Este projeto é aberto e gratuito. Obrigado às empresas que apoiam o trabalho da Promovaweb e ajudam a manter este repositório.
-
-<table>
-  <tr>
-    <td width="50%" align="center" valign="top">
-      <a href="https://cart.staycloud.com/aff?aff=343&amp;to=vps-cloud&amp;utm_source=afiliado&amp;utm_campaign=promovaweb&amp;utm_medium=readme&amp;utm_content=go-sdk" rel="sponsored noopener"><img src="https://media.promovaweb.com/apoiadores/staycloud.png" alt="StayCloud: feche o notebook, seus agentes continuam no servidor. VPS em São Paulo, com acesso root e NVMe."></a><br><br>
-      <a href="https://cart.staycloud.com/aff?aff=343&amp;to=vps-cloud&amp;utm_source=afiliado&amp;utm_campaign=promovaweb&amp;utm_medium=readme&amp;utm_content=go-sdk" rel="sponsored noopener"><strong>StayCloud</strong></a><br>
-      VPS no Brasil para aplicações e agentes de código.<br>
-      <sub>Link de afiliado: a Promovaweb recebe comissão pelas contratações.</sub>
-    </td>
-    <td width="50%" align="center" valign="top">
-      <a href="https://orkesio.com/?utm_source=github&amp;utm_medium=readme&amp;utm_campaign=promovaweb&amp;utm_content=go-sdk"><img src="https://media.promovaweb.com/apoiadores/orkesio.png" alt="Orkesio: uma chamada de API, mensagem entregue no WhatsApp. API de WhatsApp com suporte humano."></a><br><br>
-      <a href="https://orkesio.com/?utm_source=github&amp;utm_medium=readme&amp;utm_campaign=promovaweb&amp;utm_content=go-sdk"><strong>Orkesio</strong></a><br>
-      API para integrar o seu sistema ao WhatsApp.
-    </td>
-  </tr>
-</table>
-
-<!-- markdownlint-restore -->
-<!-- apoio:fim -->
 
 ## Exemplos
 
@@ -243,3 +243,4 @@ Prefere escrever direto pelo navegador? [Abra uma issue no GitHub](https://githu
 - Distribuído sob a licença MIT ([LICENSE](../../LICENSE)). O `herdr-core` é um projeto independente distribuído sob a licença Apache-2.0.
 
 Os nomes e logos das ferramentas citadas pertencem aos seus donos.
+

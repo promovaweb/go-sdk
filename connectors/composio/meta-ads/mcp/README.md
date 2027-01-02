@@ -8,13 +8,6 @@ Módulo Go independente que expõe um servidor Model Context Protocol (MCP) segu
 go get github.com/promovaweb/go-sdk/connectors/composio/meta-ads/mcp
 ```
 
-## Destaques
-
-- **Perfil padrão somente leitura**: consulta contas de anúncios, gasto e resultados com moeda e período, campanhas paradas ou com erro, conjuntos, anúncios, detalhes de objeto e atividades.
-- **Criar nasce pausado**: `metaads_create_paused_campaign` sempre cria em `PAUSED`.
-- **Grupo isolado `spend` (`WithSpend()`)**: ativações e alterações de orçamento com moeda conferida, aritmética inteira exata em centavos/unidades mínimas, distinção clara entre orçamento diário e total e conferência antes/depois na confirmação.
-- **Grupo isolado `permanent_delete` (`WithPermanentDelete()`)**: exclusão permanente sob permissão explícita.
-
 <!-- apoio:inicio -->
 <!-- markdownlint-capture -->
 <!-- markdownlint-disable MD013 MD033 -->
@@ -42,6 +35,13 @@ Este projeto é aberto e gratuito. Obrigado às empresas que apoiam o trabalho d
 <!-- markdownlint-restore -->
 <!-- apoio:fim -->
 
+## Destaques
+
+- **Perfil padrão somente leitura**: consulta contas de anúncios, gasto e resultados com moeda e período, campanhas paradas ou com erro, conjuntos, anúncios, detalhes de objeto e atividades.
+- **Criar nasce pausado**: `metaads_create_paused_campaign` sempre cria em `PAUSED`.
+- **Grupo isolado `spend` (`WithSpend()`)**: ativações e alterações de orçamento com moeda conferida, aritmética inteira exata em centavos/unidades mínimas, distinção clara entre orçamento diário e total e conferência antes/depois na confirmação.
+- **Grupo isolado `permanent_delete` (`WithPermanentDelete()`)**: exclusão permanente sob permissão explícita.
+
 ## Documentação e exemplos
 
 - Guia completo: [docs/mcp.md](docs/mcp.md)
@@ -50,3 +50,4 @@ Este projeto é aberto e gratuito. Obrigado às empresas que apoiam o trabalho d
 - Exemplo Streamable HTTP + OAuth 2.1: [examples/http/main.go](examples/http/main.go)
 
 Os nomes e logos das ferramentas citadas pertencem aos seus donos.
+

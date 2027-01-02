@@ -8,10 +8,6 @@ Veja o catálogo completo em [`docs/connectors.md`](../docs/connectors.md).
 
 - **14 conectores diretos + `/mcp`:** [Asaas](asaas/README.md) ([MCP](asaas/mcp/README.md)) · [Stripe](stripe/README.md) ([MCP](stripe/mcp/README.md)) · [Orkesio](orkesio/README.md) ([MCP](orkesio/mcp/README.md)) · [Hotmart](hotmart/README.md) ([MCP](hotmart/mcp/README.md)) · [ClickUp](clickup/README.md) ([MCP](clickup/mcp/README.md)) · [Chatwoot](chatwoot/README.md) ([MCP](chatwoot/mcp/README.md)) · [Mautic](mautic/README.md) ([MCP](mautic/mcp/README.md)) · [n8n](n8n/README.md) ([MCP](n8n/mcp/README.md)) · [Supabase](supabase/README.md) ([MCP](supabase/mcp/README.md)) · [Brevo](brevo/README.md) ([MCP](brevo/mcp/README.md)) · [HubSpot](hubspot/README.md) ([MCP](hubspot/mcp/README.md)) · [Todoist](todoist/README.md) ([MCP](todoist/mcp/README.md)) · [Eduzz](eduzz/README.md) ([MCP](eduzz/mcp/README.md)) · [Herdr Core](herdr/README.md) ([MCP](herdr/mcp/README.md))
 
-## Suíte Composio (base + 17 serviços + `/mcp`)
-
-- [Composio Base](composio/README.md) · [Discord](composio/discord/README.md) · [Facebook](composio/facebook/README.md) · [Gmail](composio/gmail/README.md) · [Google Calendar](composio/google-calendar/README.md) · [Google Docs](composio/google-docs/README.md) · [Google Drive](composio/google-drive/README.md) · [Google Meet](composio/google-meet/README.md) · [Google Sheets](composio/google-sheets/README.md) · [Google Tasks](composio/google-tasks/README.md) · [Instagram](composio/instagram/README.md) · [LinkedIn](composio/linkedin/README.md) · [Meta Ads](composio/meta-ads/README.md) · [Notion](composio/notion/README.md) · [Slack](composio/slack/README.md) · [TikTok](composio/tiktok/README.md) · [YouTube](composio/youtube/README.md) · [Zoom](composio/zoom/README.md)
-
 <!-- apoio:inicio -->
 <!-- markdownlint-capture -->
 <!-- markdownlint-disable MD013 MD033 -->
@@ -39,6 +35,11 @@ Este projeto é aberto e gratuito. Obrigado às empresas que apoiam o trabalho d
 <!-- markdownlint-restore -->
 <!-- apoio:fim -->
 
+## Suíte Composio (base + 17 serviços + `/mcp`)
+
+- [Composio Base](composio/README.md) · [Discord](composio/discord/README.md) · [Facebook](composio/facebook/README.md) · [Gmail](composio/gmail/README.md) · [Google Calendar](composio/google-calendar/README.md) · [Google Docs](composio/google-docs/README.md) · [Google Drive](composio/google-drive/README.md) · [Google Meet](composio/google-meet/README.md) · [Google Sheets](composio/google-sheets/README.md) · [Google Tasks](composio/google-tasks/README.md) · [Instagram](composio/instagram/README.md) · [LinkedIn](composio/linkedin/README.md) · [Meta Ads](composio/meta-ads/README.md) · [Notion](composio/notion/README.md) · [Slack](composio/slack/README.md) · [TikTok](composio/tiktok/README.md) · [YouTube](composio/youtube/README.md) · [Zoom](composio/zoom/README.md)
+
 ## Licença
 
 Distribuído sob a licença [MIT](../LICENSE). Copyright (c) 2027 Promovaweb.
+
