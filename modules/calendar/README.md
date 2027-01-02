@@ -1,8 +1,8 @@
 # `modules/calendar`: Motor de Agendas e Agendamento Multi-Tenant
 
-[![Go Reference](https://pkg.go.dev/badge/github.com/promovaweb/go-sdk/modules/calendar.svg)](https://pkg.go.dev/github.com/promovaweb/go-sdk/modules/calendar)
+[![Go Reference](https://pkg.go.dev/badge/github.com/promovaweb/go-sdk/modules/calendar.svg)](https://pkg.go.dev/badge/github.com/promovaweb/go-sdk/modules/calendar)
 
-O módulo `modules/calendar` oferece gestão completa de múltiplas agendas por tenant, eventos ricos (participantes, preço, link de reunião e sincronização externa), blocos de disponibilidade livres e ocupados, cálculo de slots disponíveis com buffers e fuso horário, recorrência simples e detecção de conflitos.
+O módulo `modules/calendar` oferece gestão completa de múltiplas agendas por tenant, tipos de evento agendáveis (`EventType`), reservas atômicas e holds temporários (`SlotHold`), agendamento em equipe (`RoundRobin` e `Collective`), exceções de data (`DateOverride`) e recorrência (`ExcludedDates`), lembretes com eventos em tempo real via `runtime/events.Bus`, geração automática de links de reunião e exportação iCalendar (`.ics` / RFC 5545).
 
 Todas as operações de `Service` são fail-closed em relação ao tenant: sem um identificador válido no `context.Context` via `tenant.FromContext`, o serviço retorna `tenant.ErrMissingTenant`.
 
@@ -16,164 +16,7 @@ go get github.com/promovaweb/go-sdk/modules/calendar
 
 - **Módulo:** `github.com/promovaweb/go-sdk/modules/calendar`
 - **Versão mínima do Go:** `go 1.27`
-- **Dependências:** `github.com/promovaweb/go-sdk/core/identity` e `github.com/promovaweb/go-sdk/core/tenant`
-
----
-
-## Exemplo Completo
-
-```go
-package main
-
-import (
-	"context"
-	"fmt"
-	"log"
-	"time"
-
-	"github.com/promovaweb/go-sdk/core/identity"
-	"github.com/promovaweb/go-sdk/core/tenant"
-	"github.com/promovaweb/go-sdk/modules/calendar"
-)
-
-func main() {
-	svc := calendar.NewService(calendar.NewMemoryStore())
-
-	ctx, err := tenant.WithTenant(context.Background(), "clinica-acme")
-	if err != nil {
-		log.Fatal(err)
-	}
-	ctx = identity.WithActor(ctx, identity.Actor{
-		ID:   "usr_01",
-		Type: identity.TypeUser,
-	})
-
-	loc, _ := time.LoadLocation("America/Sao_Paulo")
-
-	// 1. Cria uma agenda com expediente, fuso horário e buffers.
-	cal, err := svc.CreateCalendar(ctx, calendar.Calendar{
-		ID:                 "dra-ana",
-		Name:               "Dra. Ana",
-		Timezone:           "America/Sao_Paulo",
-		Color:              "#2563EB",
-		DefaultSlotMinutes: 30,
-		BufferBefore:       15 * time.Minute,
-		BufferAfter:        15 * time.Minute,
-		WorkingHours: map[time.Weekday][]calendar.TimeWindow{
-			time.Monday: {{Start: "09:00", End: "12:00"}},
-		},
-	})
-	if err != nil {
-		log.Fatal(err)
-	}
-
-	// 2. Cria um evento ocupado com participantes, valor e link de reunião.
-	start := time.Date(2027, 8, 2, 9, 30, 0, 0, loc)
-	ev := calendar.NewEvent(cal.ID, "Consulta Inicial", start, start.Add(30*time.Minute))
-	ev.MeetingURL = "https://meet.example.com/consulta-01"
-	ev.PriceCents = 25000
-	ev.Currency = "BRL"
-	ev.ExternalSource = "google"
-	ev.ExternalID = "gcal_12345"
-	ev.Participants = []calendar.Participant{
-		{Name: "Maria", Email: "maria@example.com", Role: "patient"},
-	}
-	if _, err := svc.Create(ctx, ev); err != nil {
-		log.Fatal(err)
-	}
-
-	// 3. Adiciona um bloco livre extra no sábado.
-	_, err = svc.AddBlock(ctx, calendar.AvailabilityBlock{
-		CalendarID: cal.ID,
-		Kind:       calendar.BlockFree,
-		Start:      time.Date(2027, 8, 7, 10, 0, 0, 0, loc),
-		End:        time.Date(2027, 8, 7, 11, 0, 0, 0, loc),
-		Reason:     "Plantão extra",
-	})
-	if err != nil {
-		log.Fatal(err)
-	}
-
-	// 4. Calcula slots disponíveis na segunda-feira respeitando buffers.
-	from := time.Date(2027, 8, 2, 0, 0, 0, 0, loc)
-	slots, err := svc.AvailableSlots(ctx, cal.ID, from, from.Add(24*time.Hour), 0)
-	if err != nil {
-		log.Fatal(err)
-	}
-	fmt.Printf("Slots disponíveis na segunda: %d\n", len(slots))
-
-	// 5. Busca idempotente por identificador externo.
-	found, err := svc.FindByExternalID(ctx, cal.ID, "google", "gcal_12345")
-	if err != nil {
-		log.Fatal(err)
-	}
-	fmt.Printf("Evento sincronizado: %s (%s)\n", found.Title, found.ID)
-}
-```
-
----
-
-## Referência da API
-
-### Agendas (`Calendar` e `TimeWindow`)
-
-- **`TimeWindow`**: janela diária no formato `"HH:MM"` (`Start` e `End`, com `End > Start`).
-- **`Calendar`**: agenda isolada por tenant com `ID`, `TenantID`, `Name`, `Timezone`, `OwnerID`, `Color`, `DefaultSlotMinutes`, `BufferBefore`, `BufferAfter` e `WorkingHours map[time.Weekday][]TimeWindow`.
-- Métodos em `Service`:
-  - `CreateCalendar(ctx, cal) (Calendar, error)`
-  - `GetCalendar(ctx, calendarID) (Calendar, error)`
-  - `ListCalendars(ctx) ([]Calendar, error)`
-  - `UpdateCalendar(ctx, cal) (Calendar, error)`
-  - `DeleteCalendar(ctx, calendarID) error`
-
-### Eventos Ricos (`Event`, `Participant`, `Recurrence` e `Occurrence`)
-
-- **`NewEvent(calendarID, title, startsAt, endsAt) Event`**: construtor com padrões `Busy: true` e `Status: EventConfirmed`.
-- **`EventStatus`**: `EventConfirmed` (`"confirmed"`), `EventTentative` (`"tentative"`), `EventCancelled` (`"cancelled"`).
-- **`Participant`**: `Name`, `Email`, `Role` e `Status` (`ParticipantPending`, `ParticipantAccepted`, `ParticipantDeclined`).
-- **`Event`**: inclui `CalendarID`, `Title`, `Description`, `Location`, `MeetingURL`, `StartsAt`, `EndsAt`, `AllDay`, `Recurrence`, `Attendees`, `Participants`, `PriceCents`, `Currency`, `ExternalID`, `ExternalSource`, `Busy`, `Status`, `CreatedBy` e `Metadata`.
-- **`Frequency`**: `FreqNone`, `FreqDaily`, `FreqWeekly`, `FreqMonthly`.
-- **`Recurrence`**: `Frequency`, `Interval`, `Until`, `Count`.
-- **`Occurrence`**: instância expandida com `EventID`, `CalendarID`, `Title`, `StartsAt`, `EndsAt`.
-
-### Blocos de Disponibilidade e Slots (`AvailabilityBlock` e `Slot`)
-
-- **`BlockKind`**: `BlockFree` (`"free"`, libera horários extras) e `BlockBusy` (`"busy"`, bloqueia horários).
-- **`AvailabilityBlock`**: `ID`, `TenantID`, `CalendarID`, `Kind`, `Start`, `End`, `Reason`.
-- **`Slot`**: intervalo reservável `{Start, End}` no fuso horário da agenda.
-- Métodos em `Service`:
-  - `AddBlock(ctx, block) (AvailabilityBlock, error)`
-  - `ListBlocks(ctx, calendarID, from, to) ([]AvailabilityBlock, error)`
-  - `DeleteBlock(ctx, blockID) error`
-  - `AvailableSlots(ctx, calendarID, from, to, slotDuration) ([]Slot, error)`
-
-### Operações de Eventos e Sincronização em `Service`
-
-- `NewService(store Store, opts ...Option) *Service` (`WithClock`, `WithIDGenerator`).
-- `Create(ctx, event) (Event, error)`
-- `Get(ctx, eventID) (Event, error)`
-- `Update(ctx, event) (Event, error)`
-- `Delete(ctx, eventID) error`
-- `FindByExternalID(ctx, calendarID, source, externalID) (*Event, error)`
-- `Range(ctx, calendarID, from, to) ([]Occurrence, error)`
-- `Conflicts(ctx, calendarID, startsAt, endsAt, excludeEventID) ([]Occurrence, error)`
-
-### Persistência (`Store`, `CalendarStore`, `BlockStore` e `MemoryStore`)
-
-- **`Store`**: contrato base de persistência de eventos isolado por `tenantID`.
-- **`CalendarStore`** e **`BlockStore`**: interfaces opcionais de extensão para agendas e blocos.
-- **`NewMemoryStore() *MemoryStore`**: implementação thread-safe em memória que implementa todas as interfaces com cópias defensivas.
-
-### Erros Sentinelas
-
-- `tenant.ErrMissingTenant`: contexto sem tenant válido.
-- `ErrNotFound`: evento ou bloco não encontrado no escopo do tenant.
-- `ErrCalendarNotFound`: agenda não encontrada no escopo do tenant.
-- `ErrAlreadyExists`: já existe registro com o mesmo ID no tenant.
-- `ErrInvalidEvent`, `ErrInvalidCalendar`, `ErrInvalidBlock`: campos obrigatórios ausentes ou inválidos.
-- `ErrInvalidTimeRange`: intervalo de tempo inválido (`End <= Start` ou `to <= from`).
-- `ErrInvalidRecurrence`: configuração de recorrência inválida.
-- `ErrNotSupported`: o `Store` configurado não implementa a extensão solicitada.
+- **Dependências:** `core/identity`, `core/tenant` e `runtime/events`
 
 ---
 
@@ -204,6 +47,134 @@ Este projeto é aberto e gratuito. Obrigado às empresas que apoiam o trabalho d
 <!-- markdownlint-restore -->
 <!-- apoio:fim -->
 
+## Exemplo Completo
+
+```go
+package main
+
+import (
+	"context"
+	"fmt"
+	"log"
+	"time"
+
+	"github.com/promovaweb/go-sdk/core/tenant"
+	"github.com/promovaweb/go-sdk/modules/calendar"
+	"github.com/promovaweb/go-sdk/runtime/events"
+)
+
+func main() {
+	bus := events.NewBus()
+	defer bus.Close()
+
+	svc := calendar.NewService(
+		calendar.NewMemoryStore(),
+		calendar.WithEventBus(bus),
+	)
+
+	ctx, err := tenant.WithTenant(context.Background(), "clinica-acme")
+	if err != nil {
+		log.Fatal(err)
+	}
+
+	loc, _ := time.LoadLocation("America/Sao_Paulo")
+	cal, err := svc.CreateCalendar(ctx, calendar.Calendar{
+		ID:                 "dra-ana",
+		Name:               "Dra. Ana",
+		Timezone:           "America/Sao_Paulo",
+		DefaultSlotMinutes: 30,
+		WorkingHours: map[time.Weekday][]calendar.TimeWindow{
+			time.Monday: {{Start: "09:00", End: "12:00"}},
+		},
+	})
+	if err != nil {
+		log.Fatal(err)
+	}
+
+	et, err := svc.CreateEventType(ctx, calendar.EventType{
+		CalendarID:            cal.ID,
+		Slug:                  "consulta-inicial",
+		Name:                  "Consulta Inicial",
+		Duration:              30 * time.Minute,
+		MinNotice:             time.Hour,
+		MaxAdvanceDays:        30,
+		MaxBookingsPerDay:     8,
+		MaxSeats:              1,
+		CancellationMinNotice: 2 * time.Hour,
+		DefaultReminders:      []calendar.ReminderRule{{Offset: time.Hour, Channel: "whatsapp"}},
+		Active:                true,
+	})
+	if err != nil {
+		log.Fatal(err)
+	}
+
+	start := time.Date(2027, 8, 2, 10, 0, 0, 0, loc)
+	hold, err := svc.HoldSlot(ctx, calendar.HoldSlotInput{
+		EventTypeID: et.ID,
+		HeldBy:      "paciente-01",
+		StartsAt:    start,
+		TTL:         10 * time.Minute,
+	})
+	if err != nil {
+		log.Fatal(err)
+	}
+
+	ev, err := svc.ConfirmHold(ctx, hold.ID, calendar.BookInput{
+		Participants: []calendar.Participant{
+			{Name: "Maria", Email: "maria@example.com", Role: "patient"},
+		},
+	})
+	if err != nil {
+		log.Fatal(err)
+	}
+
+	fmt.Println("Agendado:", ev.ID)
+	fmt.Println(calendar.ExportEventICS(ev))
+}
+```
+
+---
+
+## Referência da API
+
+### Agendas e Exceções de Data (`Calendar`, `TimeWindow`, `DateOverride`)
+
+- `CreateCalendar`, `GetCalendar`, `ListCalendars`, `UpdateCalendar`, `DeleteCalendar`.
+- `SetDateOverride`, `ListDateOverrides`, `DeleteDateOverride`: sobrescrevem `WorkingHours` em uma data `YYYY-MM-DD` (feriado fechado com `Closed: true` ou janelas reduzidas em `Windows`).
+
+### Tipos de Evento (`EventType`, `BookingQuestion`, `ReminderRule`)
+
+- `CreateEventType`, `GetEventType`, `GetEventTypeBySlug`, `ListEventTypes`, `UpdateEventType`, `DeleteEventType`.
+- `AvailableSlotsForEventType(ctx, eventTypeID, from, to) ([]Slot, error)`: calcula slots respeitando `MinNotice`, `MaxAdvanceDays`, `MaxBookingsPerDay`, `MaxBookingsPerWeek`, `MaxSeats` (`Slot.RemainingSeats`), `SlotInterval`, buffers, `DateOverride`, holds ativos e `ExcludedDates`.
+
+### Reserva Atômica, Holds e Ciclo de Vida
+
+- `HoldSlot(ctx, HoldSlotInput) (SlotHold, error)`, `ReleaseHold(ctx, holdID) error`, `ConfirmHold(ctx, holdID, BookInput) (Event, error)`.
+- `Book(ctx, BookInput) (Event, error)`: valida regras do `EventType`, aciona `MeetingLinkProvider` quando configurado, agenda lembretes e publica `calendar.booking.created` no `runtime/events.Bus`.
+- `Reschedule(ctx, eventID, newStart, newEnd, reason) (Event, error)`: respeita `CancellationMinNotice`, grava `RescheduledFrom` e publica `calendar.booking.rescheduled`.
+- `Cancel(ctx, eventID, reason) (Event, error)`: respeita `CancellationMinNotice`, marca `Status = EventCanceled` e publica `calendar.booking.canceled`.
+- `MarkAttended(ctx, eventID)` e `MarkNoShow(ctx, eventID)`: atualizam `AttendanceStatus` (`pending`, `attended`, `no_show`).
+
+### Agendamento em Equipe (`TeamMode`, `TeamSlot`)
+
+- `TeamModeRoundRobin` (`"round_robin"`) e `TeamModeCollective` (`"collective"`).
+- `AvailableTeamSlots(ctx, calendarIDs, mode, from, to, duration) ([]TeamSlot, error)`.
+- `BookTeam(ctx, BookTeamInput) (Event, error)`: escolhe a agenda livre de menor carga em `RoundRobin` ou reserva todas atomicamente em `Collective`.
+
+### Recorrência, Lembretes e Exportação `.ics`
+
+- `Recurrence.ExcludedDates` (`YYYY-MM-DD`) e `ExcludeOccurrence(ctx, eventID, date) error`.
+- `WithEventBus(*events.Bus)`, `WithMeetingLinkProvider(MeetingLinkProvider)` e `ProcessDueReminders(ctx) ([]ScheduledReminder, error)` (idempotente, publica `calendar.reminder.due`).
+- `ExportEventICS(ev Event) string` e `ExportCalendarICS(cal Calendar, events []Event) string` em stdlib pura (RFC 5545).
+
+### Persistência e Erros
+
+- Interfaces: `Store`, `CalendarStore`, `BlockStore`, `EventTypeStore`, `HoldStore`, `DateOverrideStore`, `ReminderStore`, todas implementadas em `MemoryStore`.
+- Erros sentinelas: `tenant.ErrMissingTenant`, `ErrNotFound`, `ErrCalendarNotFound`, `ErrAlreadyExists`, `ErrInvalidEvent`, `ErrInvalidCalendar`, `ErrInvalidBlock`, `ErrInvalidTimeRange`, `ErrInvalidRecurrence`, `ErrNotSupported`, `ErrEventTypeNotFound`, `ErrInvalidEventType`, `ErrEventTypeInactive`, `ErrSlotUnavailable`, `ErrHoldNotFound`, `ErrHoldExpired`, `ErrHoldAlreadyConfirmed`, `ErrMinNoticeNotMet`, `ErrMaxAdvanceExceeded`, `ErrBookingLimitReached`, `ErrCancellationNotice`, `ErrInvalidDateOverride`, `ErrInvalidTeamMode`.
+
+---
+
 ## Licença
 
 MIT. Consulte o arquivo `LICENSE` na raiz do repositório.
+

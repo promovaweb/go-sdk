@@ -2,39 +2,48 @@
 
 - **Módulo:** `github.com/promovaweb/go-sdk/modules/calendar`
 - **Pacote:** `calendar`
-- **Dependências:** `github.com/promovaweb/go-sdk/core/identity`, `github.com/promovaweb/go-sdk/core/tenant`
+- **Dependências:** `core/identity`, `core/tenant`, `runtime/events`
 
 ## Quando usar
 
-Use `modules/calendar` quando o domínio precisar de múltiplas agendas multi-tenant, eventos ricos (participantes, preço, link de reunião, sincronização externa), blocos de disponibilidade livres/ocupados, cálculo de slots disponíveis com buffers e fuso horário, recorrência simples e detecção de conflitos.
+Use `modules/calendar` para agendas multi-tenant, tipos de evento agendáveis (`EventType`), reservas atômicas e holds temporários (`SlotHold`), agendamento em equipe (`RoundRobin`/`Collective`), exceções de data (`DateOverride`) e recorrência (`ExcludedDates`), lembretes via `runtime/events.Bus` e exportação `.ics` (RFC 5545).
 
 ## Contrato principal
 
-- `Calendar`: `ID`, `TenantID`, `Name`, `Timezone`, `OwnerID`, `Color`, `DefaultSlotMinutes`, `BufferBefore`, `BufferAfter`, `WorkingHours map[time.Weekday][]TimeWindow`.
-- `TimeWindow`: `Start`, `End` (`"HH:MM"`).
-- `Event` / `NewEvent(...)`: `ID`, `TenantID`, `CalendarID`, `Title`, `Description`, `Location`, `MeetingURL`, `StartsAt`, `EndsAt`, `AllDay`, `Recurrence`, `Attendees`, `Participants`, `PriceCents`, `Currency`, `ExternalID`, `ExternalSource`, `Busy`, `Status`, `CreatedBy`, `Metadata`.
-- `Participant`: `Name`, `Email`, `Role`, `Status` (`ParticipantPending`, `ParticipantAccepted`, `ParticipantDeclined`).
-- `EventStatus`: `EventConfirmed`, `EventTentative`, `EventCancelled`.
-- `AvailabilityBlock`: `ID`, `TenantID`, `CalendarID`, `Kind` (`BlockFree`, `BlockBusy`), `Start`, `End`, `Reason`.
-- `Slot`: `Start`, `End`.
-- `Frequency`: `FreqNone`, `FreqDaily`, `FreqWeekly`, `FreqMonthly`.
-- `Recurrence`: `Frequency`, `Interval`, `Until`, `Count`.
-- `Occurrence`: `EventID`, `CalendarID`, `Title`, `StartsAt`, `EndsAt`.
-- `Store`, `CalendarStore`, `BlockStore` e `NewMemoryStore() *MemoryStore`.
-- `NewService(store Store, opts ...Option) *Service`: aceita `WithClock` e `WithIDGenerator`.
+- `Calendar` / `TimeWindow` / `DateOverride`: expediente semanal, fuso, buffers e exceções por data `YYYY-MM-DD` (`Closed` ou `Windows`).
+- `EventType` / `BookingQuestion` / `ReminderRule`: duração, `SlotInterval`, `BufferBefore`/`BufferAfter`, `MinNotice`, `MaxAdvanceDays`, `MaxBookingsPerDay`/`Week`, `MaxSeats`, `RequiresConfirmation`, preço, `DefaultReminders`, `CancellationMinNotice`, `Active`.
+- `SlotHold`: reserva temporária com `ExpiresAt` e `ConfirmedEventID`.
+- `Event` / `NewEvent(...)`: inclui `EventTypeID`, `AttendanceStatus` (`pending`/`attended`/`no_show`), `RescheduledFrom`, `CancelReason`, `Answers`, `Participants`, `MeetingURL`, `ExternalID`/`ExternalSource`.
+- `Recurrence`: `Frequency`, `Interval`, `Until`, `Count`, `ExcludedDates []string`.
+- `TeamMode`: `TeamModeRoundRobin`, `TeamModeCollective`; `TeamSlot`: `Start`, `End`, `AvailableCalendarIDs`.
+- `ScheduledReminder` e `MeetingLinkProvider` (`CreateMeetingLink(ctx, Event) (string, error)`).
+- `NewService(store Store, opts ...Option)`: `WithClock`, `WithIDGenerator`, `WithEventBus`, `WithMeetingLinkProvider`.
 
-## Métodos de `Service`
+## Métodos de `Service` e Funções
 
-Todos exigem tenant válido no `ctx` via `tenant.FromContext(ctx)` (fail-closed, retornando `tenant.ErrMissingTenant` na ausência):
+Todos os métodos de `Service` são fail-closed em `tenant.FromContext(ctx)`:
 
-- **Agendas:** `CreateCalendar`, `GetCalendar`, `ListCalendars`, `UpdateCalendar`, `DeleteCalendar`.
-- **Blocos:** `AddBlock`, `ListBlocks(ctx, calendarID, from, to)`, `DeleteBlock`.
-- **Slots:** `AvailableSlots(ctx, calendarID, from, to, slotDuration) ([]Slot, error)` — respeita `WorkingHours` no `Timezone` da agenda, `BlockFree`, `BlockBusy`, eventos `Busy` não cancelados (incluindo recorrências) e `BufferBefore`/`BufferAfter`.
-- **Eventos:** `Create`, `Get`, `Update`, `Delete`, `FindByExternalID(ctx, calendarID, source, externalID)`, `Range`, `Conflicts`.
+- **Agendas e Overrides:** `CreateCalendar`, `GetCalendar`, `ListCalendars`, `UpdateCalendar`, `DeleteCalendar`, `SetDateOverride`, `ListDateOverrides`, `DeleteDateOverride`.
+- **Blocos e Slots:** `AddBlock`, `ListBlocks`, `DeleteBlock`, `AvailableSlots`, `AvailableSlotsForEventType`.
+- **Tipos de Evento:** `CreateEventType`, `GetEventType`, `GetEventTypeBySlug`, `ListEventTypes`, `UpdateEventType`, `DeleteEventType`.
+- **Booking e Holds:** `HoldSlot`, `ReleaseHold`, `ConfirmHold`, `Book`, `Reschedule`, `Cancel`, `MarkAttended`, `MarkNoShow`.
+- **Equipe:** `AvailableTeamSlots`, `BookTeam`.
+- **Eventos e Recorrência:** `Create`, `Get`, `Update`, `Delete`, `FindByExternalID`, `Range`, `Conflicts`, `ExcludeOccurrence`.
+- **Lembretes e ICS:** `ProcessDueReminders`, `ExportEventICS`, `ExportCalendarICS`.
+
+## Tópicos no `runtime/events.Bus`
+
+- `calendar.booking.created`
+- `calendar.booking.rescheduled`
+- `calendar.booking.canceled`
+- `calendar.reminder.due`
 
 ## Erros sentinelas
 
 - `tenant.ErrMissingTenant`
-- `calendar.ErrNotFound`, `calendar.ErrCalendarNotFound`, `calendar.ErrAlreadyExists`
-- `calendar.ErrInvalidEvent`, `calendar.ErrInvalidCalendar`, `calendar.ErrInvalidBlock`
-- `calendar.ErrInvalidTimeRange`, `calendar.ErrInvalidRecurrence`, `calendar.ErrNotSupported`
+- `ErrNotFound`, `ErrCalendarNotFound`, `ErrAlreadyExists`, `ErrNotSupported`
+- `ErrInvalidEvent`, `ErrInvalidCalendar`, `ErrInvalidBlock`, `ErrInvalidTimeRange`, `ErrInvalidRecurrence`
+- `ErrEventTypeNotFound`, `ErrInvalidEventType`, `ErrEventTypeInactive`
+- `ErrSlotUnavailable`, `ErrHoldNotFound`, `ErrHoldExpired`, `ErrHoldAlreadyConfirmed`
+- `ErrMinNoticeNotMet`, `ErrMaxAdvanceExceeded`, `ErrBookingLimitReached`, `ErrCancellationNotice`
+- `ErrInvalidDateOverride`, `ErrInvalidTeamMode`
