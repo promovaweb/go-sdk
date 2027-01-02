@@ -57,7 +57,7 @@ Skill única do monorepo multi-módulo `github.com/promovaweb/go-sdk`. Carregue 
 - `modules/contacts` (contatos multi-tenant, deduplicação, `Merge` e import/export CSV): [references/modules/contacts.md](references/modules/contacts.md)
 - `modules/accounts`: [references/modules/accounts.md](references/modules/accounts.md)
 - `modules/activitylog`: [references/modules/activitylog.md](references/modules/activitylog.md)
-- `modules/billing` (+ `gateway/asaas`, assinaturas, compras avulsas, add-ons, sujeito `account`/`user`/misto, trial, Free Tier, cotas, `UsageLog`, faturas + HTML, reembolsos, cupons e auditoria): [references/modules/billing.md](references/modules/billing.md)
+- `modules/billing` (+ `gateway/asaas`, `gateway/stripe`, assinaturas, compras avulsas, add-ons, sujeito `account`/`user`/misto, trial, Free Tier, cotas, `UsageLog`, faturas + HTML, reembolsos, cupons e auditoria): [references/modules/billing.md](references/modules/billing.md)
 - `modules/tags`: [references/modules/tags.md](references/modules/tags.md)
 - `modules/timeline`: [references/modules/timeline.md](references/modules/timeline.md)
 - `modules/calendar` (+ `sync/google` via `connectors/composio/google-calendar`, múltiplas agendas, slots e blocos livres/ocupados): [references/modules/calendar.md](references/modules/calendar.md)
@@ -69,6 +69,7 @@ Skill única do monorepo multi-módulo `github.com/promovaweb/go-sdk`. Carregue 
 
 ### `connectors/` e ferramentas
 - Connector Asaas (API v3 + MCP): [references/connectors/asaas.md](references/connectors/asaas.md)
+- Connector Stripe (REST API v1 + Webhooks HMAC + MCP): [references/connectors/stripe.md](references/connectors/stripe.md)
 - Connector Orkesio (API `*.orkesio.dev` + SSE + Webhooks + MCP): [references/connectors/orkesio.md](references/connectors/orkesio.md)
 - Connector Hotmart (Developers API + OAuth 2.0 + Webhooks v2 + MCP): [references/connectors/hotmart.md](references/connectors/hotmart.md)
 - Connector ClickUp (APIs v2 e v3, 211 operações): [references/connectors/clickup.md](references/connectors/clickup.md)

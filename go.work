@@ -66,6 +66,8 @@ use (
 	./connectors/n8n/mcp
 	./connectors/orkesio
 	./connectors/orkesio/mcp
+	./connectors/stripe
+	./connectors/stripe/mcp
 	./connectors/supabase
 	./connectors/supabase/mcp
 	./connectors/todoist
@@ -112,6 +114,7 @@ use (
 	./modules/activitylog
 	./modules/billing
 	./modules/billing/gateway/asaas
+	./modules/billing/gateway/stripe
 	./modules/calendar
 	./modules/calendar/sync/google
 	./modules/chat
@@ -140,6 +143,9 @@ use (
 )
 
 replace (
+	github.com/promovaweb/go-sdk/connectors/stripe v0.28.0 => ./connectors/stripe
+	github.com/promovaweb/go-sdk/runtime/mcp v0.27.0 => ./runtime/mcp
+	github.com/promovaweb/go-sdk/core/tenant v0.27.0 => ./core/tenant
 	github.com/promovaweb/go-sdk/modules/billing v0.27.0 => ./modules/billing
 	github.com/promovaweb/go-sdk/connectors/asaas v0.26.0 => ./connectors/asaas
 	github.com/promovaweb/go-sdk/core/identity v0.26.0 => ./core/identity
