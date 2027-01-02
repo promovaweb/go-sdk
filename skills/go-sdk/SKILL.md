@@ -60,6 +60,7 @@ Skill única do monorepo multi-módulo `github.com/promovaweb/go-sdk`. Carregue 
 - `modules/tags`: [references/modules/tags.md](references/modules/tags.md)
 - `modules/timeline`: [references/modules/timeline.md](references/modules/timeline.md)
 - `modules/calendar` (+ `sync/google` via `connectors/composio/google-calendar`, múltiplas agendas, slots e blocos livres/ocupados): [references/modules/calendar.md](references/modules/calendar.md)
+- `modules/chat` (+ `provider/orkesio`, chat omnichannel headless WhatsApp/Instagram/Web, SSE em tempo real, sync, webhooks e contatos): [references/modules/chat.md](references/modules/chat.md)
 - `modules/kanban` (quadros, Kanban de Deals com múltiplos pipelines, dono, valor, contato, `GetBoardSummary`): [references/modules/kanban.md](references/modules/kanban.md)
 - `modules/pipeline`: [references/modules/pipeline.md](references/modules/pipeline.md)
 - `modules/credits` (ledger de créditos, lotes FIFO, reservas e `MeteredDebit`): [references/modules/credits.md](references/modules/credits.md)
@@ -90,7 +91,7 @@ Cada pacote possui seu próprio `go.mod` com versionamento sincronizado (`<famí
 - `runtime/`: superfícies de execução e rede (`mcp`, `cli`, `tui`, `server`, `router`, `api`, `webhooks`).
 - `infra/`: persistência, filas, jobs, e-mail, notificações e workflows (`db`, `cache`, `queue`, `jobs`, `mail`, `notify`, `workflow` e seus drivers).
 - `ai/`: camada de inteligência artificial e provedores.
-- `modules/`: blocos de domínio multi-tenant (`users`, `accounts`, `contacts`, `activitylog`, `tags`, `timeline`, `calendar`, `kanban`, `pipeline`, `credits`, `licensing`).
+- `modules/`: blocos de domínio multi-tenant (`users`, `accounts`, `contacts`, `activitylog`, `tags`, `timeline`, `calendar`, `chat`, `kanban`, `pipeline`, `credits`, `licensing`).
 - `connectors/`: integrações externas com clients em biblioteca padrão pura e submódulo `/mcp` separado.
 
 ## Uso nos alvos oficiais
