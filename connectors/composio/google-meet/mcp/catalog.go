@@ -3,7 +3,7 @@ package meetmcp
 import (
 	"slices"
 
-	sdkmcp "github.com/promovaweb/go-sdk/mcp"
+	sdkmcp "github.com/promovaweb/go-sdk/runtime/mcp"
 )
 
 // OperationStatus classifies whether an SDK operation is exposed as an MCP

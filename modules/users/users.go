@@ -16,8 +16,8 @@ import (
 	"sync"
 	"time"
 
-	"github.com/promovaweb/go-sdk/identity"
-	"github.com/promovaweb/go-sdk/tenant"
+	"github.com/promovaweb/go-sdk/core/identity"
+	"github.com/promovaweb/go-sdk/core/tenant"
 )
 
 // Status represents the lifecycle state of a user account.

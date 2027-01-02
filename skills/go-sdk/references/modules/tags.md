@@ -2,7 +2,7 @@
 
 - **Módulo:** `github.com/promovaweb/go-sdk/modules/tags`
 - **Pacote:** `tags`
-- **Dependência:** `github.com/promovaweb/go-sdk/tenant`
+- **Dependência:** `github.com/promovaweb/go-sdk/core/tenant`
 
 ## Quando usar
 

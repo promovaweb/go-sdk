@@ -1,0 +1,44 @@
+# Família `infra/` — Infraestrutura e Drivers Plugáveis
+
+Serviços de infraestrutura do **Promovaweb Go SDK** com núcleos em biblioteca padrão pura e drivers opcionais isolados em submódulos dedicados.
+
+## Módulos disponíveis
+
+- **[`infra/db`](db/README.md)** — Migrador SQL (`Migrator`), `WithTx`, `HealthCheck` e `TenantScope` *fail-closed*. Drivers: [`cloudflare` (D1)](db/driver/cloudflare/README.md) · [`supabase` (Postgres + PostgREST API)](db/driver/supabase/README.md).
+- **[`infra/cache`](cache/README.md)** — `Store`, `MemoryStore` com TTL/LRU, `NamespacedStore` e `Remember[T]`. Driver: [`cloudflare` (Workers KV)](cache/store/cloudflare/README.md).
+- **[`infra/queue`](queue/README.md)** — Fila `Queue`, `MemoryQueue` com agendamento/DLQ e `WorkerPool`. Drivers: [`sql`](queue/store/sql/README.md) · [`redis`](queue/store/redis/README.md) · [`rabbitmq`](queue/store/rabbitmq/README.md) · [`cloudflare`](queue/store/cloudflare/README.md) · [`supabase`](queue/store/supabase/README.md).
+- **[`infra/jobs`](jobs/README.md)** — `Dispatcher`, `Chain` e `Batch` (`Then`/`Catch`/`Finally`) sobre `infra/queue`.
+- **[`infra/mail`](mail/README.md)** — E-mails transacionais com `Message`, `BuildMIME`, `TemplateRenderer`, `MemoryMailer` e `SMTPMailer`.
+- **[`infra/notify`](notify/README.md)** — Roteador multi-canal (`Router`, `Channel`, `WebhookChannel`, `FuncChannel`, `MemoryChannel`).
+- **[`infra/workflow`](workflow/README.md)** — Workflows sequenciais e paralelos com compensação Saga (`Compensate`) e `StateStore`. Driver: [`cloudflare`](workflow/store/cloudflare/README.md).
+
+<!-- apoio:inicio -->
+<!-- markdownlint-capture -->
+<!-- markdownlint-disable MD013 MD033 -->
+
+## Apoio
+
+Este projeto é aberto e gratuito. Obrigado às empresas que apoiam o trabalho da Promovaweb e ajudam a manter este repositório.
+
+<table>
+  <tr>
+    <td width="50%" align="center" valign="top">
+      <a href="https://cart.staycloud.com/aff?aff=343&amp;to=vps-cloud&amp;utm_source=afiliado&amp;utm_campaign=promovaweb&amp;utm_medium=readme&amp;utm_content=go-sdk" rel="sponsored noopener"><img src="https://media.promovaweb.com/apoiadores/staycloud.png" alt="StayCloud: feche o notebook, seus agentes continuam no servidor. VPS em São Paulo, com acesso root e NVMe."></a><br><br>
+      <a href="https://cart.staycloud.com/aff?aff=343&amp;to=vps-cloud&amp;utm_source=afiliado&amp;utm_campaign=promovaweb&amp;utm_medium=readme&amp;utm_content=go-sdk" rel="sponsored noopener"><strong>StayCloud</strong></a><br>
+      VPS no Brasil para aplicações e agentes de código.<br>
+      <sub>Link de afiliado: a Promovaweb recebe comissão pelas contratações.</sub>
+    </td>
+    <td width="50%" align="center" valign="top">
+      <a href="https://orkesio.com/?utm_source=github&amp;utm_medium=readme&amp;utm_campaign=promovaweb&amp;utm_content=go-sdk"><img src="https://media.promovaweb.com/apoiadores/orkesio.png" alt="Orkesio: uma chamada de API, mensagem entregue no WhatsApp. API de WhatsApp com suporte humano."></a><br><br>
+      <a href="https://orkesio.com/?utm_source=github&amp;utm_medium=readme&amp;utm_campaign=promovaweb&amp;utm_content=go-sdk"><strong>Orkesio</strong></a><br>
+      API para integrar o seu sistema ao WhatsApp.
+    </td>
+  </tr>
+</table>
+
+<!-- markdownlint-restore -->
+<!-- apoio:fim -->
+
+## Licença
+
+Distribuído sob a licença [MIT](../LICENSE). Copyright (c) 2027 Promovaweb.

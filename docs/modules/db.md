@@ -1,14 +1,14 @@
 # Módulo `db`
 
-O módulo `github.com/promovaweb/go-sdk/db` oferece um migrador leve de esquema, gerenciamento seguro de transações, health check com timeout e guarda multi-tenant fail-closed sobre `database/sql`, escrito exclusivamente com a biblioteca padrão do Go (`go 1.27`, zero CGO e zero dependências externas).
+O módulo `github.com/promovaweb/go-sdk/infra/db` oferece um migrador leve de esquema, gerenciamento seguro de transações, health check com timeout e guarda multi-tenant fail-closed sobre `database/sql`, escrito exclusivamente com a biblioteca padrão do Go (`go 1.27`, zero CGO e zero dependências externas).
 
 ## Instalação e Dependências
 
 ```bash
-go get github.com/promovaweb/go-sdk/db
+go get github.com/promovaweb/go-sdk/infra/db
 ```
 
-- **Import path:** `github.com/promovaweb/go-sdk/db`
+- **Import path:** `github.com/promovaweb/go-sdk/infra/db`
 - **Go:** `1.27+`
 - **Dependências externas:** nenhuma.
 

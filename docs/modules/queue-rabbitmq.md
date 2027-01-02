@@ -1,16 +1,16 @@
 # Módulo `queue/store/rabbitmq`
 
-O submódulo `github.com/promovaweb/go-sdk/queue/store/rabbitmq` fornece uma implementação persistente de `queue.Queue` sobre **RabbitMQ (AMQP 0-9-1)**, com topologia gerenciada de exchange, fila principal, fila de retry baseada em TTL e dead-letter queue (DLQ).
+O submódulo `github.com/promovaweb/go-sdk/infra/queue/store/rabbitmq` fornece uma implementação persistente de `queue.Queue` sobre **RabbitMQ (AMQP 0-9-1)**, com topologia gerenciada de exchange, fila principal, fila de retry baseada em TTL e dead-letter queue (DLQ).
 
 ## Instalação e Dependências
 
 ```bash
-go get github.com/promovaweb/go-sdk/queue/store/rabbitmq
+go get github.com/promovaweb/go-sdk/infra/queue/store/rabbitmq
 ```
 
-- **Import path:** `github.com/promovaweb/go-sdk/queue/store/rabbitmq`
+- **Import path:** `github.com/promovaweb/go-sdk/infra/queue/store/rabbitmq`
 - **Go:** `1.27+`
-- **Dependências diretas:** `github.com/promovaweb/go-sdk/queue`, `github.com/rabbitmq/amqp091-go`
+- **Dependências diretas:** `github.com/promovaweb/go-sdk/infra/queue`, `github.com/rabbitmq/amqp091-go`
 
 ---
 
@@ -55,8 +55,8 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/promovaweb/go-sdk/queue"
-	"github.com/promovaweb/go-sdk/queue/store/rabbitmq"
+	"github.com/promovaweb/go-sdk/infra/queue"
+	"github.com/promovaweb/go-sdk/infra/queue/store/rabbitmq"
 )
 
 func main() {

@@ -8,7 +8,7 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/promovaweb/go-sdk/mcp/mcptest"
+	"github.com/promovaweb/go-sdk/runtime/mcp/mcptest"
 )
 
 // fakeSheetsConfig customizes fake Composio + Google Sheets responses for tests.

@@ -1,15 +1,15 @@
 
 # Usar `identity` e `tenant`
 
-Os módulos `github.com/promovaweb/go-sdk/identity` e
-`github.com/promovaweb/go-sdk/tenant` fornecem propagação segura de ator e
+Os módulos `github.com/promovaweb/go-sdk/core/identity` e
+`github.com/promovaweb/go-sdk/core/tenant` fornecem propagação segura de ator e
 isolamento multi-tenant usando apenas a biblioteca padrão do Go (stdlib pura).
 
 ## Instalação
 
 ```bash
-go get github.com/promovaweb/go-sdk/identity
-go get github.com/promovaweb/go-sdk/tenant
+go get github.com/promovaweb/go-sdk/core/identity
+go get github.com/promovaweb/go-sdk/core/tenant
 ```
 
 ## Modelo de ator (`identity`)
@@ -26,7 +26,7 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/promovaweb/go-sdk/identity"
+	"github.com/promovaweb/go-sdk/core/identity"
 )
 
 func run(ctx context.Context) {

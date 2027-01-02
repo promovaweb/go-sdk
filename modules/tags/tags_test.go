@@ -10,7 +10,7 @@ import (
 	"time"
 
 	"github.com/promovaweb/go-sdk/modules/tags"
-	"github.com/promovaweb/go-sdk/tenant"
+	"github.com/promovaweb/go-sdk/core/tenant"
 )
 
 func tenantCtx(t *testing.T, id string) context.Context {

@@ -14,7 +14,7 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 ### Alterado
 
 - Spec: `../pkgspec/0004-mcp-confirmacao-reforcada-posse-ids.md`.
-- **Atualização para `github.com/promovaweb/go-sdk/mcp v0.3.1`**: a confirmação refaz a prévia, recusa com `preview_changed` quando o estado mudou e exibe a prévia completa na Elicitation, coberta por `mcptest.AssertRejectsChangedPreview` e `mcptest.AssertElicitationShowsFullPreview` nos grupos `connections`, `triggers`, `disconnect` e `tool_execute`.
+- **Atualização para `github.com/promovaweb/go-sdk/runtime/mcp v0.3.1`**: a confirmação refaz a prévia, recusa com `preview_changed` quando o estado mudou e exibe a prévia completa na Elicitation, coberta por `mcptest.AssertRejectsChangedPreview` e `mcptest.AssertElicitationShowsFullPreview` nos grupos `connections`, `triggers`, `disconnect` e `tool_execute`.
 
 ### Corrigido
 
@@ -31,7 +31,7 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 ### Adicionado
 
 - Spec: `../pkgspec/0002-mcp-server.md`.
-- Servidor MCP do Composio construído sobre `github.com/promovaweb/go-sdk/mcp v0.2.1` e `github.com/promovaweb/go-sdk/connectors/composio`.
+- Servidor MCP do Composio construído sobre `github.com/promovaweb/go-sdk/runtime/mcp v0.2.1` e `github.com/promovaweb/go-sdk/connectors/composio`.
 - Perfil padrão somente leitura com isolamento estrito por `UserID` fixo no cadastro, verificação de posse em contas conectadas, gatilhos e registros de execução, e janelas limitadas em `America/Sao_Paulo` com `complete` real.
 - Grupos opcionais (`toolkits`, `tools`, `triggers`, `auth_configs`, `connections`) e grupos isolados `disconnect` (`WithDisconnect()`) e `tool_execute` (`WithAllowedTools(...)`), com `egress_url` liberado somente mediante `WithEgressHosts(...)`.
 - Exemplos executáveis em STDIO (`examples/stdio`) e Streamable HTTP com OAuth 2.1 (`examples/http`), além da referência gerada em `docs/tools.md` e `docs/tools.json` com prévias reais gravadas por `mcptest.RecordPreviews`.

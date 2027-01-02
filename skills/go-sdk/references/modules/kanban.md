@@ -2,7 +2,7 @@
 
 - **Módulo:** `github.com/promovaweb/go-sdk/modules/kanban`
 - **Pacote:** `kanban`
-- **Dependências:** `github.com/promovaweb/go-sdk/identity`, `github.com/promovaweb/go-sdk/tenant`
+- **Dependências:** `github.com/promovaweb/go-sdk/core/identity`, `github.com/promovaweb/go-sdk/core/tenant`
 
 ## Quando usar
 

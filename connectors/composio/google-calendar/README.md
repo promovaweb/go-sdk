@@ -79,7 +79,7 @@ Quer ler o passo a passo completo antes de enviar? Veja [COMECE-COM-AGENTE.md](.
 - **Erros do Google Calendar separados da Composio**: falhas da API do Google retornam `*ProviderError` (compatível com `ErrProviderAPI` e `composio.ErrProviderError`), com `Code`, `Status` e `Unwrap()` para `*composio.ToolExecutionError`, preservando a redação de credenciais e dados pessoais.
 - **Proteção em escritas e ações irreversíveis**: operações de criação, alteração e exclusão nunca se repetem sozinhas; ações que não se desfazem (`DeleteCalendar`, `ClearCalendar`, `DeleteEvent`, `BatchEvents`) ficam claramente sinalizadas na documentação.
 - **Dependência única e leve**: depende apenas de [`connectors/composio`](https://github.com/promovaweb/go-sdk/tree/main/connectors/composio) (100% biblioteca padrão do Go).
-- **Servidor MCP opcional (`mcp/`)**: submódulo separado (`github.com/promovaweb/go-sdk/connectors/composio/google-calendar/mcp`) sobre [go-sdk-mcp](https://github.com/promovaweb/go-sdk/mcp) com perfil padrão somente leitura, detecção de conflitos, isolamento de conta por usuário e grupo isolado `events_write` sob confirmação humana.
+- **Servidor MCP opcional (`mcp/`)**: submódulo separado (`github.com/promovaweb/go-sdk/connectors/composio/google-calendar/mcp`) sobre [go-sdk-mcp](https://github.com/promovaweb/go-sdk/runtime/mcp) com perfil padrão somente leitura, detecção de conflitos, isolamento de conta por usuário e grupo isolado `events_write` sob confirmação humana.
 
 ## Instalação
 

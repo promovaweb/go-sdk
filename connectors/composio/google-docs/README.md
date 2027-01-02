@@ -78,7 +78,7 @@ Quer ler o passo a passo completo antes de enviar? Veja [COMECE-COM-AGENTE.md](.
 - **Versão do toolkit fixada por padrão**: envia `DefaultVersion` (`"20261214_00"`) em toda chamada, configurável por `WithVersion` ou `COMPOSIO_GOOGLEDOCS_VERSION`.
 - **Erros do Google Docs separados da Composio**: falhas da API do Google Docs retornam `*ProviderError` (compatível com `ErrProviderAPI` e `composio.ErrProviderError`), com `Code`, `Status` e `Unwrap()` para `*composio.ToolExecutionError`, preservando a redação de credenciais e dados pessoais.
 - **Segurança em escritas e exclusões**: operações de escrita e exclusão definitiva (como `DeleteTab`) nunca se repetem sozinhas; conteúdo de documentos, valores preenchidos e tokens não aparecem nas mensagens de erro.
-- **Servidor MCP opcional (`mcp/`)**: submódulo separado (`github.com/promovaweb/go-sdk/connectors/composio/google-docs/mcp`) sobre [go-sdk-mcp](https://github.com/promovaweb/go-sdk/mcp), somente leitura por padrão, com escrita sob confirmação e sobrescrita ou exclusões em grupos isolados.
+- **Servidor MCP opcional (`mcp/`)**: submódulo separado (`github.com/promovaweb/go-sdk/connectors/composio/google-docs/mcp`) sobre [go-sdk-mcp](https://github.com/promovaweb/go-sdk/runtime/mcp), somente leitura por padrão, com escrita sob confirmação e sobrescrita ou exclusões em grupos isolados.
 - **Dependência única e leve**: depende apenas de [`connectors/composio`](https://github.com/promovaweb/go-sdk/tree/main/connectors/composio) (100% biblioteca padrão do Go).
 
 ## Instalação

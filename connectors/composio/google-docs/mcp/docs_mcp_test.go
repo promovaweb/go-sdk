@@ -8,7 +8,7 @@ import (
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 	"github.com/promovaweb/go-sdk/connectors/composio"
-	"github.com/promovaweb/go-sdk/mcp/mcptest"
+	"github.com/promovaweb/go-sdk/runtime/mcp/mcptest"
 	docsmcp "github.com/promovaweb/go-sdk/connectors/composio/google-docs/mcp"
 )
 

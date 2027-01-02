@@ -6,7 +6,7 @@ import (
 
 	"github.com/promovaweb/go-sdk/connectors/composio"
 	discordmcp "github.com/promovaweb/go-sdk/connectors/composio/discord/mcp"
-	"github.com/promovaweb/go-sdk/mcp/mcptest"
+	"github.com/promovaweb/go-sdk/runtime/mcp/mcptest"
 )
 
 // TestAllWriteAndDeletePreviewsCoverInputSchema proves that every tool in

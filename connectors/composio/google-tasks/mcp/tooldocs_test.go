@@ -6,8 +6,8 @@ import (
 	"os"
 	"testing"
 
-	"github.com/promovaweb/go-sdk/mcp/mcptest"
-	"github.com/promovaweb/go-sdk/mcp/tooldocs"
+	"github.com/promovaweb/go-sdk/runtime/mcp/mcptest"
+	"github.com/promovaweb/go-sdk/runtime/mcp/tooldocs"
 	tasks "github.com/promovaweb/go-sdk/connectors/composio/google-tasks"
 )
 

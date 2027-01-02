@@ -73,7 +73,7 @@ Percorre o diretório raiz (ignorando `.git`, `node_modules`, `vendor` e diretó
 
 ```text
 CATEGORY       PATH                 MODULE                                             GO    STDLIB
-foundation     identity             github.com/promovaweb/go-sdk/identity              1.27  yes
+foundation     identity             github.com/promovaweb/go-sdk/core/identity              1.27  yes
 module         modules/billing      github.com/promovaweb/go-sdk/modules/billing       1.27  yes
 connector      connectors/asaas     github.com/promovaweb/go-sdk/connectors/asaas      1.27  yes
 connector-mcp  connectors/asaas/mcp github.com/promovaweb/go-sdk/connectors/asaas/mcp  1.27  no

@@ -12,8 +12,8 @@ import (
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 	"github.com/promovaweb/go-sdk/connectors/asaas"
 	asaasmcp "github.com/promovaweb/go-sdk/connectors/asaas/mcp"
-	sdkmcp "github.com/promovaweb/go-sdk/mcp"
-	"github.com/promovaweb/go-sdk/mcp/mcptest"
+	sdkmcp "github.com/promovaweb/go-sdk/runtime/mcp"
+	"github.com/promovaweb/go-sdk/runtime/mcp/mcptest"
 )
 
 // newTestAccount constructs an asaasmcp.Account pointing at ts with a matching

@@ -1,13 +1,13 @@
 # Usar `mail`
 
-O módulo `github.com/promovaweb/go-sdk/mail` fornece envio de e-mails
+O módulo `github.com/promovaweb/go-sdk/infra/mail` fornece envio de e-mails
 transacionais, codificação MIME, renderização de templates e testes offline
 usando apenas a biblioteca padrão do Go (stdlib pura).
 
 ## Instalação
 
 ```bash
-go get github.com/promovaweb/go-sdk/mail
+go get github.com/promovaweb/go-sdk/infra/mail
 ```
 
 ## Interface e tipos principais

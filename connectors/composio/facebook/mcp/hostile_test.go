@@ -9,8 +9,8 @@ import (
 
 	"github.com/promovaweb/go-sdk/connectors/composio"
 	facebookmcp "github.com/promovaweb/go-sdk/connectors/composio/facebook/mcp"
-	sdkmcp "github.com/promovaweb/go-sdk/mcp"
-	"github.com/promovaweb/go-sdk/mcp/auth"
+	sdkmcp "github.com/promovaweb/go-sdk/runtime/mcp"
+	"github.com/promovaweb/go-sdk/runtime/mcp/auth"
 )
 
 // TestHostileUpstreamResponsesAndIsolation verifies hostile upstream responses

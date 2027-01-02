@@ -4,7 +4,7 @@ go 1.27
 
 require (
 	github.com/modelcontextprotocol/go-sdk v1.9.1
-	github.com/promovaweb/go-sdk/connectors/composio v0.5.0
-	github.com/promovaweb/go-sdk/connectors/composio/linkedin v0.5.0
-	github.com/promovaweb/go-sdk/mcp v0.2.0
+	github.com/promovaweb/go-sdk/connectors/composio v0.10.0
+	github.com/promovaweb/go-sdk/connectors/composio/linkedin v0.10.0
+	github.com/promovaweb/go-sdk/runtime/mcp v0.10.0
 )

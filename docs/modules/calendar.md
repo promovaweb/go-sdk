@@ -10,7 +10,7 @@ go get github.com/promovaweb/go-sdk/modules/calendar
 
 - **Import path:** `github.com/promovaweb/go-sdk/modules/calendar`
 - **Go:** `1.27+`
-- **Dependências:** `github.com/promovaweb/go-sdk/identity`, `github.com/promovaweb/go-sdk/tenant`
+- **Dependências:** `github.com/promovaweb/go-sdk/core/identity`, `github.com/promovaweb/go-sdk/core/tenant`
 
 ---
 
@@ -40,7 +40,7 @@ import (
 	"time"
 
 	"github.com/promovaweb/go-sdk/modules/calendar"
-	"github.com/promovaweb/go-sdk/tenant"
+	"github.com/promovaweb/go-sdk/core/tenant"
 )
 
 func main() {

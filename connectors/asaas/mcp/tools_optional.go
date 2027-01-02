@@ -1,6 +1,6 @@
 package asaasmcp
 
-import sdkmcp "github.com/promovaweb/go-sdk/mcp"
+import sdkmcp "github.com/promovaweb/go-sdk/runtime/mcp"
 
 // optionalTools returns all optional Asaas MCP tools across feature groups
 // (excluding the isolated "money_out" group, which requires WithMoneyOut).

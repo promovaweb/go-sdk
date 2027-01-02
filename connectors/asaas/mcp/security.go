@@ -9,7 +9,7 @@ import (
 	"time"
 
 	"github.com/promovaweb/go-sdk/connectors/asaas"
-	sdkmcp "github.com/promovaweb/go-sdk/mcp"
+	sdkmcp "github.com/promovaweb/go-sdk/runtime/mcp"
 )
 
 // maxPreviewLabelRunes caps third-party labels in confirmation previews so a

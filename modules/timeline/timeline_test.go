@@ -8,9 +8,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/promovaweb/go-sdk/identity"
+	"github.com/promovaweb/go-sdk/core/identity"
 	"github.com/promovaweb/go-sdk/modules/timeline"
-	"github.com/promovaweb/go-sdk/tenant"
+	"github.com/promovaweb/go-sdk/core/tenant"
 )
 
 func tenantCtx(t *testing.T, tenantID string, actor *identity.Actor) context.Context {

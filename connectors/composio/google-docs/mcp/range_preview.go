@@ -8,7 +8,7 @@ import (
 	"strings"
 	"unicode/utf16"
 
-	sdkmcp "github.com/promovaweb/go-sdk/mcp"
+	sdkmcp "github.com/promovaweb/go-sdk/runtime/mcp"
 )
 
 // rangeContextUTF16Units is the number of UTF-16 code units shown before and

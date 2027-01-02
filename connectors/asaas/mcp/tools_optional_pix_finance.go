@@ -7,7 +7,7 @@ import (
 	"strings"
 
 	"github.com/promovaweb/go-sdk/connectors/asaas"
-	sdkmcp "github.com/promovaweb/go-sdk/mcp"
+	sdkmcp "github.com/promovaweb/go-sdk/runtime/mcp"
 )
 
 // pixAndFinanceTools returns optional tools for Pix, Pix Automatic,

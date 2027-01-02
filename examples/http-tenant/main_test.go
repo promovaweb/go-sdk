@@ -6,8 +6,8 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"github.com/promovaweb/go-sdk/identity"
-	"github.com/promovaweb/go-sdk/tenant"
+	"github.com/promovaweb/go-sdk/core/identity"
+	"github.com/promovaweb/go-sdk/core/tenant"
 )
 
 func TestHTTPTenantFailClosed(t *testing.T) {

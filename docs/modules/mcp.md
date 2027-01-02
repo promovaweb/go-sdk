@@ -1,8 +1,8 @@
-# Módulo `mcp` (`github.com/promovaweb/go-sdk/mcp`)
+# Módulo `mcp` (`github.com/promovaweb/go-sdk/runtime/mcp`)
 
 > **Voltar:** [Índice da Documentação](../README.md) · [Arquitetura](../architecture.md) · [README do Módulo](../../mcp/README.md) · [Store SQLite (`mcp/store/sqlite`)](./mcp-sqlite.md)
 
-O módulo `github.com/promovaweb/go-sdk/mcp` (pacote raiz **`sdkmcp`**) é o framework central do Promovaweb Go SDK para construir servidores **Model Context Protocol (MCP)** seguros, modulares e testáveis 100% offline.
+O módulo `github.com/promovaweb/go-sdk/runtime/mcp` (pacote raiz **`sdkmcp`**) é o framework central do Promovaweb Go SDK para construir servidores **Model Context Protocol (MCP)** seguros, modulares e testáveis 100% offline.
 
 ---
 
@@ -11,21 +11,21 @@ O módulo `github.com/promovaweb/go-sdk/mcp` (pacote raiz **`sdkmcp`**) é o fra
 Requer **Go 1.27+**.
 
 ```bash
-go get github.com/promovaweb/go-sdk/mcp
+go get github.com/promovaweb/go-sdk/runtime/mcp
 ```
 
 ### Isolamento
 
 - `mcp/go.mod` é completamente isolado de `cli` (Cobra) e `tui` (Bubble Tea).
 - O pacote raiz `sdkmcp` e os subpacotes `mcp/auth` e `mcp/accounts` não exigem servidor HTTP nem SQLite.
-- A persistência em SQLite vive no módulo separado [`github.com/promovaweb/go-sdk/mcp/store/sqlite`](./mcp-sqlite.md), garantindo que servidores somente STDIO nunca baixem nem compilem SQLite.
+- A persistência em SQLite vive no módulo separado [`github.com/promovaweb/go-sdk/runtime/mcp/store/sqlite`](./mcp-sqlite.md), garantindo que servidores somente STDIO nunca baixem nem compilem SQLite.
 - Dependências diretas de `mcp/go.mod`:
   - `github.com/modelcontextprotocol/go-sdk`
   - `github.com/google/jsonschema-go`
   - `github.com/golang-jwt/jwt/v5`
   - `golang.org/x/crypto`
-  - `github.com/promovaweb/go-sdk/identity` (stdlib pura)
-  - `github.com/promovaweb/go-sdk/tenant` (stdlib pura)
+  - `github.com/promovaweb/go-sdk/core/identity` (stdlib pura)
+  - `github.com/promovaweb/go-sdk/core/tenant` (stdlib pura)
 
 ---
 
@@ -65,7 +65,7 @@ import (
 	"os"
 	"os/signal"
 
-	sdkmcp "github.com/promovaweb/go-sdk/mcp"
+	sdkmcp "github.com/promovaweb/go-sdk/runtime/mcp"
 )
 
 func main() {
@@ -394,7 +394,7 @@ Preview: func(ctx context.Context, call sdkmcp.ToolCall) (sdkmcp.Preview, error)
 
 ## Referência dos Subpacotes
 
-### `mcp/accounts` (`github.com/promovaweb/go-sdk/mcp/accounts`)
+### `mcp/accounts` (`github.com/promovaweb/go-sdk/runtime/mcp/accounts`)
 
 Registro genérico multiconta em memória, estritamente isolado por `Identity.Subject`:
 
@@ -409,7 +409,7 @@ Registro genérico multiconta em memória, estritamente isolado por `Identity.Su
   - `ListAccounts(ctx context.Context, subject string) ([]string, error)` (implementa `sdkmcp.AccountLister`)
   - `Resolve(subject, alias string) (Resolved[Client], error)` — retorna `*sdkmcp.ToolError` com `CodeAccountNotConfigured`, `CodeAccountRequired` ou `CodeAccountNotFound` sem nunca cruzar limites de usuário.
 
-### `mcp/auth` (`github.com/promovaweb/go-sdk/mcp/auth`)
+### `mcp/auth` (`github.com/promovaweb/go-sdk/runtime/mcp/auth`)
 
 Contratos de identidade, escopos, chaves de API, rate limiter e persistência (sem deps de HTTP/SQLite):
 
@@ -424,7 +424,7 @@ Contratos de identidade, escopos, chaves de API, rate limiter e persistência (s
 - Rate limiting: `DefaultMaxRateLimiterEntries` (`10000`), `NewRateLimiter(limit, window) *RateLimiter` (`Hit`, `Reset`).
 - Criptografia/PKCE: `RandomSecret`, `SHA256Hex`, `SafeEqual`, `PKCES256`, `IsCodeVerifier`, `IsCodeChallenge`.
 
-### `mcp/auth/oauth` (`github.com/promovaweb/go-sdk/mcp/auth/oauth`)
+### `mcp/auth/oauth` (`github.com/promovaweb/go-sdk/runtime/mcp/auth/oauth`)
 
 Servidor OAuth 2.1 completo (RFC 9728, RFC 8414, RFC 7591, RFC 7009, PKCE S256, CIMD, `private_key_jwt`, Argon2id) e verificador externo:
 
@@ -437,7 +437,7 @@ Servidor OAuth 2.1 completo (RFC 9728, RFC 8414, RFC 7591, RFC 7009, PKCE S256, 
 - CIMD (Client ID Metadata Documents, anti-SSRF): `CIMDMaxBytes`, `CIMDJWKSMaxBytes`, `CIMDTimeout`, `CIMDClient`, `CIMDError`, `IsInternalHost`, `IsCIMDClientID`, `ParseCIMDDocument`, `CIMDResponse`, `CIMDFetch`, `CIMDLookup`, `NewCIMDResolver() *CIMDResolver` (`Resolve`, `FetchJWKS`).
 - Modo 3 (provedor externo): `ExternalConfig`, `ScopeMapper`, `NewExternalVerifier(cfg) (*ExternalVerifier, error)` (`VerifyToken`), `JWKSConfig`, `NewJWKSKeyFunc(cfg) (jwt.Keyfunc, error)`.
 
-### `mcp/httpserver` (`github.com/promovaweb/go-sdk/mcp/httpserver`)
+### `mcp/httpserver` (`github.com/promovaweb/go-sdk/runtime/mcp/httpserver`)
 
 Transporte Streamable HTTP com autenticação obrigatória:
 
@@ -449,11 +449,11 @@ Transporte Streamable HTTP com autenticação obrigatória:
   - (Quando `OAuthServer != nil`): `/.well-known/oauth-authorization-server`, `/.well-known/openid-configuration`, `/oauth/register`, `/oauth/authorize`, `/oauth/login`, `/oauth/consent`, `/oauth/token`, `/oauth/revoke`
   - `<MCPPath>` (Streamable HTTP protegido).
 
-### `mcp/store/memory` (`github.com/promovaweb/go-sdk/mcp/store/memory`)
+### `mcp/store/memory` (`github.com/promovaweb/go-sdk/runtime/mcp/store/memory`)
 
 - `memory.New() *Store` — implementação concorrente em memória de `auth.Store` com suporte completo a replay de authorization code e detecção de reuso de refresh token. Ideal para desenvolvimento local e testes offline.
 
-### `mcp/mcptest` (`github.com/promovaweb/go-sdk/mcp/mcptest`)
+### `mcp/mcptest` (`github.com/promovaweb/go-sdk/runtime/mcp/mcptest`)
 
 Ferramentas de teste 100% offline sobre `mcp.NewInMemoryTransports`:
 
@@ -467,7 +467,7 @@ Ferramentas de teste 100% offline sobre `mcp.NewInMemoryTransports`:
   - `AssertElicitationShowsFullPreview(ctx, t, srv, cfg FullElicitationConfig)`
   - `RecordPreviews`, `UpdateCatalogPreviews`, `AssertPreviewsMatch` (`PreviewSample`).
 
-### `mcp/tooldocs` (`github.com/promovaweb/go-sdk/mcp/tooldocs`)
+### `mcp/tooldocs` (`github.com/promovaweb/go-sdk/runtime/mcp/tooldocs`)
 
 Geração e validação determinística de documentação de ferramentas MCP em português (`tools.pt.json` → `tools.md` + `tools.json`):
 

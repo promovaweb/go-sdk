@@ -1,14 +1,14 @@
 # Módulo `vault`
 
-O módulo `github.com/promovaweb/go-sdk/vault` reúne resolução segura de caminhos de aplicação (`Paths`), cofre de credenciais criptografado com AES-256-GCM (`Store`) e persistência de configurações TOML validadas por schema (`SettingsStore`).
+O módulo `github.com/promovaweb/go-sdk/core/vault` reúne resolução segura de caminhos de aplicação (`Paths`), cofre de credenciais criptografado com AES-256-GCM (`Store`) e persistência de configurações TOML validadas por schema (`SettingsStore`).
 
 ## Instalação e Dependências
 
 ```bash
-go get github.com/promovaweb/go-sdk/vault
+go get github.com/promovaweb/go-sdk/core/vault
 ```
 
-- **Import path:** `github.com/promovaweb/go-sdk/vault`
+- **Import path:** `github.com/promovaweb/go-sdk/core/vault`
 - **Go:** `1.27+`
 - **Dependências externas:** `github.com/BurntSushi/toml v1.6.0` (apenas para `settings.toml`).
 
@@ -33,7 +33,7 @@ import (
 	"fmt"
 	"log"
 
-	"github.com/promovaweb/go-sdk/vault"
+	"github.com/promovaweb/go-sdk/core/vault"
 )
 
 func main() {
@@ -65,7 +65,7 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"github.com/promovaweb/go-sdk/vault"
+	"github.com/promovaweb/go-sdk/core/vault"
 )
 
 func TestVaultHTTPStatusAndSettings(t *testing.T) {

@@ -9,7 +9,7 @@ import (
 	"strings"
 
 	"github.com/promovaweb/go-sdk/connectors/composio"
-	"github.com/promovaweb/go-sdk/mcp/accounts"
+	"github.com/promovaweb/go-sdk/runtime/mcp/accounts"
 	notion "github.com/promovaweb/go-sdk/connectors/composio/notion"
 )
 

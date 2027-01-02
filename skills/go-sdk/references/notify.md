@@ -1,12 +1,12 @@
 # Usar `notify`
 
-O módulo `github.com/promovaweb/go-sdk/notify` oferece roteamento desacoplado de
+O módulo `github.com/promovaweb/go-sdk/infra/notify` oferece roteamento desacoplado de
 notificações multi-canal usando apenas a biblioteca padrão do Go (stdlib pura).
 
 ## Instalação
 
 ```bash
-go get github.com/promovaweb/go-sdk/notify
+go get github.com/promovaweb/go-sdk/infra/notify
 ```
 
 ## Modelo de dados
@@ -32,7 +32,7 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/promovaweb/go-sdk/notify"
+	"github.com/promovaweb/go-sdk/infra/notify"
 )
 
 func dispatch(ctx context.Context) error {

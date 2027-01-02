@@ -1,6 +1,6 @@
 // Package composiomcp provides a Model Context Protocol (MCP) server for
 // administering Composio (connected accounts, toolkits, tools, execution logs,
-// and triggers) built on top of github.com/promovaweb/go-sdk/mcp and
+// and triggers) built on top of github.com/promovaweb/go-sdk/runtime/mcp and
 // github.com/promovaweb/go-sdk/connectors/composio.
 //
 // By default, the server exposes a read-only profile scoped strictly to each

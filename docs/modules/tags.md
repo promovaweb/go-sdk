@@ -10,7 +10,7 @@ go get github.com/promovaweb/go-sdk/modules/tags
 
 - **Import path:** `github.com/promovaweb/go-sdk/modules/tags`
 - **Go:** `1.27+`
-- **Dependência:** `github.com/promovaweb/go-sdk/tenant`
+- **Dependência:** `github.com/promovaweb/go-sdk/core/tenant`
 
 ---
 
@@ -38,7 +38,7 @@ import (
 	"log"
 
 	"github.com/promovaweb/go-sdk/modules/tags"
-	"github.com/promovaweb/go-sdk/tenant"
+	"github.com/promovaweb/go-sdk/core/tenant"
 )
 
 func main() {

@@ -6,7 +6,7 @@ import (
 	"slices"
 	"strings"
 
-	sdkmcp "github.com/promovaweb/go-sdk/mcp"
+	sdkmcp "github.com/promovaweb/go-sdk/runtime/mcp"
 	youtube "github.com/promovaweb/go-sdk/connectors/composio/youtube"
 )
 

@@ -1,14 +1,14 @@
 # Módulo `identity`
 
-O módulo `github.com/promovaweb/go-sdk/identity` fornece um modelo de ator (`Actor`) imutável e utilitários de propagação em `context.Context`, escritos exclusivamente com a biblioteca padrão do Go.
+O módulo `github.com/promovaweb/go-sdk/core/identity` fornece um modelo de ator (`Actor`) imutável e utilitários de propagação em `context.Context`, escritos exclusivamente com a biblioteca padrão do Go.
 
 ## Instalação e Dependências
 
 ```bash
-go get github.com/promovaweb/go-sdk/identity
+go get github.com/promovaweb/go-sdk/core/identity
 ```
 
-- **Import path:** `github.com/promovaweb/go-sdk/identity`
+- **Import path:** `github.com/promovaweb/go-sdk/core/identity`
 - **Go:** `1.27+`
 - **Dependências externas:** nenhuma (usa apenas `context`, `maps` e `slices`).
 
@@ -35,7 +35,7 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/promovaweb/go-sdk/identity"
+	"github.com/promovaweb/go-sdk/core/identity"
 )
 
 func main() {
@@ -73,7 +73,7 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"github.com/promovaweb/go-sdk/identity"
+	"github.com/promovaweb/go-sdk/core/identity"
 )
 
 func RequireScope(scope string, next http.Handler) http.Handler {

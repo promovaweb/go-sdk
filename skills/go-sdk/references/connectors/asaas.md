@@ -53,7 +53,7 @@ webhook.
 ## Servidor MCP (`connectors/asaas/mcp`)
 
 O submódulo `connectors/asaas/mcp` expõe ferramentas MCP do Asaas usando
-`github.com/promovaweb/go-sdk/mcp`, com perfil padrão somente leitura, suporte
+`github.com/promovaweb/go-sdk/runtime/mcp`, com perfil padrão somente leitura, suporte
 multi-conta com ambiente explícito (`sandbox` ou `production`), confirmação
 vinculada à prévia (`confirm_token`) e grupos isolados para operações que
 movimentam dinheiro (`money_out`).

@@ -10,9 +10,9 @@ import (
 	"testing"
 
 	"github.com/promovaweb/go-sdk/connectors/composio"
-	sdkmcp "github.com/promovaweb/go-sdk/mcp"
-	"github.com/promovaweb/go-sdk/mcp/accounts"
-	"github.com/promovaweb/go-sdk/mcp/auth"
+	sdkmcp "github.com/promovaweb/go-sdk/runtime/mcp"
+	"github.com/promovaweb/go-sdk/runtime/mcp/accounts"
+	"github.com/promovaweb/go-sdk/runtime/mcp/auth"
 	drive "github.com/promovaweb/go-sdk/connectors/composio/google-drive"
 )
 

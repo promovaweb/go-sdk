@@ -78,7 +78,7 @@ Quer ler o passo a passo completo antes de enviar? Veja [COMECE-COM-AGENTE.md](.
 - **Início simples ou conexão compartilhada**: `NewClientFromEnv()` cria a conexão com o Composio e o cliente Slack em uma chamada; `NewClient(base, ...)` reaproveita um `*composio.Client` já configurado.
 - **Versão do toolkit fixada por padrão**: envia `DefaultVersion` (`"20261211_01"`) em toda chamada, configurável por `WithVersion` ou `COMPOSIO_SLACK_VERSION`.
 - **Erros do Slack separados da Composio**: falhas da API do Slack retornam `*ProviderError` (compatível com `ErrProviderAPI` e `composio.ErrProviderError`), com `Code`, `Status` e `Unwrap()` para `*composio.ToolExecutionError`.
-- **Servidor MCP opcional (`mcp/`)**: submódulo separado (`github.com/promovaweb/go-sdk/connectors/composio/slack/mcp`) sobre [go-sdk-mcp](https://github.com/promovaweb/go-sdk/mcp), somente leitura por padrão, com envio, exclusão e convites em grupos isolados sob confirmação humana.
+- **Servidor MCP opcional (`mcp/`)**: submódulo separado (`github.com/promovaweb/go-sdk/connectors/composio/slack/mcp`) sobre [go-sdk-mcp](https://github.com/promovaweb/go-sdk/runtime/mcp), somente leitura por padrão, com envio, exclusão e convites em grupos isolados sob confirmação humana.
 - **Dependência única e leve**: depende apenas de [`connectors/composio`](https://github.com/promovaweb/go-sdk/tree/main/connectors/composio) (100% biblioteca padrão do Go).
 
 ## Instalação

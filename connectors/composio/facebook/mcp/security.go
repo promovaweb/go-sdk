@@ -15,7 +15,7 @@ import (
 
 	"github.com/promovaweb/go-sdk/connectors/composio"
 	facebook "github.com/promovaweb/go-sdk/connectors/composio/facebook"
-	sdkmcp "github.com/promovaweb/go-sdk/mcp"
+	sdkmcp "github.com/promovaweb/go-sdk/runtime/mcp"
 )
 
 // Limits enforced across Facebook read operations and error sanitization.

@@ -10,8 +10,8 @@ import (
 
 	"github.com/promovaweb/go-sdk/connectors/composio"
 	gmailmcp "github.com/promovaweb/go-sdk/connectors/composio/gmail/mcp"
-	sdkmcp "github.com/promovaweb/go-sdk/mcp"
-	"github.com/promovaweb/go-sdk/mcp/mcptest"
+	sdkmcp "github.com/promovaweb/go-sdk/runtime/mcp"
+	"github.com/promovaweb/go-sdk/runtime/mcp/mcptest"
 )
 
 // newCustomFakeHarness creates an mcptest.Harness backed by a custom HTTP

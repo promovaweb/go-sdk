@@ -1,5 +1,5 @@
 // Package calendarmcp provides a Model Context Protocol (MCP) server module
-// for Google Calendar via Composio, built on github.com/promovaweb/go-sdk/mcp
+// for Google Calendar via Composio, built on github.com/promovaweb/go-sdk/runtime/mcp
 // and github.com/promovaweb/go-sdk/connectors/composio/google-calendar.
 //
 // The default profile is strictly read-only (9 tools): accounts, calendars,

@@ -16,7 +16,7 @@ go get github.com/promovaweb/go-sdk/modules/users
 
 - **Módulo:** `github.com/promovaweb/go-sdk/modules/users`
 - **Versão mínima do Go:** `go 1.27`
-- **Dependências:** `github.com/promovaweb/go-sdk/identity` e `github.com/promovaweb/go-sdk/tenant` (apenas biblioteca padrão do Go além desses dois módulos do SDK).
+- **Dependências:** `github.com/promovaweb/go-sdk/core/identity` e `github.com/promovaweb/go-sdk/core/tenant` (apenas biblioteca padrão do Go além desses dois módulos do SDK).
 
 ---
 
@@ -30,9 +30,9 @@ import (
 	"fmt"
 	"log"
 
-	"github.com/promovaweb/go-sdk/identity"
+	"github.com/promovaweb/go-sdk/core/identity"
 	"github.com/promovaweb/go-sdk/modules/users"
-	"github.com/promovaweb/go-sdk/tenant"
+	"github.com/promovaweb/go-sdk/core/tenant"
 )
 
 func main() {

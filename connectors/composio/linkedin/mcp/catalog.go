@@ -3,7 +3,7 @@ package linkedinmcp
 import (
 	"slices"
 
-	sdkmcp "github.com/promovaweb/go-sdk/mcp"
+	sdkmcp "github.com/promovaweb/go-sdk/runtime/mcp"
 )
 
 // CatalogStatus classifies whether an SDK operation is exposed as an MCP tool

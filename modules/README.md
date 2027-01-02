@@ -1,0 +1,45 @@
+# Família `modules/` — Módulos de Domínio Multi-Tenant
+
+Módulos de domínio independentes e *fail-closed* do **Promovaweb Go SDK**, construídos sobre `core/identity` e `core/tenant` em biblioteca padrão pura.
+
+## Módulos disponíveis
+
+- **[`modules/users`](users/README.md)** — Gestão de usuários, status, papéis e ponte direta para `identity.Actor`.
+- **[`modules/teams`](teams/README.md)** — Equipes, papéis, proteção do último `owner` e convites com expiração.
+- **[`modules/activitylog`](activitylog/README.md)** — Trilha de auditoria imutável com builder fluente, diff `Old`/`New` e captura automática de ator.
+- **[`modules/tags`](tags/README.md)** — Taxonomia com `Slugify` e associação polimórfica (`Attach`/`Detach`/`Sync`).
+- **[`modules/timeline`](timeline/README.md)** — Feed cronológico por entidade com pin, arquivamento e filtros.
+- **[`modules/calendar`](calendar/README.md)** — Agenda multi-tenant com recorrência, expansão por intervalo e detecção de conflitos.
+- **[`modules/kanban`](kanban/README.md)** — Quadros, colunas com limite WIP e movimentação atômica de cartões.
+- **[`modules/pipeline`](pipeline/README.md)** — Funis comerciais e operacionais com estágios, probabilidades, histórico e resumo em centavos (`int64`).
+
+<!-- apoio:inicio -->
+<!-- markdownlint-capture -->
+<!-- markdownlint-disable MD013 MD033 -->
+
+## Apoio
+
+Este projeto é aberto e gratuito. Obrigado às empresas que apoiam o trabalho da Promovaweb e ajudam a manter este repositório.
+
+<table>
+  <tr>
+    <td width="50%" align="center" valign="top">
+      <a href="https://cart.staycloud.com/aff?aff=343&amp;to=vps-cloud&amp;utm_source=afiliado&amp;utm_campaign=promovaweb&amp;utm_medium=readme&amp;utm_content=go-sdk" rel="sponsored noopener"><img src="https://media.promovaweb.com/apoiadores/staycloud.png" alt="StayCloud: feche o notebook, seus agentes continuam no servidor. VPS em São Paulo, com acesso root e NVMe."></a><br><br>
+      <a href="https://cart.staycloud.com/aff?aff=343&amp;to=vps-cloud&amp;utm_source=afiliado&amp;utm_campaign=promovaweb&amp;utm_medium=readme&amp;utm_content=go-sdk" rel="sponsored noopener"><strong>StayCloud</strong></a><br>
+      VPS no Brasil para aplicações e agentes de código.<br>
+      <sub>Link de afiliado: a Promovaweb recebe comissão pelas contratações.</sub>
+    </td>
+    <td width="50%" align="center" valign="top">
+      <a href="https://orkesio.com/?utm_source=github&amp;utm_medium=readme&amp;utm_campaign=promovaweb&amp;utm_content=go-sdk"><img src="https://media.promovaweb.com/apoiadores/orkesio.png" alt="Orkesio: uma chamada de API, mensagem entregue no WhatsApp. API de WhatsApp com suporte humano."></a><br><br>
+      <a href="https://orkesio.com/?utm_source=github&amp;utm_medium=readme&amp;utm_campaign=promovaweb&amp;utm_content=go-sdk"><strong>Orkesio</strong></a><br>
+      API para integrar o seu sistema ao WhatsApp.
+    </td>
+  </tr>
+</table>
+
+<!-- markdownlint-restore -->
+<!-- apoio:fim -->
+
+## Licença
+
+Distribuído sob a licença [MIT](../LICENSE). Copyright (c) 2027 Promovaweb.

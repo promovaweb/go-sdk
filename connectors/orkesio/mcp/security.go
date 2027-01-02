@@ -7,8 +7,8 @@ import (
 	"strings"
 	"unicode"
 
-	sdkmcp "github.com/promovaweb/go-sdk/mcp"
-	"github.com/promovaweb/go-sdk/mcp/auth/oauth"
+	sdkmcp "github.com/promovaweb/go-sdk/runtime/mcp"
+	"github.com/promovaweb/go-sdk/runtime/mcp/auth/oauth"
 	"github.com/promovaweb/go-sdk/connectors/orkesio"
 )
 

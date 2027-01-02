@@ -60,7 +60,7 @@ Com a skill instalada, você pode pedir ao seu agente para:
 > *"Usando `go-sdk/mcp` e `go-sdk/server`, monte um servidor HTTP que exponha o catálogo de tools em `/api/v1/tools`, gere `/api/v1/openapi.json`, sirva `/mcp` e tenha testes offline com `httptest`."*
 
 ### Adicionar multi-tenancy fail-closed numa API Go ou Laravel Go
-> *"Use `github.com/promovaweb/go-sdk/tenant` e `github.com/promovaweb/go-sdk/identity` para criar o middleware HTTP que valida o header `X-Tenant-ID`, rejeita requisições sem tenant válido com HTTP 400 e injeta o `Actor` no contexto. Inclua testes de sucesso e falha."*
+> *"Use `github.com/promovaweb/go-sdk/core/tenant` e `github.com/promovaweb/go-sdk/core/identity` para criar o middleware HTTP que valida o header `X-Tenant-ID`, rejeita requisições sem tenant válido com HTTP 400 e injeta o `Actor` no contexto. Inclua testes de sucesso e falha."*
 
 ---
 

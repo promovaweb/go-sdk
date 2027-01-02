@@ -26,10 +26,10 @@ import (
 
 	"github.com/promovaweb/go-sdk/connectors/asaas"
 	asaasmcp "github.com/promovaweb/go-sdk/connectors/asaas/mcp"
-	sdkmcp "github.com/promovaweb/go-sdk/mcp"
-	"github.com/promovaweb/go-sdk/mcp/auth/oauth"
-	"github.com/promovaweb/go-sdk/mcp/httpserver"
-	"github.com/promovaweb/go-sdk/mcp/store/memory"
+	sdkmcp "github.com/promovaweb/go-sdk/runtime/mcp"
+	"github.com/promovaweb/go-sdk/runtime/mcp/auth/oauth"
+	"github.com/promovaweb/go-sdk/runtime/mcp/httpserver"
+	"github.com/promovaweb/go-sdk/runtime/mcp/store/memory"
 )
 
 // config holds environment settings for the HTTP OAuth 2.1 MCP server.

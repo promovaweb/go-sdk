@@ -1,4 +1,4 @@
-# Módulo `tui` (`github.com/promovaweb/go-sdk/tui`)
+# Módulo `tui` (`github.com/promovaweb/go-sdk/runtime/tui`)
 
 O módulo `tui` fornece um shell completo e um conjunto de componentes de terminal construídos sobre Bubble Tea v2 (`charm.land/bubbletea/v2`), desenhando cada frame em uma grade explícita de células (`Canvas`).
 
@@ -23,7 +23,7 @@ package main
 import (
 	"log"
 
-	"github.com/promovaweb/go-sdk/tui"
+	"github.com/promovaweb/go-sdk/runtime/tui"
 )
 
 type statusScreen struct {

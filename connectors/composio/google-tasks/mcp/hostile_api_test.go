@@ -6,7 +6,7 @@ import (
 	"testing"
 
 	"github.com/promovaweb/go-sdk/connectors/composio"
-	sdkmcp "github.com/promovaweb/go-sdk/mcp"
+	sdkmcp "github.com/promovaweb/go-sdk/runtime/mcp"
 	tasks "github.com/promovaweb/go-sdk/connectors/composio/google-tasks"
 )
 

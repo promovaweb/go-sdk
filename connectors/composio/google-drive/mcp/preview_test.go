@@ -6,7 +6,7 @@ import (
 	"testing"
 
 	"github.com/promovaweb/go-sdk/connectors/composio"
-	"github.com/promovaweb/go-sdk/mcp/mcptest"
+	"github.com/promovaweb/go-sdk/runtime/mcp/mcptest"
 	drivemcp "github.com/promovaweb/go-sdk/connectors/composio/google-drive/mcp"
 )
 

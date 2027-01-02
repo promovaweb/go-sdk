@@ -21,7 +21,7 @@ import (
 
 	"github.com/promovaweb/go-sdk/connectors/asaas"
 	asaasmcp "github.com/promovaweb/go-sdk/connectors/asaas/mcp"
-	sdkmcp "github.com/promovaweb/go-sdk/mcp"
+	sdkmcp "github.com/promovaweb/go-sdk/runtime/mcp"
 )
 
 // config holds environment settings for the local STDIO server.

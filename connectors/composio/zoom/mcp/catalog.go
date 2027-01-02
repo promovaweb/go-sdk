@@ -3,7 +3,7 @@ package zoommcp
 import (
 	"slices"
 
-	sdkmcp "github.com/promovaweb/go-sdk/mcp"
+	sdkmcp "github.com/promovaweb/go-sdk/runtime/mcp"
 )
 
 // CatalogStatus classifies whether an exported *zoom.Client method is exposed

@@ -11,8 +11,8 @@ import (
 	"time"
 
 	"github.com/promovaweb/go-sdk/connectors/asaas"
-	sdkmcp "github.com/promovaweb/go-sdk/mcp"
-	"github.com/promovaweb/go-sdk/mcp/auth"
+	sdkmcp "github.com/promovaweb/go-sdk/runtime/mcp"
+	"github.com/promovaweb/go-sdk/runtime/mcp/auth"
 )
 
 // TestHelpersFullCoverage covers all edge branches of security, money_words,

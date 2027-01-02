@@ -1,6 +1,6 @@
 // Package facebookmcp provides a Model Context Protocol (MCP) server module
 // for Facebook Pages executed through Composio, built on
-// github.com/promovaweb/go-sdk/mcp and
+// github.com/promovaweb/go-sdk/runtime/mcp and
 // github.com/promovaweb/go-sdk/connectors/composio/facebook.
 //
 // The default profile is strictly read-only and covers daily Page inspection

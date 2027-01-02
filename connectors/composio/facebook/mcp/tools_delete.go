@@ -5,7 +5,7 @@ import (
 	"fmt"
 
 	facebook "github.com/promovaweb/go-sdk/connectors/composio/facebook"
-	sdkmcp "github.com/promovaweb/go-sdk/mcp"
+	sdkmcp "github.com/promovaweb/go-sdk/runtime/mcp"
 )
 
 // deleteTools builds the isolated "delete" group (disabled by default; enabled
