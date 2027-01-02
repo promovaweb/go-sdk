@@ -74,7 +74,7 @@ O repositório é organizado em **famílias claras de módulos independentes** (
 Blocos multi-tenant *fail-closed* em biblioteca padrão pura sobre `core/identity` e `core/tenant`:
 
 - **[Users (`modules/users`)](modules/users/README.md)** — Gestão de usuários, status, papéis e ponte direta para `identity.Actor`.
-- **[Teams (`modules/teams`)](modules/teams/README.md)** — Equipes, papéis por equipe, proteção do último `owner` e convites com expiração.
+- **[Accounts (`modules/accounts`)](modules/accounts/README.md)** — Contas multi-tenant, membros, papéis por conta, proteção do último `owner` e convites com expiração.
 - **[Activity Log (`modules/activitylog`)](modules/activitylog/README.md)** — Trilha de auditoria imutável com builder fluente, diff `Old`/`New` e captura automática de ator.
 - **[Tags (`modules/tags`)](modules/tags/README.md)** — Taxonomia com `Slugify` e associação polimórfica (`Attach`/`Detach`/`Sync`).
 - **[Timeline (`modules/timeline`)](modules/timeline/README.md)** — Feed cronológico por entidade com pin, arquivamento e filtros.

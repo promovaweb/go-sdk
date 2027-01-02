@@ -23,6 +23,15 @@ o catálogo (`Catalog()`) e a invocação in-process (`CallTool`) do servidor MC
 - **OpenAPI**: documentação OpenAPI gerada a partir dos contratos registrados, mantendo REST e MCP alinhados.
 - **SPA embutido**: serve os ativos de front-end (`embed.FS`) com fallback para `index.html`, sem acoplar código React/TypeScript dentro do monorepo Go.
 
+## Modos de superfície (`Mode`)
+
+Use `server.WithModes(...)` (ou `Config.Modes`) para ativar apenas as superfícies necessárias em cada processo (`ModeAPI`, `ModeWeb`, `ModeMCP`, `ModeAll`):
+
+- Sem `WithModes`, o padrão é `ModeAll` (100% retrocompatível).
+- Use `server.ParseModes(raw)` para interpretar flags ou variáveis de ambiente como `"api,mcp"`, `"web"` ou `"all"`.
+- Superfícies desabilitadas retornam `404 Not Found` limpo (`/mcp`, `/api/v1/*` ou SPA).
+- `GET /healthz` permanece sempre ativo e inclui `status: "ok"` e `modes` ativos no JSON.
+
 ## Middlewares e segurança
 
 - Combine `tenant.Middleware` (`github.com/promovaweb/go-sdk/core/tenant`) e autenticação com `identity.WithActor` (`github.com/promovaweb/go-sdk/core/identity`) antes de encaminhar requisições para `/api/v1` e `/mcp`.

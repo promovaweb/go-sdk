@@ -1,7 +1,8 @@
 # Módulo `server` (`github.com/promovaweb/go-sdk/runtime/server`)
 
 O módulo `server` entrega um servidor HTTP pronto para produção que integra em um único binário:
-- Endpoints REST `/healthz`, `/api/v1/status`, `/api/v1/tools`, `POST /api/v1/tools/{name}`, `/api/v1/mcp` e `/api/v1/openapi.json`
+- Endpoints REST `/healthz` (com modos ativos), `/api/v1/status`, `/api/v1/tools`, `POST /api/v1/tools/{name}`, `/api/v1/mcp` e `/api/v1/openapi.json`
+- Seleção de superfícies por modo (`ModeAPI`, `ModeWeb`, `ModeMCP`, `ModeAll`) via `WithModes` ou `Config.Modes` (padrão `ModeAll`)
 - Montagem nativa do servidor MCP sobre HTTP (`go-sdk/mcp/httpserver`) com `/mcp` e OAuth 2.1
 - Propagação fail-closed de `identity.Actor` e `tenant` no `context.Context`
 - Servimento de SPA embutida via `fs.FS` com compressão gzip, `ETag`, `Cache-Control` imutável em `/assets/*` e CSP com hashes `sha256`
@@ -66,7 +67,7 @@ func main() {
 
 | Método | Rota | Proteção | Descrição |
 | --- | --- | --- | --- |
-| `GET`, `HEAD` | `/healthz` | Pública | Retorna `HealthResponse` (`{ ok, name, version }`). |
+| `GET`, `HEAD` | `/healthz` | Pública | Retorna `HealthResponse` (`{ ok, status, name, version, modes }`). |
 | `GET` | `/api/v1/status` | Pública | Retorna `StatusResponse` com contadores do catálogo MCP e `extra` opcional. |
 | `GET` | `/api/v1/openapi.json` | Pública | Especificação OpenAPI 3.1 gerada de `s.Catalog()`. |
 | `GET` | `/api/v1/tools` | Protegida (`Auth`/`Tenant`) | Lista `[]mcp.ToolDescriptor`. |
@@ -81,10 +82,12 @@ func main() {
 | Tipo | Campos / Definição | Descrição |
 | --- | --- | --- |
 | `Server` | Servidor HTTP | Instância criada por `New(cfg)`. |
-| `Config` | `Name`, `Version`, `Description`, `Host`, `Port`, `PublicURL`, `AllowedOrigins`, `MCPServer`, `MCPHandler`, `MCPHTTPConfig`, `WebFS`, `Authenticator`, `RequireAuth`, `TenantExtractor`, `RequireTenant`, `Middleware`, `StatusProvider`, `CustomRoutes`, `MaxBodyBytes`, `Log`, `ReadHeaderTimeout`, `ReadTimeout`, `WriteTimeout`, `IdleTimeout`, `Now` | Configuração do servidor. |
+| `Config` | `Name`, `Version`, `Description`, `Host`, `Port`, `PublicURL`, `AllowedOrigins`, `Modes`, `MCPServer`, `MCPHandler`, `MCPHTTPConfig`, `WebFS`, `Authenticator`, `RequireAuth`, `TenantExtractor`, `RequireTenant`, `Middleware`, `StatusProvider`, `CustomRoutes`, `MaxBodyBytes`, `Log`, `ReadHeaderTimeout`, `ReadTimeout`, `WriteTimeout`, `IdleTimeout`, `Now` | Configuração do servidor. |
+| `Mode` | `ModeAPI`, `ModeWeb`, `ModeMCP`, `ModeAll` | Superfícies HTTP habilitadas no servidor. |
+| `Option` | `func(*Config)` | Opção funcional aceita por `New(cfg, opts...)`. |
 | `Authenticator` | `func(r *http.Request) (identity.Actor, error)` | Autenticador de requisições `/api/v1`. |
 | `StatusProvider` | `func(ctx context.Context) (any, error)` | Provedor de dados extras para `/api/v1/status`. |
-| `HealthResponse` | `OK bool`, `Name string`, `Version string` | Payload de `/healthz`. |
+| `HealthResponse` | `OK bool`, `Status string`, `Name string`, `Version string`, `Modes []Mode` | Payload de `/healthz`. |
 | `CatalogCounts` | `Tools`, `Resources`, `ResourceTemplates`, `Prompts int` | Contadores do catálogo MCP. |
 | `StatusResponse` | `OK`, `Name`, `Version`, `Description`, `PublicURL`, `MCPPath`, `MCPMounted`, `SPAMounted`, `StartedAt`, `Counts`, `Extra` | Payload de `/api/v1/status`. |
 | `ToolCallResponse` | `IsError bool`, `Text string`, `Data any` | Payload de `POST /api/v1/tools/{name}`. |
@@ -100,7 +103,10 @@ func main() {
 
 | Símbolo | Assinatura | Descrição |
 | --- | --- | --- |
-| `New` | `func New(cfg Config) (*Server, error)` | Cria e valida `*Server`. |
+| `New` | `func New(cfg Config, opts ...Option) (*Server, error)` | Cria e valida `*Server`. |
+| `ParseModes` | `func ParseModes(raw string) ([]Mode, error)` | Faz parse de lista separada por vírgula (`"api,mcp"`, `"all"`). |
+| `WithModes` | `func WithModes(modes ...Mode) Option` | Define superfícies ativas (padrão `ModeAll`). |
+| `(*Server).HasMode` / `Modes` | `func (s *Server) HasMode(m Mode) bool` / `func (s *Server) Modes() []Mode` | Consulta modos ativos no servidor. |
 | `(*Server).Handler` | `func (s *Server) Handler() http.Handler` | Handler HTTP raiz. |
 | `(*Server).Catalog` | `func (s *Server) Catalog() sdkmcp.Catalog` | Snapshot do catálogo MCP. |
 | `(*Server).PublicURL` | `func (s *Server) PublicURL() string` | URL pública ativa. |

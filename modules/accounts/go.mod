@@ -1,4 +1,4 @@
-module github.com/promovaweb/go-sdk/modules/teams
+module github.com/promovaweb/go-sdk/modules/accounts
 
 go 1.27
 

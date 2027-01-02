@@ -3,7 +3,8 @@
 Servidor HTTP configurável construído diretamente sobre `github.com/promovaweb/go-sdk/runtime/mcp`, `github.com/promovaweb/go-sdk/core/identity` e `github.com/promovaweb/go-sdk/core/tenant`.
 
 Expõe, a partir de uma única instância `*server.Server`:
-- `GET /healthz` e `GET /api/v1/status` para healthcheck e metadados de runtime
+- `GET /healthz` e `GET /api/v1/status` para healthcheck (incluindo modos ativos) e metadados de runtime
+- Seleção de superfícies por modo (`ModeAPI`, `ModeWeb`, `ModeMCP`, `ModeAll`) via `WithModes` ou `Config.Modes`, com `404 Not Found` limpo para superfícies desabilitadas
 - `GET /api/v1/tools`, `POST /api/v1/tools/{name}` e `GET /api/v1/mcp` via `Catalog`/`CallTool` em processo
 - `GET /api/v1/openapi.json` gerado dinamicamente em OpenAPI 3.1 a partir do catálogo MCP ativo
 - Montagem direta de `go-sdk/mcp/httpserver` (`/mcp` e rotas OAuth 2.1)
@@ -104,12 +105,14 @@ func main() {
 ## Tipos exportados
 
 - **`Server`** — Struct principal do servidor HTTP; gerencia ciclo de vida (`Start`/`Shutdown`), roteador (`Handler`), catálogo MCP e SPA.
-- **`Config`** — Configuração completa para `New(cfg)`.
-  - Campos: `Name`, `Version`, `Description`, `Host`, `Port`, `PublicURL`, `AllowedOrigins`, `MCPServer`, `MCPHandler`, `MCPHTTPConfig`, `WebFS`, `Authenticator`, `RequireAuth`, `TenantExtractor`, `RequireTenant`, `Middleware`, `StatusProvider`, `CustomRoutes`, `MaxBodyBytes`, `Log`, `ReadHeaderTimeout`, `ReadTimeout`, `WriteTimeout`, `IdleTimeout`, `Now`
+- **`Config`** — Configuração completa para `New(cfg, opts...)`.
+  - Campos: `Name`, `Version`, `Description`, `Host`, `Port`, `PublicURL`, `AllowedOrigins`, `Modes`, `MCPServer`, `MCPHandler`, `MCPHTTPConfig`, `WebFS`, `Authenticator`, `RequireAuth`, `TenantExtractor`, `RequireTenant`, `Middleware`, `StatusProvider`, `CustomRoutes`, `MaxBodyBytes`, `Log`, `ReadHeaderTimeout`, `ReadTimeout`, `WriteTimeout`, `IdleTimeout`, `Now`
+- **`Mode`** (`string`) — Seleciona as superfícies HTTP montadas (`ModeAPI = "api"`, `ModeWeb = "web"`, `ModeMCP = "mcp"`, `ModeAll = "all"`).
+- **`Option`** (`func(*Config)`) — Modificador funcional opcional para `New(cfg, opts...)`.
 - **`Authenticator`** (`func(r *http.Request) (identity.Actor, error)`) — Resolve `identity.Actor` para rotas `/api/v1`; erro resulta em `401` em rotas protegidas.
 - **`StatusProvider`** (`func(ctx context.Context) (any, error)`) — Fornece dados extras opcionais para `GET /api/v1/status`.
 - **`HealthResponse`** — Resposta JSON de `GET /healthz`.
-  - Campos: `OK bool`, `Name string`, `Version string`
+  - Campos: `OK bool`, `Status string`, `Name string`, `Version string`, `Modes []Mode`
 - **`CatalogCounts`** — Contagem de entradas do catálogo MCP.
   - Campos: `Tools int`, `Resources int`, `ResourceTemplates int`, `Prompts int`
 - **`StatusResponse`** — Resposta JSON de `GET /api/v1/status`.
@@ -135,7 +138,11 @@ func main() {
 
 ### Servidor e ciclo de vida
 
-- `func New(cfg Config) (*Server, error)` — Valida `cfg` e constrói `*Server` pronto para `Handler()` ou `Start()`.
+- `func New(cfg Config, opts ...Option) (*Server, error)` — Valida `cfg`, aplica `opts` e constrói `*Server` pronto para `Handler()` ou `Start()`.
+- `func ParseModes(raw string) ([]Mode, error)` — Interpreta lista separada por vírgula (ex.: `"api,mcp"`, `"web"`, `"all"`), rejeitando modos vazios ou desconhecidos.
+- `func WithModes(modes ...Mode) Option` — Seleciona as superfícies HTTP ativas; sem `WithModes`, o padrão é `ModeAll`.
+- `func (s *Server) HasMode(m Mode) bool` — Informa se o modo está habilitado na instância.
+- `func (s *Server) Modes() []Mode` — Retorna cópia dos modos ativos no servidor.
 - `func (s *Server) Handler() http.Handler` — Retorna o `http.Handler` raiz (ideal para `httptest` ou servidor externo).
 - `func (s *Server) Catalog() sdkmcp.Catalog` — Snapshot do catálogo MCP anexado (ou catálogo vazio).
 - `func (s *Server) PublicURL() string` — URL base pública ativa sem barra final.

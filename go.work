@@ -81,7 +81,7 @@ use (
 	./modules/kanban
 	./modules/pipeline
 	./modules/tags
-	./modules/teams
+	./modules/accounts
 	./modules/timeline
 	./modules/users
 	./runtime/api
@@ -173,7 +173,7 @@ replace (
 	github.com/promovaweb/go-sdk/modules/kanban v0.10.0 => ./modules/kanban
 	github.com/promovaweb/go-sdk/modules/pipeline v0.10.0 => ./modules/pipeline
 	github.com/promovaweb/go-sdk/modules/tags v0.10.0 => ./modules/tags
-	github.com/promovaweb/go-sdk/modules/teams v0.10.0 => ./modules/teams
+	github.com/promovaweb/go-sdk/modules/accounts v0.10.1 => ./modules/accounts
 	github.com/promovaweb/go-sdk/modules/timeline v0.10.0 => ./modules/timeline
 	github.com/promovaweb/go-sdk/modules/users v0.10.0 => ./modules/users
 	github.com/promovaweb/go-sdk/runtime/api v0.10.0 => ./runtime/api

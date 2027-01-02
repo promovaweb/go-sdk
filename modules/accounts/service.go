@@ -1,4 +1,4 @@
-package teams
+package accounts
 
 import (
 	"context"
@@ -28,7 +28,7 @@ func WithClock(fn func() time.Time) Option {
 	}
 }
 
-// WithIDGenerator overrides the ID generator used for teams and invitations.
+// WithIDGenerator overrides the ID generator used for accounts and invitations.
 func WithIDGenerator(fn func() string) Option {
 	return func(s *Service) {
 		if fn != nil {
@@ -46,24 +46,31 @@ func WithInvitationTTL(ttl time.Duration) Option {
 	}
 }
 
-// CreateTeamInput holds parameters for creating a team.
-type CreateTeamInput struct {
+// CreateAccountInput holds parameters for creating an account.
+type CreateAccountInput struct {
 	Name        string
 	Slug        string
 	OwnerUserID string
 	Metadata    map[string]string
 }
 
-// InviteInput holds parameters for inviting a user to a team.
+// UpdateAccountInput holds parameters for updating an account.
+type UpdateAccountInput struct {
+	Name     string
+	Slug     string
+	Metadata map[string]string
+}
+
+// InviteInput holds parameters for inviting a user to an account.
 type InviteInput struct {
-	TeamID    string
+	AccountID string
 	Email     string
 	Role      Role
 	InvitedBy string
 	TTL       time.Duration
 }
 
-// Service manages multi-tenant teams, memberships, and invitations.
+// Service manages multi-tenant accounts, memberships, and invitations.
 // Every method requires a validated tenant in ctx via tenant.FromContext (fail-closed).
 type Service struct {
 	store         Store
@@ -92,17 +99,17 @@ func NewService(store Store, opts ...Option) *Service {
 	return svc
 }
 
-// CreateTeam creates a new team in the current tenant.
+// CreateAccount creates a new account in the current tenant.
 // If OwnerUserID is provided (or an authenticated actor exists in ctx), that user is added as RoleOwner.
-func (s *Service) CreateTeam(ctx context.Context, input CreateTeamInput) (Team, error) {
+func (s *Service) CreateAccount(ctx context.Context, input CreateAccountInput) (Account, error) {
 	tenantID, err := tenant.Require(ctx)
 	if err != nil {
-		return Team{}, err
+		return Account{}, err
 	}
 
 	name := strings.TrimSpace(input.Name)
 	if name == "" {
-		return Team{}, fmt.Errorf("%w: name is required", ErrInvalidTeam)
+		return Account{}, fmt.Errorf("%w: name is required", ErrInvalidAccount)
 	}
 
 	slug := strings.TrimSpace(input.Slug)
@@ -110,12 +117,12 @@ func (s *Service) CreateTeam(ctx context.Context, input CreateTeamInput) (Team, 
 		slug = slugify(name)
 	}
 	if slug == "" {
-		return Team{}, fmt.Errorf("%w: slug is required", ErrInvalidTeam)
+		return Account{}, fmt.Errorf("%w: slug is required", ErrInvalidAccount)
 	}
 
 	now := s.now().UTC()
-	team := Team{
-		ID:        "tm_" + s.newID(),
+	account := Account{
+		ID:        "acc_" + s.newID(),
 		TenantID:  tenantID,
 		Name:      name,
 		Slug:      slug,
@@ -124,8 +131,8 @@ func (s *Service) CreateTeam(ctx context.Context, input CreateTeamInput) (Team, 
 		UpdatedAt: now,
 	}
 
-	if err := s.store.CreateTeam(ctx, team); err != nil {
-		return Team{}, err
+	if err := s.store.CreateAccount(ctx, account); err != nil {
+		return Account{}, err
 	}
 
 	ownerID := strings.TrimSpace(input.OwnerUserID)
@@ -136,61 +143,105 @@ func (s *Service) CreateTeam(ctx context.Context, input CreateTeamInput) (Team, 
 	}
 	if ownerID != "" {
 		member := Member{
-			TeamID:   team.ID,
-			UserID:   ownerID,
-			Role:     RoleOwner,
-			JoinedAt: now,
+			AccountID: account.ID,
+			UserID:    ownerID,
+			Role:      RoleOwner,
+			JoinedAt:  now,
 		}
 		if err := s.store.AddMember(ctx, tenantID, member); err != nil {
-			return Team{}, err
+			return Account{}, err
 		}
 	}
 
-	return team.Clone(), nil
+	return account.Clone(), nil
 }
 
-// GetTeam retrieves a team by ID within the current tenant.
-func (s *Service) GetTeam(ctx context.Context, teamID string) (Team, error) {
+// GetAccount retrieves an account by ID within the current tenant.
+func (s *Service) GetAccount(ctx context.Context, accountID string) (Account, error) {
 	tenantID, err := tenant.Require(ctx)
 	if err != nil {
-		return Team{}, err
+		return Account{}, err
 	}
-	if strings.TrimSpace(teamID) == "" {
-		return Team{}, ErrTeamNotFound
+	if strings.TrimSpace(accountID) == "" {
+		return Account{}, ErrAccountNotFound
 	}
-	return s.store.GetTeam(ctx, tenantID, teamID)
+	return s.store.GetAccount(ctx, tenantID, accountID)
 }
 
-// ListTeams returns all teams in the current tenant.
-func (s *Service) ListTeams(ctx context.Context) ([]Team, error) {
+// ListAccounts returns all accounts in the current tenant.
+func (s *Service) ListAccounts(ctx context.Context) ([]Account, error) {
 	tenantID, err := tenant.Require(ctx)
 	if err != nil {
 		return nil, err
 	}
-	return s.store.ListTeams(ctx, tenantID)
+	return s.store.ListAccounts(ctx, tenantID)
 }
 
-// AddMember adds a user with the given role to a team in the current tenant.
-func (s *Service) AddMember(ctx context.Context, teamID, userID string, role Role) (Member, error) {
+// UpdateAccount updates an account's name, slug, and/or metadata within the current tenant.
+func (s *Service) UpdateAccount(ctx context.Context, accountID string, input UpdateAccountInput) (Account, error) {
+	tenantID, err := tenant.Require(ctx)
+	if err != nil {
+		return Account{}, err
+	}
+	if strings.TrimSpace(accountID) == "" {
+		return Account{}, ErrAccountNotFound
+	}
+
+	existing, err := s.store.GetAccount(ctx, tenantID, accountID)
+	if err != nil {
+		return Account{}, err
+	}
+
+	if name := strings.TrimSpace(input.Name); name != "" {
+		existing.Name = name
+	}
+	if slug := strings.TrimSpace(input.Slug); slug != "" {
+		existing.Slug = slug
+	}
+	if input.Metadata != nil {
+		existing.Metadata = maps.Clone(input.Metadata)
+	}
+	existing.UpdatedAt = s.now().UTC()
+
+	if err := s.store.UpdateAccount(ctx, existing); err != nil {
+		return Account{}, err
+	}
+	return existing.Clone(), nil
+}
+
+// DeleteAccount removes an account and its associated memberships and invitations in the current tenant.
+func (s *Service) DeleteAccount(ctx context.Context, accountID string) error {
+	tenantID, err := tenant.Require(ctx)
+	if err != nil {
+		return err
+	}
+	if strings.TrimSpace(accountID) == "" {
+		return ErrAccountNotFound
+	}
+	return s.store.DeleteAccount(ctx, tenantID, accountID)
+}
+
+// AddMember adds a user with the given role to an account in the current tenant.
+func (s *Service) AddMember(ctx context.Context, accountID, userID string, role Role) (Member, error) {
 	tenantID, err := tenant.Require(ctx)
 	if err != nil {
 		return Member{}, err
 	}
-	if strings.TrimSpace(teamID) == "" {
-		return Member{}, ErrTeamNotFound
+	if strings.TrimSpace(accountID) == "" {
+		return Member{}, ErrAccountNotFound
 	}
 	if strings.TrimSpace(userID) == "" {
-		return Member{}, fmt.Errorf("%w: user_id is required", ErrInvalidTeam)
+		return Member{}, fmt.Errorf("%w: user_id is required", ErrInvalidAccount)
 	}
 	if !role.Valid() {
 		return Member{}, ErrInvalidRole
 	}
 
 	member := Member{
-		TeamID:   teamID,
-		UserID:   userID,
-		Role:     role,
-		JoinedAt: s.now().UTC(),
+		AccountID: accountID,
+		UserID:    userID,
+		Role:      role,
+		JoinedAt:  s.now().UTC(),
 	}
 	if err := s.store.AddMember(ctx, tenantID, member); err != nil {
 		return Member{}, err
@@ -198,9 +249,9 @@ func (s *Service) AddMember(ctx context.Context, teamID, userID string, role Rol
 	return member, nil
 }
 
-// UpdateMemberRole changes a member's role in a team.
+// UpdateMemberRole changes a member's role in an account.
 // Demoting the last RoleOwner returns ErrLastOwner.
-func (s *Service) UpdateMemberRole(ctx context.Context, teamID, userID string, role Role) (Member, error) {
+func (s *Service) UpdateMemberRole(ctx context.Context, accountID, userID string, role Role) (Member, error) {
 	tenantID, err := tenant.Require(ctx)
 	if err != nil {
 		return Member{}, err
@@ -208,33 +259,33 @@ func (s *Service) UpdateMemberRole(ctx context.Context, teamID, userID string, r
 	if !role.Valid() {
 		return Member{}, ErrInvalidRole
 	}
-	if err := s.store.UpdateMemberRole(ctx, tenantID, teamID, userID, role); err != nil {
+	if err := s.store.UpdateMemberRole(ctx, tenantID, accountID, userID, role); err != nil {
 		return Member{}, err
 	}
-	return s.store.GetMember(ctx, tenantID, teamID, userID)
+	return s.store.GetMember(ctx, tenantID, accountID, userID)
 }
 
-// RemoveMember removes a user from a team.
+// RemoveMember removes a user from an account.
 // Removing the last RoleOwner returns ErrLastOwner.
-func (s *Service) RemoveMember(ctx context.Context, teamID, userID string) error {
+func (s *Service) RemoveMember(ctx context.Context, accountID, userID string) error {
 	tenantID, err := tenant.Require(ctx)
 	if err != nil {
 		return err
 	}
-	return s.store.RemoveMember(ctx, tenantID, teamID, userID)
+	return s.store.RemoveMember(ctx, tenantID, accountID, userID)
 }
 
-// ListMembers returns all members of a team in the current tenant.
-func (s *Service) ListMembers(ctx context.Context, teamID string) ([]Member, error) {
+// ListMembers returns all members of an account in the current tenant.
+func (s *Service) ListMembers(ctx context.Context, accountID string) ([]Member, error) {
 	tenantID, err := tenant.Require(ctx)
 	if err != nil {
 		return nil, err
 	}
-	return s.store.ListMembers(ctx, tenantID, teamID)
+	return s.store.ListMembers(ctx, tenantID, accountID)
 }
 
-// ListUserTeams returns all teams in the current tenant that userID belongs to.
-func (s *Service) ListUserTeams(ctx context.Context, userID string) ([]Team, error) {
+// ListUserAccounts returns all accounts in the current tenant that userID belongs to.
+func (s *Service) ListUserAccounts(ctx context.Context, userID string) ([]Account, error) {
 	tenantID, err := tenant.Require(ctx)
 	if err != nil {
 		return nil, err
@@ -242,18 +293,18 @@ func (s *Service) ListUserTeams(ctx context.Context, userID string) ([]Team, err
 	if strings.TrimSpace(userID) == "" {
 		return nil, nil
 	}
-	return s.store.ListUserTeams(ctx, tenantID, userID)
+	return s.store.ListUserAccounts(ctx, tenantID, userID)
 }
 
-// Invite creates an expiring invitation for an email address to join a team.
+// Invite creates an expiring invitation for an email address to join an account.
 // If InvitedBy is empty, the authenticated actor ID from identity.FromContext(ctx) is used.
 func (s *Service) Invite(ctx context.Context, input InviteInput) (Invitation, error) {
 	tenantID, err := tenant.Require(ctx)
 	if err != nil {
 		return Invitation{}, err
 	}
-	if strings.TrimSpace(input.TeamID) == "" {
-		return Invitation{}, ErrTeamNotFound
+	if strings.TrimSpace(input.AccountID) == "" {
+		return Invitation{}, ErrAccountNotFound
 	}
 
 	email := strings.TrimSpace(input.Email)
@@ -285,7 +336,7 @@ func (s *Service) Invite(ctx context.Context, input InviteInput) (Invitation, er
 	inv := Invitation{
 		ID:        "inv_" + s.newID(),
 		TenantID:  tenantID,
-		TeamID:    input.TeamID,
+		AccountID: input.AccountID,
 		Email:     strings.ToLower(addr.Address),
 		Role:      input.Role,
 		InvitedBy: invitedBy,
@@ -299,7 +350,7 @@ func (s *Service) Invite(ctx context.Context, input InviteInput) (Invitation, er
 	return inv.Clone(), nil
 }
 
-// AcceptInvitation validates expiration and acceptance state, adds userID to the team,
+// AcceptInvitation validates expiration and acceptance state, adds userID to the account,
 // and marks the invitation as accepted.
 // If userID is empty, the authenticated actor ID from identity.FromContext(ctx) is used.
 func (s *Service) AcceptInvitation(ctx context.Context, invitationID, userID string) (Member, error) {
@@ -332,10 +383,10 @@ func (s *Service) AcceptInvitation(ctx context.Context, invitationID, userID str
 	}
 
 	member := Member{
-		TeamID:   inv.TeamID,
-		UserID:   uid,
-		Role:     inv.Role,
-		JoinedAt: now,
+		AccountID: inv.AccountID,
+		UserID:    uid,
+		Role:      inv.Role,
+		JoinedAt:  now,
 	}
 	if err := s.store.AddMember(ctx, tenantID, member); err != nil {
 		return Member{}, err

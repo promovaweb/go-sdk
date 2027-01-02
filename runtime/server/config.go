@@ -58,6 +58,9 @@ type Config struct {
 	PublicURL string
 	// AllowedOrigins lists additional browser origins allowed for CORS on /api/v1.
 	AllowedOrigins []string
+	// Modes restricts which HTTP surfaces are mounted (ModeAPI, ModeWeb, ModeMCP, ModeAll).
+	// When empty, all surfaces are enabled (ModeAll).
+	Modes []Mode
 
 	// MCPServer is the underlying go-sdk/mcp Server used for /api/v1/tools,
 	// /api/v1/tools/{name}, /api/v1/mcp, and /api/v1/openapi.json.
