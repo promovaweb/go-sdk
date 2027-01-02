@@ -667,3 +667,218 @@ func TestStartAndShutdownLifecycle(t *testing.T) {
 		t.Fatalf("expected access log to contain GET /healthz 200, got %q", logBuf.String())
 	}
 }
+
+func TestParseModes(t *testing.T) {
+	t.Parallel()
+
+	validCases := []struct {
+		raw  string
+		want []server.Mode
+	}{
+		{raw: "api", want: []server.Mode{server.ModeAPI}},
+		{raw: "web", want: []server.Mode{server.ModeWeb}},
+		{raw: "mcp", want: []server.Mode{server.ModeMCP}},
+		{raw: "all", want: []server.Mode{server.ModeAll}},
+		{raw: "api,mcp", want: []server.Mode{server.ModeAPI, server.ModeMCP}},
+		{raw: " API , Web ", want: []server.Mode{server.ModeAPI, server.ModeWeb}},
+		{raw: "api,api,mcp", want: []server.Mode{server.ModeAPI, server.ModeMCP}},
+		{raw: "all,api", want: []server.Mode{server.ModeAll}},
+	}
+
+	for _, tc := range validCases {
+		got, err := server.ParseModes(tc.raw)
+		if err != nil {
+			t.Fatalf("ParseModes(%q) unexpected error: %v", tc.raw, err)
+		}
+		if len(got) != len(tc.want) {
+			t.Fatalf("ParseModes(%q) = %v, want %v", tc.raw, got, tc.want)
+		}
+		for i := range tc.want {
+			if got[i] != tc.want[i] {
+				t.Fatalf("ParseModes(%q)[%d] = %q, want %q", tc.raw, i, got[i], tc.want[i])
+			}
+		}
+	}
+
+	invalidCases := []string{
+		"",
+		"   ",
+		",",
+		"api,",
+		",mcp",
+		"api,,web",
+		"graphql",
+		"api,unknown",
+	}
+
+	for _, raw := range invalidCases {
+		if got, err := server.ParseModes(raw); err == nil {
+			t.Fatalf("ParseModes(%q) expected error, got %v", raw, got)
+		}
+	}
+}
+
+func newFullSurfaceConfig(t *testing.T) server.Config {
+	t.Helper()
+	mcpSrv := newTestMCPServer(t, nil)
+	return server.Config{
+		Name:      "mode-test",
+		Version:   "0.10.1",
+		PublicURL: "http://127.0.0.1:8080",
+		MCPServer: mcpSrv,
+		MCPHTTPConfig: &httpserver.Config{
+			PublicURL: "http://127.0.0.1:8080",
+			MCPPath:   "/mcp",
+			ExternalVerifier: staticTokenVerifier{
+				token: "mcp-secret",
+				id: auth.Identity{
+					Subject:  "sub-mode-1",
+					ClientID: "cli-mode",
+					Method:   auth.MethodOAuth,
+					Scopes:   []string{auth.ScopeRead},
+				},
+			},
+			ExternalIssuer:  "https://issuer.example.com",
+			Stateless:       true,
+			JSONResponse:    true,
+			TenantExtractor: tenant.HeaderExtractor("X-Tenant-ID"),
+			RequireTenant:   true,
+		},
+		WebFS: newTestSPAFS(),
+	}
+}
+
+func TestServerModesIsolationAndHealthz(t *testing.T) {
+	t.Parallel()
+
+	t.Run("default_is_mode_all", func(t *testing.T) {
+		srv, err := server.New(newFullSurfaceConfig(t))
+		if err != nil {
+			t.Fatalf("server.New: %v", err)
+		}
+		if !srv.HasMode(server.ModeAll) || !srv.HasMode(server.ModeAPI) || !srv.HasMode(server.ModeWeb) || !srv.HasMode(server.ModeMCP) {
+			t.Fatalf("expected all modes enabled by default, got %v", srv.Modes())
+		}
+		assertHealthzModes(t, srv, []server.Mode{server.ModeAPI, server.ModeWeb, server.ModeMCP})
+		assertStatus(t, srv, http.MethodGet, "/api/v1/status", http.StatusOK)
+		assertStatus(t, srv, http.MethodGet, "/", http.StatusOK)
+		assertStatus(t, srv, http.MethodGet, "/.well-known/oauth-protected-resource/mcp", http.StatusOK)
+	})
+
+	t.Run("mode_api_only", func(t *testing.T) {
+		srv, err := server.New(newFullSurfaceConfig(t), server.WithModes(server.ModeAPI))
+		if err != nil {
+			t.Fatalf("server.New: %v", err)
+		}
+		if !srv.HasMode(server.ModeAPI) || srv.HasMode(server.ModeWeb) || srv.HasMode(server.ModeMCP) || srv.HasMode(server.ModeAll) {
+			t.Fatalf("unexpected HasMode state: %v", srv.Modes())
+		}
+		assertHealthzModes(t, srv, []server.Mode{server.ModeAPI})
+		assertStatus(t, srv, http.MethodGet, "/api/v1/status", http.StatusOK)
+		assertStatus(t, srv, http.MethodGet, "/", http.StatusNotFound)
+		assertStatus(t, srv, http.MethodGet, "/assets/app.deadbeef.js", http.StatusNotFound)
+		assertStatus(t, srv, http.MethodPost, "/mcp", http.StatusNotFound)
+		assertStatus(t, srv, http.MethodGet, "/.well-known/oauth-protected-resource/mcp", http.StatusNotFound)
+	})
+
+	t.Run("mode_web_only", func(t *testing.T) {
+		srv, err := server.New(newFullSurfaceConfig(t), server.WithModes(server.ModeWeb))
+		if err != nil {
+			t.Fatalf("server.New: %v", err)
+		}
+		if srv.HasMode(server.ModeAPI) || !srv.HasMode(server.ModeWeb) || srv.HasMode(server.ModeMCP) {
+			t.Fatalf("unexpected HasMode state: %v", srv.Modes())
+		}
+		assertHealthzModes(t, srv, []server.Mode{server.ModeWeb})
+		assertStatus(t, srv, http.MethodGet, "/", http.StatusOK)
+		assertStatus(t, srv, http.MethodGet, "/dashboard", http.StatusOK)
+		assertStatus(t, srv, http.MethodGet, "/api/v1/status", http.StatusNotFound)
+		assertStatus(t, srv, http.MethodGet, "/api/v1/tools", http.StatusNotFound)
+		assertStatus(t, srv, http.MethodPost, "/mcp", http.StatusNotFound)
+	})
+
+	t.Run("mode_mcp_only", func(t *testing.T) {
+		srv, err := server.New(newFullSurfaceConfig(t), server.WithModes(server.ModeMCP))
+		if err != nil {
+			t.Fatalf("server.New: %v", err)
+		}
+		if srv.HasMode(server.ModeAPI) || srv.HasMode(server.ModeWeb) || !srv.HasMode(server.ModeMCP) {
+			t.Fatalf("unexpected HasMode state: %v", srv.Modes())
+		}
+		assertHealthzModes(t, srv, []server.Mode{server.ModeMCP})
+		assertStatus(t, srv, http.MethodGet, "/.well-known/oauth-protected-resource/mcp", http.StatusOK)
+		assertStatus(t, srv, http.MethodGet, "/api/v1/status", http.StatusNotFound)
+		assertStatus(t, srv, http.MethodGet, "/", http.StatusNotFound)
+	})
+
+	t.Run("mode_api_and_mcp", func(t *testing.T) {
+		modes, err := server.ParseModes("api,mcp")
+		if err != nil {
+			t.Fatalf("ParseModes: %v", err)
+		}
+		srv, err := server.New(newFullSurfaceConfig(t), server.WithModes(modes...))
+		if err != nil {
+			t.Fatalf("server.New: %v", err)
+		}
+		if !srv.HasMode(server.ModeAPI) || srv.HasMode(server.ModeWeb) || !srv.HasMode(server.ModeMCP) {
+			t.Fatalf("unexpected HasMode state: %v", srv.Modes())
+		}
+		assertHealthzModes(t, srv, []server.Mode{server.ModeAPI, server.ModeMCP})
+		assertStatus(t, srv, http.MethodGet, "/api/v1/status", http.StatusOK)
+		assertStatus(t, srv, http.MethodGet, "/.well-known/oauth-protected-resource/mcp", http.StatusOK)
+		assertStatus(t, srv, http.MethodGet, "/", http.StatusNotFound)
+	})
+
+	t.Run("mode_all_explicit", func(t *testing.T) {
+		srv, err := server.New(newFullSurfaceConfig(t), server.WithModes(server.ModeAll))
+		if err != nil {
+			t.Fatalf("server.New: %v", err)
+		}
+		if !srv.HasMode(server.ModeAll) {
+			t.Fatalf("expected HasMode(ModeAll)=true")
+		}
+		assertHealthzModes(t, srv, []server.Mode{server.ModeAPI, server.ModeWeb, server.ModeMCP})
+		assertStatus(t, srv, http.MethodGet, "/api/v1/status", http.StatusOK)
+		assertStatus(t, srv, http.MethodGet, "/", http.StatusOK)
+		assertStatus(t, srv, http.MethodGet, "/.well-known/oauth-protected-resource/mcp", http.StatusOK)
+	})
+
+	t.Run("invalid_mode_rejected", func(t *testing.T) {
+		if _, err := server.New(newFullSurfaceConfig(t), server.WithModes(server.Mode("bogus"))); err == nil {
+			t.Fatalf("expected error for unknown mode")
+		}
+	})
+}
+
+func assertHealthzModes(t *testing.T, srv *server.Server, want []server.Mode) {
+	t.Helper()
+	rec := httptest.NewRecorder()
+	srv.Handler().ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "http://127.0.0.1:8080/healthz", nil))
+	if rec.Code != http.StatusOK {
+		t.Fatalf("expected 200 for /healthz, got %d: %s", rec.Code, rec.Body.String())
+	}
+	var health server.HealthResponse
+	if err := json.Unmarshal(rec.Body.Bytes(), &health); err != nil {
+		t.Fatalf("decode /healthz: %v", err)
+	}
+	if !health.OK || health.Status != "ok" {
+		t.Fatalf("unexpected /healthz status: %+v", health)
+	}
+	if len(health.Modes) != len(want) {
+		t.Fatalf("healthz modes = %v, want %v", health.Modes, want)
+	}
+	for i := range want {
+		if health.Modes[i] != want[i] {
+			t.Fatalf("healthz modes[%d] = %q, want %q", i, health.Modes[i], want[i])
+		}
+	}
+}
+
+func assertStatus(t *testing.T, srv *server.Server, method, path string, want int) {
+	t.Helper()
+	rec := httptest.NewRecorder()
+	srv.Handler().ServeHTTP(rec, httptest.NewRequest(method, "http://127.0.0.1:8080"+path, nil))
+	if rec.Code != want {
+		t.Fatalf("%s %s: got status %d, want %d (body: %s)", method, path, rec.Code, want, rec.Body.String())
+	}
+}

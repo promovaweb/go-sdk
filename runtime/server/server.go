@@ -37,11 +37,13 @@ type Server struct {
 	httpSrv         *http.Server
 	done            chan error
 
-	mcpServer      *sdkmcp.Server
-	mcpHandler     *httpserver.Handler
-	mcpPath        string
-	spa            *SPA
-	authenticator  Authenticator
+	mcpServer       *sdkmcp.Server
+	mcpHandler      *httpserver.Handler
+	mcpPath         string
+	spa             *SPA
+	modes           map[Mode]bool
+	activeModes     []Mode
+	authenticator   Authenticator
 	requireAuth    bool
 	tenantExtractor tenant.Extractor
 	requireTenant  bool
@@ -60,10 +62,22 @@ type Server struct {
 	handler http.Handler
 }
 
-// New validates cfg and constructs a Server ready to serve via Handler() or Start().
-func New(cfg Config) (*Server, error) {
+// New validates cfg, applies any optional Option modifiers, and constructs a
+// Server ready to serve via Handler() or Start().
+func New(cfg Config, opts ...Option) (*Server, error) {
+	for _, opt := range opts {
+		if opt != nil {
+			opt(&cfg)
+		}
+	}
+
 	if cfg.Port < 0 || cfg.Port > 65535 {
 		return nil, fmt.Errorf("server: invalid port %d", cfg.Port)
+	}
+
+	modesMap, activeModes, err := resolveModes(cfg.Modes)
+	if err != nil {
+		return nil, err
 	}
 
 	host := strings.TrimSpace(cfg.Host)
@@ -92,16 +106,19 @@ func New(cfg Config) (*Server, error) {
 		name = "server"
 	}
 
-	mcpHandler := cfg.MCPHandler
-	if mcpHandler == nil && cfg.MCPHTTPConfig != nil {
-		if cfg.MCPServer == nil {
-			return nil, errors.New("server: MCPServer is required when MCPHTTPConfig is set")
+	var mcpHandler *httpserver.Handler
+	if modesMap[ModeMCP] {
+		mcpHandler = cfg.MCPHandler
+		if mcpHandler == nil && cfg.MCPHTTPConfig != nil {
+			if cfg.MCPServer == nil {
+				return nil, errors.New("server: MCPServer is required when MCPHTTPConfig is set")
+			}
+			h, err := httpserver.New(cfg.MCPServer, *cfg.MCPHTTPConfig)
+			if err != nil {
+				return nil, err
+			}
+			mcpHandler = h
 		}
-		h, err := httpserver.New(cfg.MCPServer, *cfg.MCPHTTPConfig)
-		if err != nil {
-			return nil, err
-		}
-		mcpHandler = h
 	}
 
 	mcpPath := ""
@@ -110,7 +127,7 @@ func New(cfg Config) (*Server, error) {
 	}
 
 	var spa *SPA
-	if cfg.WebFS != nil {
+	if modesMap[ModeWeb] && cfg.WebFS != nil {
 		var err error
 		spa, err = NewSPA(cfg.WebFS)
 		if err != nil {
@@ -164,6 +181,8 @@ func New(cfg Config) (*Server, error) {
 		mcpHandler:        mcpHandler,
 		mcpPath:           mcpPath,
 		spa:               spa,
+		modes:             modesMap,
+		activeModes:       activeModes,
 		authenticator:     cfg.Authenticator,
 		requireAuth:       cfg.RequireAuth,
 		tenantExtractor:   cfg.TenantExtractor,
@@ -187,13 +206,15 @@ func New(cfg Config) (*Server, error) {
 func (s *Server) buildHandler(customRoutes func(*http.ServeMux), middleware []func(http.Handler) http.Handler) http.Handler {
 	mux := http.NewServeMux()
 
-	if s.mcpHandler != nil {
+	if s.HasMode(ModeMCP) && s.mcpHandler != nil {
 		s.mcpHandler.RegisterRoutes(mux)
 	}
 
 	mux.HandleFunc("/healthz", s.handleHealthz)
-	mux.HandleFunc("/api/v1", s.handleAPI)
-	mux.HandleFunc("/api/v1/", s.handleAPI)
+	if s.HasMode(ModeAPI) {
+		mux.HandleFunc("/api/v1", s.handleAPI)
+		mux.HandleFunc("/api/v1/", s.handleAPI)
+	}
 
 	if customRoutes != nil {
 		customRoutes(mux)
@@ -259,6 +280,21 @@ func (s *Server) isBackendPath(p string) bool {
 		return true
 	}
 	return false
+}
+
+// HasMode reports whether the given surface mode is enabled on this Server.
+func (s *Server) HasMode(m Mode) bool {
+	if m == ModeAll {
+		return s.modes[ModeAPI] && s.modes[ModeWeb] && s.modes[ModeMCP]
+	}
+	return s.modes[m]
+}
+
+// Modes returns a copy of the active surface modes enabled on this Server.
+func (s *Server) Modes() []Mode {
+	out := make([]Mode, len(s.activeModes))
+	copy(out, s.activeModes)
+	return out
 }
 
 // Handler returns the root http.Handler suitable for use with httptest or an

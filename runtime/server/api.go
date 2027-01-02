@@ -16,8 +16,10 @@ import (
 // HealthResponse is returned by GET /healthz.
 type HealthResponse struct {
 	OK      bool   `json:"ok"`
+	Status  string `json:"status"`
 	Name    string `json:"name"`
 	Version string `json:"version"`
+	Modes   []Mode `json:"modes"`
 }
 
 // CatalogCounts summarizes the active MCP catalog entries.
@@ -62,8 +64,10 @@ func (s *Server) handleHealthz(w http.ResponseWriter, r *http.Request) {
 	}
 	WriteJSON(w, http.StatusOK, HealthResponse{
 		OK:      true,
+		Status:  "ok",
 		Name:    s.name,
 		Version: s.version,
+		Modes:   s.Modes(),
 	})
 }
 
