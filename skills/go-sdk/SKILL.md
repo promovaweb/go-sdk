@@ -38,7 +38,7 @@ Skill única do monorepo multi-módulo `github.com/promovaweb/go-sdk`. Carregue 
 - `infra/csv` (`Import[T]`/`Export[T]` streaming, BOM UTF-8 e anti Formula Injection): [references/csv.md](references/csv.md)
 - `infra/queue` (+ `store/sql`, `store/redis`, `store/rabbitmq`, `store/cloudflare`, `store/supabase`): [references/queue.md](references/queue.md)
 - `infra/jobs` (dispatcher tipado, `Chain`, `Batch` sobre `infra/queue`): [references/jobs.md](references/jobs.md)
-- `infra/mail` (mensagens, MIME, templates, `SMTPMailer`, `MemoryMailer`): [references/mail.md](references/mail.md)
+- `infra/mail` (+ drivers `resend`, `mailersend`, `ses` AWS SES v2): [references/mail.md](references/mail.md)
 - `infra/media` (magic bytes, edição nativa de imagens em Go + `ffmpeg`/`ffprobe`/`magick` com `CheckDependencies()`): [references/media.md](references/media.md)
 - `infra/notify` (roteamento multi-canal: `Router`, `Channel`, `WebhookChannel`): [references/notify.md](references/notify.md)
 - `infra/scheduler` (cron de 5 campos, fuso horário, locks distribuídos, integração `infra/queue`): [references/scheduler.md](references/scheduler.md)
