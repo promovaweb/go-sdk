@@ -15,6 +15,8 @@ Serviços de infraestrutura do **Promovaweb Go SDK** com núcleos em biblioteca 
 - **[`infra/reports`](reports/README.md)** — Composição de relatórios HTML (`Composer`, `DefaultFuncMap`, `@page` CSS, `PDFOptions`, `ScreenshotOptions`, `Service`, `MemoryRenderer`). Driver: [`cloudflare` (Browser Rendering PDF/PNG)](reports/renderer/cloudflare/README.md).
 - **[`infra/scheduler`](scheduler/README.md)** — Agendador cron com parser de 5 campos, fuso horário, locks distribuídos (`MemoryLocker`, `CacheLocker`) e integração com `infra/queue`.
 - **[`infra/storage`](storage/README.md)** — Armazenamento multi-tenant (`Store`, `MemoryStore`, `TenantStore`) com validação de chave e `MaxBytes`. Drivers: [`local`](storage/driver/local/README.md) · [`cloudflare` (R2)](storage/driver/cloudflare/README.md) · [`supabase` (Storage)](storage/driver/supabase/README.md).
+- **[`infra/tempdir`](tempdir/README.md)** — Gestão automática de diretórios temporários em disco com limpeza em 4 camadas (`Close`/`WithScope`, contexto, `runtime.AddCleanup` no GC e `Sweep`/Reaper pós-crash) e limite de espaço. *(stdlib pura)*
+- **[`infra/tools`](tools/README.md)** — Camada unificada e segura para ferramentas CLI de servidor Linux (`Whisper`, `LibreOffice`, `Pandoc`, `Ghostscript`, `Poppler`, `WebP`/`AVIF`) com `Registry`, `CheckAll` e `FakeRunner`. *(stdlib pura)*
 - **[`infra/workflow`](workflow/README.md)** — Workflows sequenciais e paralelos com compensação Saga (`Compensate`) e `StateStore`. Driver: [`cloudflare`](workflow/store/cloudflare/README.md).
 
 <!-- apoio:inicio -->

@@ -7,6 +7,15 @@ e este projeto adere ao [Versionamento Semântico](https://semver.org/lang/pt-BR
 
 ## [Unreleased]
 
+## [0.30.0] - 2027-01-02
+
+### Added
+- `modules/comments/v0.30.0` (Spec 0065): comentários polimórficos multi-tenant *fail-closed* com Markdown seguro anti-XSS em stdlib pura, extração de `@menções`, threads (`ParentID`/`RootID`/`ReplyCount`), reações, `EditHistory`, anexos de mídia (`AttachmentUploader`), `Migrations() fs.FS` (`embed.FS` Postgres/SQLite) e `SQLStore`.
+- `core/authz/v0.30.0` (Spec 0066): evolução completa (100% retrocompatível) com `Scope` polimórfico (`global`/`account`/`resource`/`custom`), `Allow` + `Deny` explícito (`Deny` sempre vence `*`), `ExpiresAt`, herança de papéis (`Inherits` + `SystemRole`), `PermissionCatalog`, `Gate.Decide` explicável com `WithAuditHook`, `EffectivePermissions` e pontes para `modules/accounts` e `modules/billing`.
+- `infra/tools/v0.30.0` (Spec 0069): camada unificada e segura de ferramentas CLI de servidor Linux (`Registry`, `CheckAll`, `ExecRunner` sem `sh -c`, `FakeRunner`, `WhisperTool`, `LibreOfficeTool`, `PandocTool`, `GhostscriptTool`, `PopplerTool`, `ImageOptTool` com `InstallHints` apt/apk/brew).
+- `infra/tempdir/v0.30.0` (Spec 0071): gestão automática de diretórios temporários em disco com limpeza em 4 camadas (`Close`/`WithScope`, cancelamento de contexto, `runtime.AddCleanup` no GC do Go 1.27 e `Sweep`/Reaper pós-crash via TTL e PID) + limites de espaço.
+- `core/slug/v0.30.0` (Spec 0072): framework de slugs PT-BR/Unicode, códigos curtos aleatórios (`ShortID`), palavras reservadas, unicidade plugável (`CheckerFunc` + `SQLChecker` anti-SQLi) e histórico de slugs para redirects HTTP 301.
+
 ## [0.29.0] - 2027-01-02
 
 ### Added
