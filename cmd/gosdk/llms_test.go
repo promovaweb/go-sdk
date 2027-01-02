@@ -165,6 +165,9 @@ func TestCheckCatalogLLMsAndSkillGuards(t *testing.T) {
 		root := setupRichRepoFixture(t)
 		writeFixtureFile(t, filepath.Join(root, "skills", "go-sdk", "SKILL.md"), "# Go SDK\n\n- core/tenant\n- modules/billing\n")
 
+		if code, _, errOut := execCLI("apidoc", "--root", root, "--write"); code != 0 {
+			t.Fatalf("apidoc --write failed: %s", errOut)
+		}
 		if code, _, errOut := execCLI("catalog", "--root", root, "--write"); code != 0 {
 			t.Fatalf("catalog --write failed: %s", errOut)
 		}
@@ -186,6 +189,9 @@ func TestCheckCatalogLLMsAndSkillGuards(t *testing.T) {
 		writeFixtureFile(t, filepath.Join(root, "skills", "go-sdk", "SKILL.md"), "# Go SDK\n\n- core/tenant\n- modules/billing\n- core/newmod\n")
 
 		// Generate catalog.json and llms.txt BEFORE adding core/newmod.
+		if code, _, errOut := execCLI("apidoc", "--root", root, "--write"); code != 0 {
+			t.Fatalf("apidoc --write failed: %s", errOut)
+		}
 		if code, _, errOut := execCLI("catalog", "--root", root, "--write"); code != 0 {
 			t.Fatalf("catalog --write failed: %s", errOut)
 		}

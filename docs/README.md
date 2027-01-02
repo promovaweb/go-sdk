@@ -24,6 +24,9 @@ Os módulos são organizados em **6 famílias oficiais**: `core/`, `runtime/`, `
 - `core/brand` — [README](../core/brand/README.md) · [Referência](modules/brand.md)
 - `core/scaffold` — [README](../core/scaffold/README.md) · [Referência](modules/scaffold.md)
 - `core/collections` — [README](../core/collections/README.md) · [Referência](modules/collections.md)
+- `core/flags` — [README](../core/flags/README.md) · [Referência](modules/flags.md)
+- `core/id` — [README](../core/id/README.md) · [Referência](modules/id.md)
+- `core/markdown` — [README](../core/markdown/README.md) · [Referência](modules/markdown.md)
 - `core/slug` — [README](../core/slug/README.md) · [Referência](modules/slug.md)
 
 ### `runtime/` — Superfícies de execução e transporte
@@ -86,9 +89,11 @@ Os módulos são organizados em **6 famílias oficiais**: `core/`, `runtime/`, `
 
 - `ai` — [README](../ai/README.md) · [Referência](modules/ai.md)
 - `ai/agents` — [README](../ai/agents/README.md) · [Referência](modules/ai-agents.md)
+- `ai/approvals` — [README](../ai/approvals/README.md) · [Referência](modules/ai-approvals.md)
 - `ai/guardrails` — [README](../ai/guardrails/README.md) · [Referência](modules/ai-guardrails.md)
 - `ai/memory` — [README](../ai/memory/README.md) · [Referência](modules/ai-memory.md)
 - `ai/prompts` — [README](../ai/prompts/README.md) · [Referência](modules/ai-prompts.md)
+- `ai/traces` — [README](../ai/traces/README.md) · [Referência](modules/ai-traces.md)
 - `ai/provider/openai` — [README](../ai/provider/openai/README.md) · [Referência](modules/ai-openai.md)
 - `ai/provider/anthropic` — [README](../ai/provider/anthropic/README.md) · [Referência](modules/ai-anthropic.md)
 - `ai/provider/gemini` — [README](../ai/provider/gemini/README.md) · [Referência](modules/ai-gemini.md)

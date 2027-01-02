@@ -28,11 +28,18 @@ type catalogEntry struct {
 	Summary       string `json:"summary"`
 	HasMCP        bool   `json:"has_mcp"`
 	HasMigrations bool   `json:"has_migrations"`
-	ReadmePath    string `json:"readme_path,omitempty"`
-	DocPath       string `json:"doc_path,omitempty"`
-	SkillRefPath  string `json:"skill_ref_path,omitempty"`
-	GitHubURL     string `json:"github_url"`
-	RawReadmeURL  string `json:"raw_readme_url,omitempty"`
+	ReadmePath       string `json:"readme_path,omitempty"`
+	APIDocPath       string `json:"api_doc_path,omitempty"`
+	DocPath          string `json:"doc_path,omitempty"`
+	SkillRefPath     string `json:"skill_ref_path,omitempty"`
+	GitHubURL        string `json:"github_url"`
+	RawReadmeURL     string `json:"raw_readme_url,omitempty"`
+	ExportedPackages int    `json:"exported_packages,omitempty"`
+	ExportedTypes    int    `json:"exported_types,omitempty"`
+	ExportedFuncs    int    `json:"exported_funcs,omitempty"`
+	ExportedMethods  int    `json:"exported_methods,omitempty"`
+	ExportedConsts   int    `json:"exported_consts,omitempty"`
+	ExportedVars     int    `json:"exported_vars,omitempty"`
 }
 
 type catalogReport struct {
@@ -84,7 +91,15 @@ func runCatalog(args []string, stdout io.Writer) error {
 		if err := os.WriteFile(target, data, 0o644); err != nil {
 			return fmt.Errorf("catalog: write %q: %w", target, err)
 		}
-		fmt.Fprintf(stdout, "wrote %s (%d modules)\n", target, report.Total)
+		apiReport, apiErr := buildAPICatalogReport(report.Root)
+		if apiErr != nil {
+			return fmt.Errorf("catalog: build api-catalog: %w", apiErr)
+		}
+		apiTarget := filepath.Join(filepath.Dir(target), "api-catalog.json")
+		if err := writeAPICatalogJSON(apiTarget, apiReport); err != nil {
+			return fmt.Errorf("catalog: %w", err)
+		}
+		fmt.Fprintf(stdout, "wrote %s (%d modules) and %s\n", target, report.Total, apiTarget)
 		return nil
 	}
 
@@ -179,22 +194,35 @@ func buildCatalogReport(rootDir string) (catalogReport, error) {
 			rawReadmeURL = githubRawBase + "/" + readmeRel
 		}
 
+		apiDocRel := "API.md"
+		if m.Path != "." {
+			apiDocRel = m.Path + "/API.md"
+		}
+		modDoc, _ := extractModuleAPI(absRoot, modDir, m.Module)
+
 		entries = append(entries, catalogEntry{
-			Path:          m.Path,
-			ImportPath:    m.Module,
-			Module:        m.Module,
-			GoVersion:     m.GoVersion,
-			Category:      m.Category,
-			Family:        fam,
-			StdlibOnly:    m.StdlibOnly,
-			Summary:       summary,
-			HasMCP:        hasMCP,
-			HasMigrations: hasMig,
-			ReadmePath:    readmeRel,
-			DocPath:       docRel,
-			SkillRefPath:  skillRel,
-			GitHubURL:     ghURL,
-			RawReadmeURL:  rawReadmeURL,
+			Path:             m.Path,
+			ImportPath:       m.Module,
+			Module:           m.Module,
+			GoVersion:        m.GoVersion,
+			Category:         m.Category,
+			Family:           fam,
+			StdlibOnly:       m.StdlibOnly,
+			Summary:          summary,
+			HasMCP:           hasMCP,
+			HasMigrations:    hasMig,
+			ReadmePath:       readmeRel,
+			APIDocPath:       apiDocRel,
+			DocPath:          docRel,
+			SkillRefPath:     skillRel,
+			GitHubURL:        ghURL,
+			RawReadmeURL:     rawReadmeURL,
+			ExportedPackages: modDoc.PackageCount,
+			ExportedTypes:    modDoc.TypeCount,
+			ExportedFuncs:    modDoc.FuncCount,
+			ExportedMethods:  modDoc.MethodCount,
+			ExportedConsts:   modDoc.ConstCount,
+			ExportedVars:     modDoc.VarCount,
 		})
 	}
 
