@@ -7,6 +7,16 @@ e este projeto adere ao [Versionamento Semântico](https://semver.org/lang/pt-BR
 
 ## [Unreleased]
 
+## [0.10.1] - 2027-01-01
+
+### Added
+- `runtime/server/v0.10.1`: modos independentes de superfície (`ModeAPI`, `ModeWeb`, `ModeMCP`, `ModeAll`), `ParseModes(raw)` e `WithModes(...)`, permitindo iniciar o mesmo binário Go expondo apenas API REST, apenas painel Web/SPA, apenas MCP ou tudo combinado, com `GET /healthz` reportando `status` e `modes` ativos.
+- `modules/accounts/v0.10.1`: gestão de contas multi-tenant (`Account`, `Member`, `Invitation`, papéis, proteção do último `owner` e convites com expiração), substituindo `modules/teams`.
+
+### Changed
+- CI paralelizado (`xargs -P 4`) com `gosdk check --root ../..` embutido em `.github/workflows/ci.yml`.
+- Removido `modules/teams` em favor da nomenclatura multi-tenant `modules/accounts`.
+
 ## [0.10.0] - 2027-01-01
 
 ### Changed

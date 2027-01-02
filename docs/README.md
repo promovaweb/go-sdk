@@ -53,7 +53,7 @@ Os módulos são organizados em **6 famílias oficiais**: `core/`, `runtime/`, `
 ### `modules/` — Módulos de domínio multi-tenant
 
 - `modules/users` — [README](../modules/users/README.md) · [Referência](modules/users.md)
-- `modules/teams` — [README](../modules/teams/README.md) · [Referência](modules/teams.md)
+- `modules/accounts` — [README](../modules/accounts/README.md) · [Referência](modules/accounts.md)
 - `modules/activitylog` — [README](../modules/activitylog/README.md) · [Referência](modules/activitylog.md)
 - `modules/tags` — [README](../modules/tags/README.md) · [Referência](modules/tags.md)
 - `modules/timeline` — [README](../modules/timeline/README.md) · [Referência](modules/timeline.md)

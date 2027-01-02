@@ -1,8 +1,8 @@
-# `modules/teams`
+# `modules/accounts`
 
-[![Go Reference](https://pkg.go.dev/badge/github.com/promovaweb/go-sdk/modules/teams.svg)](https://pkg.go.dev/github.com/promovaweb/go-sdk/modules/teams)
+[![Go Reference](https://pkg.go.dev/badge/github.com/promovaweb/go-sdk/modules/accounts.svg)](https://pkg.go.dev/github.com/promovaweb/go-sdk/modules/accounts)
 
-O módulo `teams` fornece gerenciamento de equipes multi-tenant, membros com papéis por equipe e convites com expiração, com isolamento estrito por tenant (`fail-closed`).
+O módulo `accounts` fornece gerenciamento multi-tenant de contas (accounts), membros com papéis por conta e convites com expiração, com isolamento estrito por tenant (`fail-closed`).
 
 Todas as operações do `Service` exigem um tenant válido no `context.Context` via `tenant.FromContext` / `tenant.Require`, retornando `tenant.ErrMissingTenant` quando ausente. O `MemoryStore` incluído permite testes 100% offline com segurança para concorrência.
 
@@ -11,10 +11,10 @@ Todas as operações do `Service` exigem um tenant válido no `context.Context` 
 ## Instalação e Dependências
 
 ```bash
-go get github.com/promovaweb/go-sdk/modules/teams
+go get github.com/promovaweb/go-sdk/modules/accounts
 ```
 
-- **Módulo:** `github.com/promovaweb/go-sdk/modules/teams`
+- **Módulo:** `github.com/promovaweb/go-sdk/modules/accounts`
 - **Versão mínima do Go:** `go 1.27`
 - **Dependências:** `github.com/promovaweb/go-sdk/core/identity` e `github.com/promovaweb/go-sdk/core/tenant`.
 
@@ -32,14 +32,14 @@ import (
 	"time"
 
 	"github.com/promovaweb/go-sdk/core/identity"
-	"github.com/promovaweb/go-sdk/modules/teams"
 	"github.com/promovaweb/go-sdk/core/tenant"
+	"github.com/promovaweb/go-sdk/modules/accounts"
 )
 
 func main() {
-	svc := teams.NewService(
-		teams.NewMemoryStore(),
-		teams.WithInvitationTTL(48*time.Hour),
+	svc := accounts.NewService(
+		accounts.NewMemoryStore(),
+		accounts.WithInvitationTTL(48*time.Hour),
 	)
 
 	// Propaga tenant (obrigatório) e ator autenticado (opcional para OwnerUserID/InvitedBy).
@@ -50,7 +50,7 @@ func main() {
 		TenantID: "acme",
 	})
 
-	team, err := svc.CreateTeam(ctx, teams.CreateTeamInput{
+	acc, err := svc.CreateAccount(ctx, accounts.CreateAccountInput{
 		Name: "Engenharia",
 		Slug: "engenharia",
 	})
@@ -58,10 +58,10 @@ func main() {
 		log.Fatal(err)
 	}
 
-	inv, err := svc.Invite(ctx, teams.InviteInput{
-		TeamID: team.ID,
-		Email:  "bruno@acme.com",
-		Role:   teams.RoleAdmin,
+	inv, err := svc.Invite(ctx, accounts.InviteInput{
+		AccountID: acc.ID,
+		Email:     "bruno@acme.com",
+		Role:      accounts.RoleAdmin,
 	})
 	if err != nil {
 		log.Fatal(err)
@@ -72,7 +72,7 @@ func main() {
 		log.Fatal(err)
 	}
 
-	fmt.Printf("Equipe %s (%s) | Novo membro: %s (%s)\n", team.Name, team.Slug, member.UserID, member.Role)
+	fmt.Printf("Conta %s (%s) | Novo membro: %s (%s)\n", acc.Name, acc.Slug, member.UserID, member.Role)
 }
 ```
 
@@ -82,7 +82,7 @@ func main() {
 
 ### Papéis (`Role`)
 
-- `RoleOwner` (`"owner"`): controle administrativo total da equipe.
+- `RoleOwner` (`"owner"`): controle administrativo total da conta.
 - `RoleAdmin` (`"admin"`): gerencia configurações, membros e convites.
 - `RoleMember` (`"member"`): membro participante padrão.
 - `RoleViewer` (`"viewer"`): acesso somente leitura.
@@ -91,37 +91,40 @@ func main() {
 
 ### Estruturas de Domínio
 
-- `Team`: `ID`, `TenantID`, `Name`, `Slug`, `Metadata map[string]string`, `CreatedAt`, `UpdatedAt`. Possui `Clone() Team`.
-- `Member`: `TeamID`, `UserID`, `Role`, `JoinedAt`.
-- `Invitation`: `ID`, `TenantID`, `TeamID`, `Email`, `Role`, `InvitedBy`, `ExpiresAt`, `AcceptedAt *time.Time`, `CreatedAt`. Possui `Clone()`, `IsExpired(now)` e `IsAccepted()`.
-- `CreateTeamInput`: `Name`, `Slug`, `OwnerUserID`, `Metadata`.
-- `InviteInput`: `TeamID`, `Email`, `Role`, `InvitedBy`, `TTL`.
+- `Account`: `ID`, `TenantID`, `Name`, `Slug`, `Metadata map[string]string`, `CreatedAt`, `UpdatedAt`. Possui `Clone() Account`.
+- `Member`: `AccountID`, `UserID`, `Role`, `JoinedAt`.
+- `Invitation`: `ID`, `TenantID`, `AccountID`, `Email`, `Role`, `InvitedBy`, `ExpiresAt`, `AcceptedAt *time.Time`, `CreatedAt`. Possui `Clone()`, `IsExpired(now)` e `IsAccepted()`.
+- `CreateAccountInput`: `Name`, `Slug`, `OwnerUserID`, `Metadata`.
+- `UpdateAccountInput`: `Name`, `Slug`, `Metadata`.
+- `InviteInput`: `AccountID`, `Email`, `Role`, `InvitedBy`, `TTL`.
 
 ### Persistência (`Store` e `MemoryStore`)
 
-- `Store`: interface de persistência isolada por `tenantID` para equipes, membros e convites.
+- `Store`: interface de persistência isolada por `tenantID` para contas, membros e convites.
 - `NewMemoryStore() *MemoryStore`: implementação em memória thread-safe (`sync.RWMutex`) com cópias defensivas e isolamento por `TenantID`.
 
 ### Serviço (`Service`)
 
 - `NewService(store Store, opts ...Option) *Service`: cria o serviço (usa `MemoryStore` se `store == nil`).
 - Opções: `WithClock(fn)`, `WithIDGenerator(fn)`, `WithInvitationTTL(ttl)`.
-- `CreateTeam(ctx, input) (Team, error)`: cria equipe no tenant atual; se `OwnerUserID` estiver vazio, usa o ator autenticado em `identity.FromContext(ctx)`.
-- `GetTeam(ctx, teamID) (Team, error)`: busca equipe por ID no tenant atual.
-- `ListTeams(ctx) ([]Team, error)`: lista equipes do tenant atual.
-- `AddMember(ctx, teamID, userID, role) (Member, error)`: adiciona membro com papel validado.
-- `UpdateMemberRole(ctx, teamID, userID, role) (Member, error)`: altera papel do membro (retorna `ErrLastOwner` ao rebaixar o último `owner`).
-- `RemoveMember(ctx, teamID, userID) error`: remove membro (retorna `ErrLastOwner` ao remover o último `owner`).
-- `ListMembers(ctx, teamID) ([]Member, error)`: lista membros da equipe.
-- `ListUserTeams(ctx, userID) ([]Team, error)`: lista equipes do tenant atual às quais o usuário pertence.
+- `CreateAccount(ctx, input) (Account, error)`: cria conta no tenant atual; se `OwnerUserID` estiver vazio, usa o ator autenticado em `identity.FromContext(ctx)`.
+- `GetAccount(ctx, accountID) (Account, error)`: busca conta por ID no tenant atual.
+- `ListAccounts(ctx) ([]Account, error)`: lista contas do tenant atual.
+- `UpdateAccount(ctx, accountID, input) (Account, error)`: atualiza nome, slug e/ou metadados da conta, mantendo unicidade de slug no tenant.
+- `DeleteAccount(ctx, accountID) error`: remove a conta, seus membros e convites no tenant atual.
+- `AddMember(ctx, accountID, userID, role) (Member, error)`: adiciona membro com papel validado.
+- `UpdateMemberRole(ctx, accountID, userID, role) (Member, error)`: altera papel do membro (retorna `ErrLastOwner` ao rebaixar o último `owner`).
+- `RemoveMember(ctx, accountID, userID) error`: remove membro (retorna `ErrLastOwner` ao remover o último `owner`).
+- `ListMembers(ctx, accountID) ([]Member, error)`: lista membros da conta.
+- `ListUserAccounts(ctx, userID) ([]Account, error)`: lista contas do tenant atual às quais o usuário pertence.
 - `Invite(ctx, input) (Invitation, error)`: cria convite com expiração; se `InvitedBy` estiver vazio, usa `identity.FromContext(ctx)`.
-- `AcceptInvitation(ctx, invitationID, userID) (Member, error)`: valida expiração e aceitação, adiciona o usuário à equipe e marca o convite como aceito.
+- `AcceptInvitation(ctx, invitationID, userID) (Member, error)`: valida expiração e aceitação, adiciona o usuário à conta e marca o convite como aceito.
 - `RevokeInvitation(ctx, invitationID) error`: revoga (remove) um convite pendente.
 
 ### Erros Sentinela
 
 - `tenant.ErrMissingTenant`: retornado quando o contexto não possui tenant válido.
-- `ErrTeamNotFound`, `ErrTeamExists`, `ErrInvalidTeam`.
+- `ErrAccountNotFound`, `ErrAccountExists`, `ErrInvalidAccount`.
 - `ErrInvalidRole`, `ErrMemberNotFound`, `ErrMemberExists`, `ErrLastOwner`.
 - `ErrInvitationNotFound`, `ErrInvitationExpired`, `ErrInvitationAccepted`, `ErrInvalidInvitation`.
 
@@ -156,4 +159,4 @@ Este projeto é aberto e gratuito. Obrigado às empresas que apoiam o trabalho d
 
 ## Licença
 
-Consulte o arquivo `LICENSE` na raiz do repositório.
+MIT. Consulte o arquivo `LICENSE` na raiz do repositório.
