@@ -7,6 +7,11 @@ e este projeto adere ao [Versionamento Semântico](https://semver.org/lang/pt-BR
 
 ## [Unreleased]
 
+## [0.20.0] - 2027-01-01
+
+### Added
+- `modules/kanban/v0.20.0`: evolução completa para **Kanban de Deals** multi-tenant com múltiplos pipelines/quadros (`ListBoards`, `Currency`, `Kind`), colunas com probabilidade e tipo de estágio (`StageOpen`, `StageWon`, `StageLost`), cards com dono (`OwnerID`), usuários associados (`AssigneeIDs`), valor em centavos (`ValueCents`/`Currency`), contato associado (`ContactID`), tags, prioridade, prazo (`DueAt`), `FilterCards`, `GetBoardSummary` (totais e forecast ponderado em `int64`) e `MarkWon`/`MarkLost`.
+
 ## [0.19.0] - 2027-01-01
 
 ### Added

@@ -12,6 +12,7 @@ import (
 type Store interface {
 	CreateBoard(ctx context.Context, board Board) error
 	GetBoard(ctx context.Context, tenantID, boardID string) (Board, error)
+	ListBoards(ctx context.Context, tenantID string) ([]Board, error)
 
 	CreateColumn(ctx context.Context, col Column) (Column, error)
 	GetColumn(ctx context.Context, tenantID, columnID string) (Column, error)
@@ -83,6 +84,27 @@ func (s *MemoryStore) GetBoard(_ context.Context, tenantID, boardID string) (Boa
 		return Board{}, ErrNotFound
 	}
 	return b, nil
+}
+
+func (s *MemoryStore) ListBoards(_ context.Context, tenantID string) ([]Board, error) {
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+
+	td, ok := s.tenants[tenantID]
+	if !ok {
+		return []Board{}, nil
+	}
+	out := make([]Board, 0, len(td.boards))
+	for _, b := range td.boards {
+		out = append(out, b)
+	}
+	sort.Slice(out, func(i, j int) bool {
+		if !out[i].CreatedAt.Equal(out[j].CreatedAt) {
+			return out[i].CreatedAt.Before(out[j].CreatedAt)
+		}
+		return out[i].ID < out[j].ID
+	})
+	return out, nil
 }
 
 func (s *MemoryStore) CreateColumn(_ context.Context, col Column) (Column, error) {
@@ -331,6 +353,15 @@ func (s *MemoryStore) MoveCard(_ context.Context, tenantID, cardID, targetColumn
 	pos := clampPosition(targetPosition, len(targetCards))
 	card.ColumnID = targetColumnID
 	card.UpdatedAt = updatedAt
+	if targetCol.StageKind == StageWon || targetCol.StageKind == StageLost {
+		if card.ClosedAt == nil {
+			closed := updatedAt
+			card.ClosedAt = &closed
+		}
+	} else {
+		card.ClosedAt = nil
+		card.LostReason = ""
+	}
 
 	newTarget := make([]Card, 0, len(targetCards)+1)
 	newTarget = append(newTarget, targetCards[:pos]...)
