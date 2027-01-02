@@ -7,6 +7,12 @@ e este projeto adere ao [Versionamento Semântico](https://semver.org/lang/pt-BR
 
 ## [Unreleased]
 
+## [0.26.0] - 2027-01-02
+
+### Added
+- `modules/chat/v0.26.0`: motor headless de chat omnichannel multi-tenant *fail-closed* (`ChannelWhatsApp`, `ChannelInstagram`, `ChannelWeb`, `ChannelCustom`) com multi-inbox, conversas, mensagens (`text`, `image`, `audio`, `video`, `document`, `story_reply`, `note`, `reaction`), idempotência por `ExternalID`, hook `ContactSyncFunc`, eventos em tempo real via `runtime/events` (SSE), `MemoryStore` e contrato plugável `Provider`.
+- `modules/chat/provider/orkesio/v0.26.0`: provider oficial sobre `connectors/orkesio` (API nova `*.orkesio.dev`, `inbox`, headers `token` e `inboxid`) com `Provider`, `Syncer` (sincronização inicial e incremental idempotente), `WebhookHandler` (validação de segredo e resolução *fail-closed* de tenant) e `SSEBridge` (consumo do stream SSE da Orkesio em tempo real).
+
 ## [0.25.0] - 2027-01-02
 
 ### Added
