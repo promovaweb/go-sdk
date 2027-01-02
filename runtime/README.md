@@ -11,6 +11,8 @@ Superfícies de execução e rede do **Promovaweb Go SDK** para construir servid
 - **[`runtime/router`](router/README.md)** — Roteador ergonômico sobre `http.ServeMux` com grupos aninhados, `Resource`, rotas nomeadas e helpers JSON. *(stdlib pura)*
 - **[`runtime/api`](api/README.md)** — Cliente HTTP REST reutilizável com `Secret` redigido, `APIError`, `Page[T]` e retry seguro em `GET`/`HEAD`. *(stdlib pura)*
 - **[`runtime/webhooks`](webhooks/README.md)** — Assinatura/verificação HMAC-SHA256 em tempo constante, proteção contra replay, deduplicação e `Dispatcher` outbound. *(stdlib pura)*
+- **[`runtime/events`](events/README.md)** — Barramento de eventos multi-tenant *fail-closed* com wildcards, ring buffer de replay e `SSEHandler` (`Last-Event-ID` + keepalive). *(stdlib pura)*
+- **[`runtime/agentrun`](agentrun/README.md)** — Executor headless de processos e agentes CLI com streaming linha a linha, `Timeout`/`IdleTimeout`, `RunParallel` e `FakeBackend`. *(stdlib pura)*
 
 <!-- apoio:inicio -->
 <!-- markdownlint-capture -->

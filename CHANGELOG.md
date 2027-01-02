@@ -7,6 +7,14 @@ e este projeto adere ao [Versionamento Semântico](https://semver.org/lang/pt-BR
 
 ## [Unreleased]
 
+## [0.15.0] - 2027-01-01
+
+### Added
+- 3 novos módulos independentes em biblioteca padrão pura (`go 1.27`, zero `replace`, testes 100% offline com `-race`, `README.md` com Apoio, `docs/modules/` e referências na skill `go-sdk`):
+  - `runtime/events/v0.15.0`: Event Bus multi-tenant *fail-closed* com wildcards, replay buffer e `SSEHandler` (`Last-Event-ID` + keepalive).
+  - `runtime/agentrun/v0.15.0`: executor headless de processos/agentes CLI com streaming linha a linha, `Timeout`/`IdleTimeout`, `RunParallel` e `FakeBackend`.
+  - `core/spec/v0.15.0`: parser, validador, calculador de progresso de checklists e gerador de índice para especificações Markdown + frontmatter YAML.
+
 ## [0.14.0] - 2027-01-01
 
 ### Added

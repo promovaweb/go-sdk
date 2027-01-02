@@ -14,6 +14,7 @@ Skill única do monorepo multi-módulo `github.com/promovaweb/go-sdk`. Carregue 
 - `core/vault` (cofre cifrado AES-256-GCM, rotação de chave, `Mask()`, `settings.toml`): [references/vault.md](references/vault.md)
 - `core/authz` (permissões, RBAC multi-tenant, `Gate`, `Policy`, middlewares HTTP): [references/authz.md](references/authz.md)
 - `core/config` (`.env`, variáveis de ambiente, `Store` por tenant, redação de segredos): [references/config.md](references/config.md)
+- `core/spec` (parser/validador de specs Markdown + frontmatter YAML e checklists): [references/spec.md](references/spec.md)
 
 ### `runtime/`
 - `runtime/mcp` e `runtime/mcp/store/sqlite` (servidor MCP stdio/HTTP, OAuth 2.1, permissões, confirmação): [references/mcp.md](references/mcp.md)
@@ -23,6 +24,8 @@ Skill única do monorepo multi-módulo `github.com/promovaweb/go-sdk`. Carregue 
 - `runtime/router` (roteador HTTP idiomático sobre `net/http`, grupos, middlewares, `Resource`, JSON): [references/router.md](references/router.md)
 - `runtime/api` (cliente HTTP REST reutilizável: `Secret`, `APIError`, `Page[T]`, retry seguro): [references/api.md](references/api.md)
 - `runtime/webhooks` (inbound/outbound, HMAC-SHA256, replay, deduper, `Dispatcher`): [references/webhooks.md](references/webhooks.md)
+- `runtime/events` (Event Bus multi-tenant com wildcards, replay e `SSEHandler`): [references/events.md](references/events.md)
+- `runtime/agentrun` (executor CLI/agentes com streaming, timeouts e `RunParallel`): [references/agentrun.md](references/agentrun.md)
 
 ### `infra/`
 - `infra/db` (+ `driver/cloudflare`, `driver/supabase`): [references/db.md](references/db.md)

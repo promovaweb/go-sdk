@@ -48,6 +48,7 @@ O repositório é organizado em **famílias claras de módulos independentes** (
 - **[Vault (`core/vault`)](core/vault/README.md)** — Cofre cifrado AES-256-GCM multiconta, rotação de chave mestra, redação em logs e `settings.toml`.
 - **[Authz (`core/authz`)](core/authz/README.md)** — Permissões com wildcards, papéis multi-tenant, `Gate`, `Policy` e middlewares `net/http`.
 - **[Config (`core/config`)](core/config/README.md)** — Configuração em camadas (defaults → `.env` → env → banco por tenant) com redação automática de `Secret`.
+- **[Spec (`core/spec`)](core/spec/README.md)** — Parser, validador e gerador de índice para especificações Markdown + frontmatter YAML com progresso de checklists. *(stdlib pura)*
 
 ### [`runtime/`](runtime/README.md) — Superfícies de Entrada e Saída
 
@@ -58,6 +59,8 @@ O repositório é organizado em **famílias claras de módulos independentes** (
 - **[Router (`runtime/router`)](runtime/router/README.md)** — Roteador sobre `http.ServeMux` com grupos aninhados, `Resource`, rotas nomeadas e helpers JSON. *(stdlib pura)*
 - **[API (`runtime/api`)](runtime/api/README.md)** — Cliente HTTP REST reutilizável com `Secret` redigido, `APIError`, `Page[T]` e retry seguro apenas em `GET`/`HEAD`. *(stdlib pura)*
 - **[Webhooks (`runtime/webhooks`)](runtime/webhooks/README.md)** — Assinatura/verificação HMAC-SHA256 em tempo constante, proteção contra replay, deduplicação e `Dispatcher` outbound. *(stdlib pura)*
+- **[Events (`runtime/events`)](runtime/events/README.md)** — Event Bus multi-tenant *fail-closed* com wildcards, replay e `SSEHandler` (`Last-Event-ID` + keepalive). *(stdlib pura)*
+- **[AgentRun (`runtime/agentrun`)](runtime/agentrun/README.md)** — Executor de processos e agentes CLI com streaming stdout/stderr, `Timeout`/`IdleTimeout`, `RunParallel` e `FakeBackend`. *(stdlib pura)*
 
 ### [`infra/`](infra/README.md) — Infraestrutura e Drivers Plugáveis
 

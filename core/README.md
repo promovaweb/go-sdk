@@ -9,6 +9,7 @@ Módulos de fundação leve e utilitários puros do **Promovaweb Go SDK**, com i
 - **[`core/vault`](vault/README.md)** — Cofre cifrado AES-256-GCM multiconta, rotação de chave mestra, mascaramento em logs e `settings.toml`.
 - **[`core/authz`](authz/README.md)** — Permissões com wildcards, papéis multi-tenant, `Gate`, `Policy` e middlewares `net/http`.
 - **[`core/config`](config/README.md)** — Configuração em camadas (defaults → `.env` → variáveis de ambiente → banco por tenant) com redação de `Secret`.
+- **[`core/spec`](spec/README.md)** — Parser, validador e renderizador de especificações Markdown + frontmatter YAML com cálculo de progresso de checklists. *(stdlib pura)*
 
 <!-- apoio:inicio -->
 <!-- markdownlint-capture -->
