@@ -7,6 +7,15 @@ e este projeto adere ao [Versionamento Semântico](https://semver.org/lang/pt-BR
 
 ## [Unreleased]
 
+## [0.38.0] - 2027-01-02
+
+### Added
+- **`ai/guardrails/v0.38.0` (Spec 0084 — Guardrails e Segurança de IA, 162 módulos Go, stdlib pura + `ai`):**
+  - **Redação e Restauração de PII (`PIIRedactor`):** detectores nativos com validação real para CPF (mod 11), CNPJ (mod 11), e-mail, telefone BR/E.164, cartão de crédito (Luhn) e chaves/tokens de API, com placeholders determinísticos (`[CPF_1]`, `[EMAIL_1]`) e `RestoreOnOutput` opcional.
+  - **Anti-Injection (`InjectionGuard`):** detecção determinística PT-BR/EN de override de instruções, exfiltração de prompt e delimitadores maliciosos + `ClassifierFunc` opcional, com ações `ActionBlock`, `ActionSanitize` e `ActionWarn`.
+  - **Validação de Saída e Auto-Retry (`OutputGuard`):** `ForbiddenTerms`, `BlockSystemPromptLeak`, `MaxOutputChars`, `RequireJSON`, `CustomValidator` e `MaxRetries` automático.
+  - **Pipeline Composto & `GuardedProvider`:** middleware *fail-closed* implementando `ai.Provider` com `InputRule`, `OutputRule`, `GuardReport` e `AuditHook`.
+
 ## [0.37.0] - 2027-01-02
 
 ### Added
