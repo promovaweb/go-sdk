@@ -69,6 +69,14 @@ use (
 	./db/driver/cloudflare
 	./db/driver/supabase
 	./mail
+	./modules/activitylog
+	./modules/calendar
+	./modules/pipeline
+	./modules/kanban
+	./modules/users
+	./modules/teams
+	./modules/timeline
+	./modules/tags
 	./notify
 	./queue
 	./queue/store/cloudflare
@@ -83,6 +91,8 @@ use (
 )
 
 replace (
+	github.com/promovaweb/go-sdk/tenant v0.8.0 => ./tenant
+	github.com/promovaweb/go-sdk/identity v0.8.0 => ./identity
 	github.com/promovaweb/go-sdk/workflow v0.8.0 => ./workflow
 	github.com/promovaweb/go-sdk/cache v0.8.0 => ./cache
 	github.com/promovaweb/go-sdk/queue v0.8.0 => ./queue

@@ -21,6 +21,14 @@ Skill única do monorepo multi-módulo `github.com/promovaweb/go-sdk`. Carregue 
 | Cache com TTL/LRU (`MemoryStore`, `NamespacedStore`, `Remember[T]`) | [references/cache.md](references/cache.md) |
 | Fila de jobs e workers (`MemoryQueue`, dead-letter, `WorkerPool`) | [references/queue.md](references/queue.md) |
 | Workflows sequenciais/paralelos com compensação Saga (`Engine`, `StateStore`) | [references/workflow.md](references/workflow.md) |
+| Módulo Users multi-tenant com ponte para `identity.Actor` | [references/modules/users.md](references/modules/users.md) |
+| Módulo Teams multi-tenant (papéis, proteção de último owner, convites) | [references/modules/teams.md](references/modules/teams.md) |
+| Módulo Activity Log (auditoria imutável estilo Spatie com diff `Old`/`New`) | [references/modules/activitylog.md](references/modules/activitylog.md) |
+| Módulo Tags (taxonomia polimórfica multi-tenant estilo Spatie) | [references/modules/tags.md](references/modules/tags.md) |
+| Módulo Timeline (feed cronológico por entidade com pin e arquivamento) | [references/modules/timeline.md](references/modules/timeline.md) |
+| Módulo Calendar (agenda multi-tenant com recorrência, intervalo e conflitos) | [references/modules/calendar.md](references/modules/calendar.md) |
+| Módulo Kanban (quadros, colunas com WIP limit e movimentação atômica) | [references/modules/kanban.md](references/modules/kanban.md) |
+| Módulo Pipeline (funis, estágios, probabilidades e resumo em centavos) | [references/modules/pipeline.md](references/modules/pipeline.md) |
 | Servidor MCP (stdio, Streamable HTTP, OAuth 2.1, permissões, confirmação, `Catalog()`, `CallTool`, SQLite) | [references/mcp.md](references/mcp.md) |
 | Motor CLI (Cobra, OpenCLI, `--json`, `--skill`, exit codes) | [references/cli.md](references/cli.md) |
 | Motor visual TUI em Bubble Tea v2 (shell, componentes, overlays, tema, frame harness) | [references/tui.md](references/tui.md) |

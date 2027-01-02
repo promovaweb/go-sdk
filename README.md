@@ -60,6 +60,19 @@ O **Promovaweb Go SDK** reúne blocos independentes, testados 100% offline e pro
 - **[TUI (`tui`)](tui/README.md)** — Motor visual em Bubble Tea v2 com shell, componentes, overlays, tema *modern unix* e testes por frame.
 - **[Server (`server`)](server/README.md)** — Servidor HTTP unificado com `/api/v1`, OpenAPI 3.1 automático, SPA embutida e endpoint `/mcp`.
 
+### Módulos de domínio (`modules/`)
+
+Blocos multi-tenant *fail-closed* estilo Spatie em biblioteca padrão pura sobre `identity/` e `tenant/`:
+
+- **[Users (`modules/users`)](modules/users/README.md)** — Gestão de usuários, status, papéis e ponte direta para `identity.Actor`.
+- **[Teams (`modules/teams`)](modules/teams/README.md)** — Equipes, papéis por equipe, proteção do último `owner` e convites com expiração.
+- **[Activity Log (`modules/activitylog`)](modules/activitylog/README.md)** — Trilha de auditoria imutável com builder fluente, diff `Old`/`New` e captura automática de ator.
+- **[Tags (`modules/tags`)](modules/tags/README.md)** — Taxonomia com `Slugify` e associação polimórfica (`Attach`/`Detach`/`Sync`).
+- **[Timeline (`modules/timeline`)](modules/timeline/README.md)** — Feed cronológico por entidade com pin, arquivamento e filtros.
+- **[Calendar (`modules/calendar`)](modules/calendar/README.md)** — Agenda multi-tenant com recorrência (`daily`/`weekly`/`monthly`), expansão por intervalo e detecção de conflitos.
+- **[Kanban (`modules/kanban`)](modules/kanban/README.md)** — Quadros, colunas com limite WIP e movimentação atômica de cartões.
+- **[Pipeline (`modules/pipeline`)](modules/pipeline/README.md)** — Funis com estágios, probabilidades, histórico de transições e resumo ponderado em centavos.
+
 ### Conectores prontos
 
 - **Com servidor MCP nativo:** [Asaas](connectors/asaas/README.md) ([MCP](connectors/asaas/mcp/README.md)) · [Orkesio](connectors/orkesio/README.md) ([MCP](connectors/orkesio/mcp/README.md)) · [Hotmart](connectors/hotmart/README.md) ([MCP](connectors/hotmart/mcp/README.md))

@@ -7,6 +7,19 @@ e este projeto adere ao [Versionamento Semântico](https://semver.org/lang/pt-BR
 
 ## [Unreleased]
 
+## [0.9.0] - 2027-01-01
+
+### Added
+- 8 módulos de domínio multi-tenant *fail-closed* estilo Spatie em biblioteca padrão pura sobre `identity/` e `tenant/` (`go 1.27`, zero dependências externas, testes 100% offline com `-race`, `README.md` com Apoio, `docs/modules/` e referências na skill `go-sdk`):
+  - `modules/users/v0.9.0`: gestão de usuários, status, papéis e ponte `ToActor()`.
+  - `modules/teams/v0.9.0`: equipes, papéis, proteção do último `owner` e convites com expiração.
+  - `modules/activitylog/v0.9.0`: trilha de auditoria imutável com builder fluente, diff `Old`/`New` e captura automática de `identity.Actor`.
+  - `modules/tags/v0.9.0`: taxonomia com `Slugify` e associação polimórfica `Attach`/`Detach`/`Sync`.
+  - `modules/timeline/v0.9.0`: feed cronológico por entidade com `PinnedFirst`, arquivamento e filtros.
+  - `modules/calendar/v0.9.0`: agenda multi-tenant com recorrência, expansão `Range` e detecção `Conflicts`.
+  - `modules/kanban/v0.9.0`: quadros, colunas com `WIPLimit` e movimentação atômica `MoveCard`.
+  - `modules/pipeline/v0.9.0`: funis comerciais/operacionais com estágios, probabilidades, histórico de transições e resumo em centavos (`int64`).
+
 ## [0.8.0] - 2027-01-01
 
 ### Added
