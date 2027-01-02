@@ -13,6 +13,14 @@ Skill única do monorepo multi-módulo `github.com/promovaweb/go-sdk`. Carregue 
 | --- | --- |
 | Ator autenticado e multi-tenancy fail-closed (stdlib pura) | [references/identity-tenant.md](references/identity-tenant.md) |
 | Cofre cifrado AES-256-GCM, rotação de chave, `Mask()` e `settings.toml` | [references/vault.md](references/vault.md) |
+| Cliente HTTP REST reutilizável (`Secret`, `APIError`, `Page[T]`, retry seguro) | [references/api.md](references/api.md) |
+| Webhooks inbound/outbound (HMAC-SHA256, replay, deduper, `Dispatcher`) | [references/webhooks.md](references/webhooks.md) |
+| E-mails transacionais (`Message`, MIME, templates, `SMTPMailer`, `MemoryMailer`) | [references/mail.md](references/mail.md) |
+| Notificações multi-canal (`Router`, `Channel`, `WebhookChannel`, `MemoryChannel`) | [references/notify.md](references/notify.md) |
+| Banco de dados (`Migrator`, `WithTx`, `HealthCheck`, `TenantScope`, stdlib) | [references/db.md](references/db.md) |
+| Cache com TTL/LRU (`MemoryStore`, `NamespacedStore`, `Remember[T]`) | [references/cache.md](references/cache.md) |
+| Fila de jobs e workers (`MemoryQueue`, dead-letter, `WorkerPool`) | [references/queue.md](references/queue.md) |
+| Workflows sequenciais/paralelos com compensação Saga (`Engine`, `StateStore`) | [references/workflow.md](references/workflow.md) |
 | Servidor MCP (stdio, Streamable HTTP, OAuth 2.1, permissões, confirmação, `Catalog()`, `CallTool`, SQLite) | [references/mcp.md](references/mcp.md) |
 | Motor CLI (Cobra, OpenCLI, `--json`, `--skill`, exit codes) | [references/cli.md](references/cli.md) |
 | Motor visual TUI em Bubble Tea v2 (shell, componentes, overlays, tema, frame harness) | [references/tui.md](references/tui.md) |

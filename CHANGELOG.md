@@ -7,6 +7,19 @@ e este projeto adere ao [Versionamento Semântico](https://semver.org/lang/pt-BR
 
 ## [Unreleased]
 
+## [0.8.0] - 2027-01-01
+
+### Added
+- 8 novos módulos de fundação independentes em biblioteca padrão pura do Go (`go 1.27`, zero dependências externas, testes 100% offline com `-race`, `README.md` com Apoio, `docs/modules/` e referências na skill `go-sdk`):
+  - `api/v0.8.0`: cliente HTTP REST com `Secret` redigido, `APIError`, `Page[T]` e retries seguros em `GET`/`HEAD`.
+  - `webhooks/v0.8.0`: assinatura/verificação HMAC-SHA256 em tempo constante, janela de replay, `MemoryDeduper`, `http.Handler` e `Dispatcher` outbound.
+  - `mail/v0.8.0`: `Message`, `BuildMIME`, proteção contra header injection CRLF, `TemplateRenderer`, `MemoryMailer` e `SMTPMailer`.
+  - `notify/v0.8.0`: roteador multi-canal (`Router`, `FuncChannel`, `MemoryChannel`, `WebhookChannel`) com agregação de falhas parciais.
+  - `db/v0.8.0`: migrador SQL (`Migrator`), `WithTx` com rollback em erro/panic, `HealthCheck` e `TenantScope` *fail-closed* (zero CGO). Drivers opcionais: `db/driver/cloudflare` (Cloudflare D1) e `db/driver/supabase` (Postgres/Supavisor Pooler + Data API PostgREST).
+  - `cache/v0.8.0`: `Store`, `MemoryStore` com TTL/LRU, `NamespacedStore` e `Remember[T]`. Driver opcional: `cache/store/cloudflare` (Cloudflare Workers KV).
+  - `queue/v0.8.0`: `Queue`, `MemoryQueue` com agendamento e dead-letter, e `WorkerPool` com backoff exponencial e shutdown gracioso. Drivers persistentes opcionais: `queue/store/sql` (PostgreSQL/SQLite/MySQL), `queue/store/redis` (RESP2/RESP3), `queue/store/rabbitmq` (AMQP 0-9-1), `queue/store/cloudflare` (Cloudflare Queues) e `queue/store/supabase` (Supabase Queues `pgmq` via API PostgREST + Postgres SQL).
+  - `workflow/v0.8.0`: motor de workflows sequenciais e paralelos com compensação Saga (`Compensate`), timeout por etapa e `StateStore`. Driver opcional: `workflow/store/cloudflare` (Cloudflare Workflows + KV StateStore).
+
 ## [0.6.2] - 2027-01-01
 
 ### Changed
