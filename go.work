@@ -63,6 +63,7 @@ use (
 	./core/authz
 	./core/config
 	./core/identity
+	./core/spec
 	./core/tenant
 	./core/vault
 	./examples
@@ -97,6 +98,8 @@ use (
 	./modules/accounts
 	./modules/timeline
 	./modules/users
+	./runtime/agentrun
+	./runtime/events
 	./runtime/api
 	./runtime/cli
 	./runtime/mcp
@@ -108,6 +111,7 @@ use (
 )
 
 replace (
+	github.com/promovaweb/go-sdk/core/tenant v0.14.0 => ./core/tenant
 	github.com/promovaweb/go-sdk/core/tenant v0.13.0 => ./core/tenant
 	github.com/promovaweb/go-sdk/ai v0.13.0 => ./ai
 	github.com/promovaweb/go-sdk/infra/storage v0.11.0 => ./infra/storage
