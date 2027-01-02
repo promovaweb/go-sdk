@@ -33,6 +33,14 @@ Cada módulo do SDK possui seu próprio `README.md` na pasta do pacote e uma pá
 | `queue/store/supabase` | [`queue/store/supabase/README.md`](../queue/store/supabase/README.md) | [`docs/modules/queue-supabase.md`](modules/queue-supabase.md) |
 | `workflow` | [`workflow/README.md`](../workflow/README.md) | [`docs/modules/workflow.md`](modules/workflow.md) |
 | `workflow/store/cloudflare` | [`workflow/store/cloudflare/README.md`](../workflow/store/cloudflare/README.md) | [`docs/modules/workflow-cloudflare.md`](modules/workflow-cloudflare.md) |
+| `modules/users` | [`modules/users/README.md`](../modules/users/README.md) | [`docs/modules/users.md`](modules/users.md) |
+| `modules/teams` | [`modules/teams/README.md`](../modules/teams/README.md) | [`docs/modules/teams.md`](modules/teams.md) |
+| `modules/activitylog` | [`modules/activitylog/README.md`](../modules/activitylog/README.md) | [`docs/modules/activitylog.md`](modules/activitylog.md) |
+| `modules/tags` | [`modules/tags/README.md`](../modules/tags/README.md) | [`docs/modules/tags.md`](modules/tags.md) |
+| `modules/timeline` | [`modules/timeline/README.md`](../modules/timeline/README.md) | [`docs/modules/timeline.md`](modules/timeline.md) |
+| `modules/calendar` | [`modules/calendar/README.md`](../modules/calendar/README.md) | [`docs/modules/calendar.md`](modules/calendar.md) |
+| `modules/kanban` | [`modules/kanban/README.md`](../modules/kanban/README.md) | [`docs/modules/kanban.md`](modules/kanban.md) |
+| `modules/pipeline` | [`modules/pipeline/README.md`](../modules/pipeline/README.md) | [`docs/modules/pipeline.md`](modules/pipeline.md) |
 | `mcp` | [`mcp/README.md`](../mcp/README.md) | [`docs/modules/mcp.md`](modules/mcp.md) |
 | `mcp/store/sqlite` | [`mcp/store/sqlite/README.md`](../mcp/store/sqlite/README.md) | [`docs/modules/mcp-sqlite.md`](modules/mcp-sqlite.md) |
 | `cli` | [`cli/README.md`](../cli/README.md) | [`docs/modules/cli.md`](modules/cli.md) |
