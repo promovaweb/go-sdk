@@ -1,6 +1,7 @@
 package main
 
 import (
+	"encoding/json"
 	"errors"
 	"flag"
 	"fmt"
@@ -24,6 +25,22 @@ func isAllowedModulePath(p string) bool {
 	return false
 }
 
+func isMainFamilyModule(p string) bool {
+	if p == "ai" {
+		return true
+	}
+	parts := strings.Split(p, "/")
+	if len(parts) != 2 {
+		return false
+	}
+	switch parts[0] {
+	case "core", "runtime", "infra", "ai", "modules":
+		return true
+	default:
+		return false
+	}
+}
+
 func runCheck(args []string, stdout io.Writer) error {
 	fs := flag.NewFlagSet("check", flag.ContinueOnError)
 	fs.SetOutput(io.Discard)
@@ -37,7 +54,12 @@ func runCheck(args []string, stdout io.Writer) error {
 		return fmt.Errorf("check: unexpected argument %q", pos[0])
 	}
 
-	mods, err := discoverGoMods(*root)
+	absRoot, err := filepath.Abs(*root)
+	if err != nil {
+		return fmt.Errorf("check: resolve root: %w", err)
+	}
+
+	mods, err := discoverGoMods(absRoot)
 	if err != nil {
 		return fmt.Errorf("check: %w", err)
 	}
@@ -93,10 +115,94 @@ func runCheck(args []string, stdout io.Writer) error {
 		}
 	}
 
+	// Permanent CI guards: when catalog.json, llms.txt, or skills/go-sdk/SKILL.md exist in root,
+	// require 100% module coverage.
+	catalogFile := filepath.Join(absRoot, "catalog.json")
+	if fileExists(catalogFile) {
+		violations = append(violations, checkCatalogCoverage(catalogFile, mods)...)
+	}
+
+	llmsFile := filepath.Join(absRoot, "llms.txt")
+	if fileExists(llmsFile) {
+		violations = append(violations, checkLLMsCoverage(llmsFile, mods)...)
+	}
+
+	skillFile := filepath.Join(absRoot, "skills", "go-sdk", "SKILL.md")
+	if fileExists(skillFile) {
+		violations = append(violations, checkSkillCoverage(skillFile, mods)...)
+	}
+
 	if len(violations) > 0 {
 		return fmt.Errorf("check failed with %d violation(s):\n  - %s", len(violations), strings.Join(violations, "\n  - "))
 	}
 
 	fmt.Fprintf(stdout, "OK: %d go.mod file(s) validated (go %s, zero replace directives, README.md present)\n", len(mods), requiredGoVersion)
 	return nil
+}
+
+func checkCatalogCoverage(catalogFile string, mods []goModInfo) []string {
+	raw, err := os.ReadFile(catalogFile)
+	if err != nil {
+		return []string{fmt.Sprintf("catalog.json: cannot read: %v", err)}
+	}
+	var report struct {
+		Entries []struct {
+			Path string `json:"path"`
+		} `json:"entries"`
+	}
+	if err := json.Unmarshal(raw, &report); err != nil {
+		return []string{fmt.Sprintf("catalog.json: invalid JSON: %v", err)}
+	}
+
+	present := make(map[string]bool, len(report.Entries))
+	for _, e := range report.Entries {
+		present[filepath.ToSlash(strings.TrimSpace(e.Path))] = true
+	}
+
+	var violations []string
+	for _, m := range mods {
+		if !present[m.Path] {
+			violations = append(violations, fmt.Sprintf("catalog.json: missing module %q (run 'gosdk catalog --write')", m.Path))
+		}
+	}
+	return violations
+}
+
+func checkLLMsCoverage(llmsFile string, mods []goModInfo) []string {
+	raw, err := os.ReadFile(llmsFile)
+	if err != nil {
+		return []string{fmt.Sprintf("llms.txt: cannot read: %v", err)}
+	}
+	content := string(raw)
+
+	var violations []string
+	for _, m := range mods {
+		hasImport := m.Module != "" && strings.Contains(content, m.Module)
+		hasPath := strings.Contains(content, m.Path)
+		if !hasImport && !hasPath {
+			violations = append(violations, fmt.Sprintf("llms.txt: missing module %q (run 'gosdk llms --write')", m.Path))
+		}
+	}
+	return violations
+}
+
+func checkSkillCoverage(skillFile string, mods []goModInfo) []string {
+	raw, err := os.ReadFile(skillFile)
+	if err != nil {
+		return []string{fmt.Sprintf("skills/go-sdk/SKILL.md: cannot read: %v", err)}
+	}
+	content := string(raw)
+
+	var violations []string
+	for _, m := range mods {
+		if !isMainFamilyModule(m.Path) {
+			continue
+		}
+		hasImport := m.Module != "" && strings.Contains(content, m.Module)
+		hasPath := strings.Contains(content, m.Path)
+		if !hasImport && !hasPath {
+			violations = append(violations, fmt.Sprintf("skills/go-sdk/SKILL.md: missing reference to main module %q", m.Path))
+		}
+	}
+	return violations
 }
