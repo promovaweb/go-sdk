@@ -1,8 +1,8 @@
-# `modules/calendar`: Agenda Multi-Tenant com Recorrência e Detecção de Conflitos
+# `modules/calendar`: Motor de Agendas e Agendamento Multi-Tenant
 
 [![Go Reference](https://pkg.go.dev/badge/github.com/promovaweb/go-sdk/modules/calendar.svg)](https://pkg.go.dev/github.com/promovaweb/go-sdk/modules/calendar)
 
-O módulo `modules/calendar` oferece gestão de eventos multi-tenant com recorrência simples (diária, semanal e mensal), expansão de ocorrências por intervalo de tempo e detecção de conflitos de horário.
+O módulo `modules/calendar` oferece gestão completa de múltiplas agendas por tenant, eventos ricos (participantes, preço, link de reunião e sincronização externa), blocos de disponibilidade livres e ocupados, cálculo de slots disponíveis com buffers e fuso horário, recorrência simples e detecção de conflitos.
 
 Todas as operações de `Service` são fail-closed em relação ao tenant: sem um identificador válido no `context.Context` via `tenant.FromContext`, o serviço retorna `tenant.ErrMissingTenant`.
 
@@ -32,14 +32,14 @@ import (
 	"time"
 
 	"github.com/promovaweb/go-sdk/core/identity"
-	"github.com/promovaweb/go-sdk/modules/calendar"
 	"github.com/promovaweb/go-sdk/core/tenant"
+	"github.com/promovaweb/go-sdk/modules/calendar"
 )
 
 func main() {
 	svc := calendar.NewService(calendar.NewMemoryStore())
 
-	ctx, err := tenant.WithTenant(context.Background(), "acme")
+	ctx, err := tenant.WithTenant(context.Background(), "clinica-acme")
 	if err != nil {
 		log.Fatal(err)
 	}
@@ -48,43 +48,66 @@ func main() {
 		Type: identity.TypeUser,
 	})
 
-	start := time.Date(2027, 3, 1, 9, 0, 0, 0, time.UTC)
-	end := start.Add(30 * time.Minute)
+	loc, _ := time.LoadLocation("America/Sao_Paulo")
 
-	ev, err := svc.Create(ctx, calendar.Event{
-		CalendarID: "equipe-eng",
-		Title:      "Daily Standup",
-		StartsAt:   start,
-		EndsAt:     end,
-		Recurrence: &calendar.Recurrence{
-			Frequency: calendar.FreqDaily,
-			Interval:  1,
-			Count:     5,
+	// 1. Cria uma agenda com expediente, fuso horário e buffers.
+	cal, err := svc.CreateCalendar(ctx, calendar.Calendar{
+		ID:                 "dra-ana",
+		Name:               "Dra. Ana",
+		Timezone:           "America/Sao_Paulo",
+		Color:              "#2563EB",
+		DefaultSlotMinutes: 30,
+		BufferBefore:       15 * time.Minute,
+		BufferAfter:        15 * time.Minute,
+		WorkingHours: map[time.Weekday][]calendar.TimeWindow{
+			time.Monday: {{Start: "09:00", End: "12:00"}},
 		},
 	})
 	if err != nil {
 		log.Fatal(err)
 	}
 
-	// Expande ocorrências dentro do intervalo [from, to).
-	occs, err := svc.Range(ctx, "equipe-eng", start, start.AddDate(0, 0, 7))
-	if err != nil {
+	// 2. Cria um evento ocupado com participantes, valor e link de reunião.
+	start := time.Date(2027, 8, 2, 9, 30, 0, 0, loc)
+	ev := calendar.NewEvent(cal.ID, "Consulta Inicial", start, start.Add(30*time.Minute))
+	ev.MeetingURL = "https://meet.example.com/consulta-01"
+	ev.PriceCents = 25000
+	ev.Currency = "BRL"
+	ev.ExternalSource = "google"
+	ev.ExternalID = "gcal_12345"
+	ev.Participants = []calendar.Participant{
+		{Name: "Maria", Email: "maria@example.com", Role: "patient"},
+	}
+	if _, err := svc.Create(ctx, ev); err != nil {
 		log.Fatal(err)
 	}
-	fmt.Printf("Evento %s gerou %d ocorrências\n", ev.ID, len(occs))
 
-	// Verifica conflitos em um horário proposto.
-	conflicts, err := svc.Conflicts(
-		ctx,
-		"equipe-eng",
-		time.Date(2027, 3, 2, 9, 15, 0, 0, time.UTC),
-		time.Date(2027, 3, 2, 10, 0, 0, 0, time.UTC),
-		"",
-	)
+	// 3. Adiciona um bloco livre extra no sábado.
+	_, err = svc.AddBlock(ctx, calendar.AvailabilityBlock{
+		CalendarID: cal.ID,
+		Kind:       calendar.BlockFree,
+		Start:      time.Date(2027, 8, 7, 10, 0, 0, 0, loc),
+		End:        time.Date(2027, 8, 7, 11, 0, 0, 0, loc),
+		Reason:     "Plantão extra",
+	})
 	if err != nil {
 		log.Fatal(err)
 	}
-	fmt.Printf("Conflitos encontrados: %d\n", len(conflicts))
+
+	// 4. Calcula slots disponíveis na segunda-feira respeitando buffers.
+	from := time.Date(2027, 8, 2, 0, 0, 0, 0, loc)
+	slots, err := svc.AvailableSlots(ctx, cal.ID, from, from.Add(24*time.Hour), 0)
+	if err != nil {
+		log.Fatal(err)
+	}
+	fmt.Printf("Slots disponíveis na segunda: %d\n", len(slots))
+
+	// 5. Busca idempotente por identificador externo.
+	found, err := svc.FindByExternalID(ctx, cal.ID, "google", "gcal_12345")
+	if err != nil {
+		log.Fatal(err)
+	}
+	fmt.Printf("Evento sincronizado: %s (%s)\n", found.Title, found.ID)
 }
 ```
 
@@ -92,70 +115,65 @@ func main() {
 
 ## Referência da API
 
-### Tipos Exportados
+### Agendas (`Calendar` e `TimeWindow`)
 
-- **`Frequency`**: tipo string para frequência de recorrência.
-  - `FreqNone` (`"none"`): evento único, sem repetição.
-  - `FreqDaily` (`"daily"`): repetição diária.
-  - `FreqWeekly` (`"weekly"`): repetição semanal.
-  - `FreqMonthly` (`"monthly"`): repetição mensal.
-  - `(f Frequency) IsValid() bool`: valida se a frequência é suportada.
-- **`Recurrence`**: configuração de recorrência de um evento.
-  - `Frequency Frequency`: frequência de repetição.
-  - `Interval int`: passo entre ocorrências (padrão `1` quando omitido ou `0`).
-  - `Until *time.Time`: data limite inclusiva para o início das ocorrências.
-  - `Count int`: número máximo de ocorrências.
-- **`Event`**: evento agendado em um calendário do tenant.
-  - `ID string`: identificador único do evento (gerado automaticamente se vazio).
-  - `TenantID string`: preenchido pelo `Service` a partir do `context.Context`.
-  - `CalendarID string`: identificador do calendário (obrigatório).
-  - `Title string`: título do evento (obrigatório).
-  - `Description string`: descrição opcional.
-  - `Location string`: local opcional.
-  - `StartsAt time.Time`: início do evento (obrigatório).
-  - `EndsAt time.Time`: término do evento (deve ser posterior a `StartsAt`).
-  - `AllDay bool`: indica evento de dia inteiro.
-  - `Recurrence *Recurrence`: regra opcional de recorrência.
-  - `Attendees []string`: lista opcional de participantes.
-  - `CreatedBy string`: preenchido automaticamente via `identity.FromContext` quando vazio.
-  - `Metadata map[string]string`: metadados livres em chave-valor.
-- **`Occurrence`**: instância concreta expandida de um `Event`.
-  - `EventID string`
-  - `CalendarID string`
-  - `Title string`
-  - `StartsAt time.Time`
-  - `EndsAt time.Time`
+- **`TimeWindow`**: janela diária no formato `"HH:MM"` (`Start` e `End`, com `End > Start`).
+- **`Calendar`**: agenda isolada por tenant com `ID`, `TenantID`, `Name`, `Timezone`, `OwnerID`, `Color`, `DefaultSlotMinutes`, `BufferBefore`, `BufferAfter` e `WorkingHours map[time.Weekday][]TimeWindow`.
+- Métodos em `Service`:
+  - `CreateCalendar(ctx, cal) (Calendar, error)`
+  - `GetCalendar(ctx, calendarID) (Calendar, error)`
+  - `ListCalendars(ctx) ([]Calendar, error)`
+  - `UpdateCalendar(ctx, cal) (Calendar, error)`
+  - `DeleteCalendar(ctx, calendarID) error`
 
-### Persistência (`Store` e `MemoryStore`)
+### Eventos Ricos (`Event`, `Participant`, `Recurrence` e `Occurrence`)
 
-- **`Store`**: interface de persistência isolada por `tenantID`.
-  - `Create(ctx context.Context, event Event) error`
-  - `Get(ctx context.Context, tenantID, eventID string) (Event, error)`
-  - `Update(ctx context.Context, event Event) error`
-  - `Delete(ctx context.Context, tenantID, eventID string) error`
-  - `ListByCalendar(ctx context.Context, tenantID, calendarID string) ([]Event, error)`
-- **`NewMemoryStore() *MemoryStore`**: implementação thread-safe em memória com cópias defensivas e isolamento estrito por `TenantID`.
+- **`NewEvent(calendarID, title, startsAt, endsAt) Event`**: construtor com padrões `Busy: true` e `Status: EventConfirmed`.
+- **`EventStatus`**: `EventConfirmed` (`"confirmed"`), `EventTentative` (`"tentative"`), `EventCancelled` (`"cancelled"`).
+- **`Participant`**: `Name`, `Email`, `Role` e `Status` (`ParticipantPending`, `ParticipantAccepted`, `ParticipantDeclined`).
+- **`Event`**: inclui `CalendarID`, `Title`, `Description`, `Location`, `MeetingURL`, `StartsAt`, `EndsAt`, `AllDay`, `Recurrence`, `Attendees`, `Participants`, `PriceCents`, `Currency`, `ExternalID`, `ExternalSource`, `Busy`, `Status`, `CreatedBy` e `Metadata`.
+- **`Frequency`**: `FreqNone`, `FreqDaily`, `FreqWeekly`, `FreqMonthly`.
+- **`Recurrence`**: `Frequency`, `Interval`, `Until`, `Count`.
+- **`Occurrence`**: instância expandida com `EventID`, `CalendarID`, `Title`, `StartsAt`, `EndsAt`.
 
-### Serviço (`Service` e `Option`)
+### Blocos de Disponibilidade e Slots (`AvailabilityBlock` e `Slot`)
 
-- **`NewService(store Store, opts ...Option) *Service`**: cria o serviço de agenda. Usa `NewMemoryStore()` quando `store == nil`.
-- **`WithClock(fn func() time.Time) Option`**: substitui o relógio interno.
-- **`WithIDGenerator(fn func() string) Option`**: substitui o gerador de IDs.
-- **`Create(ctx context.Context, event Event) (Event, error)`**: valida `EndsAt.After(StartsAt)`, campos obrigatórios e recorrência, e grava o evento no tenant atual.
-- **`Get(ctx context.Context, eventID string) (Event, error)`**: busca um evento pelo ID dentro do tenant atual.
-- **`Update(ctx context.Context, event Event) (Event, error)`**: atualiza um evento existente no tenant atual.
-- **`Delete(ctx context.Context, eventID string) error`**: remove um evento no tenant atual.
-- **`Range(ctx context.Context, calendarID string, from, to time.Time) ([]Occurrence, error)`**: expande eventos únicos e recorrentes que sobrepõem `[from, to)`, ordenados por `StartsAt`.
-- **`Conflicts(ctx context.Context, calendarID string, startsAt, endsAt time.Time, excludeEventID string) ([]Occurrence, error)`**: detecta sobreposições de horário no calendário, com opção de ignorar `excludeEventID`.
+- **`BlockKind`**: `BlockFree` (`"free"`, libera horários extras) e `BlockBusy` (`"busy"`, bloqueia horários).
+- **`AvailabilityBlock`**: `ID`, `TenantID`, `CalendarID`, `Kind`, `Start`, `End`, `Reason`.
+- **`Slot`**: intervalo reservável `{Start, End}` no fuso horário da agenda.
+- Métodos em `Service`:
+  - `AddBlock(ctx, block) (AvailabilityBlock, error)`
+  - `ListBlocks(ctx, calendarID, from, to) ([]AvailabilityBlock, error)`
+  - `DeleteBlock(ctx, blockID) error`
+  - `AvailableSlots(ctx, calendarID, from, to, slotDuration) ([]Slot, error)`
+
+### Operações de Eventos e Sincronização em `Service`
+
+- `NewService(store Store, opts ...Option) *Service` (`WithClock`, `WithIDGenerator`).
+- `Create(ctx, event) (Event, error)`
+- `Get(ctx, eventID) (Event, error)`
+- `Update(ctx, event) (Event, error)`
+- `Delete(ctx, eventID) error`
+- `FindByExternalID(ctx, calendarID, source, externalID) (*Event, error)`
+- `Range(ctx, calendarID, from, to) ([]Occurrence, error)`
+- `Conflicts(ctx, calendarID, startsAt, endsAt, excludeEventID) ([]Occurrence, error)`
+
+### Persistência (`Store`, `CalendarStore`, `BlockStore` e `MemoryStore`)
+
+- **`Store`**: contrato base de persistência de eventos isolado por `tenantID`.
+- **`CalendarStore`** e **`BlockStore`**: interfaces opcionais de extensão para agendas e blocos.
+- **`NewMemoryStore() *MemoryStore`**: implementação thread-safe em memória que implementa todas as interfaces com cópias defensivas.
 
 ### Erros Sentinelas
 
 - `tenant.ErrMissingTenant`: contexto sem tenant válido.
-- `ErrNotFound`: evento não encontrado no escopo do tenant.
-- `ErrAlreadyExists`: já existe evento com o mesmo ID no tenant.
-- `ErrInvalidEvent`: campos obrigatórios ausentes ou inválidos.
-- `ErrInvalidTimeRange`: intervalo de tempo inválido (`EndsAt <= StartsAt` ou `to <= from`).
+- `ErrNotFound`: evento ou bloco não encontrado no escopo do tenant.
+- `ErrCalendarNotFound`: agenda não encontrada no escopo do tenant.
+- `ErrAlreadyExists`: já existe registro com o mesmo ID no tenant.
+- `ErrInvalidEvent`, `ErrInvalidCalendar`, `ErrInvalidBlock`: campos obrigatórios ausentes ou inválidos.
+- `ErrInvalidTimeRange`: intervalo de tempo inválido (`End <= Start` ou `to <= from`).
 - `ErrInvalidRecurrence`: configuração de recorrência inválida.
+- `ErrNotSupported`: o `Store` configurado não implementa a extensão solicitada.
 
 ---
 
