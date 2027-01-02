@@ -100,7 +100,7 @@ Se o usuário pedir...
 - `infra/workflow` (+ `store/cloudflare`, execução sequencial/paralela e compensação Saga): [references/workflow.md](references/workflow.md)
 
 ### `ai/`
-- `ai` (+ provedores `openai`, `openrouter`, `opencode`, `StructuredOutput[T]` e `Router` com fallback): [references/ai.md](references/ai.md)
+- `ai` (+ provedores `openai`, `anthropic`, `gemini`, `ollama`, `openrouter`, `opencode`, `StructuredOutput[T]` e `Router` com fallback): [references/ai.md](references/ai.md) · [anthropic](references/ai-anthropic.md) · [gemini](references/ai-gemini.md) · [ollama](references/ai-ollama.md)
 - `ai/agents` (runtime de agentes de IA com prompt, tools customizadas, servidores MCP via `runtime/mcp`, `search_knowledge` + citações, permissões, `UsageHook` e memória de sessão): [references/ai-agents.md](references/ai-agents.md)
 - `ai/filesearch/gemini` (Gemini File Search RAG + metadados em banco SQL/memória e SHA-256): [references/ai-filesearch-gemini.md](references/ai-filesearch-gemini.md)
 - `ai/media` (imagens, visão, transcrição de áudio e TTS): [references/ai-media.md](references/ai-media.md)
