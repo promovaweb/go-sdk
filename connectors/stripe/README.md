@@ -1,21 +1,24 @@
 # Stripe SDK para Go
 
+[![Go Reference](https://pkg.go.dev/badge/github.com/promovaweb/go-sdk/connectors/stripe.svg)](https://pkg.go.dev/github.com/promovaweb/go-sdk/connectors/stripe)
+[![Licença MIT](https://img.shields.io/github/license/promovaweb/go-sdk)](../../LICENSE)
+
 Cliente HTTP em biblioteca padrão pura do Go para a Stripe REST API v1, com
 verificação HMAC-SHA256 de webhooks (`Stripe-Signature`), suporte a
-`Idempotency-Key` via `context.Context` e todos os valores monetários em
-`int64` centavos.
+`Idempotency-Key` via `context.Context`, redação automática de chaves em erros
+e todos os valores monetários em `int64` centavos.
 
 > Este connector faz parte do **[Promovaweb Go SDK](https://github.com/promovaweb/go-sdk)**.
 
-## Recursos
+Use este connector quando sua aplicação precisar de:
 
-- **Zero dependências externas**: 100% biblioteca padrão do Go no `go.mod`.
-- **Valores monetários exatos**: todos os valores em `int64` centavos (nunca `float64`).
-- **Formulários da API v1**: envio em `application/x-www-form-urlencoded` e decodificação JSON.
-- **Idempotência**: suporte ao header `Idempotency-Key` via `stripe.WithIdempotencyKey(ctx, key)`.
-- **Segurança em erros**: `*stripe.APIError` com redação automática de chaves (`sk_live_`/`sk_test_`).
-- **Webhooks HMAC-SHA256**: `ComputeSignature` e `VerifyWebhookSignature` com comparação em tempo constante (`hmac.Equal`) e janela anti-replay padrão de 5 minutos.
-- **Recursos cobertos**: Customers, Products, Prices, Checkout Sessions, Billing Portal, Subscriptions, Invoices, PaymentIntents, Refunds e Coupons.
+- Integração direta com a Stripe REST API v1 sem dependências externas.
+- Clientes, produtos, preços, Checkout Sessions, Billing Portal, assinaturas,
+  faturas, PaymentIntents, reembolsos e cupons.
+- Idempotência nativa via `context.Context` em operações de escrita.
+- Verificação segura de webhooks com janela anti-replay configurável.
+
+---
 
 <!-- apoio:inicio -->
 <!-- markdownlint-capture -->
@@ -44,15 +47,53 @@ Este projeto é aberto e gratuito. Obrigado às empresas que apoiam o trabalho d
 <!-- markdownlint-restore -->
 <!-- apoio:fim -->
 
-## Instalação
+## Instalação e Dependências
 
-Requer Go 1.27 ou mais novo:
+Requer Go 1.27 ou superior:
 
 ```bash
 go get github.com/promovaweb/go-sdk/connectors/stripe
 ```
 
-## Uso rápido
+- **Módulo:** `github.com/promovaweb/go-sdk/connectors/stripe`
+- **Dependências externas:** nenhuma (100% biblioteca padrão do Go).
+
+---
+
+## Conceitos, Arquitetura e Segurança
+
+### Valores Monetários em Centavos
+
+Todos os valores monetários são representados em `int64` centavos, evitando
+erros de arredondamento de ponto flutuante.
+
+### Idempotência e Redação de Segredos
+
+Use `stripe.WithIdempotencyKey(ctx, key)` para enviar o header
+`Idempotency-Key` em operações de escrita. Respostas não `2xx` retornam
+`*stripe.APIError` com redação automática de chaves `sk_live_` / `sk_test_`.
+
+### Webhooks HMAC-SHA256
+
+`VerifyWebhookSignature` valida a assinatura `Stripe-Signature` em tempo
+constante (`hmac.Equal`) com janela anti-replay padrão de 5 minutos,
+retornando `ErrInvalidSignature` ou `ErrTimestampExpired` em caso de falha.
+
+### Arquitetura do Pacote
+
+```text
+connectors/stripe/
+  client.go     -> Client, Config, WithIdempotencyKey, APIError
+  types.go      -> Customer, Product, Price, Subscription, Invoice, PaymentIntent
+  resources.go  -> métodos REST v1 em application/x-www-form-urlencoded
+  webhook.go    -> ComputeSignature e VerifyWebhookSignature
+```
+
+---
+
+## Exemplos de Uso
+
+### 1. Criar Cliente com Chave de Idempotência
 
 ```go
 package main
@@ -83,12 +124,11 @@ func main() {
 	if err != nil {
 		log.Fatal(err)
 	}
-
 	fmt.Println(customer.ID, customer.Email)
 }
 ```
 
-## Checkout Session e Billing Portal
+### 2. Checkout Session e Billing Portal
 
 ```go
 session, err := client.CreateCheckoutSession(ctx, stripe.CreateCheckoutSessionParams{
@@ -99,16 +139,18 @@ session, err := client.CreateCheckoutSession(ctx, stripe.CreateCheckoutSessionPa
 	CancelURL:       "https://app.example.com/cancelar",
 	TrialPeriodDays: 14,
 })
-```
+if err != nil {
+	return err
+}
 
-```go
 portal, err := client.CreatePortalSession(ctx, stripe.CreatePortalSessionParams{
 	Customer:  customer.ID,
 	ReturnURL: "https://app.example.com/conta",
 })
+_, _ = session, portal
 ```
 
-## Verificação de Webhooks
+### 3. Verificação de Webhooks
 
 ```go
 event, err := stripe.VerifyWebhookSignature(
@@ -126,16 +168,28 @@ if err != nil {
 fmt.Println(event.ID, event.Type)
 ```
 
-## Testes
+---
+
+## Referência da API
+
+- **Cliente:** `New(Config)`, `WithIdempotencyKey(ctx, key)`, `*APIError`.
+- **Recursos cobertos:** Customers, Products, Prices, Checkout Sessions,
+  Billing Portal, Subscriptions, Invoices, PaymentIntents, Refunds e Coupons.
+- **Webhooks:** `ComputeSignature`, `VerifyWebhookSignature`,
+  `ErrInvalidSignature`, `ErrTimestampExpired`.
+
+---
+
+## Testes Offline
 
 Todos os testes rodam 100% offline com `net/http/httptest`:
 
 ```bash
-GOWORK=off go vet ./...
-GOWORK=off go test -race -v ./...
+cd connectors/stripe && GOWORK=off go vet ./... && GOWORK=off go test -race -v ./...
 ```
+
+---
 
 ## Licença
 
-Licença MIT. Veja [LICENSE](../../LICENSE).
-
+MIT License. Consulte o arquivo [LICENSE](../../LICENSE) para mais detalhes.

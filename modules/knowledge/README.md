@@ -1,21 +1,22 @@
 # `knowledge`: Base de Conhecimento Multi-Tenant sobre Gemini File Search
 
-[![Go Reference](https://pkg.go.dev/badge/github.com/promovaweb/go-sdk/modules/knowledge.svg)](https://pkg.go.dev/badge/github.com/promovaweb/go-sdk/modules/knowledge)
+[![Go Reference](https://pkg.go.dev/badge/github.com/promovaweb/go-sdk/modules/knowledge.svg)](https://pkg.go.dev/github.com/promovaweb/go-sdk/modules/knowledge)
+[![Licença MIT](https://img.shields.io/github/license/promovaweb/go-sdk)](../../LICENSE)
 
-O pacote `knowledge` fornece uma base de conhecimento multi-tenant fail-closed sobre `ai/filesearch/gemini` (ou backends plugáveis via `SearchBackend`), com controle de visibilidade e permissões, deduplicação por SHA-256, versionamento automático de documentos, citações de fundamentação, log de consumo plugável e persistência em memória ou `*sql.DB` (zero dependências externas).
+O pacote `knowledge` fornece uma base de conhecimento multi-tenant
+fail-closed sobre `ai/filesearch/gemini` (ou backends plugáveis via
+`SearchBackend`), com controle de visibilidade e permissões, deduplicação por
+SHA-256, versionamento automático de documentos, citações de fundamentação,
+log de consumo plugável e persistência em memória ou `*sql.DB` (zero
+dependências externas).
 
----
+Use este módulo quando sua aplicação precisar de:
 
-## Instalação e Dependências
-
-```bash
-go get github.com/promovaweb/go-sdk/modules/knowledge
-```
-
-- **Módulo:** `github.com/promovaweb/go-sdk/modules/knowledge`
-- **Versão mínima do Go:** `go 1.27`
-- **Dependências internas:** `ai/filesearch/gemini`, `core/identity`, `core/tenant`, `runtime/events`
-- **Dependências externas:** nenhuma (apenas biblioteca padrão do Go).
+- Bases RAG isoladas por tenant com suporte a múltiplas visibilidades.
+- Deduplicação por conteúdo (SHA-256) e versionamento automático por arquivo.
+- Citações verificáveis, telemetria de tokens/latência e avaliação das respostas.
+- Contabilização de consumo plugável para cobrança por uso.
+- Testes 100% offline usando `MemoryStore` e `MemoryBackend`.
 
 ---
 
@@ -46,19 +47,56 @@ Este projeto é aberto e gratuito. Obrigado às empresas que apoiam o trabalho d
 <!-- markdownlint-restore -->
 <!-- apoio:fim -->
 
-## Recursos Principais
+## Instalação e Dependências
 
-- **Isolamento multi-tenant fail-closed:** todas as operações exigem um tenant válido em `context.Context` via `tenant.Require(ctx)`.
-- **Backend plugável (`SearchBackend`):** inclui `GeminiBackend` (wrapper direto sobre `*gemini.Client` de `ai/filesearch/gemini`) e `MemoryBackend` thread-safe para testes 100% offline.
-- **Visibilidade e permissões:** suporta `public`, `account`, `internal` e `restricted`, além de `AllowedRoles` e `AccessCheckerFunc` customizável.
-- **Deduplicação SHA-256 e versionamento:** evita reindexação de arquivos idênticos na mesma base e incrementa `Version` automaticamente quando o mesmo `Filename` recebe novo conteúdo.
-- **Consultas RAG com citações e telemetria:** retorna `Answer`, `Citations`, `TokensUsed`, `LatencyMs` e `CostMicroCents`, persiste `QueryLog`, aceita feedback via `RateQuery` e agrega métricas em `GetUsageStats`.
-- **Contabilização plugável (`UsageRecorderFunc`):** integra facilmente com módulos de cobrança como `modules/billing`.
-- **Persistência flexível e migrações embarcadas:** `MemoryStore`, `SQLStore` sobre `*sql.DB` (SQLite e PostgreSQL, zero CGO) e `Migrations() fs.FS`.
+Requer Go 1.27 ou superior:
+
+```bash
+go get github.com/promovaweb/go-sdk/modules/knowledge
+```
+
+- **Módulo:** `github.com/promovaweb/go-sdk/modules/knowledge`
+- **Dependências internas:** `ai/filesearch/gemini`, `core/identity`, `core/tenant`, `runtime/events`
+- **Dependências externas:** nenhuma (apenas biblioteca padrão do Go).
 
 ---
 
-## Exemplo de Uso
+## Conceitos, Arquitetura e Segurança
+
+### Multi-tenancy Fail-Closed
+
+Toda operação de `Service` exige um tenant válido em `context.Context` via
+`tenant.Require(ctx)`. Sem tenant, retorna `tenant.ErrMissingTenant`.
+
+### Visibilidade e Controle de Acesso
+
+Bases suportam os níveis `public`, `account`, `internal` e `restricted`, além
+de `AllowedRoles` e função `AccessCheckerFunc` customizada para autorização
+fina antes de listar documentos ou executar consultas RAG.
+
+### Deduplicação e Versionamento
+
+O conteúdo enviado em `UploadDocument` tem seu SHA-256 calculado
+automaticamente. Arquivos idênticos na mesma base não são reindexados; quando
+um mesmo `Filename` recebe novo conteúdo, `Version` é incrementado.
+
+### Arquitetura do Pacote
+
+```text
+modules/knowledge/
+  types.go       -> KnowledgeBase, Document, QueryRequest, QueryLog, UsageStats
+  backend.go     -> SearchBackend, GeminiBackend e MemoryBackend
+  service.go     -> Service, opções With*, permissões, consultas e telemetria
+  store.go       -> interface Store e MemoryStore thread-safe
+  sql_store.go   -> SQLStore sobre *sql.DB (PostgreSQL e SQLite)
+  migrations.go  -> Migrations() fs.FS embutido via //go:embed
+```
+
+---
+
+## Exemplos de Uso
+
+### 1. Criar Base, Indexar Documento e Consultar (Offline)
 
 ```go
 package main
@@ -66,6 +104,7 @@ package main
 import (
 	"context"
 	"fmt"
+	"log"
 
 	"github.com/promovaweb/go-sdk/core/identity"
 	"github.com/promovaweb/go-sdk/core/tenant"
@@ -83,8 +122,8 @@ func main() {
 	svc := knowledge.NewService(
 		knowledge.NewMemoryStore(),
 		knowledge.NewMemoryBackend(),
-		knowledge.WithUsageRecorder(func(ctx context.Context, log knowledge.QueryLog) error {
-			fmt.Printf("Uso registrado: tokens=%d base=%s\n", log.TokensUsed, log.BaseID)
+		knowledge.WithUsageRecorder(func(_ context.Context, q knowledge.QueryLog) error {
+			fmt.Printf("Uso: tokens=%d base=%s\n", q.TokensUsed, q.BaseID)
 			return nil
 		}),
 	)
@@ -94,7 +133,7 @@ func main() {
 		Visibility: knowledge.VisibilityInternal,
 	})
 	if err != nil {
-		panic(err)
+		log.Fatal(err)
 	}
 
 	_, err = svc.UploadDocument(ctx, knowledge.UploadDocumentInput{
@@ -104,7 +143,7 @@ func main() {
 		Data:     []byte("O reembolso pode ser solicitado em até 30 dias."),
 	})
 	if err != nil {
-		panic(err)
+		log.Fatal(err)
 	}
 
 	res, err := svc.Query(ctx, knowledge.QueryRequest{
@@ -113,16 +152,84 @@ func main() {
 		AgentID:  "support-bot",
 	})
 	if err != nil {
-		panic(err)
+		log.Fatal(err)
 	}
-
 	fmt.Printf("Resposta: %s (citações=%d)\n", res.Answer, len(res.Citations))
 }
 ```
 
+### 2. Feedback e Métricas de Consumo
+
+```go
+// Avalia a resposta registrada no QueryLog
+if err := svc.RateQuery(ctx, res.QueryID, 5, "Resposta objetiva"); err != nil {
+	return err
+}
+// Consulta métricas agregadas de tokens, latência e custo
+stats, err := svc.GetUsageStats(ctx, base.ID)
+if err != nil {
+	return err
+}
+fmt.Printf("Consultas: %d | Tokens: %d\n", stats.TotalQueries, stats.TotalTokens)
+```
+
+### 3. Produção com `GeminiBackend`
+
+```go
+backend := knowledge.NewGeminiBackend(geminiClient)
+svc := knowledge.NewService(
+	sqlStore,
+	backend,
+	knowledge.WithEventBus(bus),
+)
+```
+
 ---
 
-## Eventos Publicados (`runtime/events`)
+## Persistência SQL, Migrations e Laravel
+
+```go
+migrator := db.NewMigrator(database)
+if err := migrator.Apply(knowledge.Migrations()); err != nil {
+	return err
+}
+store, err := knowledge.NewSQLStore(
+	database,
+	knowledge.WithPostgresPlaceholders(),
+)
+if err != nil {
+	return err
+}
+svc := knowledge.NewService(store, backend)
+```
+
+Para exportar as migrations para Laravel:
+
+```bash
+gosdk migrations export --modules knowledge --format laravel
+```
+
+---
+
+## Referência Completa da API
+
+### Opções de `NewService(store Store, backend SearchBackend, opts ...Option)`
+
+| Opção | Descrição |
+| --- | --- |
+| `WithEventBus(bus *events.Bus)` | Publica eventos de domínio. |
+| `WithUsageRecorder(fn UsageRecorderFunc)` | Registra consumo de consultas para cobrança. |
+| `WithAccessChecker(fn AccessCheckerFunc)` | Define verificação customizada de permissão. |
+| `WithClock(fn func() time.Time)` | Substitui o relógio em testes. |
+| `WithIDGenerator(fn func() string)` | Substitui o gerador de IDs. |
+
+### Métodos Principais de `Service`
+
+- `CreateBase`, `GetBase`, `ListBases`, `DeleteBase`.
+- `UploadDocument`, `ListDocuments`, `DeleteDocument`.
+- `Query`, `RateQuery`, `GetUsageStats`.
+
+### Eventos Publicados (`runtime/events`)
 
 - `knowledge.base.created`
 - `knowledge.base.deleted`
@@ -133,7 +240,7 @@ func main() {
 
 ---
 
-## Testes
+## Testes Offline
 
 ```bash
 cd modules/knowledge && go vet ./... && go test -race -v ./...
@@ -143,4 +250,4 @@ cd modules/knowledge && go vet ./... && go test -race -v ./...
 
 ## Licença
 
-MIT
+MIT License. Consulte o arquivo [LICENSE](../../LICENSE) para mais detalhes.

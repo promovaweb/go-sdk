@@ -118,7 +118,48 @@ func main() {
 
 ---
 
+## Arquitetura e Segurança
+
+- **Isolamento de `go.mod`:** `infra/cache/store/cloudflare` possui dependências isoladas para que o módulo principal permaneça enxuto.
+- **Credenciais e transporte:** segredos e tokens devem ser fornecidos via variáveis de ambiente ou `core/vault`, nunca versionados em código.
+- **Erros e timeouts:** chamadas externas respeitam `context.Context` e clientes HTTP injetáveis para timeouts previsíveis e testes offline com `httptest.NewServer`.
+- **Conformidade de contrato:** Driver Cloudflare Workers KV para `infra/cache`, intercambiável com implementações em memória nos testes unitários.
+
+---
+
+## Símbolos Exportados (Extraídos do Código)
+
+- `type Config struct`
+- `type Option func(*Config)`
+- `func WithHTTPClient(client *http.Client) Option`
+- `func WithBaseURL(baseURL string) Option`
+- `func WithKeyPrefix(prefix string) Option`
+- `type APIError struct`
+- `func (e *APIError) Error() string`
+- `type Store struct`
+- `func New(cfg Config, opts ...Option) (*Store, error)`
+- `func (s *Store) Get(ctx context.Context, key string) ([]byte, error)`
+- `func (s *Store) Set(ctx context.Context, key string, value []byte, ttl time.Duration) error`
+- `func (s *Store) Delete(ctx context.Context, key string) error`
+- `func (s *Store) Has(ctx context.Context, key string) (bool, error)`
+- `func (s *Store) Clear(ctx context.Context) error`
+
+---
+
+## Migrations SQL
+
+Este submódulo não possui `Migrations() fs.FS`.
+
+---
+
+## Testes Offline
+
+```bash
+cd infra/cache/store/cloudflare && GOWORK=off go vet ./... && GOWORK=off go test -race -v ./...
+```
+
+---
+
 ## Licença
 
-MIT — consulte o arquivo `LICENSE` na raiz do repositório.
-
+Distribuído sob a licença MIT. Consulte o arquivo `LICENSE` na raiz do repositório.

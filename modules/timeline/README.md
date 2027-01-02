@@ -142,6 +142,12 @@ func main() {
 - **`Store`**: interface de persistência com os métodos `Append`, `Get`, `List`, `Update` e `Delete`.
 - **`NewMemoryStore() *MemoryStore`**: implementação em memória, thread-safe (`sync.RWMutex`) e isolada por `TenantID`.
 
+### Migrations SQL & SQLStore
+
+- **`Migrations() fs.FS`**: retorna os arquivos SQL embarcados (`0001_create_timeline_tables.sql`) compatíveis com `infra/db.Migrator` (PostgreSQL e SQLite).
+- **`NewSQLStore(db *sql.DB, opts ...SQLOption) (*SQLStore, error)`**: implementação de `Store` sobre `*sql.DB` em stdlib pura (zero CGO), com isolamento por `TenantID`.
+- **`WithPostgresPlaceholders() SQLOption`**: reescreve placeholders `?` para `$1, $2, ...` quando usado com PostgreSQL.
+
 ### Serviço (`Service` e `Option`)
 
 - **`NewService(store Store, opts ...Option) *Service`**: cria o serviço de timeline.
@@ -165,6 +171,37 @@ func main() {
 - `ErrEmptyKind`: `Kind` ausente em `Append`.
 - `ErrEmptyTitle`: `Title` ausente em `Append`.
 - `tenant.ErrMissingTenant`: contexto sem tenant válido (fail-closed).
+
+---
+
+## Conceitos, Arquitetura e Segurança
+
+### Multi-tenancy Fail-Closed
+
+Todas as operações de `Service` exigem um tenant válido no `context.Context`
+via `tenant.FromContext`. Sem tenant, retornam `tenant.ErrMissingTenant`.
+
+### Ordenação e Clonagem Defensiva
+
+`ListOptions.PinnedFirst` mantém itens fixados no topo preservando ordem
+cronológica decrescente em cada grupo. `Item.Clone()` copia `Metadata`
+defensivamente em leituras e escritas.
+
+---
+
+## Testes Offline
+
+```bash
+cd modules/timeline && go vet ./... && go test -race -v ./...
+```
+
+---
+
+## Exportação Laravel
+
+```bash
+gosdk migrations export --modules timeline --format laravel
+```
 
 ---
 

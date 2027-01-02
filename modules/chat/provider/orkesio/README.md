@@ -1,21 +1,20 @@
 # `modules/chat/provider/orkesio`: Provider Oficial da Orkesio para `modules/chat`
 
 [![Go Reference](https://pkg.go.dev/badge/github.com/promovaweb/go-sdk/modules/chat/provider/orkesio.svg)](https://pkg.go.dev/github.com/promovaweb/go-sdk/modules/chat/provider/orkesio)
+[![Licença MIT](https://img.shields.io/github/license/promovaweb/go-sdk)](../../../../LICENSE)
 
-O módulo `modules/chat/provider/orkesio` (pacote `orkesiochat`) implementa o contrato oficial `chat.Provider`, o sincronizador idempotente (`Syncer`), o receptor de webhooks (`WebhookHandler`) e a ponte em tempo real (`SSEBridge`) sobre a API da Orkesio (`*.orkesio.dev`, autenticação por headers `token` e `inboxid` via `connectors/orkesio`).
+O módulo `modules/chat/provider/orkesio` (pacote `orkesiochat`) implementa o
+contrato oficial `chat.Provider`, o sincronizador idempotente (`Syncer`), o
+receptor de webhooks (`WebhookHandler`) e a ponte em tempo real (`SSEBridge`)
+sobre a API da Orkesio (`*.orkesio.dev`, autenticação por headers `token` e
+`inboxid` via `connectors/orkesio`).
 
----
+Use este módulo quando sua aplicação precisar de:
 
-## Instalação e Dependências
-
-```bash
-go get github.com/promovaweb/go-sdk/modules/chat/provider/orkesio
-```
-
-- **Módulo:** `github.com/promovaweb/go-sdk/modules/chat/provider/orkesio`
-- **Pacote:** `orkesiochat`
-- **Versão mínima do Go:** `go 1.27`
-- **Dependências:** `connectors/orkesio`, `core/tenant`, `modules/chat` e `runtime/events` (zero dependências externas).
+- Envio e recebimento de mensagens WhatsApp/Instagram no motor `modules/chat`.
+- Sincronização inicial e incremental idempotente de contatos e conversas.
+- Recebimento seguro de webhooks com validação de segredo em tempo constante.
+- Ponte SSE em tempo real com reconexão automática.
 
 ---
 
@@ -46,7 +45,48 @@ Este projeto é aberto e gratuito. Obrigado às empresas que apoiam o trabalho d
 <!-- markdownlint-restore -->
 <!-- apoio:fim -->
 
-## Exemplo Completo
+## Instalação e Dependências
+
+Requer Go 1.27 ou superior:
+
+```bash
+go get github.com/promovaweb/go-sdk/modules/chat/provider/orkesio
+```
+
+- **Módulo:** `github.com/promovaweb/go-sdk/modules/chat/provider/orkesio`
+- **Pacote:** `orkesiochat`
+- **Dependências internas:** `connectors/orkesio`, `core/tenant`, `modules/chat`, `runtime/events`
+- **Dependências externas:** nenhuma (apenas biblioteca padrão do Go).
+
+---
+
+## Conceitos, Arquitetura e Segurança
+
+### Multi-tenancy Fail-Closed
+
+Tanto o `Syncer` quanto o `WebhookHandler` operam em modo fail-closed: sem um
+tenant válido resolvido via `context.Context` ou `WithTenantResolver`, nenhuma
+mensagem ou conversa é gravada no `chat.Service`.
+
+### Sanitização de Credenciais
+
+Tokens da Orkesio são automaticamente redigidos antes de retornar erros ao
+chamador, evitando vazamento em logs de observabilidade.
+
+### Arquitetura do Pacote
+
+```text
+modules/chat/provider/orkesio/
+  provider.go  -> Provider (implementa chat.Provider)
+  sync.go      -> Syncer (sincronização idempotente)
+  realtime.go  -> WebhookHandler e SSEBridge
+```
+
+---
+
+## Exemplos de Uso
+
+### 1. Conectar Provider, Syncer e Webhook ao `chat.Service`
 
 ```go
 package main
@@ -111,19 +151,72 @@ func main() {
 }
 ```
 
+### 2. Ponte SSE em Tempo Real (`SSEBridge`)
+
+```go
+bridge := orkesiochat.NewSSEBridge(client, svc, inbox.ID)
+go func() {
+	if err := bridge.Run(ctx); err != nil && ctx.Err() == nil {
+		log.Printf("SSEBridge encerrada: %v", err)
+	}
+}()
+```
+
+### 3. Canal Instagram
+
+```go
+igProvider, err := orkesiochat.NewProvider(
+	client,
+	orkesiochat.WithChannel(chat.ChannelInstagram),
+)
+_, _ = igProvider, err
+```
+
 ---
 
-## Recursos Principais
+## Persistência
 
-- **`Provider`**: implementa `chat.Provider` com `SendText`, `SendMedia` (`image`, `audio`, `video`, `document`), `MarkRead`, `SendPresence`, `SyncConversations`, `SyncMessages` e `SyncContacts`. Suporta `WithChannel(chat.ChannelWhatsApp)` (padrão) e `WithChannel(chat.ChannelInstagram)` para quando o canal Instagram da Orkesio estiver ativo.
-- **Sanitização de erros**: tokens da Orkesio são automaticamente redigidos antes de retornar erros ao chamador.
-- **`Syncer`**: sincroniza contatos, conversas e mensagens de forma idempotente e isolada por tenant (`fail-closed`).
-- **`WebhookHandler`**: valida segredo/assinatura em tempo constante, resolve o tenant em modo `fail-closed` e injeta mensagens (texto, mídia, `story_reply`), atualizações de status e presença no `chat.Service`.
-- **`SSEBridge`**: assina o stream `GET /events` da Orkesio com reconexão automática e encerra de forma limpa no cancelamento do `context.Context`, publicando eventos no `runtime/events.Bus`.
+Este submódulo não possui tabelas próprias; toda a persistência de inboxes,
+conversas, mensagens e contatos é delegada ao `modules/chat` (`MemoryStore` ou
+`SQLStore` com `chat.Migrations()`).
+
+---
+
+## Referência Completa da API
+
+### `Provider`
+
+Implementa `chat.Provider` com:
+- `SendText`, `SendMedia` (`image`, `audio`, `video`, `document`)
+- `MarkRead`, `SendPresence`
+- `SyncConversations`, `SyncMessages`, `SyncContacts`
+- Opção `WithChannel(chat.Channel)` (padrão `chat.ChannelWhatsApp`).
+
+### `Syncer`
+
+- `NewSyncer(svc *chat.Service, provider *Provider) *Syncer`
+- `SyncInbox(ctx, inboxID, opts) (SyncReport, error)`
+
+### `WebhookHandler`
+
+- `WithWebhookSecret(secret string)`: validação em tempo constante.
+- `WithTenantResolver(fn)`: resolução fail-closed do tenant.
+
+### `SSEBridge`
+
+- Assina o stream `GET /events` da Orkesio com reconexão automática e encerra
+  de forma limpa no cancelamento do `context.Context`.
+
+---
+
+## Testes Offline
+
+```bash
+cd modules/chat/provider/orkesio && go vet ./... && go test -race -v ./...
+```
 
 ---
 
 ## Licença
 
-MIT. Consulte o arquivo `LICENSE` na raiz do repositório.
-
+MIT License. Consulte o arquivo [LICENSE](../../../../LICENSE) para mais detalhes.

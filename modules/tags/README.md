@@ -148,6 +148,12 @@ func main() {
 - **`TagsForSubject(ctx context.Context, subject Subject) ([]Tag, error)`**: retorna todas as tags associadas ao `subject`.
 - **`SubjectsWithTag(ctx context.Context, tagID, subjectType string) ([]string, error)`**: retorna os IDs dos subjects do tipo `subjectType` que possuem `tagID`.
 
+### Migrations SQL & SQLStore
+
+- **`Migrations() fs.FS`**: retorna os arquivos SQL embarcados (`0001_create_tags_tables.sql`) compatíveis com `infra/db.Migrator` (PostgreSQL e SQLite).
+- **`NewSQLStore(db *sql.DB, opts ...SQLOption) (*SQLStore, error)`**: implementação de `Store` sobre `*sql.DB` em stdlib pura (zero CGO), com isolamento por `TenantID`.
+- **`WithPostgresPlaceholders() SQLOption`**: reescreve placeholders `?` para `$1, $2, ...` quando usado com PostgreSQL.
+
 ### Erros Sentinelas
 
 - **`tenant.ErrMissingTenant`**: retornado em qualquer operação quando não há tenant válido no contexto.
@@ -155,6 +161,41 @@ func main() {
 - **`ErrInvalidSubject`**: `Subject.Type` ou `Subject.ID` vazio.
 - **`ErrInvalidTagID`**: identificador de tag vazio.
 - **`ErrNotFound`**: tag inexistente no tenant atual.
+
+---
+
+## Conceitos, Arquitetura e Segurança
+
+### Multi-tenancy Fail-Closed
+
+Todas as operações de `Service` exigem um tenant válido em `context.Context`
+via `tenant.FromContext`. Sem tenant, retornam `tenant.ErrMissingTenant`.
+
+### Normalização por Slug
+
+`Slugify` converte nomes livres em slugs ASCII lowercase separados por hífens,
+garantindo idempotência em `FindOrCreate` pela chave `(tenant, type, slug)`.
+
+### Associações Polimórficas
+
+Com `Subject{Type, ID}`, o mesmo conjunto de tags pode ser aplicado a tickets,
+contatos, negócios, documentos ou qualquer outra entidade do sistema.
+
+---
+
+## Testes Offline
+
+```bash
+cd modules/tags && go vet ./... && go test -race -v ./...
+```
+
+---
+
+## Exportação Laravel
+
+```bash
+gosdk migrations export --modules tags --format laravel
+```
 
 ---
 

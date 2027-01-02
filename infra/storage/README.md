@@ -1,20 +1,8 @@
-# `storage`: Armazenamento de Arquivos e Objetos Multi-Tenant
+# `infra/storage`: Armazenamento de Arquivos e Objetos Multi-Tenant
 
 [![Go Reference](https://pkg.go.dev/badge/github.com/promovaweb/go-sdk/infra/storage.svg)](https://pkg.go.dev/github.com/promovaweb/go-sdk/infra/storage)
 
-O pacote `storage` fornece uma abstração enxuta para armazenamento de arquivos e objetos em Go, construída apenas com a biblioteca padrão e `github.com/promovaweb/go-sdk/core/tenant`. Ele inclui normalização segura de chaves contra path traversal (`CleanKey`), uma implementação em memória thread-safe (`MemoryStore`) com cálculo automático de ETag em SHA-256 e limite de tamanho (`MaxBytes`), e um wrapper multi-tenant *fail-closed* (`TenantStore`).
-
----
-
-## Instalação e Dependências
-
-```bash
-go get github.com/promovaweb/go-sdk/infra/storage
-```
-
-- **Módulo:** `github.com/promovaweb/go-sdk/infra/storage`
-- **Versão mínima do Go:** `go 1.27`
-- **Dependências:** `github.com/promovaweb/go-sdk/core/tenant` e biblioteca padrão do Go.
+O pacote `storage` fornece uma abstração enxuta para armazenamento de arquivos e objetos em Go, construída apenas com a biblioteca padrão e `github.com/promovaweb/go-sdk/core/tenant`. Ele inclui normalização segura de chaves contra path traversal (`CleanKey`), uma implementação em memória *thread-safe* (`MemoryStore`) com cálculo automático de ETag em SHA-256 e limite de tamanho (`MaxBytes`), e um wrapper multi-tenant *fail-closed* (`TenantStore`).
 
 ---
 
@@ -45,7 +33,32 @@ Este projeto é aberto e gratuito. Obrigado às empresas que apoiam o trabalho d
 <!-- markdownlint-restore -->
 <!-- apoio:fim -->
 
-## Uso Básico com `MemoryStore`
+---
+
+## Instalação e Dependências
+
+```bash
+go get github.com/promovaweb/go-sdk/infra/storage
+```
+
+- **Módulo:** `github.com/promovaweb/go-sdk/infra/storage`
+- **Versão mínima do Go:** `go 1.27`
+- **Dependências:** `github.com/promovaweb/go-sdk/core/tenant` e biblioteca padrão do Go.
+
+---
+
+## Arquitetura e Segurança
+
+- **Anti-path traversal:** `CleanKey` rejeita barras iniciais, bytes nulos, barras invertidas e segmentos `..` (`ErrPathTraversal`).
+- **Multi-tenancy *fail-closed*:** `TenantStore` exige tenant válido via `tenant.FromContext(ctx)` e prefixa chaves com `<tenantID>/`, removendo o prefixo nas respostas.
+- **Limite de upload:** `PutOptions.MaxBytes` protege contra exaustão de memória/disco (`ErrTooLarge`).
+- **Integridade:** `MemoryStore` calcula ETag em SHA-256 automaticamente e faz cópia defensiva de bytes e metadados.
+
+---
+
+## Exemplos de Uso
+
+### 1. Uso Básico com `MemoryStore`
 
 ```go
 package main
@@ -63,7 +76,7 @@ func main() {
 	ctx := context.Background()
 	store := storage.NewMemoryStore()
 
-	info, err := store.Put(ctx, "docs/contrato.txt", strings.NewReader("conteudo do contrato"), storage.PutOptions{
+	info, err := store.Put(ctx, "docs/contrato.txt", strings.NewReader("conteudo"), storage.PutOptions{
 		ContentType: "text/plain",
 		Metadata:    map[string]string{"autor": "equipe"},
 		MaxBytes:    1024 * 1024,
@@ -73,85 +86,51 @@ func main() {
 	}
 	fmt.Printf("Salvo: %s (%d bytes, ETag=%s)\n", info.Key, info.Size, info.ETag)
 
-	rc, meta, err := store.Get(ctx, "docs/contrato.txt")
-	if err != nil {
-		panic(err)
-	}
+	rc, meta, _ := store.Get(ctx, "docs/contrato.txt")
 	defer rc.Close()
-
 	data, _ := io.ReadAll(rc)
 	fmt.Printf("Lido (%s): %s\n", meta.ContentType, string(data))
 }
 ```
 
----
-
-## Isolamento Multi-Tenant (*Fail-Closed*)
-
-O `TenantStore` exige um tenant válido no `context.Context` via `tenant.FromContext(ctx)`. Todas as chaves são prefixadas com `<tenantID>/` no store subjacente, e o prefixo é removido automaticamente nas respostas de `Put`, `Get`, `Stat` e `List`.
+### 2. Isolamento Multi-Tenant com `TenantStore`
 
 ```go
-package main
+base := storage.NewMemoryStore()
+store := storage.NewTenantStore(base)
+ctxAcme := tenant.MustWithTenant(context.Background(), "acme")
+ctxBeta := tenant.MustWithTenant(context.Background(), "beta")
 
-import (
-	"context"
-	"fmt"
-	"strings"
-
-	"github.com/promovaweb/go-sdk/infra/storage"
-	"github.com/promovaweb/go-sdk/core/tenant"
-)
-
-func main() {
-	base := storage.NewMemoryStore()
-	store := storage.NewTenantStore(base)
-
-	ctxAcme := tenant.MustWithTenant(context.Background(), "acme")
-	ctxBeta := tenant.MustWithTenant(context.Background(), "beta")
-
-	_, _ = store.Put(ctxAcme, "faturas/2027-01.pdf", strings.NewReader("pdf-acme"), storage.PutOptions{
-		ContentType: "application/pdf",
-	})
-
-	// O tenant "beta" não enxerga objetos do tenant "acme".
-	_, err := store.Stat(ctxBeta, "faturas/2027-01.pdf")
-	fmt.Println("Stat no tenant beta:", err) // storage: object not found
-
-	// Listagem no tenant "acme" devolve chaves sem o prefixo "acme/".
-	items, _ := store.List(ctxAcme, "faturas/")
-	for _, item := range items {
-		fmt.Println("Item em acme:", item.Key)
-	}
-}
+_, _ = store.Put(ctxAcme, "faturas/2027-01.pdf", strings.NewReader("pdf-acme"), storage.PutOptions{ContentType: "application/pdf"})
+_, err := store.Stat(ctxBeta, "faturas/2027-01.pdf") // ErrNotFound
+fmt.Println("Isolado:", err)
 ```
 
 ---
 
-## Referência da API
+## Referência Completa da API
 
-### Erros Sentinela
+- **Interfaces:** `Store` (`Put`, `Get`, `Stat`, `Delete`, `List`), `Signer` (`SignedURL`).
+- **Tipos:** `ObjectInfo` (`Key`, `Size`, `ContentType`, `ETag`, `Metadata`, `UpdatedAt`, `Clone()`), `PutOptions` (`ContentType`, `Metadata`, `MaxBytes`).
+- **Funções:** `CleanKey(key)`, `NewMemoryStore()`, `NewTenantStore(store)`.
+- **Erros sentinela:** `ErrNotFound`, `ErrInvalidKey`, `ErrPathTraversal`, `ErrTooLarge`.
 
-- **`ErrNotFound`**: o objeto solicitado não existe no armazenamento.
-- **`ErrInvalidKey`**: chave ou prefixo vazio, composto apenas de espaços, `.` ou contendo caractere nulo (`\x00`).
-- **`ErrPathTraversal`**: chave contém segmentos `..`, barra inicial (`/` ou `\`) ou barras invertidas (`\`).
-- **`ErrTooLarge`**: o conteúdo enviado em `Put` excede `PutOptions.MaxBytes`.
+---
 
-### Tipos e Interfaces
+## Migrations SQL
 
-- **`ObjectInfo`**: metadados de um objeto armazenado (`Key`, `Size`, `ContentType`, `ETag`, `Metadata`, `UpdatedAt`) e método `Clone() ObjectInfo` para cópia defensiva.
-- **`PutOptions`**: opções para `Put` (`ContentType`, `Metadata`, `MaxBytes`).
-- **`Store`**: contrato principal com `Put`, `Get`, `Stat`, `Delete` e `List`.
-- **`Signer`**: interface opcional com `SignedURL(ctx, key, method, ttl) (string, error)` para emissão de URLs pré-assinadas.
+Este módulo não possui `Migrations() fs.FS`.
 
-### Funções e Implementações
+---
 
-- **`CleanKey(key string) (string, error)`**: normaliza a chave (remove barras duplicadas e segmentos `.`) e rejeita chaves vazias, bytes nulos, barras iniciais e tentativas de path traversal (`..`).
-- **`NewMemoryStore() *MemoryStore`**: cria um store em memória seguro para uso concorrente (`sync.RWMutex`), com ETag em SHA-256, validação de `MaxBytes` e cópias defensivas de bytes e metadados.
-- **`NewTenantStore(store Store) *TenantStore`**: envolve qualquer `Store` aplicando isolamento por tenant *fail-closed* (retorna `tenant.ErrMissingTenant` quando não há tenant no contexto) e delega `SignedURL` quando o store subjacente implementa `Signer`.
+## Testes Offline
+
+```bash
+cd infra/storage && GOWORK=off go vet ./... && GOWORK=off go test -race -v ./...
+```
 
 ---
 
 ## Licença
 
-Licenciado sob a Licença MIT. Consulte o arquivo `LICENSE` na raiz do repositório.
-
+Licença MIT. Consulte o arquivo `LICENSE` na raiz do repositório.

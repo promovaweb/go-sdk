@@ -79,6 +79,19 @@ Valida o isolamento de todos os arquivos `go.mod` do monorepo:
 gosdk check --root .
 ```
 
+### `gosdk migrations <list|export>`
+
+Descobre e exporta migrations SQL (`migrations/*.sql`) dos módulos do monorepo:
+
+- `gosdk migrations list [--root <dir>] [--json]`: lista módulos com `migrations/*.sql`, arquivos ordenados e tabelas `CREATE TABLE` detectadas (texto ou array JSON).
+- `gosdk migrations export --modules <lista|all> --format <sql|laravel> --out <dir> [--root <dir>] [--prefix <YYYY_MM_DD_HHMMSS>]`: exporta em SQL puro com prefixo sequencial (`--format sql`) ou em migrations PHP do Laravel 11/12 (`--format laravel`, com `DB::unprepared` em `up()` e `DROP TABLE IF EXISTS` em ordem reversa em `down()`).
+
+```bash
+gosdk migrations list --root .
+gosdk migrations export --modules users,billing --format sql --out ./db/migrations
+gosdk migrations export --modules all --format laravel --out ./database/migrations --prefix 2026_05_01_120000
+```
+
 ## Códigos de saída e validação
 
 - Código `0`: comando concluído com sucesso.

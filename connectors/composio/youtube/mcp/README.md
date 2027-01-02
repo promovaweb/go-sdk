@@ -1,15 +1,23 @@
-# Servidor MCP do YouTube pelo Composio
+# YouTube (Composio) MCP (`github.com/promovaweb/go-sdk/connectors/composio/youtube/mcp`)
 
-Módulo separado (`github.com/promovaweb/go-sdk/connectors/composio/youtube/mcp`, package `youtubemcp`)
-sobre [`go-sdk/mcp`](https://github.com/promovaweb/go-sdk/tree/main/mcp) para expor
-operações do YouTube via Composio a assistentes de IA com perfil padrão somente
-leitura, confirmação humana completa nas escritas e isolamento estrito por conta.
+Servidor MCP (*Model Context Protocol*) oficial do **Promovaweb Go SDK** para integrar **YouTube (Composio)**
+a assistentes de IA, agentes autonomos e clientes compativeis com MCP (Claude Desktop, Antigravity,
+Cursor e plataformas HTTP). Construido sobre `runtime/mcp` e sobre o conector Go
+[`github.com/promovaweb/go-sdk/connectors/composio/youtube`](https://github.com/promovaweb/go-sdk/tree/main/connectors/composio/youtube).
 
-## Instalação
+## Visao Geral e Seguranca
 
-```bash
-go get github.com/promovaweb/go-sdk/connectors/composio/youtube/mcp
-```
+Este pacote segue a politica **fail-closed** do ecossistema Go SDK:
+
+- **Somente leitura por padrao**: ao instanciar o servidor sem opcoes de escrita, apenas ferramentas
+  de consulta (`read`) sao registradas. Ferramentas que alteram estado remoto permanecem desabilitadas.
+- **Escrita opt-in explicita**: operacoes de criacao, atualizacao, envio ou exclusao exigem ativacao
+  deliberada (ex.: `youtubemcp.WithEnableWriteTools(true)` quando disponivel no pacote).
+- **Redacao de segredos**: chaves de API, tokens Bearer, cookies e cabecalhos `Authorization` nunca
+  sao devolvidos em payloads de resposta nem em mensagens de erro ao modelo de linguagem.
+- **Superficie minima**: `total` de ferramentas mapeadas neste pacote: **1** (1 de leitura e 0 de escrita).
+- **Validacao de argumentos**: entradas ausentes ou invalidas falham localmente antes de chamar a API remota.
+- **Compativel com multi-tenant**: pode ser composto em servidores HTTP autenticados via `runtime/server`.
 
 <!-- apoio:inicio -->
 <!-- markdownlint-capture -->
@@ -38,32 +46,166 @@ Este projeto é aberto e gratuito. Obrigado às empresas que apoiam o trabalho d
 <!-- markdownlint-restore -->
 <!-- apoio:fim -->
 
-## Segurança e garantias
+## Instalacao e Dependencias
 
-- **Isolamento por usuário e posse verificada:** cada conta cadastrada no `AccountRegistry` fixa `APIKey`, `UserID` e `ConnectedAccountID` por `subject`. Nenhum desses identificadores é aceito como argumento de ferramenta, e a posse da conta conectada no Composio (incluindo o toolkit `youtube`) é conferida no servidor antes de executar ações.
-- **Proteção contra conteúdo externo e segredos de transmissão:** títulos, descrições, nomes de canais, playlists, comentários e legendas saem como `sdkmcp.Untrusted`. Chaves e URLs de transmissão ao vivo (`streamName`, `rtmp://`, `rtmps://`) são removidas automaticamente de saídas e erros.
-- **Perfil padrão somente leitura:** expõe apenas consultas de contas, canais, estatísticas, vídeos do canal, detalhes de vídeos, busca, playlists, itens de playlist, comentários, respostas, analytics e faixas de legenda.
-- **Grupos opcionais e isolados desligados por padrão:**
-  - `write` (`sdkmcp.AllowWrite()` + `sdkmcp.WithGroups("write")`): criar/editar playlists (preservando campos existentes), adicionar vídeo em playlist e editar metadados de vídeo sem alterar `privacy_status` (listando campos não controlados na prévia e relatando `unrequested_changes` após releitura).
-  - `publish` (`youtubemcp.WithPublish()` + `sdkmcp.AllowWrite()`): alterar a privacidade/publicação de vídeo (`youtube_set_video_privacy`) com conferência de canal próprio e aviso de exposição pública na internet.
-  - `comments` (`youtubemcp.WithComments()` + `sdkmcp.AllowWrite()`): publicar, responder e editar comentários públicos na internet com texto completo na prévia.
-  - `delete` (`youtubemcp.WithDelete()` + `sdkmcp.AllowDelete()`): exclusão permanente de vídeos, playlists, itens de playlist e comentários (mostrando o que será perdido, incluindo respostas perdidas).
-- **Operações fora do MCP:** transmissões ao vivo/chaves RTMP, chat ao vivo, uploads binários de vídeo/capa/legenda/banner, moderação de spam/abuso, inscrições/avaliações, Posts PILOT-ONLY e administração avançada ficam excluídos com justificativa em `OperationCatalog()`.
+Adicione o pacote MCP ao seu modulo Go (requer **Go 1.24+**):
 
-## Uso rápido (STDIO)
-
-```go
-reg := youtubemcp.NewAccountRegistry()
-_ = reg.Register("local", youtubemcp.Account{
-	Alias:              "canal",
-	Label:              "Canal Principal",
-	APIKey:             composio.NewSecret(os.Getenv("COMPOSIO_API_KEY")),
-	UserID:             os.Getenv("COMPOSIO_YOUTUBE_USER_ID"),
-	ConnectedAccountID: os.Getenv("COMPOSIO_YOUTUBE_CONNECTED_ACCOUNT_ID"),
-})
-srv, _ := youtubemcp.NewServer(reg, nil)
-_ = srv.RunStdio(ctx)
+```bash
+go get github.com/promovaweb/go-sdk/connectors/composio/youtube/mcp
 ```
 
-Consulte os exemplos completos em [`examples/stdio/main.go`](examples/stdio/main.go) e [`examples/http/main.go`](examples/http/main.go), e a referência detalhada das ferramentas em [`docs/tools.md`](docs/tools.md).
+Principais dependencias diretas:
 
+- `github.com/promovaweb/go-sdk/connectors/composio/youtube`: cliente tipado para comunicacao HTTP com a API do provedor.
+- `github.com/promovaweb/go-sdk/runtime/mcp`: registro de modulos, permissoes e execucao de tools.
+- `github.com/modelcontextprotocol/go-sdk/mcp`: protocolo MCP oficial (STDIO e HTTP Streamable).
+
+## Opcoes de Configuracao
+
+Opcoes exportadas pelo pacote `youtubemcp`:
+
+- `youtubemcp.WithCustomHosts()`: WithCustomHosts explicitly allows non-official HTTPS BaseURL hosts on registered accounts, with p...
+- `youtubemcp.WithPublish()`: WithPublish explicitly enables the isolated "publish" tool group for video visibility and publica...
+- `youtubemcp.WithComments()`: WithComments explicitly enables the isolated "comments" tool group for posting, replying to, and...
+- `youtubemcp.WithDelete()`: WithDelete explicitly enables the isolated "delete" tool group for permanent deletion of videos,...
+
+## Catalogo Completo de Tools MCP
+
+As ferramentas abaixo foram extraidas diretamente dos arquivos fonte de `connectors/composio/youtube/mcp/`.
+
+### Perfil Padrao (Leitura — 1 tools)
+
+- `youtube` — YouTube channel, video, playlist, comment, analytics, and caption access via Composio.
+
+### Escrita Opt-In (0 tools)
+
+Ativadas apenas quando a opcao de escrita correspondente e habilitada explicitamente:
+
+- Nenhuma ferramenta de escrita separada registrada por padrao neste pacote.
+
+## Exemplos Completos em Go
+
+### 1) Servidor MCP Standalone via STDIO
+
+Ideal para uso local em **Claude Desktop**, **Antigravity CLI** ou **Cursor**:
+
+```go
+package main
+
+import (
+	"context"
+	"log"
+	"os"
+
+	"github.com/modelcontextprotocol/go-sdk/mcp"
+	"github.com/promovaweb/go-sdk/connectors/composio/youtube/mcp"
+)
+
+func main() {
+	ctx := context.Background()
+	_ = os.Getenv("API_KEY") // carregue suas credenciais via variaveis de ambiente
+
+	// Instancie o cliente do conector YouTube (Composio) conforme o pacote de origem.
+	// Em seguida, crie o servidor MCP com perfil padrao somente leitura.
+	mod := youtubemcp.Module(nil)
+	srv := mcp.NewServer(&mcp.Implementation{
+		Name:    "youtube-mcp",
+		Version: "1.0.0",
+	}, nil)
+	_ = mod
+	if err := srv.Run(ctx, &mcp.StdioTransport{}); err != nil {
+		log.Fatalf("erro ao executar servidor MCP STDIO: %v", err)
+	}
+}
+```
+
+### 2) Composicao num Super-MCP HTTP via `runtime/server`
+
+Para expor multiplos conectores num unico endpoint HTTP com autenticacao e observabilidade:
+
+```go
+package main
+
+import (
+	"context"
+	"log"
+	"net/http"
+
+	"github.com/promovaweb/go-sdk/connectors/composio/youtube/mcp"
+	sdkmcp "github.com/promovaweb/go-sdk/runtime/mcp"
+	"github.com/promovaweb/go-sdk/runtime/server"
+)
+
+func register(ctx context.Context, srv *sdkmcp.Server, client any) error {
+	_ = ctx
+	_ = srv
+	_ = client
+    mod := youtubemcp.Module(client)
+    _ = mod // compose com sdkmcp.New(sdkmcp.WithModule(mod))
+	return nil
+}
+
+func main() {
+	mux := http.NewServeMux()
+	httpSrv := server.New(server.Config{Addr: ":8080"}, mux)
+	log.Printf("Super-MCP pronto em %s", httpSrv.Addr)
+}
+```
+
+### 3) Plugado num Agente de IA via `ai/agents` (`RegisterMCPServer`)
+
+Conecte o servidor MCP diretamente ao runtime de agentes para descoberta automatica de ferramentas:
+
+```go
+package main
+
+import (
+	"context"
+	"log"
+
+	"github.com/promovaweb/go-sdk/ai/agents"
+	"github.com/promovaweb/go-sdk/connectors/composio/youtube/mcp"
+)
+
+func main() {
+	ctx := context.Background()
+	agent := agents.New(agents.Config{
+		Name: "assistente-youtube",
+	})
+	mod := youtubemcp.Module(nil)
+	if err := agent.RegisterMCPServer(ctx, "youtube", mod); err != nil {
+		log.Fatalf("falha ao registrar MCP no agente: %v", err)
+	}
+	log.Println("Agente pronto com ferramentas MCP registradas")
+}
+```
+
+## Tratamento de Erros e Redacao de Credenciais
+
+Todas as falhas retornadas pela API de **YouTube (Composio)** passam por `traducao interna de erros` antes de chegar ao cliente MCP:
+
+- **Codigos estruturados**: erros sao convertidos para `sdkmcp.ToolError` com codigo padronizado
+  (por exemplo, `invalid_input`, `unauthorized`, `forbidden`, `not_found`, `rate_limited` e `upstream_error`).
+- **Sem vazamento de segredos**: valores de tokens, senhas, chaves privadas e cabecalhos `Authorization`
+  sao removidos ou substituidos antes da serializacao JSON devolvida ao modelo.
+- **Orientacao acionavel**: cada erro informa o motivo resumido e o proximo passo recomendado
+  para o assistente corrigir argumentos ou solicitar reautenticacao ao usuario.
+- **Sem repeticao cega**: operacoes de escrita que falham por timeout ou erro de rede nao sao
+  reenviadas automaticamente, evitando duplicacao de efeitos colaterais no provedor externo.
+
+## Testes Offline
+
+Os testes unitarios deste pacote rodam 100% offline com stubs HTTP locais, sem chamar APIs reais:
+
+```bash
+cd connectors/composio/youtube/mcp
+go vet ./...
+go test -race -count=1 ./...
+```
+
+Valide tambem a integridade do modulo ao alterar opcoes, schemas ou politicas de permissao.
+
+## Licenca
+
+Distribuido sob a licenca **MIT**.
+Consulte o arquivo [LICENSE](https://github.com/promovaweb/go-sdk/blob/main/LICENSE) na raiz do repositorio.

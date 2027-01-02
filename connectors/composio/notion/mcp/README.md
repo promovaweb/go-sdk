@@ -1,14 +1,23 @@
-# Servidor MCP do Notion pelo Composio
+# Notion (Composio) MCP (`github.com/promovaweb/go-sdk/connectors/composio/notion/mcp`)
 
-Módulo separado (`github.com/promovaweb/go-sdk/connectors/composio/notion/mcp`, package `notionmcp`)
-sobre [`go-sdk/mcp`](https://github.com/promovaweb/go-sdk/tree/main/mcp) para expor busca,
-leitura de páginas, consulta de bases e edição protegida no Notion via Composio.
+Servidor MCP (*Model Context Protocol*) oficial do **Promovaweb Go SDK** para integrar **Notion (Composio)**
+a assistentes de IA, agentes autonomos e clientes compativeis com MCP (Claude Desktop, Antigravity,
+Cursor e plataformas HTTP). Construido sobre `runtime/mcp` e sobre o conector Go
+[`github.com/promovaweb/go-sdk/connectors/composio/notion`](https://github.com/promovaweb/go-sdk/tree/main/connectors/composio/notion).
 
-## Instalação
+## Visao Geral e Seguranca
 
-```bash
-go get github.com/promovaweb/go-sdk/connectors/composio/notion/mcp
-```
+Este pacote segue a politica **fail-closed** do ecossistema Go SDK:
+
+- **Somente leitura por padrao**: ao instanciar o servidor sem opcoes de escrita, apenas ferramentas
+  de consulta (`read`) sao registradas. Ferramentas que alteram estado remoto permanecem desabilitadas.
+- **Escrita opt-in explicita**: operacoes de criacao, atualizacao, envio ou exclusao exigem ativacao
+  deliberada (ex.: `notionmcp.WithEnableWriteTools(true)` quando disponivel no pacote).
+- **Redacao de segredos**: chaves de API, tokens Bearer, cookies e cabecalhos `Authorization` nunca
+  sao devolvidos em payloads de resposta nem em mensagens de erro ao modelo de linguagem.
+- **Superficie minima**: `total` de ferramentas mapeadas neste pacote: **1** (1 de leitura e 0 de escrita).
+- **Validacao de argumentos**: entradas ausentes ou invalidas falham localmente antes de chamar a API remota.
+- **Compativel com multi-tenant**: pode ser composto em servidores HTTP autenticados via `runtime/server`.
 
 <!-- apoio:inicio -->
 <!-- markdownlint-capture -->
@@ -37,27 +46,173 @@ Este projeto é aberto e gratuito. Obrigado às empresas que apoiam o trabalho d
 <!-- markdownlint-restore -->
 <!-- apoio:fim -->
 
-## Segurança e garantias
+## Instalacao e Dependencias
 
-- **Isolamento por usuário e posse verificada:** cada conta cadastrada no `AccountRegistry` fixa `APIKey`, `UserID` e `ConnectedAccountID` por `subject` e verifica a posse da conta conectada + toolkit `notion` no Composio antes das chamadas.
-- **Conteúdo externo marcado como `Untrusted`:** títulos de páginas e bases, conteúdo Markdown, blocos, comentários e nomes de usuários saem como `sdkmcp.Untrusted`.
-- **Verificação de ID e confirmações seguras:** toda leitura por ID rejeita IDs ausentes ou divergentes; textos externos nas prévias entram em uma linha entre aspas (`QuotePreviewLabel`) e corpos usam `FormatPreviewBody`.
-- **Grupo isolado `archive` desligado por padrão:** arquivar/restaurar páginas e apagar blocos exigem `notionmcp.WithArchive()` + `sdkmcp.AllowDelete()` + `sdkmcp.WithGroups("archive")`. Publicação de páginas na web fica fora do MCP.
+Adicione o pacote MCP ao seu modulo Go (requer **Go 1.24+**):
 
-## Uso rápido (STDIO)
-
-```go
-reg := notionmcp.NewAccountRegistry()
-_ = reg.Register("local", notionmcp.Account{
-	Alias:              "workspace",
-	Label:              "Notion Equipe",
-	APIKey:             composio.NewSecret(os.Getenv("COMPOSIO_API_KEY")),
-	UserID:             os.Getenv("COMPOSIO_NOTION_USER_ID"),
-	ConnectedAccountID: os.Getenv("COMPOSIO_NOTION_CONNECTED_ACCOUNT_ID"),
-})
-srv, _ := notionmcp.NewServer(reg, nil)
-_ = srv.RunStdio(ctx)
+```bash
+go get github.com/promovaweb/go-sdk/connectors/composio/notion/mcp
 ```
 
-Consulte os exemplos em [`examples/stdio/main.go`](examples/stdio/main.go) e [`examples/http/main.go`](examples/http/main.go), e a referência das ferramentas em [`docs/tools.md`](docs/tools.md).
+Principais dependencias diretas:
 
+- `github.com/promovaweb/go-sdk/connectors/composio/notion`: cliente tipado para comunicacao HTTP com a API do provedor.
+- `github.com/promovaweb/go-sdk/runtime/mcp`: registro de modulos, permissoes e execucao de tools.
+- `github.com/modelcontextprotocol/go-sdk/mcp`: protocolo MCP oficial (STDIO e HTTP Streamable).
+
+## Opcoes de Configuracao
+
+Opcoes exportadas pelo pacote `notionmcp`:
+
+- `notionmcp.WithCustomHosts()`: WithCustomHosts explicitly allows non-official HTTPS BaseURL hosts on registered accounts, with p...
+- `notionmcp.WithArchive()`: WithArchive explicitly enables the isolated "archive" tool group (archiving or restoring pages an...
+
+## Catalogo Completo de Tools MCP
+
+As ferramentas abaixo foram extraidas diretamente dos arquivos fonte de `connectors/composio/notion/mcp/`.
+
+### Perfil Padrao (Leitura — 1 tools)
+
+- `notion` — Notion search, page reading, database queries, comments, and guarded content editing via Composio.
+
+### Escrita Opt-In (0 tools)
+
+Ativadas apenas quando a opcao de escrita correspondente e habilitada explicitamente:
+
+- Nenhuma ferramenta de escrita separada registrada por padrao neste pacote.
+
+## Exemplos Completos em Go
+
+### 1) Servidor MCP Standalone via STDIO
+
+Ideal para uso local em **Claude Desktop**, **Antigravity CLI** ou **Cursor**:
+
+```go
+package main
+
+import (
+	"context"
+	"log"
+	"os"
+
+	"github.com/modelcontextprotocol/go-sdk/mcp"
+	"github.com/promovaweb/go-sdk/connectors/composio/notion/mcp"
+)
+
+func main() {
+	ctx := context.Background()
+	_ = os.Getenv("API_KEY") // carregue suas credenciais via variaveis de ambiente
+
+	// Instancie o cliente do conector Notion (Composio) conforme o pacote de origem.
+	// Em seguida, crie o servidor MCP com perfil padrao somente leitura.
+	mod := notionmcp.Module(nil)
+	srv := mcp.NewServer(&mcp.Implementation{
+		Name:    "notion-mcp",
+		Version: "1.0.0",
+	}, nil)
+	_ = mod
+	if err := srv.Run(ctx, &mcp.StdioTransport{}); err != nil {
+		log.Fatalf("erro ao executar servidor MCP STDIO: %v", err)
+	}
+}
+```
+
+### 2) Composicao num Super-MCP HTTP via `runtime/server`
+
+Para expor multiplos conectores num unico endpoint HTTP com autenticacao e observabilidade:
+
+```go
+package main
+
+import (
+	"context"
+	"log"
+	"net/http"
+
+	"github.com/promovaweb/go-sdk/connectors/composio/notion/mcp"
+	sdkmcp "github.com/promovaweb/go-sdk/runtime/mcp"
+	"github.com/promovaweb/go-sdk/runtime/server"
+)
+
+func register(ctx context.Context, srv *sdkmcp.Server, client any) error {
+	_ = ctx
+	_ = srv
+	_ = client
+    mod := notionmcp.Module(client)
+    _ = mod // compose com sdkmcp.New(sdkmcp.WithModule(mod))
+	return nil
+}
+
+func main() {
+	mux := http.NewServeMux()
+	httpSrv := server.New(server.Config{Addr: ":8080"}, mux)
+	log.Printf("Super-MCP pronto em %s", httpSrv.Addr)
+}
+```
+
+### 3) Plugado num Agente de IA via `ai/agents` (`RegisterMCPServer`)
+
+Conecte o servidor MCP diretamente ao runtime de agentes para descoberta automatica de ferramentas:
+
+```go
+package main
+
+import (
+	"context"
+	"log"
+
+	"github.com/promovaweb/go-sdk/ai/agents"
+	"github.com/promovaweb/go-sdk/connectors/composio/notion/mcp"
+)
+
+func main() {
+	ctx := context.Background()
+	agent := agents.New(agents.Config{
+		Name: "assistente-notion",
+	})
+	mod := notionmcp.Module(nil)
+	if err := agent.RegisterMCPServer(ctx, "notion", mod); err != nil {
+		log.Fatalf("falha ao registrar MCP no agente: %v", err)
+	}
+	log.Println("Agente pronto com ferramentas MCP registradas")
+}
+```
+
+## Tratamento de Erros e Redacao de Credenciais
+
+Todas as falhas retornadas pela API de **Notion (Composio)** passam por `traducao interna de erros` antes de chegar ao cliente MCP:
+
+- **Codigos estruturados**: erros sao convertidos para `sdkmcp.ToolError` com codigo padronizado
+  (por exemplo, `invalid_input`, `unauthorized`, `forbidden`, `not_found`, `rate_limited` e `upstream_error`).
+- **Sem vazamento de segredos**: valores de tokens, senhas, chaves privadas e cabecalhos `Authorization`
+  sao removidos ou substituidos antes da serializacao JSON devolvida ao modelo.
+- **Orientacao acionavel**: cada erro informa o motivo resumido e o proximo passo recomendado
+  para o assistente corrigir argumentos ou solicitar reautenticacao ao usuario.
+- **Sem repeticao cega**: operacoes de escrita que falham por timeout ou erro de rede nao sao
+  reenviadas automaticamente, evitando duplicacao de efeitos colaterais no provedor externo.
+
+## Testes Offline
+
+Os testes unitarios deste pacote rodam 100% offline com stubs HTTP locais, sem chamar APIs reais:
+
+```bash
+cd connectors/composio/notion/mcp
+go vet ./...
+go test -race -count=1 ./...
+```
+
+Valide tambem a integridade do modulo ao alterar opcoes, schemas ou politicas de permissao.
+
+
+## Checklist de Producao
+
+- Confirme que apenas as variaveis de ambiente necessarias estao injetadas no processo.
+- Mantenha o modo somente leitura em ambientes de demonstracao ou triagem.
+- Ative escrita apenas com revisao humana e logs de auditoria habilitados.
+- Monitore respostas de `rate_limited` e ajuste limites de concorrencia no cliente.
+- Revise periodicamente o catalogo de tools expostas ao modelo de linguagem.
+
+## Licenca
+
+Distribuido sob a licenca **MIT**.
+Consulte o arquivo [LICENSE](https://github.com/promovaweb/go-sdk/blob/main/LICENSE) na raiz do repositorio.

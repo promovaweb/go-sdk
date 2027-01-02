@@ -1,53 +1,85 @@
-# Módulo `ai/filesearch/gemini`
+# `ai/filesearch/gemini` — RAG Gerenciado com Gemini File Search
 
-O módulo `github.com/promovaweb/go-sdk/ai/filesearch/gemini` (pacote `gemini`) fornece a camada completa de integração com a **Gemini File Search API** (RAG / busca vetorial gerenciada) e persistência local dos metadados dos documentos enviados, com isolamento multi-tenant fail-closed via `core/tenant` e zero dependências externas.
+## Visão Geral e Casos de Uso
 
-## Instalação e Dependências
+O pacote `ai/filesearch/gemini` fornece cliente HTTP e camada de persistência de metadados para a **Gemini File Search API** (RAG/busca vetorial gerenciada), com **isolamento multi-tenant *fail-closed*** via `core/tenant`, deduplicação por SHA-256, citações de grounding (`Citation`) e contabilidade de tokens em inteiros (`Usage`).
+
+- **Termfy Go**: indexa documentação local e realiza consultas RAG com citações verificáveis.
+- **Full-Stack Go**: isola `File Search Stores` e documentos por tenant no `MetadataStore`.
+- **Laravel Go**: evita reupload de arquivos idênticos usando `UploadResult.Deduplicated`.
+
+## Instalação
 
 ```bash
 go get github.com/promovaweb/go-sdk/ai/filesearch/gemini
 ```
 
-- **Import path:** `github.com/promovaweb/go-sdk/ai/filesearch/gemini`
-- **Go:** `1.27+`
-- **Dependências:** `github.com/promovaweb/go-sdk/core/tenant` e biblioteca padrão do Go (`database/sql`, `net/http`, `crypto/sha256`).
+Dependência interna: `github.com/promovaweb/go-sdk/core/tenant`.
 
----
+## Arquitetura e Segurança
 
-## Configuração e Opções
+- **Isolamento multi-tenant *fail-closed***: todos os documentos carregam `TenantID`; operações respeitam o tenant ativo no `context.Context`.
+- **Redação da `APIKey`**: `APIError` nunca expõe a chave de API nas mensagens de erro.
+- **Deduplicação por conteúdo**: calcula `SHA256` dos bytes enviados para evitar indexação duplicada.
+- **Cópias defensivas**: `Document.Clone()` clona o mapa `Metadata` para uso concorrente seguro.
 
-`gemini.New(cfg, store, opts...)` cria um `*gemini.Client` seguro para uso concorrente:
+## Exemplos Completos de Código em Go
 
-- **`Config.APIKey`**: chave da Gemini API (obrigatória; redigida automaticamente em `*gemini.APIError`).
-- **`Config.BaseURL`**: endpoint base opcional (padrão `https://generativelanguage.googleapis.com`).
-- **`Config.DefaultModel`**: modelo padrão usado em `Query` (padrão `gemini-2.5-flash`).
-- **`WithHTTPClient(*http.Client)`**: injeta um cliente HTTP customizado.
-- **`WithClock(func() time.Time)`**: injeta função de relógio para timestamps determinísticos.
+### Exemplo 1: Estrutura de upload e consulta RAG
 
----
+```go
+package main
 
-## Persistência de Metadados (`MetadataStore`)
+import (
+	"fmt"
 
-- **`MemoryMetadataStore`**: armazenamento em memória thread-safe com isolamento estrito por `TenantID`.
-- **`SQLMetadataStore`**: armazenamento sobre `*sql.DB` com `EnsureSchema(ctx)` criando a tabela `ai_filesearch_documents` (`id`, `tenant_id`, `store_name`, `remote_file_name`, `display_name`, `mime_type`, `size_bytes`, `sha256`, `status`, `metadata_json`, `created_at`, `updated_at`) e índice `(tenant_id, store_name, sha256)`.
+	"github.com/promovaweb/go-sdk/ai/filesearch/gemini"
+)
 
----
+func main() {
+	upload := gemini.UploadRequest{
+		StoreName:   "fileSearchStores/demo",
+		DisplayName: "manual.md",
+		MIMEType:    "text/markdown",
+		Data:        []byte("# Manual\nUse core/tenant para isolamento."),
+		Metadata:    map[string]string{"category": "docs"},
+	}
 
-## Operações Suportadas (Fail-Closed por Tenant)
+	query := gemini.QueryRequest{
+		Model:      gemini.DefaultModel,
+		Prompt:     "Qual pacote usar para isolamento multi-tenant?",
+		StoreNames: []string{"fileSearchStores/demo"},
+	}
 
-Todas as operações validam o contexto via `tenant.Require(ctx)`:
+	fmt.Println("upload:", upload.DisplayName, "query model:", query.Model)
+}
+```
 
-- **`CreateStore(ctx, displayName)`**: cria um File Search Store remoto (`POST /v1beta/fileSearchStores`).
-- **`DeleteStore(ctx, storeName, force)`**: remove um File Search Store remoto (`DELETE /v1beta/{storeName}`).
-- **`UploadDocument(ctx, req)`**: calcula o `SHA-256` do conteúdo, evita reenvio se já existir para o mesmo `(tenant, store)`, envia via `multipart/related` para `:uploadToFileSearchStore` e persiste os metadados no `MetadataStore`.
-- **`ListDocuments(ctx, filter)`**: consulta o `MetadataStore` com filtros por `StoreName`, `Status`, `SHA256`, `Limit` e `Offset`.
-- **`DeleteDocument(ctx, id)`**: remove o arquivo remoto na Gemini API e exclui o registro local.
-- **`Query(ctx, req)`**: executa `POST /v1beta/models/{model}:generateContent` com a ferramenta `file_search` apontando para os stores do tenant e extrai `Text`, `Citations` (grounding chunks e confiança) e `Usage`.
+## Referência Completa da API
 
----
+### Constantes, status e erros sentinela
+
+- `DefaultBaseURL = "https://generativelanguage.googleapis.com"`.
+- `DefaultModel = "gemini-2.5-flash"`.
+- `DefaultMIMEType = "application/octet-stream"`.
+- `DocumentStatus`: `StatusPending`, `StatusActive`, `StatusFailed`, `StatusDeleted`.
+- `ErrEmptyAPIKey`, `ErrNilStore`, `ErrNotFound`, `ErrInvalidRequest`, `ErrNoStores`.
+
+### Tipos principais
+
+- `Document`: `{ID, TenantID, StoreName, RemoteFileName, DisplayName, MIMEType, SizeBytes, SHA256, Status, Metadata, CreatedAt, UpdatedAt}` com `Clone()`.
+- `ListFilter`: `{StoreName, Status, SHA256, Limit, Offset}`.
+- `Store`: `{Name, DisplayName, CreateTime, UpdateTime}`.
+- `UploadRequest`, `UploadResult` (`{Document, Deduplicated}`).
+- `QueryRequest`, `QueryResponse` (`{Text, Model, Citations, Usage}`).
+- `Citation`: `{Title, URI, Text, StoreName, DocumentName, Confidence}`.
+- `Usage`: `{PromptTokens, CandidatesTokens, TotalTokens}`.
+- `APIError`: `{StatusCode, Code, Message, Err}` com `Error()`.
 
 ## Testes Offline
 
 ```bash
-cd ai/filesearch/gemini && GOWORK=off go vet ./... && GOWORK=off go test -race -v ./...
+cd ai && go test -race ./filesearch/gemini/...
 ```
+
+- Use o `MetadataStore` em memória (`store.go`) e `httptest.NewServer` para testar upload, deduplicação por SHA-256, isolamento entre tenants e citações de grounding.

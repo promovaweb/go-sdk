@@ -1,10 +1,6 @@
-
 # Usar `vault`
 
-O módulo `github.com/promovaweb/go-sdk/core/vault` armazena credenciais cifradas em
-disco com AES-256-GCM, gerencia a chave mestra (arquivo com permissão `0600` ou
-variável de ambiente), oferece rotação atômica de chave e leitura/escrita de
-`settings.toml`.
+O módulo `github.com/promovaweb/go-sdk/core/vault` reúne resolução segura de caminhos de aplicação (`Paths`), cofre de credenciais cifrado com AES-256-GCM (`Store`), rotação atômica de chave mestra e persistência de configurações `settings.toml` validadas por schema (`SettingsStore`).
 
 ## Instalação
 
@@ -12,63 +8,92 @@ variável de ambiente), oferece rotação atômica de chave e leitura/escrita de
 go get github.com/promovaweb/go-sdk/core/vault
 ```
 
-## Inicialização de caminhos e cofre
+## Quando usar e integrações recomendadas
 
-Crie os caminhos da aplicação com `vault.NewPaths` e abra o cofre com
-`vault.NewStore`. O nome de cada credencial passa por `ValidateName`
-(`[a-z0-9][a-z0-9_.-]{0,63}`), e chaves com prefixo `@` (`ReservedPrefix`) são
-reservadas para estado interno.
+Use `core/vault` para armazenar segredos locais com permissão `0600` em disco e manter configurações não sensíveis separadas em `settings.toml`.
+
+- **`runtime/cli`**: combine com comandos de status, credenciais e configuração; nunca exiba segredos brutos — use sempre `vault.Mask(secret)`.
+- **`runtime/tui`**: use `ctx.Secret` para entrada mascarada de chaves e `store.Status()` para resumos seguros sem expor valores.
+
+## Exemplo completo de uso
 
 ```go
 package main
 
 import (
 	"fmt"
+	"log"
 
 	"github.com/promovaweb/go-sdk/core/vault"
 )
 
 func main() {
-	paths := vault.NewPaths("myapp", "MYAPP")
-	store := vault.NewStore(paths)
-
-	if err := store.Set("api_token", "sk_live_secret_value"); err != nil {
-		panic(err)
-	}
-
-	secret, ok, err := store.Get("api_token")
+	paths, err := vault.NewPaths("myapp", vault.WithEnvPrefix("MYAPP"))
 	if err != nil {
-		panic(err)
+		log.Fatal(err)
 	}
-	if ok {
-		fmt.Println("masked:", vault.Mask(secret))
+
+	store := vault.NewStore(paths)
+	if err := store.Set("api_token", "sk_live_secret_value"); err != nil {
+		log.Fatal(err)
 	}
+
+	val, err := store.Get("api_token")
+	if err != nil {
+		log.Fatal(err)
+	}
+	fmt.Println("Token mascarado:", vault.Mask(val))
+
+	// Credencial separada por perfil.
+	_ = store.SetForProfile("prod", "webhook_secret", "whsec_abcdef123456")
+	status := store.Status()
+	fmt.Printf("cofre=%s origem=%s total=%d\n", status.File, status.MasterKeySource, status.Count)
 }
 ```
 
-Para credenciais separadas por perfil ou conta, monte a chave canônica com
-`vault.ProfileKey(profile, name)`.
+## Principais tipos, opções `With*` e métodos
 
-## Chave mestra e rotação
+### Criptografia
 
-- `store.MasterKeySource()` informa sem criar arquivos se a chave vem de variável de ambiente (`MasterKeyEnv`), do arquivo `master.key` (`MasterKeyFile`) ou ainda não existe (`MasterKeyNone`).
-- `store.Status()` devolve `StatusInfo` (caminho, existência, origem da chave, quantidade e nomes das chaves) sem expor nenhum segredo.
-- `store.RotateMasterKey()` gera uma nova chave mestra de 32 bytes, recifra o cofre de forma atômica com trava de arquivo e devolve `RotateResult`.
+- `KeySize` (`32`), `EncryptedEnvelope` (`Version`, `Algorithm`, `IV`, `Tag`, `Data`)
+- `GenerateKey`, `ParseHexKey`, `DeriveKey`, `Encrypt`, `Decrypt`, `IsValidEnvelope`, `Mask`
 
-## Mascaramento seguro (`Mask`)
+### Caminhos (`Paths`)
 
-Nunca imprima, registre em log ou devolva em erro o valor bruto de uma
-credencial. Use sempre `vault.Mask(secret)` ao exibir resumos em CLI, TUI, logs
-ou respostas JSON.
+- `NewPaths(appName, opts...)`, `WithEnvPrefix`, `WithBaseDir`, `WithXDG`
+- `AppName`, `EnvPrefix`, `HomeEnvVar`, `MasterKeyEnvVar`, `BaseDir`
+- `SettingsPath`, `LegacySettingsPath`, `CredentialsPath`, `MasterKeyPath`, `EnsureBaseDir`
 
-## Configuração com `settings.toml`
+### Cofre (`Store`)
 
-O pacote também gerencia configurações não sensíveis no arquivo `settings.toml`
-no diretório da aplicação, mantendo segredos exclusivamente no cofre cifrado e
-preferências legíveis em TOML.
+- `NewStore(paths)`, `ReservedPrefix` (`"@"`), `MasterKeySource` (`MasterKeyEnv`, `MasterKeyFile`, `MasterKeyNone`)
+- `StatusInfo`, `RotateResult`, `Data`, `IsReserved`, `ValidateName` (`^[a-z0-9][a-z0-9_.-]{0,63}$`), `ProfileKey(profile, name)`
+- `MasterKeySource()`, `KeyFromEnv()`, `MasterKey(createIfMissing, ignoreEnv)`, `WithLock(fn)`, `RotateMasterKey(fromEnv)`
+- `Read`, `Write`, `Update`, `Set`, `Get`, `Remove`, `List`, `Clear`, `Status`
+- `SetForProfile`, `GetForProfile`, `RemoveForProfile`, `ListForProfile`, `ListProfiles`, `RemoveProfile`
 
-## Boas práticas e testes
+### Configurações (`SettingsStore`)
 
-- Mantenha segredos no `Store` cifrado e nunca os grave em `settings.toml`.
-- Em testes automatizados, aponte `Paths` para `t.TempDir()` e nunca leia o diretório real do usuário.
-- Teste criação de chave, leitura/escrita concorrente, rotação de chave mestra, mascaramento e tratamento de chave inválida 100% offline.
+- `NewSettingsStore(paths, schema...)`, `SettingType` (`SettingString`, `SettingNumber`, `SettingBoolean`, `SettingEnum`)
+- `SettingDefinition`, `Settings`, `FlatEntry`, `Schema`, `DefinitionOf`, `Defaults`, `Validate`, `ConvertValue`, `MigrateLegacy`
+- `Read`, `Write`, `Set`, `ParseTOML`, `StringifyTOML`, `GetPath`, `SetPath`, `RemovePath`, `Flatten`
+
+## Precedência de caminhos e segurança
+
+- **Precedência de `Paths`**: `WithBaseDir` > `$<PREFIX>_HOME` > XDG (`$XDG_CONFIG_HOME/<app>` ou `~/.config/<app>`) > `~/.<app>` (permissão `0700`).
+- **Envelope v1**: `credentials.json` usa AES-256-GCM (IV de 12 bytes, tag de 16 bytes), lock exclusivo (`credentials.json.lock`) e escrita atômica (`0600`).
+- **Rotação**: `RotateMasterKey(fromEnv)` recifra o cofre atomicamente e executa rollback se falhar (`ErrRollbackFailed`).
+- **Separação**: mantenha segredos exclusivamente no `Store` cifrado e preferências legíveis em `settings.toml`.
+
+## Erros sentinela
+
+`ErrInvalidAppName`, `ErrInvalidName`, `ErrEmptyValue`, `ErrNotFound`, `ErrMissingMasterKey`, `ErrInvalidMasterKey`, `ErrDecryptionFailed`, `ErrInvalidEnvelope`, `ErrVaultLocked`, `ErrVaultNotFound`, `ErrRollbackFailed`, `ErrInvalidSettings`.
+
+## Testes offline
+
+Aponte `Paths` para `t.TempDir()` com `vault.WithBaseDir(t.TempDir())` para nunca ler o diretório real do usuário e valide com `go test -race ./core/vault/...`.
+
+## Links
+
+- README: https://github.com/promovaweb/go-sdk/blob/main/core/vault/README.md
+- Guia completo: https://github.com/promovaweb/go-sdk/blob/main/docs/modules/vault.md

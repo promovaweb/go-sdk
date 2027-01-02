@@ -1,10 +1,22 @@
 # `modules/comments`: Comentários Polimórficos Multi-Tenant
 
-[![Go Reference](https://pkg.go.dev/badge/github.com/promovaweb/go-sdk/modules/comments.svg)](https://pkg.go.dev/badge/github.com/promovaweb/go-sdk/modules/comments)
+[![Go Reference](https://pkg.go.dev/badge/github.com/promovaweb/go-sdk/modules/comments.svg)](https://pkg.go.dev/github.com/promovaweb/go-sdk/modules/comments)
+[![Licença MIT](https://img.shields.io/github/license/promovaweb/go-sdk)](../../LICENSE)
 
-O módulo `modules/comments` oferece um motor completo de comentários polimórficos multi-tenant, com renderização Markdown segura anti-XSS em stdlib pura, threads com rastreamento de `ParentID`/`RootID` e `ReplyCount`, extração de menções `@usuario`, reações idempotentes, histórico de edições (`EditHistory`), exclusão lógica (`SoftDelete`) preservando threads, anexos de mídia com `AttachmentUploader`, migrações SQL embarcadas (`Migrations() fs.FS`) e persistência em memória (`MemoryStore`) ou SQL (`SQLStore` sobre `*sql.DB`, zero CGO).
+O módulo `modules/comments` oferece um motor completo de comentários
+polimórficos multi-tenant em Go puro. Inclui renderização Markdown segura
+anti-XSS em stdlib pura, threads com rastreamento de `ParentID`/`RootID` e
+`ReplyCount`, extração de menções `@usuario`, reações idempotentes, histórico
+de edições (`EditHistory`), exclusão lógica (`SoftDelete`) preservando threads,
+anexos de mídia com `AttachmentUploader`, migrações SQL embarcadas e
+persistência em memória ou `*sql.DB` (zero CGO).
 
-Todas as operações de `Service` são fail-closed em relação ao tenant: sem um identificador válido no `context.Context` via `tenant.Require`, o serviço retorna `tenant.ErrMissingTenant`.
+Use este módulo quando sua aplicação precisar de:
+
+- Discussões encadeadas anexadas a qualquer entidade (`task`, `deal`, `post`, etc.).
+- Renderização Markdown segura sem risco de XSS em comentários de usuários.
+- Notificações por menção `@usuario` via `runtime/events.Bus`.
+- Resolução, fixação (`Pin`) e histórico auditável de edições.
 
 ---
 
@@ -37,17 +49,56 @@ Este projeto é aberto e gratuito. Obrigado às empresas que apoiam o trabalho d
 
 ## Instalação e Dependências
 
+Requer Go 1.27 ou superior:
+
 ```bash
 go get github.com/promovaweb/go-sdk/modules/comments
 ```
 
 - **Módulo:** `github.com/promovaweb/go-sdk/modules/comments`
-- **Versão mínima do Go:** `go 1.27`
-- **Dependências:** `core/identity`, `core/tenant` e `runtime/events`
+- **Dependências internas:** `core/identity`, `core/tenant`, `runtime/events`
+- **Dependências externas:** nenhuma (apenas biblioteca padrão do Go).
 
 ---
 
-## Exemplo Completo
+## Conceitos, Arquitetura e Segurança
+
+### Multi-tenancy Fail-Closed
+
+Todas as operações de `Service` são fail-closed: sem um identificador de
+tenant válido no `context.Context` via `tenant.Require`, o serviço retorna
+`tenant.ErrMissingTenant`.
+
+### Markdown Seguro Anti-XSS
+
+`RenderMarkdownHTML(md)` escapa HTML cru (bloqueando `<script>` e atributos
+inline), suporta headings, `**bold**`, `*italic*`, `~~strike~~`, inline code,
+blocos cercados, blockquotes, listas e links seguros (bloqueando `javascript:`,
+`data:` e `vbscript:`).
+
+### Menções e Threads
+
+`ExtractMentions(md)` extrai menções `@usuario` únicas ignorando e-mails e
+blocos de código. Respostas criadas via `Reply` mantêm `ParentID` e `RootID`
+atualizando o `ReplyCount` de forma consistente.
+
+### Arquitetura do Pacote
+
+```text
+modules/comments/
+  types.go       -> Comment, Target, Attachment, Filter, payloads, erros
+  markdown.go    -> RenderMarkdownHTML e ExtractMentions
+  service.go     -> Service, opções With*, threads, reações, resolução
+  store.go       -> interface Store e MemoryStore thread-safe
+  sql_store.go   -> SQLStore sobre *sql.DB (PostgreSQL e SQLite)
+  migrations.go  -> Migrations() fs.FS embutido via //go:embed
+```
+
+---
+
+## Exemplos de Uso
+
+### 1. Thread com Menção, Reação e Resolução
 
 ```go
 package main
@@ -106,38 +157,113 @@ func main() {
 }
 ```
 
+### 2. Edição com Histórico e Exclusão Lógica
+
+```go
+// Edição preserva o texto anterior em EditHistory
+updated, err := svc.Edit(ctx, root.ID, comments.EditInput{
+	Body: "Olá @carlos, revise o **relatório final**!",
+})
+if err != nil {
+	return err
+}
+fmt.Println("Revisões:", len(updated.EditHistory))
+
+// Exclusão lógica preserva a estrutura da thread
+_, err = svc.SoftDelete(ctx, reply.ID)
+```
+
+### 3. Reação ao Evento de Menção via `runtime/events`
+
+```go
+bus.Subscribe(comments.TopicCommentMentioned, func(ctx context.Context, ev events.Event) {
+	p, ok := ev.Payload.(comments.MentionEventPayload)
+	if ok {
+		log.Printf("Menções %v no comentário %s", p.Mentions, p.CommentID)
+	}
+})
+```
+
 ---
 
-## Referência da API
+## Persistência SQL, Migrations e Laravel
 
-### Tipos Principais
+```go
+migrator := db.NewMigrator(database)
+if err := migrator.Apply(comments.Migrations()); err != nil {
+	return err
+}
+store, err := comments.NewSQLStore(
+	database,
+	comments.WithPostgresPlaceholders(),
+)
+if err != nil {
+	return err
+}
+svc := comments.NewService(store)
+```
 
-- `Target`: entidade polimórfica alvo (`Type`, `ID`).
-- `Attachment` e `AttachmentKind`: anexos de mídia (`image`, `audio`, `video`, `document`) com `ByteSize`, `StorageKey`, `URL`, `Width`, `Height`, `DurationSec` e `ChecksumSHA256`.
-- `AttachmentUploader`: interface plugável para persistência de uploads (`Upload(ctx, tenantID, AttachmentUpload) (Attachment, error)`).
-- `Comment`: inclui `ID`, `TenantID`, `Target`, `ParentID`, `RootID`, `AuthorID`, `AuthorName`, `BodyMarkdown`, `BodyHTML`, `Attachments`, `Mentions`, `Reactions`, `Internal`, `Pinned`, `Resolved`, `EditHistory`, `ReplyCount`, `DeletedAt`, `CreatedAt`, `UpdatedAt`.
-- `EditRecord`, `ReactionSummary` e `Filter`.
+Para exportar as migrations para Laravel:
 
-### Markdown Seguro e Menções
+```bash
+gosdk migrations export --modules comments --format laravel
+```
 
-- `RenderMarkdownHTML(md string) string`: escapa HTML cru (bloqueia `<script>` e atributos inline), suporta headings, `**bold**`, `*italic*`, `~~strike~~`, inline code, blocos cercados, blockquotes, listas, links seguros (bloqueando `javascript:`, `data:` e `vbscript:`) e imagens.
-- `ExtractMentions(md string) []string`: extrai menções `@usuario` únicas ignorando e-mails e blocos de código.
+---
 
-### Serviço e Eventos
+## Referência Completa da API
 
-- Opções de `NewService`: `WithEventBus`, `WithUploader`, `WithMaxAttachmentBytes`, `WithClock`, `WithIDGenerator`.
-- Operações: `Create`, `Reply`, `Get`, `List`, `Edit`, `SoftDelete`, `AddReaction`, `RemoveReaction`, `Pin`, `Unpin`, `Resolve`, `Reopen`.
-- Tópicos no `runtime/events.Bus`: `comment.created`, `comment.updated`, `comment.deleted`, `comment.mentioned`, `comment.reaction.changed` e `comment.resolved`.
+### Opções de `NewService(store Store, opts ...Option)`
 
-### Persistência e Migrações
+| Opção | Descrição |
+| --- | --- |
+| `WithEventBus(bus *events.Bus)` | Publica eventos de domínio. |
+| `WithUploader(u AttachmentUploader)` | Habilita upload de anexos de mídia. |
+| `WithMaxAttachmentBytes(n int64)` | Define o tamanho máximo por anexo. |
+| `WithClock(fn func() time.Time)` | Substitui o relógio em testes. |
+| `WithIDGenerator(fn func() string)` | Substitui o gerador de IDs. |
 
-- `Store`: contrato de persistência isolado por `tenantID`.
-- `MemoryStore`: implementação thread-safe em memória para testes offline.
-- `SQLStore`: implementação sobre `*sql.DB` (zero CGO), com suporte opcional a placeholders PostgreSQL via `WithPostgresPlaceholders()`.
-- `Migrations() fs.FS`: retorna os arquivos SQL embarcados (`0001_create_comments_tables.sql`) compatíveis com `infra/db.Migrator`.
+### Métodos de `Service`
+
+`Create`, `Reply`, `Get`, `List`, `Edit`, `SoftDelete`, `AddReaction`,
+`RemoveReaction`, `Pin`, `Unpin`, `Resolve`, `Reopen`.
+
+### Eventos Publicados (`runtime/events`)
+
+| Constante | Tópico |
+| --- | --- |
+| `TopicCommentCreated` | `comment.created` |
+| `TopicCommentUpdated` | `comment.updated` |
+| `TopicCommentDeleted` | `comment.deleted` |
+| `TopicCommentMentioned` | `comment.mentioned` |
+| `TopicCommentReactionChanged` | `comment.reaction.changed` |
+| `TopicCommentResolved` | `comment.resolved` |
+
+### Erros Sentinela
+
+| Erro | Significado |
+| --- | --- |
+| `ErrNotFound` | Comentário não encontrado. |
+| `ErrParentNotFound` | Comentário pai não encontrado. |
+| `ErrInvalidTarget` | Alvo polimórfico inválido. |
+| `ErrInvalidComment` | Corpo ou campos inválidos. |
+| `ErrInvalidReaction` | Emoji ou usuário inválido. |
+| `ErrInvalidAttachment` | Metadados de anexo inválidos. |
+| `ErrAttachmentTooLarge` | Anexo excede o limite configurado. |
+| `ErrCommentDeleted` | Operação em comentário removido. |
+| `ErrUploaderRequired` | Upload sem `AttachmentUploader`. |
+| `ErrNilDB` | `*sql.DB` nulo em `NewSQLStore`. |
+
+---
+
+## Testes Offline
+
+```bash
+cd modules/comments && go vet ./... && go test -race -v ./...
+```
 
 ---
 
 ## Licença
 
-MIT. Consulte o arquivo `LICENSE` na raiz do repositório.
+MIT License. Consulte o arquivo [LICENSE](../../LICENSE) para mais detalhes.

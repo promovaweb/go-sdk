@@ -153,6 +153,12 @@ func main() {
 - `Lose(ctx, dealID, reason string) (Deal, error)`: marca o deal como `StatusLost`, grava `LostReason`, define `ClosedAt` e registra a transição. Retorna `ErrDealClosed` se já fechado.
 - `Summary(ctx, pipelineID string) (Summary, error)`: calcula totais e valores ponderados em aritmética inteira exata: `(ValueCents * int64(Probability)) / 100`.
 
+### Migrations SQL & SQLStore
+
+- `Migrations() fs.FS`: retorna os arquivos SQL embarcados (`0001_create_pipeline_tables.sql`) compatíveis com `infra/db.Migrator` (PostgreSQL e SQLite).
+- `NewSQLStore(db *sql.DB, opts ...SQLOption) (*SQLStore, error)`: implementa `Store` sobre `*sql.DB` (stdlib pura, zero CGO) com isolamento estrito por `TenantID`.
+- `WithPostgresPlaceholders()`: reescreve placeholders `?` para `$1, $2, ...` no PostgreSQL.
+
 ### Persistência (`Store` e `MemoryStore`)
 
 - `Store`: interface de persistência isolada por `tenantID` para pipelines, estágios e deals.
@@ -170,6 +176,38 @@ func main() {
 - `ErrInvalidValue`: valor em centavos negativo.
 - `ErrInvalidPosition`: posição do estágio negativa.
 - `ErrStageMismatch`: estágio não pertence ao funil do deal.
+
+---
+
+## Conceitos, Arquitetura e Segurança
+
+### Multi-tenancy Fail-Closed
+
+Todas as operações de `Service` exigem um tenant válido no `context.Context`
+via `tenant.FromContext`.
+
+### Precisão Monetária e Histórico Imutável
+
+Todos os valores monetários são representados em `int64` centavos. O cálculo
+ponderado em `Summary` usa aritmética inteira exata:
+`(ValueCents * int64(Probability)) / 100`. Cada mudança de estágio ou
+fechamento grava uma entrada em `Deal.History`.
+
+---
+
+## Testes Offline
+
+```bash
+cd modules/pipeline && go vet ./... && go test -race -v ./...
+```
+
+---
+
+## Exportação Laravel
+
+```bash
+gosdk migrations export --modules pipeline --format laravel
+```
 
 ---
 

@@ -1,22 +1,10 @@
 # `infra/tools`: Camada Unificada para Ferramentas CLI de Servidor Linux
 
-[![Go Reference](https://pkg.go.dev/badge/github.com/promovaweb/go-sdk/infra/tools.svg)](https://pkg.go.dev/badge/github.com/promovaweb/go-sdk/infra/tools)
+[![Go Reference](https://pkg.go.dev/badge/github.com/promovaweb/go-sdk/infra/tools.svg)](https://pkg.go.dev/github.com/promovaweb/go-sdk/infra/tools)
 
 O módulo `infra/tools` oferece uma camada unificada, segura e 100% testável offline para executar ferramentas CLI de servidor Linux (`whisper`, `soffice`, `pandoc`, `gs`, `pdftotext`, `pdfinfo`, `cwebp` e `avifenc`).
 
-Todos os comandos são executados diretamente via `os/exec` sem invocar shell intermediário (`sh -c`), com suporte a timeout total (`Timeout`), timeout de inatividade (`IdleTimeout`), limite de saída (`MaxOutputBytes`), catálogo de verificação de ambiente (`Registry`) e injeção de `CommandRunner` (`ExecRunner` em produção e `FakeRunner` thread-safe em testes).
-
----
-
-## Instalação e Dependências
-
-```bash
-go get github.com/promovaweb/go-sdk/infra/tools
-```
-
-- **Módulo:** `github.com/promovaweb/go-sdk/infra/tools`
-- **Versão mínima do Go:** `go 1.27`
-- **Dependências Go:** zero (biblioteca padrão pura)
+Todos os comandos são executados diretamente via `os/exec` sem invocar shell intermediário (`sh -c`), com suporte a `Timeout`, `IdleTimeout`, `MaxOutputBytes`, catálogo `Registry` e injeção de `CommandRunner` (`ExecRunner` / `FakeRunner`).
 
 ---
 
@@ -47,13 +35,23 @@ Este projeto é aberto e gratuito. Obrigado às empresas que apoiam o trabalho d
 <!-- markdownlint-restore -->
 <!-- apoio:fim -->
 
-## Dependências de Servidor (`apt` / `apk` / `brew`)
+---
 
-O pacote Go não possui dependências externas, mas cada wrapper requer o binário correspondente no servidor em produção:
+## Instalação e Dependências
 
-| Binário | Debian / Ubuntu (`apt`) | Alpine / Docker (`apk`) | macOS (`brew`) |
+```bash
+go get github.com/promovaweb/go-sdk/infra/tools
+```
+
+- **Módulo:** `github.com/promovaweb/go-sdk/infra/tools`
+- **Versão mínima do Go:** `go 1.27`
+- **Dependências Go:** zero (biblioteca padrão pura).
+
+### Dependências de Servidor (`apt` / `apk` / `brew`)
+
+| Binário | Debian / Ubuntu (`apt`) | Alpine (`apk`) | macOS (`brew`) |
 | --- | --- | --- | --- |
-| `whisper` | `pipx install openai-whisper` | `pip install --no-cache-dir openai-whisper` | `brew install openai-whisper` |
+| `whisper` | `pipx install openai-whisper` | `pip install openai-whisper` | `brew install openai-whisper` |
 | `soffice` | `sudo apt-get install -y libreoffice-core` | `apk add --no-cache libreoffice` | `brew install --cask libreoffice` |
 | `pandoc` | `sudo apt-get install -y pandoc` | `apk add --no-cache pandoc` | `brew install pandoc` |
 | `gs` | `sudo apt-get install -y ghostscript` | `apk add --no-cache ghostscript` | `brew install ghostscript` |
@@ -64,7 +62,15 @@ O pacote Go não possui dependências externas, mas cada wrapper requer o binár
 
 ---
 
-## Exemplo Completo
+## Arquitetura e Segurança
+
+- **Zero shell intermediário:** argumentos são passados diretamente para `os/exec.CommandContext`.
+- **Limites de execução:** `Timeout`, `IdleTimeout` e `MaxOutputBytes` evitam processos zumbis e exaustão de memória.
+- **Testabilidade offline:** `FakeRunner` permite testar todos os wrappers sem instalar binários no CI.
+
+---
+
+## Exemplos de Uso
 
 ```go
 package main
@@ -81,13 +87,11 @@ func main() {
 	ctx := context.Background()
 	runner := tools.NewExecRunner()
 
-	// 1. Verificar ferramentas instaladas no servidor
 	reg := tools.DefaultRegistry()
 	for _, st := range reg.CheckAll(ctx, runner) {
 		fmt.Printf("%-10s disponivel=%v versao=%q\n", st.Name, st.Available, st.Version)
 	}
 
-	// 2. Comprimir PDF com Ghostscript
 	gs := tools.NewGhostscriptTool(runner)
 	if _, err := gs.CompressPDF(ctx, "entrada.pdf", "saida.pdf", "ebook"); err != nil {
 		log.Fatal(err)
@@ -95,24 +99,34 @@ func main() {
 }
 ```
 
-## Wrappers Disponíveis
+---
 
-- **`WhisperTool`**: `Transcribe(ctx, inputPath, model, language, outputFormat)` (`txt`, `srt`, `json`).
-- **`LibreOfficeTool`**: `ConvertTo(ctx, inputPath, targetFormat, outDir)` (`pdf`, `docx`, `xlsx`).
+## Referência Completa da API
+
+- **`WhisperTool`**: `Transcribe(ctx, inputPath, model, language, outputFormat)`.
+- **`LibreOfficeTool`**: `ConvertTo(ctx, inputPath, targetFormat, outDir)`.
 - **`PandocTool`**: `Convert(ctx, inputPath, fromFormat, toFormat, outputPath)`.
-- **`GhostscriptTool`**: `CompressPDF(ctx, inputPath, outputPath, quality)` (`screen`, `ebook`, `printer`, `prepress`) e `MergePDFs(ctx, inputs, outputPath)`.
+- **`GhostscriptTool`**: `CompressPDF(ctx, inputPath, outputPath, quality)` e `MergePDFs(ctx, inputs, outputPath)`.
 - **`PopplerTool`**: `ExtractText(ctx, pdfPath)` e `Info(ctx, pdfPath)`.
 - **`ImageOptTool`**: `ToWebP(ctx, inputPath, outputPath, quality)` e `ToAVIF(ctx, inputPath, outputPath, quality)`.
+- **Erros sentinela:** `ErrBinaryNotFound` (`*BinaryNotFoundError`), `ErrToolNotRegistered`, `ErrTimeout`, `ErrIdleTimeout`, `ErrOutputLimitExceeded`, `ErrInvalidInput`.
 
-## Erros Sentinela
+---
 
-- `ErrBinaryNotFound` (e `*BinaryNotFoundError` com `InstallHints`)
-- `ErrToolNotRegistered`
-- `ErrTimeout`
-- `ErrIdleTimeout`
-- `ErrOutputLimitExceeded`
-- `ErrInvalidInput`
+## Migrations SQL
+
+Este módulo não possui `Migrations() fs.FS`.
+
+---
+
+## Testes Offline
+
+```bash
+cd infra/tools && GOWORK=off go vet ./... && GOWORK=off go test -race -v ./...
+```
+
+---
 
 ## Licença
 
-MIT
+Licença MIT. Consulte o arquivo `LICENSE` na raiz do repositório.

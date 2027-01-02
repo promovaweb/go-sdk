@@ -1,6 +1,14 @@
-# Módulo `reports`
+# `infra/reports`
 
-O módulo `github.com/promovaweb/go-sdk/infra/reports` oferece composição de templates HTML com `html/template` + `fs.FS` e contratos portáteis para geração de PDFs e screenshots, construído apenas com a biblioteca padrão do Go (`go 1.27`).
+Módulo de composição de relatórios HTML e renderização em PDF/PNG do **Promovaweb Go SDK**. Fornece `Composer`, `DefaultFuncMap`, CSS `@page`, `PDFOptions`, `ScreenshotOptions`, `Service` e `MemoryRenderer` para testes offline.
+
+## Visão Geral e Casos de Uso
+
+Use `infra/reports` quando precisar de:
+
+- Gerar relatórios dinâmicos a partir de templates `html/template` com helpers prontos (`DefaultFuncMap`).
+- Exportar tanto em **PDF** (com `@page`, margens e orientação) quanto em **PNG** (captura de tela/card).
+- Testar a geração de relatórios offline com `MemoryRenderer` antes de ligar o driver [`cloudflare`](reports-cloudflare.md).
 
 ## Instalação
 
@@ -8,36 +16,55 @@ O módulo `github.com/promovaweb/go-sdk/infra/reports` oferece composição de t
 go get github.com/promovaweb/go-sdk/infra/reports
 ```
 
-- **Import path:** `github.com/promovaweb/go-sdk/infra/reports`
-- **Go:** `1.27+`
-- **Dependências Go:** zero (biblioteca padrão pura).
+Driver opcional:
 
----
+```bash
+go get github.com/promovaweb/go-sdk/infra/reports/renderer/cloudflare
+```
 
-## Contratos e Opções
+## Exemplos Completos de Código em Go
 
-- **`HTMLInput`**: aceita `HTML` ou `URL` (nunca ambos vazios), além de `WaitUntil`, `CSS` e `Title`. Validado via `Validate()`.
-- **`PDFOptions`**: `Format` (`A4`, `Letter`, `Legal`; padrão `A4`), `Landscape`, `PrintBackground`, `Scale` (`0.1` a `2.0`), margens, `HeaderHTML`, `FooterHTML`, `DisplayHeaderFooter`, `PageRanges` e `PreferCSSPageSize`. Use `DefaultPDFOptions()` e `Validate()`.
-- **`ScreenshotOptions`**: `Width`, `Height`, `FullPage`, `Type` (`png`, `jpeg`, `webp`; padrão `png`), `Quality` (`0..100`), `OmitBackground` e `DeviceScaleFactor`. Use `DefaultScreenshotOptions()` e `Validate()`.
-- **`RenderResult`**: encapsula `Data`, `ContentType`, `Format`, `ByteSize` e `RenderedAt`.
-- **`Renderer`**: interface com `RenderPDF(ctx, input, opts)` e `RenderScreenshot(ctx, input, opts)`.
+### 1. Compondo um relatório HTML com `MemoryRenderer`
 
----
+```go
+package main
 
-## Composição e Serviço
+import (
+	"context"
+	"log"
 
-- **`Composer`**:
-  - `NewComposer(fsys fs.FS, opts ...ComposerOption)` carrega templates a partir de qualquer `fs.FS` (como `embed.FS` ou `fstest.MapFS`).
-  - `NewComposerFromStrings(templates map[string]string, opts ...ComposerOption)` cria o compositor diretamente de strings em memória.
-  - `DefaultFuncMap()` disponibiliza `formatBRL`, `formatMoney`, `formatDateBR`, `formatDateTimeBR`, `upper`, `lower`, `join`, `safeCSS` e `safeHTML`.
-  - `WithFuncMap` e `WithBaseCSS` personalizam funções e estilos base (`DefaultBaseCSS` já inclui `@page { size: A4; margin: 16mm; }` e regras para impressão).
-  - `Compose` retorna o HTML renderizado; `ComposeInput` retorna `HTMLInput` já com o CSS base injetado.
-- **`Service`**:
-  - `NewService(composer, renderer)` expõe `GeneratePDF` e `GenerateScreenshot`, retornando `RenderResult`.
+	"github.com/promovaweb/go-sdk/infra/reports"
+)
 
----
+func main() {
+	ctx := context.Background()
+	renderer := reports.NewMemoryRenderer()
+	svc := reports.NewService(renderer)
 
-## Testes Offline e Erros Sentinela
+	html := `<h1>Relatório Mensal</h1><p>Total: {{.Total}}</p>`
+	out, err := svc.RenderPDF(ctx, html, map[string]any{"Total": "R$ 12.500,00"}, reports.PDFOptions{})
+	if err != nil {
+		log.Fatal(err)
+	}
+	log.Printf("PDF gerado: %d bytes", len(out))
+}
+```
 
-- **`MemoryRenderer`**: implementação thread-safe (`sync.RWMutex`) de `Renderer` para testes 100% offline. Registra chamadas em `PDFCalls` e `ScreenshotCalls`, permite injetar `PDFBytes`, `ScreenshotBytes` e `Err`, e devolve cabeçalhos válidos de PDF (`%PDF-1.4`) e PNG por padrão.
-- **Erros sentinela**: `ErrEmptyInput`, `ErrInvalidTemplate`, `ErrInvalidOption` e `ErrRenderFailed`.
+## Referência Completa da API
+
+- `Composer` e `DefaultFuncMap`: renderização de templates HTML com funções utilitárias.
+- `PDFOptions` e `ScreenshotOptions`: configuração de página, margens e viewport.
+- `Service`: fachada de alto nível sobre o `Renderer`.
+- `MemoryRenderer`: dublê em memória para testes rápidos e determinísticos.
+
+## Testes Offline
+
+```bash
+go test -race ./infra/reports/...
+```
+
+## Links Relacionados
+
+- Driver Cloudflare Browser Rendering: [`reports-cloudflare.md`](reports-cloudflare.md)
+- Motor programático de PDF: [`pdf.md`](pdf.md)
+- Código-fonte: [`infra/reports`](../../infra/reports/README.md)

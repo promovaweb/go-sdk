@@ -8,19 +8,7 @@ O módulo `github.com/promovaweb/go-sdk/ai/media` (pacote `media`) fornece contr
 - **Análise visual de imagens** (`VisionAnalyzer`: `Analyze`);
 - **Transcrição de áudio com segmentos temporais** (`AudioTranscriber`: `Transcribe`);
 - **Síntese de voz / Text-to-Speech** (`SpeechSynthesizer`: `Synthesize`);
-- **Testes offline** com `MockClient` thread-safe.
-
----
-
-## Instalação e Dependências
-
-```bash
-go get github.com/promovaweb/go-sdk/ai/media
-```
-
-- **Módulo:** `github.com/promovaweb/go-sdk/ai/media`
-- **Versão mínima do Go:** `go 1.27`
-- **Dependências:** `github.com/promovaweb/go-sdk/ai` e biblioteca padrão do Go (zero dependências externas).
+- **Testes offline** com `MockClient` *thread-safe*.
 
 ---
 
@@ -51,9 +39,31 @@ Este projeto é aberto e gratuito. Obrigado às empresas que apoiam o trabalho d
 <!-- markdownlint-restore -->
 <!-- apoio:fim -->
 
+---
+
+## Instalação e Dependências
+
+```bash
+go get github.com/promovaweb/go-sdk/ai/media
+```
+
+- **Módulo:** `github.com/promovaweb/go-sdk/ai/media`
+- **Versão mínima do Go:** `go 1.27`
+- **Dependências:** `github.com/promovaweb/go-sdk/ai` e biblioteca padrão do Go (zero dependências externas).
+
+---
+
+## Arquitetura e Segurança
+
+- **Contratos agnósticos:** cada capacidade (`ImageGenerator`, `VisionAnalyzer`, `AudioTranscriber`, `SpeechSynthesizer`) é uma interface pequena, permitindo trocar provedores ou injetar `MockClient` sem alterar regras de negócio.
+- **Redação de segredos:** a `APIKey` é redigida automaticamente via `ai.RedactSecrets` antes de compor mensagens de erro em `*media.APIError`.
+- **Retry seguro:** `*media.APIError.Retryable()` identifica falhas transitórias (HTTP `429` e `5xx`) para políticas de backoff.
+
+---
+
 ## Exemplos de Uso
 
-### 1. Configurar o `OpenAIClient`
+### 1. Configurar `OpenAIClient` e Gerar Imagem
 
 ```go
 package main
@@ -70,14 +80,14 @@ import (
 func main() {
 	client, err := media.NewOpenAIClient(media.Config{
 		APIKey: ai.Secret(os.Getenv("OPENAI_API_KEY")),
-		// BaseURL opcional (padrao: https://api.openai.com/v1)
+		// BaseURL opcional (padrão: https://api.openai.com/v1)
 	})
 	if err != nil {
 		panic(err)
 	}
 
 	img, err := client.Generate(context.Background(), media.ImageRequest{
-		Prompt: "Ilustracao minimalista de um farol ao amanhecer",
+		Prompt: "Ilustração minimalista de um farol ao amanhecer",
 		Size:   "1024x1024",
 	})
 	if err != nil {
@@ -103,7 +113,7 @@ tr, err := client.Transcribe(ctx, media.TranscribeRequest{
 	Filename: "reuniao.mp3",
 	Language: "pt",
 })
-fmt.Println(tr.Text, len(tr.Segments))
+fmt.Println(vis.Text, tr.Text, len(tr.Segments))
 ```
 
 ### 3. Testes Offline com `MockClient`
@@ -111,40 +121,49 @@ fmt.Println(tr.Text, len(tr.Segments))
 ```go
 mock := media.NewMockClient().
 	WithTranscribeResult(media.TranscribeResult{
-		Text:            "Resumo gravado em audio.",
+		Text:            "Resumo gravado em áudio.",
 		Language:        "pt",
 		DurationSeconds: 3.2,
 		Segments: []media.TranscribeSegment{
-			{Start: 0.0, End: 3.2, Text: "Resumo gravado em audio."},
+			{Start: 0.0, End: 3.2, Text: "Resumo gravado em áudio."},
 		},
 	})
 
 res, err := mock.Transcribe(context.Background(), media.TranscribeRequest{
 	Audio: []byte("fake-audio"),
 })
+fmt.Println(err, res.Text)
 ```
 
 ---
 
-## Referência da API
+## Referência Completa da API
 
-### Interfaces
+### Interfaces e Métodos
 
-- **`ImageGenerator`**: `Generate(ctx, ImageRequest) (ImageResult, error)` e `Edit(ctx, ImageEditRequest) (ImageResult, error)`.
-- **`VisionAnalyzer`**: `Analyze(ctx, VisionRequest) (VisionResult, error)`.
-- **`AudioTranscriber`**: `Transcribe(ctx, TranscribeRequest) (TranscribeResult, error)`.
-- **`SpeechSynthesizer`**: `Synthesize(ctx, SpeechRequest) (SpeechResult, error)`.
+| Interface | Métodos |
+| --- | --- |
+| `ImageGenerator` | `Generate(ctx, ImageRequest) (ImageResult, error)`, `Edit(ctx, ImageEditRequest) (ImageResult, error)` |
+| `VisionAnalyzer` | `Analyze(ctx, VisionRequest) (VisionResult, error)` |
+| `AudioTranscriber` | `Transcribe(ctx, TranscribeRequest) (TranscribeResult, error)` |
+| `SpeechSynthesizer` | `Synthesize(ctx, SpeechRequest) (SpeechResult, error)` |
 
-### Endpoints Suportados no `OpenAIClient`
+### Endpoints no `OpenAIClient`
 
-- `POST /images/generations` (JSON) e `POST /images/edits` (`multipart/form-data`);
-- `POST /chat/completions` com `image_url` (URL direta ou data URI base64);
-- `POST /audio/transcriptions` (`multipart/form-data`, padrão `verbose_json` para segmentos);
+- `POST /images/generations` (JSON) e `POST /images/edits` (`multipart/form-data`).
+- `POST /chat/completions` com `image_url` (URL direta ou data URI base64).
+- `POST /audio/transcriptions` (`multipart/form-data`, padrão `verbose_json` para segmentos).
 - `POST /audio/speech` (JSON retornando bytes de áudio e `MimeType`).
 
-### Segurança e Erros
+### Erros
 
-Erros de API ou transporte retornam `*media.APIError` com `StatusCode`, `Type`, `Code`, `Param`, `RequestID`, `Unwrap()` e `Retryable()` (HTTP 429 e 5xx). A `APIKey` é redigida automaticamente via `ai.RedactSecrets` antes de compor mensagens de erro.
+- **`*media.APIError`**: `StatusCode`, `Type`, `Code`, `Param`, `RequestID`, `Unwrap()` e `Retryable()`.
+
+---
+
+## Migrations SQL
+
+Este módulo não possui `Migrations() fs.FS`.
 
 ---
 
@@ -158,5 +177,4 @@ cd ai/media && GOWORK=off go vet ./... && GOWORK=off go test -race -v ./...
 
 ## Licença
 
-MIT. Consulte o arquivo `LICENSE` na raiz do repositório.
-
+Licença MIT. Consulte o arquivo `LICENSE` na raiz do repositório.

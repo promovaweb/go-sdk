@@ -1,45 +1,122 @@
 # Referência: `modules/kanban`
 
-- **Módulo:** `github.com/promovaweb/go-sdk/modules/kanban`
+Quadros Kanban e pipelines de deals multi-tenant fail-closed, com múltiplos quadros por tenant, colunas ordenadas com `Probability` (`0..100`) e `StageKind`, limite WIP, filtros de cartões, forecast ponderado em centavos (`int64`) e movimentação atômica.
+
+## Instalação
+
+```bash
+go get github.com/promovaweb/go-sdk/modules/kanban
+```
+
 - **Pacote:** `kanban`
-- **Dependências:** `github.com/promovaweb/go-sdk/core/identity`, `github.com/promovaweb/go-sdk/core/tenant`
+- **Dependências:** `core/identity`, `core/tenant`
 
-## Quando usar
+## Quando usar e integrações
 
-Use `modules/kanban` quando o domínio precisar de quadros Kanban ou pipelines de deals multi-tenant com múltiplos quadros por tenant, colunas ordenadas com probabilidade/estágio, limite WIP, filtros de cartões, forecast ponderado em centavos (`int64`) e movimentação atômica.
+Use para quadros de tarefas operacionais, pipelines de vendas, suporte e implantação com isolamento estrito por tenant.
 
-## Contrato principal
+- **`modules/contacts`**: vincule cartões/deals ao `ContactID`.
+- **`modules/comments`**: adicione comentários polimórficos com `Target{Type: "card", ID: card.ID}`.
+- **`modules/tags`**: organize cartões com tags compartilhadas.
 
-- `Board`: `ID`, `TenantID`, `Name`, `Description`, `Currency` (padrão `"BRL"`), `Kind` (`BoardKindDeals`/`BoardKindTasks`), `CreatedAt`, `UpdatedAt`.
-- `Column`: `ID`, `TenantID`, `BoardID`, `Name`, `Position`, `WIPLimit` (`0` = sem limite), `Probability` (`0..100`), `StageKind` (`StageOpen`, `StageWon`, `StageLost`).
-- `Card`: `ID`, `TenantID`, `BoardID`, `ColumnID`, `Title`, `Description`, `Position`, `OwnerID`, `AssigneeID`, `AssigneeIDs`, `ValueCents` (`int64`), `Currency`, `ContactID`, `Labels`, `Tags`, `Priority`, `DueAt`, `LostReason`, `ClosedAt`, `Metadata`, `CreatedAt`, `UpdatedAt`.
-- `CardFilter`: `OwnerID`, `AssigneeID`, `ContactID`, `ColumnID`, `Tag`, `Query`.
-- `BoardSummary` / `ColumnSummary`: `CardCount`, `TotalValueCents`, `WeightedValueCents`, `WonCount`, `WonValueCents`, `LostCount`, `LostValueCents`.
-- `BoardView`: `Board`, `Columns []ColumnWithCards`.
-- `Store`: interface de persistência isolada por `tenantID`.
-- `NewMemoryStore() *MemoryStore`: implementação thread-safe em memória.
-- `NewService(store Store, opts ...Option) *Service`: aceita `WithClock`, `WithIDGenerator` e `WithActorMetadata`.
+## Exemplo completo de uso
 
-## Métodos de `Service`
+```go
+package main
 
-Todos exigem tenant válido no `ctx` via `tenant.FromContext(ctx)` (fail-closed, retornando `tenant.ErrMissingTenant` na ausência):
+import (
+	"context"
+	"fmt"
+	"log"
 
-- `CreateBoard(ctx, input) (Board, error)`: cria um quadro/pipeline no tenant.
-- `ListBoards(ctx) ([]*Board, error)`: lista todos os quadros do tenant.
-- `GetBoardView(ctx, boardID) (BoardView, error)`: retorna o quadro com colunas e cartões ordenados por `Position`.
-- `GetBoardSummary(ctx, boardID) (*BoardSummary, error)`: calcula totais e forecast ponderado em `int64` por coluna e no quadro.
-- `AddColumn(ctx, input) (Column, error)`: adiciona coluna ordenada ao quadro com `Probability` e `StageKind`.
-- `CreateCard(ctx, input) (Card, error)`: cria cartão/deal na coluna respeitando `WIPLimit`.
-- `UpdateCard(ctx, cardID, input) (Card, error)`: atualiza os atributos mutáveis do cartão.
-- `DeleteCard(ctx, cardID) error`: remove o cartão e reindexa a coluna.
-- `MoveCard(ctx, cardID, targetColumnID, targetPosition) (Card, error)`: valida quadro e tenant, aplica `WIPLimit`, atualiza `ClosedAt` em colunas `StageWon`/`StageLost` e reindexa posições de forma atômica.
-- `FilterCards(ctx, boardID, filter) ([]*Card, error)`: filtra cartões do quadro por dono, responsável, contato, coluna, tag e busca textual.
-- `MarkWon(ctx, cardID) (*Card, error)` e `MarkLost(ctx, cardID, reason) (*Card, error)`: encerra o deal, define `ClosedAt`/`LostReason` e move para a coluna `StageWon`/`StageLost` quando existir.
+	"github.com/promovaweb/go-sdk/core/tenant"
+	"github.com/promovaweb/go-sdk/modules/kanban"
+)
 
-## Erros sentinelas
+func main() {
+	svc := kanban.NewService(kanban.NewMemoryStore())
+	ctx, err := tenant.WithTenant(context.Background(), "empresa-01")
+	if err != nil {
+		log.Fatal(err)
+	}
+
+	board, err := svc.CreateBoard(ctx, kanban.CreateBoardInput{Name: "Roadmap"})
+	if err != nil {
+		log.Fatal(err)
+	}
+
+	todo, err := svc.AddColumn(ctx, kanban.AddColumnInput{BoardID: board.ID, Name: "A Fazer", Position: 0})
+	if err != nil {
+		log.Fatal(err)
+	}
+	doing, err := svc.AddColumn(ctx, kanban.AddColumnInput{BoardID: board.ID, Name: "Em Progresso", Position: 1, WIPLimit: 2})
+	if err != nil {
+		log.Fatal(err)
+	}
+
+	card, err := svc.CreateCard(ctx, kanban.CreateCardInput{
+		BoardID:  board.ID,
+		ColumnID: todo.ID,
+		Title:    "Publicar versão",
+	})
+	if err != nil {
+		log.Fatal(err)
+	}
+
+	if _, err := svc.MoveCard(ctx, card.ID, doing.ID, 0); err != nil {
+		log.Fatal(err)
+	}
+
+	summary, err := svc.GetBoardSummary(ctx, board.ID)
+	if err != nil {
+		log.Fatal(err)
+	}
+	fmt.Println(board.Name, summary.CardCount, summary.WeightedValueCents)
+}
+```
+
+## Principais tipos, opções e métodos
+
+- **Entidades:**
+  - `Board`: `ID`, `TenantID`, `Name`, `Description`, `Currency` (padrão `"BRL"`), `Kind` (`BoardKindDeals`/`BoardKindTasks`), `CreatedAt`, `UpdatedAt`.
+  - `Column`: `ID`, `TenantID`, `BoardID`, `Name`, `Position`, `WIPLimit` (`0` = sem limite), `Probability` (`0..100`), `StageKind` (`StageOpen`, `StageWon`, `StageLost`).
+  - `Card`: `ID`, `TenantID`, `BoardID`, `ColumnID`, `Title`, `Description`, `Position`, `OwnerID`, `AssigneeID`, `AssigneeIDs`, `ValueCents` (`int64`), `Currency`, `ContactID`, `Labels`, `Tags`, `Priority`, `DueAt`, `LostReason`, `ClosedAt`, `Metadata`, `CreatedAt`, `UpdatedAt`.
+- **Views e filtros:** `CardFilter`, `BoardSummary`, `ColumnSummary`, `ColumnWithCards`, `BoardView`.
+- **Inputs:** `CreateBoardInput`, `AddColumnInput`, `CreateCardInput`, `UpdateCardInput`.
+- **Opções `Service`:** `WithClock`, `WithIDGenerator`, `WithActorMetadata`.
+- **Opções `SQLStore`:** `WithPostgresPlaceholders()`.
+- **Construtores:** `NewMemoryStore()`, `NewService(store, opts...)`.
+- **Métodos de `Service` (fail-closed em `tenant.FromContext`):**
+  - Quadros e colunas: `CreateBoard`, `ListBoards`, `GetBoardView`, `GetBoardSummary`, `AddColumn`.
+  - Cartões: `CreateCard`, `UpdateCard`, `DeleteCard`, `MoveCard`, `FilterCards`.
+  - Fechamento de deals: `MarkWon`, `MarkLost`.
+
+## Erros sentinela
 
 - `tenant.ErrMissingTenant`
-- `kanban.ErrNotFound`
-- `kanban.ErrInvalidInput`
-- `kanban.ErrWIPLimitReached`
-- `kanban.ErrBoardMismatch`
+- `ErrNotFound`, `ErrInvalidInput`, `ErrWIPLimitReached`, `ErrBoardMismatch`
+
+## Migrations SQL & SQLStore
+
+```go
+migrator := db.NewMigrator(sqlDB, kanban.Migrations())
+if err := migrator.Up(ctx); err != nil {
+	return nil, err
+}
+store, err := kanban.NewSQLStore(sqlDB, kanban.WithPostgresPlaceholders())
+if err != nil {
+	return nil, err
+}
+svc := kanban.NewService(store)
+```
+
+Exportação para Laravel:
+
+```bash
+gosdk migrations export --modules kanban --format laravel
+```
+
+## Links diretos
+
+- README: https://github.com/promovaweb/go-sdk/blob/main/modules/kanban/README.md
+- Guia completo: https://github.com/promovaweb/go-sdk/blob/main/docs/modules/kanban.md

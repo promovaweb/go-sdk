@@ -181,10 +181,31 @@ func main() {
 - `VerificationResult`: `License`, `Activation`, `Entitlements`.
 - `IssueInput`: `Prefix`, `Key`, `Product`, `Plan`, `CustomerID`, `MaxActivations`, `Entitlements`, `ExpiresAt`, `Metadata`.
 
-### Persistência (`Store` e `MemoryStore`)
+### Persistência (`Store`, `MemoryStore` e `SQLStore`)
 
 - `Store`: interface de persistência isolada por `tenantID` para licenças e ativações de assentos.
 - `NewMemoryStore() *MemoryStore`: implementação em memória thread-safe (`sync.RWMutex`) com cópias defensivas, isolamento por tenant e ativação atômica de assentos.
+
+### Migrations SQL & SQLStore
+
+O módulo embute suas migrations SQL (compatíveis com PostgreSQL e SQLite, prontas para `infra/db.Migrator`) e oferece `SQLStore` sobre `*sql.DB` puro (zero CGO):
+
+```go
+store, err := licensing.NewSQLStore(db, licensing.WithPostgresPlaceholders()) // omita para SQLite (?)
+if err != nil {
+	log.Fatal(err)
+}
+svc := licensing.NewService(store)
+
+// Migrations embutidas (fs.FS) prontas para infra/db.Migrator:
+mfs := licensing.Migrations()
+_ = mfs
+```
+
+- `Migrations() fs.FS`: retorna os arquivos SQL embutidos em `migrations/*.sql`.
+- `NewSQLStore(db *sql.DB, opts ...SQLOption) (*SQLStore, error)`: implementa `Store` com isolamento por `tenant_id`.
+- `WithPostgresPlaceholders() SQLOption`: converte placeholders `?` para `$1, $2, ...`.
+- `ErrNilDB`: erro retornado quando `db == nil`.
 
 ### Serviço Multi-Tenant (`Service`)
 

@@ -1,39 +1,101 @@
-# Módulo `collections`
+# `core/collections` — Estruturas de Dados Genéricas (Stdlib Pura)
 
-O módulo `github.com/promovaweb/go-sdk/core/collections` oferece estruturas de dados genéricas, iteradores `iter.Seq[T]`, wrappers thread-safe com `sync.RWMutex` e utilitários funcionais para slices, construído apenas com a biblioteca padrão do Go.
+## Visão Geral e Casos de Uso
 
-## Instalação e Dependências
+O pacote `core/collections` oferece estruturas de dados genéricas e zero dependências externas: `Queue[T]`, `Stack[T]`, `List[T]`, `Deque[T]`, `PriorityQueue[T]`, `RingBuffer[T]`, `Set[T]` e variantes thread-safe (`SyncQueue[T]`, `SyncStack[T]`, `SyncSet[T]`), além de utilitários para slices (`slices.go`) com suporte a iteradores Go (`iter.Seq[T]`).
+
+- **Termfy Go**: buffers circulares (`RingBuffer`) para logs/histórico de comandos e filas thread-safe para tarefas de TUI.
+- **Full-Stack Go**: conjuntos (`Set`, `SyncSet`) para deduplicação, filas de prioridade para agendamento em memória e helpers de slice.
+- **Laravel Go**: estruturas reutilizáveis sem alocações desnecessárias nem dependências de terceiros.
+
+## Instalação
 
 ```bash
 go get github.com/promovaweb/go-sdk/core/collections
 ```
 
-- **Import path:** `github.com/promovaweb/go-sdk/core/collections`
-- **Go:** `1.27+`
-- **Dependências:** nenhuma (stdlib pura).
+Zero dependências externas (apenas stdlib Go).
 
----
+## Arquitetura e Segurança
 
-## Estruturas Disponíveis
+- **Variantes thread-safe com snapshot**: `SyncQueue`, `SyncStack` e `SyncSet` protegem estado com `sync.RWMutex`. O método `All()` captura um snapshot antes de liberar o lock e retorna `iter.Seq[T]`, evitando deadlocks durante iteração.
+- **Inicialização segura**: `SyncQueue` e `SyncStack` são prontas para uso no valor zero; `SyncSet` inicializa o `Set` interno sob demanda (`ensureInitLocked`).
+- **Segurança de tipos**: uso integral de generics Go (`[T any]` e `[T comparable]`), eliminando type assertions em runtime.
 
-- **Filas (`queue.go`, `deque.go`, `priority_queue.go`, `ring.go`):**
-  - `Queue[T]`: fila FIFO com compactação automática interna e iterador `All() iter.Seq[T]`.
-  - `Deque[T]`: fila de duas pontas em buffer circular dinâmico (`PushFront`, `PushBack`, `PopFront`, `PopBack`, `PeekFront`, `PeekBack`, `All`).
-  - `PriorityQueue[T]`: heap binário genérico configurado por função `less(a, b T) bool`.
-  - `RingBuffer[T]`: buffer circular de capacidade fixa com `Push` (sobrescrita do mais antigo), `TryPush`, `Pop`, `Peek`, `Values` e `All`.
-- **Pilhas, Listas e Conjuntos (`stack.go`, `list.go`, `set.go`):**
-  - `Stack[T]`: pilha LIFO com iteração `All()` do topo para a base.
-  - `List[T]`: lista duplamente encadeada com nós `Node[T]`, inserção relativa (`InsertBefore`, `InsertAfter`), `Remove`, `Find` e `All`.
-  - `Set[T comparable]`: conjunto com `Union`, `Intersect`, `Difference`, `Values` e `All`.
-- **Concorrência (`sync.go`):**
-  - `SyncQueue[T]`, `SyncStack[T]` e `SyncSet[T comparable]` protegidos por `sync.RWMutex`, com `All()` operando sobre snapshot para evitar deadlocks durante a iteração.
-- **Utilitários Funcionais (`slices.go`):**
-  - `Map`, `Filter`, `Reduce`, `Chunk`, `Unique` e `GroupBy`.
+## Exemplos Completos de Código em Go
 
----
+### Exemplo 1: `SyncQueue[T]` e iteração segura por snapshot
+
+```go
+package main
+
+import (
+	"fmt"
+
+	"github.com/promovaweb/go-sdk/core/collections"
+)
+
+func main() {
+	q := collections.NewSyncQueue[string]()
+	q.Push("job-1")
+	q.Push("job-2")
+	q.Push("job-3")
+
+	for item := range q.All() {
+		fmt.Println("snapshot:", item)
+	}
+
+	if head, ok := q.Pop(); ok {
+		fmt.Println("pop:", head, "restantes:", q.Len())
+	}
+}
+```
+
+### Exemplo 2: `SyncSet[T]` para deduplicação concorrente
+
+```go
+package main
+
+import (
+	"fmt"
+
+	"github.com/promovaweb/go-sdk/core/collections"
+)
+
+func main() {
+	seen := collections.NewSyncSet("a", "b")
+	seen.Add("b", "c")
+	seen.Remove("a")
+
+	fmt.Println("tem c:", seen.Has("c"), "len:", seen.Len(), "valores:", seen.Values())
+}
+```
+
+## Referência Completa da API
+
+### Estruturas base
+
+- `Queue[T]` — fila FIFO genérica.
+- `Stack[T]` — pilha LIFO genérica.
+- `List[T]` — lista genérica.
+- `Deque[T]` — fila de duas pontas.
+- `PriorityQueue[T]` — fila de prioridade genérica.
+- `RingBuffer[T]` — buffer circular de capacidade fixa.
+- `Set[T comparable]` — conjunto genérico.
+
+### Wrappers thread-safe (`sync.go`)
+
+- `SyncQueue[T]` / `NewSyncQueue[T]()`:
+  - `Push(v T)`, `Pop() (T, bool)`, `Peek() (T, bool)`, `Len() int`, `IsEmpty() bool`, `Clear()`, `All() iter.Seq[T]`.
+- `SyncStack[T]` / `NewSyncStack[T]()`:
+  - `Push(v T)`, `Pop() (T, bool)`, `Peek() (T, bool)`, `Len() int`, `IsEmpty() bool`, `Clear()`, `All() iter.Seq[T]`.
+- `SyncSet[T comparable]` / `NewSyncSet[T](items ...T)`:
+  - `Add(items ...T)`, `Remove(items ...T)`, `Has(v T) bool`, `Len() int`, `IsEmpty() bool`, `Clear()`, `Values() []T`, `All() iter.Seq[T]`.
 
 ## Testes Offline
 
 ```bash
-cd collections && GOWORK=off go vet ./... && GOWORK=off go test -race -v ./...
+cd core/collections && go test -race ./...
 ```
+
+- Dispare múltiplas goroutines chamando `Push`/`Pop`, `Add`/`Remove` e `All()` simultaneamente sob `-race` para validar segurança de concorrência.

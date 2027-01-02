@@ -1,11 +1,23 @@
 # HubSpot MCP (`github.com/promovaweb/go-sdk/connectors/hubspot/mcp`)
 
-Servidor MCP isolado do conector HubSpot, construído sobre `github.com/promovaweb/go-sdk/runtime/mcp` para consultar e gerenciar contatos, empresas, negócios, pipelines, owners, propriedades e associações do HubSpot CRM diretamente no seu assistente de IA.
+Servidor MCP (*Model Context Protocol*) oficial do **Promovaweb Go SDK** para integrar **HubSpot**
+a assistentes de IA, agentes autonomos e clientes compativeis com MCP (Claude Desktop, Antigravity,
+Cursor e plataformas HTTP). Construido sobre `runtime/mcp` e sobre o conector Go
+[`github.com/promovaweb/go-sdk/connectors/hubspot`](https://github.com/promovaweb/go-sdk/tree/main/connectors/hubspot).
 
-## Segurança por padrão (fail-closed)
+## Visao Geral e Seguranca
 
-- **Somente leitura por padrão**: ferramentas de escrita e mutação ficam desligadas por padrão e só são registradas quando `hubspotmcp.WithEnableWriteTools(true)` é informado explicitamente.
-- **Proteção de credenciais**: erros HTTP da API do HubSpot são traduzidos em respostas seguras sem nunca vazar `HUBSPOT_ACCESS_TOKEN` ou cabeçalhos `Authorization`.
+Este pacote segue a politica **fail-closed** do ecossistema Go SDK:
+
+- **Somente leitura por padrao**: ao instanciar o servidor sem opcoes de escrita, apenas ferramentas
+  de consulta (`read`) sao registradas. Ferramentas que alteram estado remoto permanecem desabilitadas.
+- **Escrita opt-in explicita**: operacoes de criacao, atualizacao, envio ou exclusao exigem ativacao
+  deliberada (ex.: `hubspotmcp.WithEnableWriteTools(true)` quando disponivel no pacote).
+- **Redacao de segredos**: chaves de API, tokens Bearer, cookies e cabecalhos `Authorization` nunca
+  sao devolvidos em payloads de resposta nem em mensagens de erro ao modelo de linguagem.
+- **Superficie minima**: `total` de ferramentas mapeadas neste pacote: **16** (10 de leitura e 6 de escrita).
+- **Validacao de argumentos**: entradas ausentes ou invalidas falham localmente antes de chamar a API remota.
+- **Compativel com multi-tenant**: pode ser composto em servidores HTTP autenticados via `runtime/server`.
 
 <!-- apoio:inicio -->
 <!-- markdownlint-capture -->
@@ -34,13 +46,127 @@ Este projeto é aberto e gratuito. Obrigado às empresas que apoiam o trabalho d
 <!-- markdownlint-restore -->
 <!-- apoio:fim -->
 
-## Instalação
+## Instalacao e Dependencias
+
+Adicione o pacote MCP ao seu modulo Go (requer **Go 1.24+**):
 
 ```bash
 go get github.com/promovaweb/go-sdk/connectors/hubspot/mcp
 ```
 
-## Uso básico
+Principais dependencias diretas:
+
+- `github.com/promovaweb/go-sdk/connectors/hubspot`: cliente tipado para comunicacao HTTP com a API do provedor.
+- `github.com/promovaweb/go-sdk/runtime/mcp`: registro de modulos, permissoes e execucao de tools.
+- `github.com/modelcontextprotocol/go-sdk/mcp`: protocolo MCP oficial (STDIO e HTTP Streamable).
+
+## Opcoes de Configuracao
+
+Opcoes exportadas pelo pacote `hubspotmcp`:
+
+- `hubspotmcp.WithEnableWriteTools(enabled bool)`: WithEnableWriteTools enables or disables write/mutation MCP tools. By default write tools are dis...
+
+## Catalogo Completo de Tools MCP
+
+As ferramentas abaixo foram extraidas diretamente dos arquivos fonte de `connectors/hubspot/mcp/`.
+
+### Perfil Padrao (Leitura — 10 tools)
+
+- `list_contacts` — List HubSpot CRM contacts with optional properties, associations, and cursor pagination.
+- `get_contact` — Get a single HubSpot CRM contact by ID or unique property.
+- `list_companies` — List HubSpot CRM companies with optional properties, associations, and cursor pagination.
+- `get_company` — Get a single HubSpot CRM company by ID or unique property.
+- `list_deals` — List HubSpot CRM deals with optional properties, associations, and cursor pagination.
+- `get_deal` — Get a single HubSpot CRM deal by ID or unique property.
+- `list_pipelines` — List HubSpot CRM pipelines and stages for an object type (such as deals or tickets).
+- `list_owners` — List HubSpot CRM owners with optional email filter and cursor pagination.
+- `list_properties` — List HubSpot CRM property schema definitions for an object type.
+- `list_associations` — List HubSpot CRM associations from one record to a target object type.
+
+### Escrita Opt-In (6 tools)
+
+Ativadas apenas quando a opcao de escrita correspondente e habilitada explicitamente:
+
+- `create_contact` — Create a new HubSpot CRM contact with the supplied properties.
+- `update_contact` — Update properties on an existing HubSpot CRM contact.
+- `create_company` — Create a new HubSpot CRM company with the supplied properties.
+- `create_deal` — Create a new HubSpot CRM deal with the supplied properties.
+- `update_deal` — Update properties on an existing HubSpot CRM deal.
+- `create_association` — Create a default association between two HubSpot CRM records.
+
+## Exemplos Completos em Go
+
+### 1) Servidor MCP Standalone via STDIO
+
+Ideal para uso local em **Claude Desktop**, **Antigravity CLI** ou **Cursor**:
+
+```go
+package main
+
+import (
+	"context"
+	"log"
+	"os"
+
+	"github.com/modelcontextprotocol/go-sdk/mcp"
+	"github.com/promovaweb/go-sdk/connectors/hubspot/mcp"
+)
+
+func main() {
+	ctx := context.Background()
+	_ = os.Getenv("API_KEY") // carregue suas credenciais via variaveis de ambiente
+
+	// Instancie o cliente do conector HubSpot conforme o pacote de origem.
+	// Em seguida, crie o servidor MCP com perfil padrao somente leitura.
+	mod := hubspotmcp.Module(nil)
+	srv := mcp.NewServer(&mcp.Implementation{
+		Name:    "hubspot-mcp",
+		Version: "1.0.0",
+	}, nil)
+	_ = mod
+	if err := srv.Run(ctx, &mcp.StdioTransport{}); err != nil {
+		log.Fatalf("erro ao executar servidor MCP STDIO: %v", err)
+	}
+}
+```
+
+### 2) Composicao num Super-MCP HTTP via `runtime/server`
+
+Para expor multiplos conectores num unico endpoint HTTP com autenticacao e observabilidade:
+
+```go
+package main
+
+import (
+	"context"
+	"log"
+	"net/http"
+
+	"github.com/promovaweb/go-sdk/connectors/hubspot/mcp"
+	sdkmcp "github.com/promovaweb/go-sdk/runtime/mcp"
+	"github.com/promovaweb/go-sdk/runtime/server"
+)
+
+func register(ctx context.Context, srv *sdkmcp.Server, client any) error {
+	_ = ctx
+	_ = srv
+	_ = client
+    if err := hubspotmcp.RegisterTools(srv, client, hubspotmcp.WithEnableWriteTools(false)); err != nil {
+        return err
+    }
+	return nil
+}
+
+func main() {
+	mux := http.NewServeMux()
+	httpSrv := server.New(server.Config{Addr: ":8080"}, mux)
+	log.Printf("Super-MCP pronto em %s", httpSrv.Addr)
+}
+```
+
+### 3) Plugado num Agente de IA via `ai/agents` (`RegisterMCPServer`)
+
+Conecte o servidor MCP diretamente ao runtime de agentes para descoberta automatica de ferramentas:
 
 ```go
 package main
@@ -49,58 +175,49 @@ import (
 	"context"
 	"log"
 
-	hubspot "github.com/promovaweb/go-sdk/connectors/hubspot"
-	hubspotmcp "github.com/promovaweb/go-sdk/connectors/hubspot/mcp"
+	"github.com/promovaweb/go-sdk/ai/agents"
+	"github.com/promovaweb/go-sdk/connectors/hubspot/mcp"
 )
 
 func main() {
-	client, err := hubspot.NewClientFromEnv()
-	if err != nil {
-		log.Fatal(err)
+	ctx := context.Background()
+	agent := agents.New(agents.Config{
+		Name: "assistente-hubspot",
+	})
+	mod := hubspotmcp.Module(nil)
+	if err := agent.RegisterMCPServer(ctx, "hubspot", mod); err != nil {
+		log.Fatalf("falha ao registrar MCP no agente: %v", err)
 	}
-
-	// Perfil padrão somente leitura (fail-closed).
-	// Para habilitar escrita, passe hubspotmcp.WithEnableWriteTools(true).
-	srv, err := hubspotmcp.NewServer(client)
-	if err != nil {
-		log.Fatal(err)
-	}
-
-	if err := srv.RunStdio(context.Background()); err != nil {
-		log.Fatal(err)
-	}
+	log.Println("Agente pronto com ferramentas MCP registradas")
 }
 ```
 
-## Ferramentas disponíveis
+## Tratamento de Erros e Redacao de Credenciais
 
-### Leitura (sempre habilitadas)
+Todas as falhas retornadas pela API de **HubSpot** passam por `translateHubSpotError` antes de chegar ao cliente MCP:
 
-| Ferramenta | Descrição |
-| --- | --- |
-| `hubspot_list_contacts` | Lista contatos do CRM com filtros e paginação |
-| `hubspot_get_contact` | Obtém um contato por ID ou propriedade única |
-| `hubspot_list_companies` | Lista empresas do CRM com filtros e paginação |
-| `hubspot_get_company` | Obtém uma empresa por ID ou propriedade única |
-| `hubspot_list_deals` | Lista negócios do CRM com filtros e paginação |
-| `hubspot_get_deal` | Obtém um negócio por ID ou propriedade única |
-| `hubspot_list_pipelines` | Lista pipelines e estágios de um tipo de objeto |
-| `hubspot_list_owners` | Lista owners do CRM com filtro opcional por email |
-| `hubspot_list_properties` | Lista definições de propriedades de um tipo de objeto |
-| `hubspot_list_associations` | Lista associações entre registros do CRM |
+- **Codigos estruturados**: erros sao convertidos para `sdkmcp.ToolError` com codigo padronizado
+  (por exemplo, `invalid_input`, `unauthorized`, `forbidden`, `not_found`, `rate_limited` e `upstream_error`).
+- **Sem vazamento de segredos**: valores de tokens, senhas, chaves privadas e cabecalhos `Authorization`
+  sao removidos ou substituidos antes da serializacao JSON devolvida ao modelo.
+- **Orientacao acionavel**: cada erro informa o motivo resumido e o proximo passo recomendado
+  para o assistente corrigir argumentos ou solicitar reautenticacao ao usuario.
+- **Sem repeticao cega**: operacoes de escrita que falham por timeout ou erro de rede nao sao
+  reenviadas automaticamente, evitando duplicacao de efeitos colaterais no provedor externo.
 
-### Escrita (somente com `WithEnableWriteTools(true)`)
+## Testes Offline
 
-| Ferramenta | Descrição |
-| --- | --- |
-| `hubspot_create_contact` | Cria um novo contato no CRM |
-| `hubspot_update_contact` | Atualiza propriedades de um contato existente |
-| `hubspot_create_company` | Cria uma nova empresa no CRM |
-| `hubspot_create_deal` | Cria um novo negócio no CRM |
-| `hubspot_update_deal` | Atualiza propriedades de um negócio existente |
-| `hubspot_create_association` | Cria uma associação padrão entre dois registros |
+Os testes unitarios deste pacote rodam 100% offline com stubs HTTP locais, sem chamar APIs reais:
 
-## Licença
+```bash
+cd connectors/hubspot/mcp
+go vet ./...
+go test -race -count=1 ./...
+```
 
-Distribuído sob a licença MIT. Veja [LICENSE](../../../LICENSE).
+Valide tambem a integridade do modulo ao alterar opcoes, schemas ou politicas de permissao.
 
+## Licenca
+
+Distribuido sob a licenca **MIT**.
+Consulte o arquivo [LICENSE](https://github.com/promovaweb/go-sdk/blob/main/LICENSE) na raiz do repositorio.

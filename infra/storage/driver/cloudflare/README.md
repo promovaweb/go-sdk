@@ -127,7 +127,52 @@ func main() {
 
 ---
 
+## Arquitetura e Segurança
+
+- **Isolamento de `go.mod`:** `infra/storage/driver/cloudflare` possui dependências isoladas para que o módulo principal permaneça enxuto.
+- **Credenciais e transporte:** segredos e tokens devem ser fornecidos via variáveis de ambiente ou `core/vault`, nunca versionados em código.
+- **Erros e timeouts:** chamadas externas respeitam `context.Context` e clientes HTTP injetáveis para timeouts previsíveis e testes offline com `httptest.NewServer`.
+- **Conformidade de contrato:** Driver Cloudflare R2 para `infra/storage`, intercambiável com implementações em memória nos testes unitários.
+
+---
+
+## Símbolos Exportados (Extraídos do Código)
+
+- `type APIError struct`
+- `func (e *APIError) Error() string`
+- `type Config struct`
+- `type Option func(*Store)`
+- `func WithHTTPClient(client *http.Client) Option`
+- `func WithClock(clock func() time.Time) Option`
+- `type Store struct`
+- `func New(cfg Config, opts ...Option) (*Store, error)`
+- `func (s *Store) Put(ctx context.Context, key string, r io.Reader, opts storage.PutOptions) (storage.ObjectInfo, error)`
+- `func (s *Store) Get(ctx context.Context, key string) (io.ReadCloser, storage.ObjectInfo, error)`
+- `func (s *Store) Stat(ctx context.Context, key string) (storage.ObjectInfo, error)`
+- `func (s *Store) Exists(ctx context.Context, key string) (bool, error)`
+- `func (s *Store) Delete(ctx context.Context, key string) error`
+- `func (s *Store) List(ctx context.Context, prefix string) ([]storage.ObjectInfo, error)`
+- `func (s *Store) PresignGet(ctx context.Context, key string, ttl time.Duration) (string, error)`
+- `func (s *Store) PresignPut(ctx context.Context, key string, ttl time.Duration) (string, error)`
+- `func (s *Store) SignedURL(ctx context.Context, key string, method string, ttl time.Duration) (string, error)`
+- `func (s *Store) PublicURL(key string) (string, error)`
+
+---
+
+## Migrations SQL
+
+Este submódulo não possui `Migrations() fs.FS`.
+
+---
+
+## Testes Offline
+
+```bash
+cd infra/storage/driver/cloudflare && GOWORK=off go vet ./... && GOWORK=off go test -race -v ./...
+```
+
+---
+
 ## Licença
 
-Licenciado sob a Licença MIT. Consulte o arquivo `LICENSE` na raiz do repositório.
-
+Distribuído sob a licença MIT. Consulte o arquivo `LICENSE` na raiz do repositório.

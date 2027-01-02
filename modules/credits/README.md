@@ -188,6 +188,29 @@ func main() {
 - **`MeteredDebit(ctx, walletID, meter, units, idempotencyKey) (LedgerEntry, error)`**: calcula `units * unitCost` com proteção contra overflow e executa o débito idempotente.
 - **`Store`** e **`NewMemoryStore() *MemoryStore`**: interface de persistência atômica e implementação em memória thread-safe isolada por tenant.
 
+---
+
+## Migrations SQL & SQLStore
+
+O módulo embute suas migrations SQL (compatíveis com PostgreSQL e SQLite, prontas para `infra/db.Migrator`) e oferece `SQLStore` sobre `*sql.DB` puro (zero CGO):
+
+```go
+store, err := credits.NewSQLStore(db, credits.WithPostgresPlaceholders()) // omita para SQLite (?)
+if err != nil {
+	log.Fatal(err)
+}
+svc := credits.NewService(store)
+
+// Migrations embutidas (fs.FS) prontas para infra/db.Migrator:
+mfs := credits.Migrations()
+_ = mfs
+```
+
+- **`Migrations() fs.FS`**: retorna os arquivos SQL embutidos em `migrations/*.sql`.
+- **`NewSQLStore(db *sql.DB, opts ...SQLOption) (*SQLStore, error)`**: implementa `Store` com isolamento por `tenant_id` e valores em `BIGINT`.
+- **`WithPostgresPlaceholders() SQLOption`**: converte placeholders `?` para `$1, $2, ...`.
+- **`ErrNilDB`**: erro retornado quando `db == nil`.
+
 ### Erros Sentinela
 
 - `ErrInsufficientCredits`: saldo disponível insuficiente para débito ou reserva.

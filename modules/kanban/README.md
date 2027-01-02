@@ -176,6 +176,12 @@ Todos os métodos exigem tenant válido em `ctx` via `tenant.FromContext(ctx)`, 
 - **`MarkWon(ctx, cardID)`:** marca o deal como ganho, preenche `ClosedAt`, limpa `LostReason` e move para a coluna `StageWon` quando existir.
 - **`MarkLost(ctx, cardID, reason)`:** marca o deal como perdido com motivo, preenche `ClosedAt` e move para a coluna `StageLost` quando existir.
 
+### Migrations SQL & SQLStore
+
+- **`Migrations() fs.FS`:** retorna os arquivos SQL embarcados (`0001_create_kanban_tables.sql`) compatíveis com `infra/db.Migrator` (PostgreSQL e SQLite).
+- **`NewSQLStore(db *sql.DB, opts ...SQLOption) (*SQLStore, error)`:** implementa `Store` sobre `*sql.DB` (stdlib pura, zero CGO) com isolamento estrito por `TenantID`.
+- **`WithPostgresPlaceholders()`:** reescreve placeholders `?` para `$1, $2, ...` no PostgreSQL.
+
 ### Erros Sentinelas
 
 - **`tenant.ErrMissingTenant`:** contexto sem tenant válido.
@@ -183,6 +189,38 @@ Todos os métodos exigem tenant válido em `ctx` via `tenant.FromContext(ctx)`, 
 - **`ErrInvalidInput`:** parâmetro obrigatório ausente ou inválido.
 - **`ErrWIPLimitReached`:** coluna destino atingiu o limite máximo de cartões.
 - **`ErrBoardMismatch`:** coluna destino pertence a outro quadro.
+
+---
+
+## Conceitos, Arquitetura e Segurança
+
+### Multi-tenancy Fail-Closed
+
+Todos os métodos de `Service` exigem um tenant válido no `context.Context`
+via `tenant.FromContext`. Quadros, colunas e cartões são isolados por
+`tenantID`.
+
+### Precisão Monetária e Limite WIP
+
+Valores de negócios (`ValueCents`, `TotalValueCents`, `WeightedValueCents`,
+`WonValueCents`) usam exclusivamente `int64` centavos. `MoveCard` valida
+`WIPLimit`, pertencimento ao quadro e reindexa posições atomicamente.
+
+---
+
+## Testes Offline
+
+```bash
+cd modules/kanban && go vet ./... && go test -race -v ./...
+```
+
+---
+
+## Exportação Laravel
+
+```bash
+gosdk migrations export --modules kanban --format laravel
+```
 
 ---
 

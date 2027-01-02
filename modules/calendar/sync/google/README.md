@@ -1,23 +1,19 @@
 # `modules/calendar/sync/google`: Sincronização com Google Calendar
 
 [![Go Reference](https://pkg.go.dev/badge/github.com/promovaweb/go-sdk/modules/calendar/sync/google.svg)](https://pkg.go.dev/github.com/promovaweb/go-sdk/modules/calendar/sync/google)
+[![Licença MIT](https://img.shields.io/github/license/promovaweb/go-sdk)](../../../../LICENSE)
 
-O módulo `modules/calendar/sync/google` sincroniza agendas e eventos do `modules/calendar` com o Google Calendar através do conector oficial `connectors/composio/google-calendar`.
+O módulo `modules/calendar/sync/google` sincroniza agendas e eventos do
+`modules/calendar` com o Google Calendar através do conector oficial
+`connectors/composio/google-calendar`. Suporta envio (`PushEvent`), importação
+(`PullRange`) e sincronização bidirecional (`Sync`) com idempotência garantida
+por `ExternalSource` e `ExternalID`.
 
-Todas as operações de `Syncer` são fail-closed em relação ao tenant: sem um identificador válido no `context.Context` via `tenant.FromContext`, o sincronizador retorna `tenant.ErrMissingTenant`.
+Use este módulo quando sua aplicação precisar de:
 
----
-
-## Instalação e Dependências
-
-```bash
-go get github.com/promovaweb/go-sdk/modules/calendar/sync/google
-```
-
-- **Módulo:** `github.com/promovaweb/go-sdk/modules/calendar/sync/google`
-- **Pacote:** `google`
-- **Versão mínima do Go:** `go 1.27`
-- **Dependências:** `modules/calendar`, `connectors/composio/google-calendar` e `core/tenant`
+- Sincronização bidirecional entre `modules/calendar` e Google Calendar.
+- Criação automática de salas Google Meet via `WithCreateMeetingRoom(true)`.
+- Testes offline determinísticos usando implementações falsas de `RemoteClient`.
 
 ---
 
@@ -48,7 +44,48 @@ Este projeto é aberto e gratuito. Obrigado às empresas que apoiam o trabalho d
 <!-- markdownlint-restore -->
 <!-- apoio:fim -->
 
-## Exemplo Completo
+## Instalação e Dependências
+
+Requer Go 1.27 ou superior:
+
+```bash
+go get github.com/promovaweb/go-sdk/modules/calendar/sync/google
+```
+
+- **Módulo:** `github.com/promovaweb/go-sdk/modules/calendar/sync/google`
+- **Pacote:** `google`
+- **Dependências internas:** `modules/calendar`, `connectors/composio/google-calendar`, `core/tenant`
+- **Dependências externas:** nenhuma (apenas biblioteca padrão do Go).
+
+---
+
+## Conceitos, Arquitetura e Segurança
+
+### Multi-tenancy Fail-Closed
+
+Todas as operações de `Syncer` exigem um tenant válido no `context.Context`
+via `tenant.FromContext`. Sem tenant, retornam `tenant.ErrMissingTenant`.
+
+### Idempotência por `ExternalID`
+
+Eventos sincronizados gravam `ExternalSource` (padrão `"google"`) e
+`ExternalID`. Reexecutar `PullRange` ou `Sync` no mesmo intervalo atualiza os
+registros existentes sem criar duplicatas.
+
+### Arquitetura do Pacote
+
+```text
+modules/calendar/sync/google/
+  remote.go   -> interface RemoteClient e tipos remotos
+  adapter.go  -> ComposioAdapter sobre connectors/composio/google-calendar
+  syncer.go   -> Syncer e SyncReport (PushEvent, PullRange, Sync)
+```
+
+---
+
+## Exemplos de Uso
+
+### 1. Sincronização Bidirecional Completa
 
 ```go
 package main
@@ -72,7 +109,6 @@ func main() {
 		log.Fatal(err)
 	}
 
-	// 1. Inicializa o cliente Composio + Google Calendar com ConnectedAccountID.
 	base, err := composio.NewClient(composio.WithAPIKey("sua-chave-composio"))
 	if err != nil {
 		log.Fatal(err)
@@ -85,7 +121,6 @@ func main() {
 		log.Fatal(err)
 	}
 
-	// 2. Cria o adaptador remoto e o serviço de agendas local.
 	adapter, err := gcalSync.NewComposioAdapter(
 		gcalClient,
 		gcalSync.WithAdapterTimezone("America/Sao_Paulo"),
@@ -98,7 +133,6 @@ func main() {
 	calSvc := calendar.NewService(calendar.NewMemoryStore())
 	syncer := gcalSync.NewSyncer(calSvc, adapter, gcalSync.WithRemoteCalendarID("primary"))
 
-	// 3. Sincroniza bidirecionalmente a semana atual.
 	from := time.Now().UTC().Truncate(24 * time.Hour)
 	to := from.Add(7 * 24 * time.Hour)
 
@@ -117,32 +151,55 @@ func main() {
 }
 ```
 
+### 2. Push de um Evento Específico
+
+```go
+ev, err := syncer.PushEvent(ctx, "dra-ana", eventID)
+if err != nil {
+	return err
+}
+fmt.Println("ExternalID:", ev.ExternalID)
+```
+
 ---
 
-## Referência da API
+## Persistência
 
-### `RemoteClient` e `ComposioAdapter`
+Este submódulo não possui tabelas próprias; os metadados `ExternalSource` e
+`ExternalID` são persistidos no `modules/calendar` (`MemoryStore` ou `SQLStore`
+com `calendar.Migrations()`).
 
-- **`RemoteClient`**: interface que abstrai `CreateEvent`, `UpdateEvent`, `DeleteEvent` e `ListEvents` no Google Calendar, permitindo uso com `ComposioAdapter` em produção ou implementações falsas offline em testes.
-- **`NewComposioAdapter(client *gcal.Client, opts ...AdapterOption) (*ComposioAdapter, error)`**: conecta diretamente ao cliente de `connectors/composio/google-calendar` (que já carrega `ConnectedAccountID` e/ou `UserID`).
-- Opções do adaptador:
-  - `WithAdapterTimezone(tz string)`: fuso horário IANA padrão ao enviar horários (padrão `"UTC"`).
-  - `WithCreateMeetingRoom(enabled bool)`: solicita criação automática de sala Google Meet.
-  - `WithSendUpdates(mode string)`: controla notificações (`"all"`, `"externalOnly"`, `"none"`).
+---
 
-### `Syncer` e `SyncReport`
+## Referência Completa da API
 
-- **`NewSyncer(calSvc *calendar.Service, remote RemoteClient, opts ...SyncOption) *Syncer`**
-  - `WithRemoteCalendarID(id string)`: define a agenda remota padrão (padrão `"primary"`).
-  - `WithSource(source string)`: define o valor gravado em `Event.ExternalSource` (padrão `"google"`).
-- **`PushEvent(ctx, calendarID, eventID) (calendar.Event, error)`**: cria ou atualiza o evento local no Google Calendar de forma idempotente e grava `ExternalSource="google"` e `ExternalID` no evento local.
-- **`PushEventTo(ctx, calendarID, remoteCalendarID, eventID) (calendar.Event, error)`**: variante de `PushEvent` informando a agenda remota explicitamente.
-- **`PullRange(ctx, calendarID, remoteCalendarID, from, to) (SyncReport, error)`**: importa ou atualiza eventos do Google Calendar no intervalo `[from, to)` com idempotência via `FindByExternalID`, mapeando título, descrição, local, horários, participantes, link de reunião, disponibilidade e status.
-- **`Sync(ctx, calendarID, remoteCalendarID, from, to) (SyncReport, error)`**: executa sincronização bidirecional (pull remoto seguido de push dos eventos locais não recém-importados) e retorna `SyncReport` com `CreatedLocal`, `UpdatedLocal`, `CreatedRemote`, `UpdatedRemote` e `Errors`.
+### `ComposioAdapter`
+
+- `NewComposioAdapter(client *gcal.Client, opts ...AdapterOption) (*ComposioAdapter, error)`
+- `WithAdapterTimezone(tz string)`: fuso horário IANA padrão (padrão `"UTC"`).
+- `WithCreateMeetingRoom(enabled bool)`: solicita criação automática de sala Google Meet.
+- `WithSendUpdates(mode string)`: controla notificações (`"all"`, `"externalOnly"`, `"none"`).
+
+### `Syncer`
+
+- `NewSyncer(calSvc *calendar.Service, remote RemoteClient, opts ...SyncOption) *Syncer`
+- `WithRemoteCalendarID(id string)`: agenda remota padrão (padrão `"primary"`).
+- `WithSource(source string)`: valor de `Event.ExternalSource` (padrão `"google"`).
+- `PushEvent(ctx, calendarID, eventID) (calendar.Event, error)`
+- `PushEventTo(ctx, calendarID, remoteCalendarID, eventID) (calendar.Event, error)`
+- `PullRange(ctx, calendarID, remoteCalendarID, from, to) (SyncReport, error)`
+- `Sync(ctx, calendarID, remoteCalendarID, from, to) (SyncReport, error)`
+
+---
+
+## Testes Offline
+
+```bash
+cd modules/calendar/sync/google && go vet ./... && go test -race -v ./...
+```
 
 ---
 
 ## Licença
 
-MIT. Consulte o arquivo `LICENSE` na raiz do repositório.
-
+MIT License. Consulte o arquivo [LICENSE](../../../../LICENSE) para mais detalhes.

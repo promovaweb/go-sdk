@@ -1,31 +1,45 @@
 # Módulo `modules/contacts`
 
-O módulo `github.com/promovaweb/go-sdk/modules/contacts` implementa a gestão multi-tenant de contatos com normalização, deduplicação por e-mail ou telefone, mesclagem de registros duplicados e importação/exportação CSV integrada ao `infra/csv`.
+O módulo `github.com/promovaweb/go-sdk/modules/contacts` implementa gestão multi-tenant de contatos com normalização automática, deduplicação por e-mail ou telefone, mesclagem de registros duplicados e importação/exportação CSV integrada ao `infra/csv`.
 
-## Instalação
+## Visão Geral e Casos de Uso
+
+Escolha `modules/contacts` quando sua aplicação precisar de:
+
+- **Base única de contatos por tenant**: CRM, atendimento, marketing ou faturamento com isolamento total entre clientes.
+- **Deduplicação confiável**: `UpsertByEmail` e `UpsertByPhone` normalizam chaves antes de comparar ou gravar.
+- **Higienização de base**: `Merge(ctx, primaryID, duplicateID)` consolida campos faltantes, tags, notas e `CustomFields` no contato principal.
+- **Troca de dados em planilha**: `ImportCSV` detecta `,` ou `;` e BOM UTF-8 automaticamente; `ExportCSV` aplica sanitização contra Formula Injection por padrão.
+
+## Instalação e Dependências
 
 ```bash
 go get github.com/promovaweb/go-sdk/modules/contacts
 ```
 
-## Garantias de Isolamento e Segurança
+- **Import path:** `github.com/promovaweb/go-sdk/modules/contacts`
+- **Go:** `1.27+`
+- **Dependências internas:** `github.com/promovaweb/go-sdk/core/tenant` e `github.com/promovaweb/go-sdk/infra/csv`
 
-- **Fail-closed por tenant**: todas as operações de `Service` exigem um tenant válido no contexto via `tenant.FromContext(ctx)`. Sem tenant válido, o método falha imediatamente com `tenant.ErrMissingTenant`.
-- **Unicidade por tenant**: e-mails (minúsculas/trim) e telefones (somente dígitos com `+` opcional) são únicos dentro do mesmo tenant, mas podem existir em tenants diferentes.
-- **Imutabilidade defensiva**: `Contact.Clone()` clona `Tags` e `CustomFields` em todas as leituras e escritas do `MemoryStore`.
+## Arquitetura e Segurança
+
+- **Fail-closed por tenant**: todas as operações de `Service` exigem tenant válido no contexto via `tenant.FromContext(ctx)`. Sem tenant, retornam `tenant.ErrMissingTenant`.
+- **Unicidade por tenant**: e-mails (minúsculas/trim) e telefones (somente dígitos com `+` opcional) são únicos dentro do mesmo tenant, mas podem se repetir em tenants distintos.
+- **Imutabilidade defensiva**: `Contact.Clone()` copia `Tags` e `CustomFields` em todas as leituras e escritas do `MemoryStore`.
 - **Proteção na exportação CSV**: `ExportCSV` ativa `SanitizeFormulas: true` por padrão, prevenindo CSV Formula Injection em planilhas.
+- **SQL parametrizado**: `SQLStore` suporta SQLite (`?`) e PostgreSQL (`WithPostgresPlaceholders()`).
 
-## Exemplo de Uso
+## Exemplos Completos de Código
+
+### 1. Setup básico e upsert por e-mail
 
 ```go
 package main
 
 import (
-	"bytes"
 	"context"
 	"fmt"
 	"log"
-	"strings"
 
 	"github.com/promovaweb/go-sdk/core/tenant"
 	"github.com/promovaweb/go-sdk/modules/contacts"
@@ -38,7 +52,7 @@ func main() {
 		log.Fatal(err)
 	}
 
-	c1, _, err := svc.UpsertByEmail(ctx, contacts.Contact{
+	c, created, err := svc.UpsertByEmail(ctx, contacts.Contact{
 		Name:  "Ana Silva",
 		Email: "Ana@Acme.com",
 		Tags:  []string{"vip"},
@@ -47,23 +61,121 @@ func main() {
 		log.Fatal(err)
 	}
 
-	res, err := svc.ImportCSV(ctx, strings.NewReader("nome;email;telefone\nAna;ana@acme.com;+55 11 99999-0000\n"), contacts.ImportOptions{})
+	fmt.Println(c.ID, created, c.Email)
+}
+```
+
+### 2. Importação e exportação CSV
+
+```go
+import (
+	"bytes"
+	"strings"
+
+	"github.com/promovaweb/go-sdk/modules/contacts"
+)
+
+func syncCSV(ctx context.Context, svc *contacts.Service) (int, error) {
+	csvData := "nome;email;telefone\nAna;ana@acme.com;+55 11 99999-0000\nBruno;bruno@acme.com;+55 21 98888-1111\n"
+	res, err := svc.ImportCSV(ctx, strings.NewReader(csvData), contacts.ImportOptions{})
 	if err != nil {
-		log.Fatal(err)
+		return 0, err
 	}
 
 	var buf bytes.Buffer
 	if err := svc.ExportCSV(ctx, &buf, contacts.Filter{}); err != nil {
-		log.Fatal(err)
+		return 0, err
 	}
 
-	fmt.Println(c1.ID, res.Created, res.Updated, buf.Len())
+	return res.Created + res.Updated, nil
 }
 ```
 
-## Operações Principais
+### 3. Mesclagem de duplicados e integração com `modules/tags`
 
-- **CRUD e consulta**: `Create`, `Get`, `Update`, `Delete`, `List` (com `Query`, `OwnerID`, `Tag`, `Limit` e `Offset`).
-- **Busca e deduplicação**: `FindByEmail`, `FindByPhone`, `FindByHandle`, `UpsertByEmail`, `UpsertByPhone`.
-- **Mesclagem**: `Merge(ctx, primaryID, duplicateID)` combina campos faltantes, tags, notas e `CustomFields` no contato principal e remove o duplicado.
-- **CSV nativo**: `ImportCSV` (detecção automática de `,` ou `;` e BOM UTF-8) e `ExportCSV` (com sanitização de fórmulas).
+```go
+import (
+	"context"
+
+	"github.com/promovaweb/go-sdk/modules/contacts"
+	"github.com/promovaweb/go-sdk/modules/tags"
+)
+
+func mergeAndTag(ctx context.Context, contactSvc *contacts.Service, tagSvc *tags.Service, primaryID, dupID string) (contacts.Contact, error) {
+	merged, err := contactSvc.Merge(ctx, primaryID, dupID)
+	if err != nil {
+		return contacts.Contact{}, err
+	}
+
+	tag, err := tagSvc.FindOrCreate(ctx, "Cliente Ativo", "status")
+	if err != nil {
+		return contacts.Contact{}, err
+	}
+
+	err = tagSvc.Attach(ctx, tags.Subject{Type: "contact", ID: merged.ID}, tag.ID)
+	return merged, err
+}
+```
+
+## Persistência SQL, Migrations e Laravel
+
+```go
+package main
+
+import (
+	"context"
+	"database/sql"
+
+	"github.com/promovaweb/go-sdk/infra/db"
+	"github.com/promovaweb/go-sdk/modules/contacts"
+)
+
+func setupContactsSQL(ctx context.Context, sqlDB *sql.DB) (*contacts.Service, error) {
+	migrator := db.NewMigrator(sqlDB, contacts.Migrations())
+	if err := migrator.Up(ctx); err != nil {
+		return nil, err
+	}
+
+	store, err := contacts.NewSQLStore(sqlDB, contacts.WithPostgresPlaceholders())
+	if err != nil {
+		return nil, err
+	}
+	return contacts.NewService(store), nil
+}
+```
+
+Exportação de migrations para projetos Laravel:
+
+```bash
+gosdk migrations export --modules contacts --format laravel
+```
+
+## Referência Completa da API
+
+- **Tipos principais:**
+  - `Contact`: entidade de contato com `Clone()`.
+  - `Filter`: critérios de listagem (`Query`, `OwnerID`, `Tag`, `Limit`, `Offset`).
+  - `ImportOptions`: configuração de importação CSV.
+  - `Store`, `MemoryStore`, `SQLStore`, `Service`.
+- **Opções `SQLOption` (SQLStore):**
+  - `WithPostgresPlaceholders()`: usa placeholders `$1, $2, ...` para PostgreSQL.
+- **Operações principais do `Service`:**
+  - CRUD e consulta: `Create`, `Get`, `Update`, `Delete`, `List`.
+  - Busca e deduplicação: `FindByEmail`, `FindByPhone`, `FindByHandle`, `UpsertByEmail`, `UpsertByPhone`.
+  - Mesclagem: `Merge(ctx, primaryID, duplicateID)`.
+  - CSV nativo: `ImportCSV(ctx, reader, opts)`, `ExportCSV(ctx, writer, filter)`.
+- **Funções utilitárias:**
+  - `Migrations() fs.FS`: retorna as migrations SQL embarcadas.
+- **Erros sentinela:**
+  - `tenant.ErrMissingTenant`: contexto sem tenant válido.
+
+## Testes Offline
+
+```bash
+cd modules/contacts && GOWORK=off go vet ./... && GOWORK=off go test -race -v ./...
+```
+
+## Links Úteis
+
+- [README do módulo](../../modules/contacts/README.md)
+- [Código-fonte](../../modules/contacts/)

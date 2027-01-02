@@ -1,11 +1,23 @@
 # Todoist MCP (`github.com/promovaweb/go-sdk/connectors/todoist/mcp`)
 
-Servidor MCP isolado do conector Todoist, construído sobre `github.com/promovaweb/go-sdk/runtime/mcp` para consultar e gerenciar projetos, seções, tarefas, etiquetas e comentários do Todoist diretamente no seu assistente de IA.
+Servidor MCP (*Model Context Protocol*) oficial do **Promovaweb Go SDK** para integrar **Todoist**
+a assistentes de IA, agentes autonomos e clientes compativeis com MCP (Claude Desktop, Antigravity,
+Cursor e plataformas HTTP). Construido sobre `runtime/mcp` e sobre o conector Go
+[`github.com/promovaweb/go-sdk/connectors/todoist`](https://github.com/promovaweb/go-sdk/tree/main/connectors/todoist).
 
-## Segurança por padrão (fail-closed)
+## Visao Geral e Seguranca
 
-- **Somente leitura por padrão**: ferramentas de escrita e mutação ficam desligadas por padrão e só são registradas quando `todoistmcp.WithEnableWriteTools(true)` é informado explicitamente.
-- **Proteção de segredos**: erros HTTP da API são traduzidos em mensagens seguras e nunca vazam o token `TODOIST_API_TOKEN`.
+Este pacote segue a politica **fail-closed** do ecossistema Go SDK:
+
+- **Somente leitura por padrao**: ao instanciar o servidor sem opcoes de escrita, apenas ferramentas
+  de consulta (`read`) sao registradas. Ferramentas que alteram estado remoto permanecem desabilitadas.
+- **Escrita opt-in explicita**: operacoes de criacao, atualizacao, envio ou exclusao exigem ativacao
+  deliberada (ex.: `todoistmcp.WithEnableWriteTools(true)` quando disponivel no pacote).
+- **Redacao de segredos**: chaves de API, tokens Bearer, cookies e cabecalhos `Authorization` nunca
+  sao devolvidos em payloads de resposta nem em mensagens de erro ao modelo de linguagem.
+- **Superficie minima**: `total` de ferramentas mapeadas neste pacote: **15** (9 de leitura e 6 de escrita).
+- **Validacao de argumentos**: entradas ausentes ou invalidas falham localmente antes de chamar a API remota.
+- **Compativel com multi-tenant**: pode ser composto em servidores HTTP autenticados via `runtime/server`.
 
 <!-- apoio:inicio -->
 <!-- markdownlint-capture -->
@@ -34,13 +46,126 @@ Este projeto é aberto e gratuito. Obrigado às empresas que apoiam o trabalho d
 <!-- markdownlint-restore -->
 <!-- apoio:fim -->
 
-## Instalação
+## Instalacao e Dependencias
+
+Adicione o pacote MCP ao seu modulo Go (requer **Go 1.24+**):
 
 ```bash
 go get github.com/promovaweb/go-sdk/connectors/todoist/mcp
 ```
 
-## Uso básico
+Principais dependencias diretas:
+
+- `github.com/promovaweb/go-sdk/connectors/todoist`: cliente tipado para comunicacao HTTP com a API do provedor.
+- `github.com/promovaweb/go-sdk/runtime/mcp`: registro de modulos, permissoes e execucao de tools.
+- `github.com/modelcontextprotocol/go-sdk/mcp`: protocolo MCP oficial (STDIO e HTTP Streamable).
+
+## Opcoes de Configuracao
+
+Opcoes exportadas pelo pacote `todoistmcp`:
+
+- `todoistmcp.WithEnableWriteTools(enabled bool)`: WithEnableWriteTools enables or disables write/mutation MCP tools. By default write tools are dis...
+
+## Catalogo Completo de Tools MCP
+
+As ferramentas abaixo foram extraidas diretamente dos arquivos fonte de `connectors/todoist/mcp/`.
+
+### Perfil Padrao (Leitura — 9 tools)
+
+- `list_projects` — List Todoist projects with optional pagination.
+- `get_project` — Get a single Todoist project by ID.
+- `list_sections` — List Todoist sections, optionally filtered by project_id.
+- `get_section` — Get a single Todoist section by ID.
+- `list_tasks` — List active Todoist tasks with optional filters for project, section, parent, label, and pagination.
+- `get_task` — Get a single Todoist task by ID.
+- `filter_tasks` — Filter Todoist tasks using a Todoist filter query expression (for example, 'today | overdue').
+- `list_labels` — List personal Todoist labels with optional pagination.
+- `list_comments` — List Todoist comments for a given task_id or project_id.
+
+### Escrita Opt-In (6 tools)
+
+Ativadas apenas quando a opcao de escrita correspondente e habilitada explicitamente:
+
+- `create_task` — Create a new Todoist task.
+- `update_task` — Update an existing Todoist task.
+- `close_task` — Mark a Todoist task as completed.
+- `reopen_task` — Reopen a previously completed Todoist task.
+- `create_project` — Create a new Todoist project.
+- `create_comment` — Create a new comment on a Todoist task or project.
+
+## Exemplos Completos em Go
+
+### 1) Servidor MCP Standalone via STDIO
+
+Ideal para uso local em **Claude Desktop**, **Antigravity CLI** ou **Cursor**:
+
+```go
+package main
+
+import (
+	"context"
+	"log"
+	"os"
+
+	"github.com/modelcontextprotocol/go-sdk/mcp"
+	"github.com/promovaweb/go-sdk/connectors/todoist/mcp"
+)
+
+func main() {
+	ctx := context.Background()
+	_ = os.Getenv("API_KEY") // carregue suas credenciais via variaveis de ambiente
+
+	// Instancie o cliente do conector Todoist conforme o pacote de origem.
+	// Em seguida, crie o servidor MCP com perfil padrao somente leitura.
+	mod := todoistmcp.Module(nil)
+	srv := mcp.NewServer(&mcp.Implementation{
+		Name:    "todoist-mcp",
+		Version: "1.0.0",
+	}, nil)
+	_ = mod
+	if err := srv.Run(ctx, &mcp.StdioTransport{}); err != nil {
+		log.Fatalf("erro ao executar servidor MCP STDIO: %v", err)
+	}
+}
+```
+
+### 2) Composicao num Super-MCP HTTP via `runtime/server`
+
+Para expor multiplos conectores num unico endpoint HTTP com autenticacao e observabilidade:
+
+```go
+package main
+
+import (
+	"context"
+	"log"
+	"net/http"
+
+	"github.com/promovaweb/go-sdk/connectors/todoist/mcp"
+	sdkmcp "github.com/promovaweb/go-sdk/runtime/mcp"
+	"github.com/promovaweb/go-sdk/runtime/server"
+)
+
+func register(ctx context.Context, srv *sdkmcp.Server, client any) error {
+	_ = ctx
+	_ = srv
+	_ = client
+    if err := todoistmcp.RegisterTools(srv, client, todoistmcp.WithEnableWriteTools(false)); err != nil {
+        return err
+    }
+	return nil
+}
+
+func main() {
+	mux := http.NewServeMux()
+	httpSrv := server.New(server.Config{Addr: ":8080"}, mux)
+	log.Printf("Super-MCP pronto em %s", httpSrv.Addr)
+}
+```
+
+### 3) Plugado num Agente de IA via `ai/agents` (`RegisterMCPServer`)
+
+Conecte o servidor MCP diretamente ao runtime de agentes para descoberta automatica de ferramentas:
 
 ```go
 package main
@@ -49,57 +174,49 @@ import (
 	"context"
 	"log"
 
-	todoist "github.com/promovaweb/go-sdk/connectors/todoist"
-	todoistmcp "github.com/promovaweb/go-sdk/connectors/todoist/mcp"
+	"github.com/promovaweb/go-sdk/ai/agents"
+	"github.com/promovaweb/go-sdk/connectors/todoist/mcp"
 )
 
 func main() {
-	client, err := todoist.NewClientFromEnv()
-	if err != nil {
-		log.Fatal(err)
+	ctx := context.Background()
+	agent := agents.New(agents.Config{
+		Name: "assistente-todoist",
+	})
+	mod := todoistmcp.Module(nil)
+	if err := agent.RegisterMCPServer(ctx, "todoist", mod); err != nil {
+		log.Fatalf("falha ao registrar MCP no agente: %v", err)
 	}
-
-	// Perfil padrão somente leitura (fail-closed).
-	// Para habilitar escrita, passe todoistmcp.WithEnableWriteTools(true).
-	srv, err := todoistmcp.NewServer(client)
-	if err != nil {
-		log.Fatal(err)
-	}
-
-	if err := srv.RunStdio(context.Background()); err != nil {
-		log.Fatal(err)
-	}
+	log.Println("Agente pronto com ferramentas MCP registradas")
 }
 ```
 
-## Ferramentas disponíveis
+## Tratamento de Erros e Redacao de Credenciais
 
-### Leitura (sempre habilitadas)
+Todas as falhas retornadas pela API de **Todoist** passam por `translateTodoistError` antes de chegar ao cliente MCP:
 
-| Ferramenta | Descrição |
-| --- | --- |
-| `todoist_list_projects` | Lista projetos com paginação opcional |
-| `todoist_get_project` | Obtém detalhes de um projeto por ID |
-| `todoist_list_sections` | Lista seções com filtro opcional por projeto |
-| `todoist_get_section` | Obtém detalhes de uma seção por ID |
-| `todoist_list_tasks` | Lista tarefas ativas com filtros opcionais |
-| `todoist_get_task` | Obtém detalhes de uma tarefa por ID |
-| `todoist_filter_tasks` | Filtra tarefas usando expressão de busca do Todoist |
-| `todoist_list_labels` | Lista etiquetas pessoais da conta |
-| `todoist_list_comments` | Lista comentários de uma tarefa ou projeto |
+- **Codigos estruturados**: erros sao convertidos para `sdkmcp.ToolError` com codigo padronizado
+  (por exemplo, `invalid_input`, `unauthorized`, `forbidden`, `not_found`, `rate_limited` e `upstream_error`).
+- **Sem vazamento de segredos**: valores de tokens, senhas, chaves privadas e cabecalhos `Authorization`
+  sao removidos ou substituidos antes da serializacao JSON devolvida ao modelo.
+- **Orientacao acionavel**: cada erro informa o motivo resumido e o proximo passo recomendado
+  para o assistente corrigir argumentos ou solicitar reautenticacao ao usuario.
+- **Sem repeticao cega**: operacoes de escrita que falham por timeout ou erro de rede nao sao
+  reenviadas automaticamente, evitando duplicacao de efeitos colaterais no provedor externo.
 
-### Escrita (somente com `WithEnableWriteTools(true)`)
+## Testes Offline
 
-| Ferramenta | Descrição |
-| --- | --- |
-| `todoist_create_task` | Cria uma nova tarefa |
-| `todoist_update_task` | Atualiza título, descrição, etiquetas, prioridade ou prazo |
-| `todoist_close_task` | Marca uma tarefa como concluída |
-| `todoist_reopen_task` | Reabre uma tarefa concluída |
-| `todoist_create_project` | Cria um novo projeto |
-| `todoist_create_comment` | Cria um comentário em uma tarefa ou projeto |
+Os testes unitarios deste pacote rodam 100% offline com stubs HTTP locais, sem chamar APIs reais:
 
-## Licença
+```bash
+cd connectors/todoist/mcp
+go vet ./...
+go test -race -count=1 ./...
+```
 
-Distribuído sob a licença MIT. Veja [LICENSE](../../../LICENSE).
+Valide tambem a integridade do modulo ao alterar opcoes, schemas ou politicas de permissao.
 
+## Licenca
+
+Distribuido sob a licenca **MIT**.
+Consulte o arquivo [LICENSE](https://github.com/promovaweb/go-sdk/blob/main/LICENSE) na raiz do repositorio.

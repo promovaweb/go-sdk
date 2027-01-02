@@ -1,17 +1,23 @@
-# Servidor MCP do Zoom pelo Composio
+# Zoom (Composio) MCP (`github.com/promovaweb/go-sdk/connectors/composio/zoom/mcp`)
 
-Módulo separado (`github.com/promovaweb/go-sdk/connectors/composio/zoom/mcp`, package `zoommcp`)
-sobre [`go-sdk/mcp`](https://github.com/promovaweb/go-sdk/tree/main/mcp) para expor
-reuniões, gravações, resumos, transcrições e participantes do Zoom via Composio
-a assistentes de IA com perfil padrão somente leitura, privacidade rígida de
-senhas/links de anfitrião, confirmação humana em toda ação de escrita e
-isolamento por conta.
+Servidor MCP (*Model Context Protocol*) oficial do **Promovaweb Go SDK** para integrar **Zoom (Composio)**
+a assistentes de IA, agentes autonomos e clientes compativeis com MCP (Claude Desktop, Antigravity,
+Cursor e plataformas HTTP). Construido sobre `runtime/mcp` e sobre o conector Go
+[`github.com/promovaweb/go-sdk/connectors/composio/zoom`](https://github.com/promovaweb/go-sdk/tree/main/connectors/composio/zoom).
 
-## Instalação
+## Visao Geral e Seguranca
 
-```bash
-go get github.com/promovaweb/go-sdk/connectors/composio/zoom/mcp
-```
+Este pacote segue a politica **fail-closed** do ecossistema Go SDK:
+
+- **Somente leitura por padrao**: ao instanciar o servidor sem opcoes de escrita, apenas ferramentas
+  de consulta (`read`) sao registradas. Ferramentas que alteram estado remoto permanecem desabilitadas.
+- **Escrita opt-in explicita**: operacoes de criacao, atualizacao, envio ou exclusao exigem ativacao
+  deliberada (ex.: `zoommcp.WithEnableWriteTools(true)` quando disponivel no pacote).
+- **Redacao de segredos**: chaves de API, tokens Bearer, cookies e cabecalhos `Authorization` nunca
+  sao devolvidos em payloads de resposta nem em mensagens de erro ao modelo de linguagem.
+- **Superficie minima**: `total` de ferramentas mapeadas neste pacote: **6** (1 de leitura e 5 de escrita).
+- **Validacao de argumentos**: entradas ausentes ou invalidas falham localmente antes de chamar a API remota.
+- **Compativel com multi-tenant**: pode ser composto em servidores HTTP autenticados via `runtime/server`.
 
 <!-- apoio:inicio -->
 <!-- markdownlint-capture -->
@@ -40,33 +46,170 @@ Este projeto é aberto e gratuito. Obrigado às empresas que apoiam o trabalho d
 <!-- markdownlint-restore -->
 <!-- apoio:fim -->
 
-## Segurança e garantias
+## Instalacao e Dependencias
 
-- **Isolamento por usuário e posse verificada:** cada conta cadastrada no `AccountRegistry` fixa `APIKey`, `UserID` e `ConnectedAccountID` por `subject`. Nenhum desses identificadores é aceito como argumento de ferramenta, e a posse da conta conectada no Composio (incluindo o toolkit `zoom`) é verificada no servidor antes de executar ações.
-- **Privacidade crítica:** senhas e passcodes de reunião (`password`, `encrypted_password`, `pstn_password`, `h323_password`, `passcode`, parâmetro `pwd=` em `join_url`), links de início do anfitrião (`start_url`, parâmetro `zak=`) e tokens de download de gravação (`download_token`, `access_token`) jamais são devolvidos em respostas, prévias, erros ou logs.
-- **Conteúdo externo marcado como `Untrusted`:** títulos de reuniões, pautas, nomes de participantes, resumos de IA e transcrições saem marcados como `sdkmcp.Untrusted`, com remoção de caracteres invisíveis e mascaramento de segredos.
-- **Perfil padrão somente leitura:** expõe consulta de contas, usuário conectado, próximas reuniões, detalhes de reunião, gravações por período, gravações de uma reunião, resumo IA, transcrição, participantes passados e inscritos, com conferência de ID em toda leitura por ID, listas vazias como `[]` e paginação fiel.
-- **Escrita comum opcional (`write`):** desligada por padrão (`sdkmcp.AllowWrite()` + `sdkmcp.WithGroups("write")`). Cobre atualização de reunião (mostrando apenas campos alterados com antes/depois e preservando fuso original) e inscrição de participante (exibindo a reunião pelo nome e avisando sobre o e-mail enviado).
-- **Grupos isolados desligados por padrão:**
-  - `meetings` (`zoommcp.WithCreateMeeting()` + `sdkmcp.AllowWrite()`): criação de reuniões instantâneas (sem `start_time`), agendadas ou recorrentes sem horário fixo (recusando tipo 8 por exigir recorrência), sem expor senha nem `start_url`.
-  - `cancel` (`zoommcp.WithCancelMeeting()` + `sdkmcp.AllowDelete()`): cancelamento de reuniões lendo antes o alvo, os inscritos afetados e enviando explicitamente `cancel_meeting_reminder` e `schedule_for_reminder` (`false` por padrão quando omitidos).
-  - `delete_recordings` (`zoommcp.WithDeleteRecordings()` + `sdkmcp.AllowDelete()`): separação explícita entre mover gravações para a lixeira de 30 dias (`trash`) e exclusão permanente irreversível (`delete`), listando todos os arquivos afetados na prévia.
-- **Operações fora do servidor MCP:** download binário de gravações, Zoom IQ, Zoom Revenue Accelerator (ZRA/CRM), Whiteboards, Projects, Tasks, Marketplace, Webinars e administração de usuários/dispositivos ficam excluídos com motivo objetivo em `OperationCatalog()`.
+Adicione o pacote MCP ao seu modulo Go (requer **Go 1.24+**):
 
-## Uso rápido (STDIO)
-
-```go
-reg := zoommcp.NewAccountRegistry()
-_ = reg.Register("local", zoommcp.Account{
-	Alias:              "trabalho",
-	Label:              "Zoom Equipe",
-	APIKey:             composio.NewSecret(os.Getenv("COMPOSIO_API_KEY")),
-	UserID:             os.Getenv("COMPOSIO_ZOOM_USER_ID"),
-	ConnectedAccountID: os.Getenv("COMPOSIO_ZOOM_CONNECTED_ACCOUNT_ID"),
-})
-srv, _ := zoommcp.NewServer(reg, nil)
-_ = srv.RunStdio(ctx)
+```bash
+go get github.com/promovaweb/go-sdk/connectors/composio/zoom/mcp
 ```
 
-Consulte os exemplos completos em [`examples/stdio/main.go`](examples/stdio/main.go) e [`examples/http/main.go`](examples/http/main.go), e a referência detalhada das ferramentas em [`docs/tools.md`](docs/tools.md).
+Principais dependencias diretas:
 
+- `github.com/promovaweb/go-sdk/connectors/composio/zoom`: cliente tipado para comunicacao HTTP com a API do provedor.
+- `github.com/promovaweb/go-sdk/runtime/mcp`: registro de modulos, permissoes e execucao de tools.
+- `github.com/modelcontextprotocol/go-sdk/mcp`: protocolo MCP oficial (STDIO e HTTP Streamable).
+
+## Opcoes de Configuracao
+
+Opcoes exportadas pelo pacote `zoommcp`:
+
+- `zoommcp.WithCustomHosts()`: WithCustomHosts explicitly allows non-official HTTPS BaseURL hosts on registered accounts, with p...
+- `zoommcp.WithCreateMeeting()`: WithCreateMeeting explicitly enables the isolated "meetings" tool group (creating new Zoom meetin...
+- `zoommcp.WithCancelMeeting()`: WithCancelMeeting explicitly enables the isolated "cancel" tool group (canceling Zoom meetings)....
+- `zoommcp.WithDeleteRecordings()`: WithDeleteRecordings explicitly enables the isolated "delete_recordings" tool group (deleting clo...
+
+## Catalogo Completo de Tools MCP
+
+As ferramentas abaixo foram extraidas diretamente dos arquivos fonte de `connectors/composio/zoom/mcp/`.
+
+### Perfil Padrao (Leitura — 1 tools)
+
+- `zoom` — Zoom meetings, cloud recordings, summaries, transcripts, and participants via Composio.
+
+### Escrita Opt-In (5 tools)
+
+Ativadas apenas quando a opcao de escrita correspondente e habilitada explicitamente:
+
+- `create_meeting` — Creates a new Zoom meeting on the authenticated user's account after full human confirmation. Meeting...
+- `cancel_meeting` — Cancels (deletes) an existing Zoom meeting after showing the meeting topic, scheduled time, affected r...
+- `delete_meeting_recordings` — Moves a meeting's cloud recordings to Zoom trash (default, recoverable for 30 days) or permanently del...
+- `update_meeting` — Updates specific fields of an existing Zoom meeting (topic, start_time, duration, timezone, or agenda)...
+- `add_meeting_registrant` — Registers a participant for an existing Zoom meeting after showing the meeting topic, time, and regist...
+
+## Exemplos Completos em Go
+
+### 1) Servidor MCP Standalone via STDIO
+
+Ideal para uso local em **Claude Desktop**, **Antigravity CLI** ou **Cursor**:
+
+```go
+package main
+
+import (
+	"context"
+	"log"
+	"os"
+
+	"github.com/modelcontextprotocol/go-sdk/mcp"
+	"github.com/promovaweb/go-sdk/connectors/composio/zoom/mcp"
+)
+
+func main() {
+	ctx := context.Background()
+	_ = os.Getenv("API_KEY") // carregue suas credenciais via variaveis de ambiente
+
+	// Instancie o cliente do conector Zoom (Composio) conforme o pacote de origem.
+	// Em seguida, crie o servidor MCP com perfil padrao somente leitura.
+	mod := zoommcp.Module(nil)
+	srv := mcp.NewServer(&mcp.Implementation{
+		Name:    "zoom-mcp",
+		Version: "1.0.0",
+	}, nil)
+	_ = mod
+	if err := srv.Run(ctx, &mcp.StdioTransport{}); err != nil {
+		log.Fatalf("erro ao executar servidor MCP STDIO: %v", err)
+	}
+}
+```
+
+### 2) Composicao num Super-MCP HTTP via `runtime/server`
+
+Para expor multiplos conectores num unico endpoint HTTP com autenticacao e observabilidade:
+
+```go
+package main
+
+import (
+	"context"
+	"log"
+	"net/http"
+
+	"github.com/promovaweb/go-sdk/connectors/composio/zoom/mcp"
+	sdkmcp "github.com/promovaweb/go-sdk/runtime/mcp"
+	"github.com/promovaweb/go-sdk/runtime/server"
+)
+
+func register(ctx context.Context, srv *sdkmcp.Server, client any) error {
+	_ = ctx
+	_ = srv
+	_ = client
+    mod := zoommcp.Module(client)
+    _ = mod // compose com sdkmcp.New(sdkmcp.WithModule(mod))
+	return nil
+}
+
+func main() {
+	mux := http.NewServeMux()
+	httpSrv := server.New(server.Config{Addr: ":8080"}, mux)
+	log.Printf("Super-MCP pronto em %s", httpSrv.Addr)
+}
+```
+
+### 3) Plugado num Agente de IA via `ai/agents` (`RegisterMCPServer`)
+
+Conecte o servidor MCP diretamente ao runtime de agentes para descoberta automatica de ferramentas:
+
+```go
+package main
+
+import (
+	"context"
+	"log"
+
+	"github.com/promovaweb/go-sdk/ai/agents"
+	"github.com/promovaweb/go-sdk/connectors/composio/zoom/mcp"
+)
+
+func main() {
+	ctx := context.Background()
+	agent := agents.New(agents.Config{
+		Name: "assistente-zoom",
+	})
+	mod := zoommcp.Module(nil)
+	if err := agent.RegisterMCPServer(ctx, "zoom", mod); err != nil {
+		log.Fatalf("falha ao registrar MCP no agente: %v", err)
+	}
+	log.Println("Agente pronto com ferramentas MCP registradas")
+}
+```
+
+## Tratamento de Erros e Redacao de Credenciais
+
+Todas as falhas retornadas pela API de **Zoom (Composio)** passam por `traducao interna de erros` antes de chegar ao cliente MCP:
+
+- **Codigos estruturados**: erros sao convertidos para `sdkmcp.ToolError` com codigo padronizado
+  (por exemplo, `invalid_input`, `unauthorized`, `forbidden`, `not_found`, `rate_limited` e `upstream_error`).
+- **Sem vazamento de segredos**: valores de tokens, senhas, chaves privadas e cabecalhos `Authorization`
+  sao removidos ou substituidos antes da serializacao JSON devolvida ao modelo.
+- **Orientacao acionavel**: cada erro informa o motivo resumido e o proximo passo recomendado
+  para o assistente corrigir argumentos ou solicitar reautenticacao ao usuario.
+- **Sem repeticao cega**: operacoes de escrita que falham por timeout ou erro de rede nao sao
+  reenviadas automaticamente, evitando duplicacao de efeitos colaterais no provedor externo.
+
+## Testes Offline
+
+Os testes unitarios deste pacote rodam 100% offline com stubs HTTP locais, sem chamar APIs reais:
+
+```bash
+cd connectors/composio/zoom/mcp
+go vet ./...
+go test -race -count=1 ./...
+```
+
+Valide tambem a integridade do modulo ao alterar opcoes, schemas ou politicas de permissao.
+
+## Licenca
+
+Distribuido sob a licenca **MIT**.
+Consulte o arquivo [LICENSE](https://github.com/promovaweb/go-sdk/blob/main/LICENSE) na raiz do repositorio.

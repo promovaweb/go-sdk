@@ -1,83 +1,127 @@
-# `db/driver/cloudflare` — Guia Técnico
+# `infra/db/driver/cloudflare`
 
-Este guia descreve a arquitetura interna do submódulo `github.com/promovaweb/go-sdk/infra/db/driver/cloudflare`, um driver `database/sql/driver` e cliente HTTP em Go puro (`go 1.27`, zero CGO e zero dependências externas) para o **Cloudflare D1**.
+Driver Cloudflare D1 para o **Promovaweb Go SDK**. Implementa `database/sql/driver` sobre a API REST do Cloudflare D1, permitindo usar `*sql.DB` e `infra/db.Migrator` diretamente contra bancos SQLite distribuídos na edge.
 
----
+## Visão Geral e Casos de Uso
 
-## Arquitetura e Endpoint REST
+Use `infra/db/driver/cloudflare` quando você precisa de:
 
-O submódulo é dividido em duas camadas independentes:
+- Conectar aplicações Go em servidores tradicionais ou containers ao **Cloudflare D1**.
+- Reaproveitar `infra/db.Migrator`, `infra/db.WithTx` e `infra/db.HealthCheck` sobre D1.
+- Erros `APIError` com **mascaramento automático do `APIToken`** em mensagens e logs.
 
-1. **Cliente HTTP (`Client` em `client.go`):** imutável e seguro para uso concorrente. Encapsula a serialização JSON, autenticação Bearer, interpretação de erros da Cloudflare e decodificação ordenada dos resultados.
-2. **Driver `database/sql/driver` (`Connector`, `Driver`, `Conn` em `driver.go`):** conecta o pool `*sql.DB` diretamente ao `Client` via `sql.OpenDB(connector)`.
-
-Todas as consultas são enviadas para:
-
-- `POST {BaseURL}/accounts/{account_id}/d1/database/{database_id}/query`
-- Headers: `Authorization: Bearer <APIToken>`, `Content-Type: application/json`, `Accept: application/json`
-- Payload: `{"sql": "...", "params": [...]}`
-
----
-
-## Decodificação de Resultados e Ordem das Colunas
-
-O endpoint `/query` do Cloudflare D1 retorna cada linha como um objeto JSON em `result[0].results`. Em Go, decodificar objetos JSON diretamente em `map[string]any` descartaria a ordem das chaves, quebrando chamadas posicionais como `rows.Scan(&col1, &col2, &col3)`.
-
-Para evitar esse problema:
-
-- Cada objeto de linha é decodificado via `json.NewDecoder` com `UseNumber()`, percorrendo os tokens na ordem exata do payload JSON.
-- A ordem das chaves é preservada em `QueryResult.Columns` e usada para preencher a matriz interna posicional consumida por `driver.Rows.Next`.
-- Números inteiros JSON são convertidos para `int64` e números decimais para `float64`, respeitando os tipos aceitos por `database/sql/driver.Value`.
-- Valores aninhados (objetos ou arrays JSON) são serializados de volta para `[]byte` no `driver.Rows.Next`, permitindo scan seguro em `[]byte` ou `string`.
-
----
-
-## Normalização de Parâmetros
-
-Antes do envio no array `params`, o cliente normaliza tipos Go comuns para o formato aceito pelo D1:
-
-- `time.Time` é convertido para string UTC em `time.RFC3339Nano`, garantindo compatibilidade direta com `db.Migrator` (que grava e lê `applied_at` nessa convenção).
-- `[]byte` é enviado como `string` UTF-8.
-- Tipos numéricos inteiros e de ponto flutuante (`int`, `int32`, `int64`, `float32`, `float64`), `bool`, `string` e `nil` são preservados nativamente no JSON.
-
----
-
-## Transações e Compatibilidade com `db.Migrator`
-
-A API HTTP do Cloudflare D1 não mantém estado de sessão SQL entre requisições HTTP separadas e rejeita `BEGIN TRANSACTION` / `COMMIT` / `ROLLBACK` enviados como SQL avulso.
-
-Por isso, `Conn.BeginTx` adota o modelo de execução direta com ciclo lógico de transação:
-
-- `tx.ExecContext` e `tx.QueryContext` disparam imediatamente contra `/query`, retornando `RowsAffected` (`meta.changes`), `LastInsertId` (`meta.last_row_id`) e linhas consultadas sem atraso.
-- `Commit` e `Rollback` encerram o controle local da transação (`inTx = false`) e retornam `ErrTxDone` caso invocados novamente.
-- `BeginTx` retorna `ErrTxActive` se já houver uma transação ativa na mesma conexão lógica.
-- Esse desenho permite usar `db.NewMigrator`, `db.WithTx` e `db.WithTenantScope` diretamente sobre o D1, mantendo explícita a limitação da API REST quanto a rollback remoto de instruções já executadas.
-
----
-
-## Segurança e Redação de Credenciais
-
-O campo `Config.APIToken` nunca é exposto em mensagens de erro:
-
-- Falhas HTTP (`status >= 400`), respostas com `"success": false`, JSON malformado e erros de transporte do `*http.Client` passam pela função interna `redact`.
-- Qualquer ocorrência do valor bruto ou URL-encoded de `APIToken` é substituída por `[REDACTED]` antes de compor `*APIError` ou qualquer `error` retornado.
-
----
-
-## Testes 100% Offline
-
-A suíte em `db/driver/cloudflare/cloudflare_test.go` usa `httptest.NewServer` em loopback para validar todo o ciclo sem acesso à rede externa:
-
-- Validação de `Config` (`AccountID`, `DatabaseID`, `APIToken`).
-- `OpenDB`, `PingContext` (`SELECT 1`), `ExecContext` (`RowsAffected` e `LastInsertId`) e `QueryContext` (ordem de colunas e tipos mistos).
-- `BeginTx`, `Commit`, `Rollback` e `PrepareContext`.
-- `*APIError` com envelope de erro Cloudflare, status `200` com `success: false` e falha de transporte, comprovando a redação de `APIToken`.
-- Carga concorrente em pool `*sql.DB` com detector `-race`.
-
-Para validar localmente:
+## Instalação
 
 ```bash
-cd db/driver/cloudflare
-GOWORK=off go vet ./...
-GOWORK=off go test -race -v ./...
+go get github.com/promovaweb/go-sdk/infra/db/driver/cloudflare
 ```
+
+Nenhuma dependência nativa de sistema é necessária (Go puro + HTTP).
+
+## Exemplos Completos de Código em Go
+
+### 1. Abrindo `*sql.DB` com `OpenDB` e aplicando migrations
+
+```go
+package main
+
+import (
+	"context"
+	"log"
+	"os"
+
+	"github.com/promovaweb/go-sdk/infra/db"
+	"github.com/promovaweb/go-sdk/infra/db/driver/cloudflare"
+)
+
+func main() {
+	ctx := context.Background()
+	conn, err := cloudflare.OpenDB(cloudflare.Config{
+		AccountID:  os.Getenv("CLOUDFLARE_ACCOUNT_ID"),
+		DatabaseID: os.Getenv("CLOUDFLARE_D1_DATABASE_ID"),
+		APIToken:   os.Getenv("CLOUDFLARE_API_TOKEN"),
+	})
+	if err != nil {
+		log.Fatal(err)
+	}
+	defer conn.Close()
+
+	migrator, err := db.NewMigrator(conn)
+	if err != nil {
+		log.Fatal(err)
+	}
+	applied, err := migrator.Up(ctx, []db.Migration{
+		{
+			Version: "001_init",
+			Up:      `CREATE TABLE IF NOT EXISTS items (id TEXT PRIMARY KEY, title TEXT NOT NULL);`,
+		},
+	})
+	if err != nil {
+		log.Fatal(err)
+	}
+	log.Printf("migrations D1 aplicadas: %d", applied)
+}
+```
+
+### 2. Usando `Client.Query` diretamente para inspeção e metadados
+
+```go
+package main
+
+import (
+	"context"
+	"log"
+
+	"github.com/promovaweb/go-sdk/infra/db/driver/cloudflare"
+)
+
+func listItems(ctx context.Context, cfg cloudflare.Config) error {
+	client, err := cloudflare.NewClient(cfg)
+	if err != nil {
+		return err
+	}
+
+	res, err := client.Query(ctx, "SELECT id, title FROM items WHERE status = ?", "active")
+	if err != nil {
+		return err
+	}
+	log.Printf("retornadas %d linhas (colunas: %v)", len(res.Rows), res.Columns)
+	return nil
+}
+```
+
+## Referência Completa da API
+
+### Tipos principais
+
+- `Config`: credenciais e configuração (`AccountID`, `DatabaseID`, `APIToken`, URL base e cliente HTTP opcional).
+- `Client`: cliente HTTP para queries REST no Cloudflare D1.
+- `Connector`: implementa `database/sql/driver.Connector`.
+- `Driver`: implementa `database/sql/driver.Driver`.
+- `Conn`: implementa `database/sql/driver.Conn`, `Ping` e `PrepareContext`.
+- `QueryResult`: contém `Columns`, `Rows`, `Values` e `Meta`.
+- `QueryMeta`: metadados de execução retornados pelo D1.
+- `APIError`: erro estruturado com redaction automática de `APIToken`.
+
+### Funções e Métodos
+
+- `NewClient(cfg Config) (*Client, error)`
+- `(c *Client) Query(ctx context.Context, query string, params ...any) (*QueryResult, error)`
+- `NewConnector(cfg Config) (*Connector, error)`
+- `OpenDB(cfg Config) (*sql.DB, error)`
+- `(c *Connector) Connect(ctx context.Context) (driver.Conn, error)`
+- `(c *Connector) Driver() driver.Driver`
+- `(c *Connector) Client() *Client`
+
+## Testes Offline
+
+Os testes usam `httptest.Server` e `roundTripFunc` para validar validação de config, `Ping`/`Exec`/`Query`/`Scan`, `BeginTx` (commit/rollback), redaction de token e segurança concorrente:
+
+```bash
+go test -race ./infra/db/driver/cloudflare/...
+```
+
+## Links Relacionados
+
+- Núcleo `infra/db`: [`db.md`](db.md)
+- Driver Supabase: [`db-supabase.md`](db-supabase.md)

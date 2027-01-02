@@ -1,22 +1,10 @@
-# `openapi`: Modelo, Validação e Handler OpenAPI 3.1
+# `runtime/openapi`: Modelo, Validação e Handler OpenAPI 3.1
 
 [![Go Reference](https://pkg.go.dev/badge/github.com/promovaweb/go-sdk/runtime/openapi.svg)](https://pkg.go.dev/github.com/promovaweb/go-sdk/runtime/openapi)
 
 O pacote `openapi` oferece um modelo estruturado OpenAPI 3.1, builder ergonômico, leitura de JSON, validação estrutural, catálogo ordenado de operações e um `http.Handler` pronto para servir `/openapi.json` com `Content-Type: application/json` e cache condicional via `ETag` (`304 Not Modified`).
 
 Construído **exclusivamente com a biblioteca padrão do Go** (zero dependências externas).
-
----
-
-## Instalação e Dependências
-
-```bash
-go get github.com/promovaweb/go-sdk/runtime/openapi
-```
-
-- **Módulo:** `github.com/promovaweb/go-sdk/runtime/openapi`
-- **Versão mínima do Go:** `go 1.27`
-- **Dependências externas:** nenhuma (apenas biblioteca padrão do Go).
 
 ---
 
@@ -47,7 +35,32 @@ Este projeto é aberto e gratuito. Obrigado às empresas que apoiam o trabalho d
 <!-- markdownlint-restore -->
 <!-- apoio:fim -->
 
-## Uso Básico
+---
+
+## Instalação e Dependências
+
+```bash
+go get github.com/promovaweb/go-sdk/runtime/openapi
+```
+
+- **Módulo:** `github.com/promovaweb/go-sdk/runtime/openapi`
+- **Versão mínima do Go:** `go 1.27`
+- **Dependências externas:** nenhuma (apenas biblioteca padrão do Go).
+
+---
+
+## Arquitetura e Segurança
+
+- **Pré-serialização e concorrência:** `Handler(doc)` serializa o JSON uma única vez na inicialização e calcula o hash `ETag` SHA-256, evitando alocações por requisição e corridas de dados.
+- **Cache HTTP condicional:** responde `304 Not Modified` quando o cabeçalho `If-None-Match` coincide com o `ETag`, e suporta `GET` e `HEAD`.
+- **Validação estrutural rigorosa:** `Validate` detecta versão fora de `3.1.x`, metadados ausentes, caminhos sem `/`, `operationId` duplicado, respostas vazias e parâmetros malformados.
+- **Catálogo determinístico:** `Operations()` retorna sempre a lista ordenada por caminho e método HTTP, ideal para gerar SDKs, testes de contrato ou UIs de documentação.
+
+---
+
+## Exemplos de Uso
+
+### 1. Construir Documento e Servir `/openapi.json`
 
 ```go
 package main
@@ -89,31 +102,71 @@ func main() {
 }
 ```
 
+### 2. Ler, Validar e Inspecionar Operações em CI
+
+```go
+package main
+
+import (
+	"fmt"
+	"log"
+	"strings"
+
+	"github.com/promovaweb/go-sdk/runtime/openapi"
+)
+
+func main() {
+	raw := `{"openapi":"3.1.0","info":{"title":"Demo","version":"1.0.0"},"paths":{"/ping":{"get":{"operationId":"ping","responses":{"200":{"description":"ok"}}}}}}`
+	doc, err := openapi.ParseJSON(strings.NewReader(raw))
+	if err != nil {
+		log.Fatal(err)
+	}
+	if errs := openapi.Validate(doc); len(errs) > 0 {
+		log.Fatalf("documento inválido: %v", errs)
+	}
+	for _, op := range doc.Operations() {
+		fmt.Printf("%s %s (%s)\n", op.Method, op.Path, op.OperationID)
+	}
+}
+```
+
 ---
 
-## Referência da API
+## Referência Completa da API
 
 ### Modelo e Builder
 
-- **`NewDocument(title, version string) *Document`**: cria um documento OpenAPI `3.1.0` inicializado.
-- **`(d *Document) AddServer(url, description string) *Document`**: adiciona um servidor ao documento.
-- **`(d *Document) AddOperation(method, path string, op *Operation) *Document`**: registra uma operação HTTP no caminho informado.
-- **`(d *Document) AddSchema(name string, schema *Schema) *Document`**: registra um schema reutilizável em `components.schemas`.
+| Símbolo | Descrição |
+| --- | --- |
+| `NewDocument(title, version string) *Document` | Cria documento OpenAPI `3.1.0` |
+| `(*Document) AddServer(url, description string)` | Adiciona servidor |
+| `(*Document) AddOperation(method, path string, op *Operation)` | Registra operação HTTP |
+| `(*Document) AddSchema(name string, schema *Schema)` | Registra schema em `components.schemas` |
+| `(*Document) Operations() []OperationSummary` | Lista operações ordenadas |
+| `(*Document) FindOperation(operationID string)` | Busca operação por `operationId` |
 
-### Leitura, Validação e Consulta
+### Leitura, Validação e Handler HTTP
 
-- **`ParseJSON(r io.Reader) (*Document, error)`**: decodifica um documento OpenAPI 3.1 a partir de JSON.
-- **`Validate(doc *Document) []ValidationError`**: valida versão `3.1.x`, metadados obrigatórios, servidores, caminhos com `/`, `operationId` duplicado, respostas e parâmetros.
-- **`(d *Document) Operations() []OperationSummary`**: retorna todas as operações ordenadas por caminho e método HTTP.
-- **`(d *Document) FindOperation(operationID string) (OperationSummary, *Operation, bool)`**: localiza uma operação pelo `operationId`.
+- **`ParseJSON(r io.Reader) (*Document, error)`**: decodifica documento OpenAPI 3.1 a partir de JSON.
+- **`Validate(doc *Document) []ValidationError`**: valida estrutura, versão, paths, parâmetros e respostas.
+- **`Handler(doc *Document) http.Handler`**: serve JSON pré-serializado com `ETag` SHA-256 e `304 Not Modified`.
 
-### Handler HTTP
+---
 
-- **`Handler(doc *Document) http.Handler`**: pré-serializa o documento em JSON, calcula `ETag` SHA-256, responde `304 Not Modified` quando `If-None-Match` coincide e aceita `GET` e `HEAD` com segurança para acesso concorrente.
+## Migrations SQL
+
+Este módulo não possui `Migrations() fs.FS`.
+
+---
+
+## Testes Offline
+
+```bash
+cd runtime/openapi && GOWORK=off go vet ./... && GOWORK=off go test -race -v ./...
+```
 
 ---
 
 ## Licença
 
 Licença MIT. Consulte o arquivo `LICENSE` na raiz do repositório.
-

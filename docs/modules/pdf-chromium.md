@@ -1,39 +1,57 @@
-# Módulo `pdf/renderer/chromium`
+# `infra/pdf/renderer/chromium`
 
-O módulo `github.com/promovaweb/go-sdk/infra/pdf/renderer/chromium` implementa a interface `pdf.Renderer` executando binários headless locais em servidores Linux (**Chromium**, **Google Chrome Headless**, **Playwright CLI** e **Puppeteer CLI**), usando apenas a biblioteca padrão do Go e `github.com/promovaweb/go-sdk/infra/pdf`.
+Renderer local baseado em Chromium (Chrome/Playwright/Puppeteer) para `infra/pdf`. Renderiza HTML/CSS em PDF diretamente na máquina ou container onde a aplicação Go executa.
 
-## Instalação e Dependências
+## Visão Geral e Casos de Uso
+
+- Renderização de PDF sem custo por página e sem depender de serviços HTTP externos.
+- Suporte completo a CSS moderno, fontes customizadas e `@page`.
+
+## Instalação e Dependências de Servidor
 
 ```bash
 go get github.com/promovaweb/go-sdk/infra/pdf/renderer/chromium
 ```
 
-- **Import path:** `github.com/promovaweb/go-sdk/infra/pdf/renderer/chromium`
-- **Go:** `1.27+`
-- **Dependências Go:** `github.com/promovaweb/go-sdk/infra/pdf` + stdlib pura.
-- **Dependências de sistema:** `chromium` (`apt` / `apk` / `brew`), `playwright` (`npx playwright install --with-deps chromium`) ou `puppeteer` / `node`.
+Instale o binário do Chromium no servidor ou imagem Docker:
 
----
+- **Debian / Ubuntu**: `apt-get install -y chromium`
+- **Alpine Linux**: `apk add chromium`
+- **macOS (Homebrew)**: `brew install --cask chromium`
 
-## API Principal
+## Exemplo em Go
 
-- **Engines (`Engine`):**
-  - `EngineChromium` (`"chromium"`): auto-detecta `chromium`, `chromium-browser`, `google-chrome` ou `google-chrome-stable`.
-  - `EnginePlaywright` (`"playwright"`): auto-detecta `playwright` ou `npx`.
-  - `EnginePuppeteer` (`"puppeteer"`): auto-detecta `puppeteer` ou `node`.
-- **Execução segura (`CommandRunner`):**
-  - `ExecRunner`: executa binários diretamente via `exec.CommandContext` sem `sh -c`.
-  - `FakeRunner`: implementação thread-safe para testes 100% offline.
-- **Diagnóstico (`CheckDependencies(runner)`):**
-  - Retorna `[]DependencyStatus` com `Found`, `ResolvedPath` e `InstallHints` para `apt`, `apk`, `brew` e `npx`.
-- **Renderer (`New(cfg) (*Renderer, error)`):**
-  - `RenderPDF(ctx, pdf.HTMLInput, pdf.PDFOptions) ([]byte, error)` — grava HTML temporário (quando `input.HTML != ""`), executa o binário headless com `--print-to-pdf=...` e remove arquivos temporários via `defer os.RemoveAll`.
-  - `RenderScreenshot(ctx, pdf.HTMLInput, pdf.ScreenshotOptions) ([]byte, error)` — captura tela com `--screenshot=...` e `--window-size=...` (ou flags equivalentes do Playwright/Puppeteer).
+```go
+package main
 
----
+import (
+	"log"
+
+	"github.com/promovaweb/go-sdk/infra/pdf/renderer/chromium"
+)
+
+func newLocalRenderer() *chromium.Renderer {
+	r, err := chromium.New(chromium.Config{})
+	if err != nil {
+		log.Fatal(err)
+	}
+	return r
+}
+```
+
+## Referência da API
+
+- `Config`: caminho opcional do executável Chromium e flags de execução.
+- `New(cfg Config) (*Renderer, error)`: cria o renderer compatível com `infra/pdf`.
 
 ## Testes Offline
 
 ```bash
-cd infra/pdf/renderer/chromium && go vet ./... && go test -race -v ./...
+go test -race ./infra/pdf/renderer/chromium/...
 ```
+
+## Links Relacionados
+
+- Núcleo `infra/pdf`: [`pdf.md`](pdf.md)
+- Renderer Browserless: [`pdf-browserless.md`](pdf-browserless.md)
+- Renderer Cloudflare: [`pdf-cloudflare.md`](pdf-cloudflare.md)

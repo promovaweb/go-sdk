@@ -1,44 +1,99 @@
-# Módulo `ai/agents`
+# `ai/agents` — Runtime de Agentes de IA com MCP, RAG e Permissões
 
-O módulo `github.com/promovaweb/go-sdk/ai/agents` implementa o motor de agentes de IA do `go-sdk` com suporte a prompts de sistema, ferramentas customizadas, servidores MCP em memória (`runtime/mcp`), busca em bases de conhecimento (RAG com citações), permissões fail-closed, auditoria de consumo e memória de sessão multi-tenant.
+## Visão Geral e Casos de Uso
 
-## Instalação e Dependências
+O pacote `ai/agents` orquestra agentes de IA sobre qualquer `ai.Provider`, integrando ferramentas customizadas, servidores MCP em memória (`runtime/mcp`), busca em bases de conhecimento (`KnowledgeSearcher` / RAG), verificação de permissões *fail-closed* (`PermissionChecker`), histórico por sessão (`SessionStore`) e hook de consumo (`UsageHook`).
+
+- **Termfy Go**: executa agentes locais com ferramentas registradas e limite de passos (`MaxSteps`).
+- **Full-Stack Go**: isola definições de agentes por tenant (`tenant.Require`) e contabiliza uso por execução.
+- **Laravel Go**: mantém memória de sessão plugável (`MemorySessionStore` ou banco) e auditoria completa de chamadas de ferramentas.
+
+## Instalação
 
 ```bash
 go get github.com/promovaweb/go-sdk/ai/agents
 ```
 
-- **Import path:** `github.com/promovaweb/go-sdk/ai/agents`
-- **Go:** `1.27+`
-- **Dependências diretas:** `ai`, `core/identity`, `core/tenant` e `runtime/mcp` (sem dependências externas diretas).
+Dependências internas:
 
----
+- `github.com/promovaweb/go-sdk/ai`
+- `github.com/promovaweb/go-sdk/core/identity`
+- `github.com/promovaweb/go-sdk/core/tenant`
+- `github.com/promovaweb/go-sdk/runtime/mcp`
 
-## Contratos Principais
+## Arquitetura e Segurança
 
-- **`AgentDefinition`**: define `ID`, `TenantID`, `Name`, `Description`, `SystemPrompt`, `Model`, `ProviderName`, `Temperature`, `MaxSteps` (padrão `8`), `KnowledgeBaseIDs`, `AllowedTools`, `FallbackToHuman`, `Metadata` e `Active`.
-- **`Runner`**: criado via `NewRunner(provider, opts...)`, gerencia agentes por tenant (`RegisterAgent`, `GetAgent`, `ListAgents`), ferramentas customizadas (`RegisterTool`), servidores MCP (`RegisterMCPServer`) e execução multi-turno (`Run`).
-- **`SessionStore` / `MemorySessionStore`**: armazena histórico por `TenantID` + `SessionID` com limite configurável de mensagens e acesso thread-safe.
-- **Opções do Runner**: `WithKnowledgeSearcher`, `WithPermissionChecker`, `WithUsageHook`, `WithSessionStore` e `WithClock`.
+- **Multi-tenancy *fail-closed***: `RegisterAgent`, `GetAgent` e `ListAgents` exigem `tenant.Require(ctx)` e impedem registrar um agente cujo `TenantID` divirja do contexto.
+- **Permissões antes de executar**: `WithPermissionChecker` permite bloquear ferramentas sensíveis antes de qualquer execução.
+- **Limite de passos**: `MaxSteps` assume `DefaultMaxSteps` quando não informado, evitando loops infinitos de tool calling.
+- **RAG automático**: quando `WithKnowledgeSearcher` está configurado e `AgentDefinition.KnowledgeBaseIDs` não é vazio, a ferramenta `search_knowledge` é exposta automaticamente ao modelo.
 
----
+## Exemplos Completos de Código em Go
 
-## Integração com `runtime/mcp`
+### Exemplo 1: Registrar agente isolado por tenant com `ai.MockProvider`
 
-`RegisterMCPServer(name string, srv *sdkmcp.Server)` descobre as ferramentas via `srv.Catalog()` e executa chamadas em memória via `srv.CallTool(ctx, toolName, argsMap)`, preservando o pipeline completo de autenticação, tenant, permissões e auditoria do servidor MCP.
+```go
+package main
 
----
+import (
+	"context"
+	"fmt"
 
-## Segurança Fail-Closed e Limites
+	"github.com/promovaweb/go-sdk/ai"
+	"github.com/promovaweb/go-sdk/ai/agents"
+	"github.com/promovaweb/go-sdk/core/tenant"
+)
 
-- **Multi-tenant**: todas as operações de agente exigem `tenant.Require(ctx)` e isolam dados por tenant.
-- **Allowlist e Permissões**: quando `AllowedTools` está vazio, ferramentas MCP de escrita/exclusão não são expostas; quando preenchido, apenas as ferramentas listadas podem ser chamadas. O `PermissionChecker` valida cada invocação contra `identity.Actor`.
-- **Guarda de Iterações**: `Run` interrompe o loop ao atingir `MaxSteps` e retorna `ErrMaxStepsExceeded`.
+func main() {
+	mock := ai.NewMockProvider("mock")
+	runner := agents.NewRunner(
+		mock,
+		agents.WithSessionStore(agents.NewMemorySessionStore(agents.DefaultMaxSessionMessages)),
+	)
 
----
+	ctx := tenant.WithContext(context.Background(), "acme")
+	err := runner.RegisterAgent(ctx, agents.AgentDefinition{
+		ID:           "support-bot",
+		SystemPrompt: "Você ajuda clientes da ACME.",
+		MaxSteps:     5,
+	})
+	if err != nil {
+		panic(err)
+	}
+
+	list, err := runner.ListAgents(ctx)
+	if err != nil {
+		panic(err)
+	}
+	fmt.Println("agentes registrados:", len(list))
+}
+```
+
+## Referência Completa da API
+
+### Opções de `Runner`
+
+- `WithKnowledgeSearcher(fn KnowledgeSearcher)`
+- `WithPermissionChecker(fn PermissionChecker)`
+- `WithUsageHook(fn UsageHook)`
+- `WithSessionStore(store SessionStore)`
+- `WithClock(clock func() time.Time)`
+
+### Métodos principais de `Runner`
+
+- `NewRunner(provider ai.Provider, opts ...RunnerOption) *Runner`
+- `RegisterAgent(ctx context.Context, def AgentDefinition) error`
+- `GetAgent(ctx context.Context, id string) (AgentDefinition, error)`
+- `ListAgents(ctx context.Context) ([]AgentDefinition, error)`
+
+### Memória
+
+- `NewMemorySessionStore(maxMessages int)` — armazenamento thread-safe em memória com limite `DefaultMaxSessionMessages`.
 
 ## Testes Offline
 
 ```bash
-cd ai/agents && go vet ./... && go test -race -v ./...
+cd ai && go test -race ./agents/...
 ```
+
+- Combine `ai.NewMockProvider`, `agents.NewMemorySessionStore` e `agents.WithClock` para testes 100% determinísticos e offline.

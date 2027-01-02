@@ -2,7 +2,7 @@
 
 [![Go Reference](https://pkg.go.dev/badge/github.com/promovaweb/go-sdk/ai/agents.svg)](https://pkg.go.dev/github.com/promovaweb/go-sdk/ai/agents)
 
-O pacote `agents` (`github.com/promovaweb/go-sdk/ai/agents`) implementa o motor de agentes de IA do `go-sdk`, combinando prompts de sistema, ferramentas customizadas, servidores MCP em memória (`runtime/mcp` via `Catalog()` e `CallTool()`), busca em bases de conhecimento (RAG com citações), controle de permissões fail-closed, auditoria de consumo e memória de sessão isolada por tenant.
+O pacote `agents` (`github.com/promovaweb/go-sdk/ai/agents`) implementa o motor de agentes de IA do `go-sdk`, combinando prompts de sistema, ferramentas customizadas, servidores MCP em memória (`runtime/mcp` via `Catalog()` e `CallTool()`), busca em bases de conhecimento (RAG com citações), controle de permissões *fail-closed*, auditoria de consumo e memória de sessão isolada por tenant.
 
 ---
 
@@ -33,6 +33,8 @@ Este projeto é aberto e gratuito. Obrigado às empresas que apoiam o trabalho d
 <!-- markdownlint-restore -->
 <!-- apoio:fim -->
 
+---
+
 ## Instalação e Dependências
 
 ```bash
@@ -45,7 +47,20 @@ go get github.com/promovaweb/go-sdk/ai/agents
 
 ---
 
-## Exemplo de Uso
+## Arquitetura e Segurança
+
+- **Isolamento Multi-Tenant *Fail-Closed*:** `RegisterAgent`, `GetAgent`, `ListAgents` e `Run` exigem `tenant.Require(ctx)` e isolam definições e sessões por `TenantID`.
+- **Permissões de Ferramentas *Fail-Closed*:** `AllowedTools` restringe explicitamente as ferramentas disponíveis; quando vazio, ferramentas MCP de escrita ou exclusão são bloqueadas automaticamente.
+- **PermissionChecker:** hook opcional que valida cada chamada de ferramenta contra o `identity.Actor` presente no contexto.
+- **Proteção contra loops infinitos:** `MaxSteps` (padrão `8`) interrompe o ciclo de *tool calling* retornando `ErrMaxStepsExceeded`.
+- **Auditoria de consumo:** `WithUsageHook` recebe `RunUsageRecord` com `TenantID`, `AgentID`, tokens e custo em micro-centavos ao final de cada execução.
+- **Sessões isoladas:** `MemorySessionStore` é *thread-safe* e mantém o histórico separado por `(TenantID, SessionID)` com limite configurável de mensagens.
+
+---
+
+## Exemplos de Uso
+
+### 1. Agente com Ferramenta Customizada e Auditoria de Consumo
 
 ```go
 package main
@@ -111,27 +126,48 @@ func main() {
 }
 ```
 
+### 2. Integrando Servidor MCP em Memória
+
+```go
+// Qualquer servidor criado com runtime/mcp expõe Catalog() e CallTool(...)
+_ = runner.RegisterMCPServer("docs", docsMCPServer)
+```
+
 ---
 
-## Principais Recursos
+## Referência Completa da API
 
-- **Isolamento Multi-Tenant Fail-Closed**: `RegisterAgent`, `GetAgent`, `ListAgents` e `Run` exigem `tenant.Require(ctx)` e isolam definições e sessões por `TenantID`.
-- **Servidores MCP em Memória (`runtime/mcp`)**: `RegisterMCPServer(name, srv)` descobre automaticamente as ferramentas via `srv.Catalog()` e as executa via `srv.CallTool(...)`, compatível com todos os servidores MCP do SDK e do usuário.
-- **Permissões Fail-Closed**: `AllowedTools` restringe as ferramentas disponíveis (quando vazio, bloqueia automaticamente ferramentas MCP de escrita/exclusão) e `PermissionChecker` valida cada chamada contra `identity.Actor`.
-- **RAG com Citações**: com `WithKnowledgeSearcher` e `AgentDefinition.KnowledgeBaseIDs`, a ferramenta `search_knowledge` é exposta automaticamente e as citações são acumuladas em `RunResult.Citations`.
-- **Memória Multi-Turno**: `SessionStore` e `MemorySessionStore` thread-safe isolados por `TenantID`/`SessionID` com limite configurável de mensagens.
-- **Auditoria e Limite de Passos**: `MaxSteps` (padrão `8`, retornando `ErrMaxStepsExceeded`) e `WithUsageHook` com `RunUsageRecord` completo.
+| Símbolo | Descrição |
+| --- | --- |
+| `NewRunner(provider, opts...) *Runner` | Cria o motor de agentes |
+| `WithUsageHook(fn)` | Hook de auditoria (`RunUsageRecord`) |
+| `WithKnowledgeSearcher(fn)` | Ativa ferramenta `search_knowledge` e coleta citações em `RunResult.Citations` |
+| `AgentDefinition` | `ID`, `Name`, `SystemPrompt`, `Model`, `AllowedTools`, `KnowledgeBaseIDs`, `MaxSteps`, `Active` |
+| `RunRequest` | `AgentID`, `SessionID`, `Input` |
+| `RunResult` | `Content`, `Citations`, `Usage`, `Steps` |
+| `RegisterTool(def, fn)` | Registra ferramenta local |
+| `RegisterMCPServer(name, srv)` | Conecta servidor `runtime/mcp` em memória |
+| `RegisterAgent(ctx, def)` / `GetAgent` / `ListAgents` | CRUD isolado por tenant |
+| `Run(ctx, req)` | Executa turno do agente com loop de ferramentas |
+| `SessionStore` / `MemorySessionStore` | Persistência de histórico multi-turno |
+| `ErrMaxStepsExceeded` | Limite `MaxSteps` atingido |
+
+---
+
+## Migrations SQL
+
+Este módulo não possui `Migrations() fs.FS`. O estado padrão de sessões e agentes é mantido em memória via interfaces extensíveis.
 
 ---
 
 ## Testes Offline
 
 ```bash
-cd ai/agents && go vet ./... && go test -race -v ./...
+cd ai/agents && GOWORK=off go vet ./... && GOWORK=off go test -race -v ./...
 ```
 
 ---
 
 ## Licença
 
-MIT. Consulte o arquivo `LICENSE` na raiz do repositório.
+Licença MIT. Consulte o arquivo `LICENSE` na raiz do repositório.

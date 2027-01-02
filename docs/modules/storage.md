@@ -1,60 +1,109 @@
-# Módulo `storage`
+# `infra/storage`
 
-O módulo `github.com/promovaweb/go-sdk/infra/storage` fornece uma abstração de armazenamento de arquivos e objetos construída com a biblioteca padrão do Go e `github.com/promovaweb/go-sdk/tenant`, incluindo `MemoryStore` em memória e `TenantStore` com isolamento multi-tenant *fail-closed*.
+Contrato unificado de armazenamento de objetos para o **Promovaweb Go SDK**. Inclui `Store`, `MemoryStore` para testes offline, `TenantStore` para isolamento multi-tenant, validação de chaves contra *path traversal* e limite de tamanho (`MaxBytes`).
 
-## Instalação e Dependências
+## Visão Geral e Casos de Uso
+
+Use `infra/storage` quando sua aplicação precisa de:
+
+- Salvar uploads, faturas, PDFs e exports sem acoplar o código ao provedor de disco/nuvem.
+- Isolar arquivos por tenant (`TenantStore`) garantindo que um cliente nunca acesse a chave de outro.
+- Alternar entre `MemoryStore` (testes), [`local`](storage-local.md), [`cloudflare` (R2)](storage-cloudflare.md) e [`supabase`](storage-supabase.md).
+
+## Instalação
 
 ```bash
 go get github.com/promovaweb/go-sdk/infra/storage
 ```
 
-- **Import path:** `github.com/promovaweb/go-sdk/infra/storage`
-- **Go:** `1.27+`
-- **Dependências:** `github.com/promovaweb/go-sdk/tenant` e biblioteca padrão do Go.
+Drivers opcionais:
 
----
+```bash
+go get github.com/promovaweb/go-sdk/infra/storage/driver/local
+go get github.com/promovaweb/go-sdk/infra/storage/driver/cloudflare
+go get github.com/promovaweb/go-sdk/infra/storage/driver/supabase
+```
 
-## Contratos e Tipos
+## Exemplos Completos de Código em Go
 
-- **`Store`**: interface principal com `Put(ctx, key, r, opts)`, `Get(ctx, key)`, `Stat(ctx, key)`, `Delete(ctx, key)` e `List(ctx, prefix)`.
-- **`Signer`**: interface opcional com `SignedURL(ctx, key, method, ttl) (string, error)` para emissão de URLs pré-assinadas.
-- **`ObjectInfo`**: descreve `Key`, `Size`, `ContentType`, `ETag`, `Metadata` e `UpdatedAt`, com método `Clone()` para cópia defensiva.
-- **`PutOptions`**: configura `ContentType`, `Metadata` e o limite máximo em bytes (`MaxBytes`).
+### 1. Upload, leitura e exclusão com `MemoryStore`
 
-Erros sentinela exportados:
+```go
+package main
 
-- `ErrNotFound`: objeto inexistente.
-- `ErrInvalidKey`: chave vazia, apenas espaços, `.` ou contendo caractere nulo (`\x00`).
-- `ErrPathTraversal`: tentativa de travessia de diretório (`..`), barra inicial ou barra invertida.
-- `ErrTooLarge`: conteúdo excede `PutOptions.MaxBytes`.
+import (
+	"bytes"
+	"context"
+	"io"
+	"log"
 
----
+	"github.com/promovaweb/go-sdk/infra/storage"
+)
 
-## Validação de Chaves (`CleanKey`)
+func main() {
+	ctx := context.Background()
+	store := storage.NewMemory()
 
-`CleanKey(key string) (string, error)` valida e normaliza caminhos antes de qualquer leitura ou escrita:
+	info, err := store.Put(ctx, "docs/hello.txt", bytes.NewBufferString("olá"), storage.PutOptions{
+		ContentType: "text/plain",
+		MaxBytes:    1024 * 1024,
+	})
+	if err != nil {
+		log.Fatal(err)
+	}
+	log.Printf("salvo: key=%s size=%d", info.Key, info.Size)
 
-- Rejeita strings vazias, bytes nulos (`\x00`), barras iniciais (`/` ou `\`) e qualquer segmento `..`.
-- Normaliza barras duplicadas (`docs//a.txt` vira `docs/a.txt`) e segmentos `.`.
+	rc, _, err := store.Get(ctx, "docs/hello.txt")
+	if err != nil {
+		log.Fatal(err)
+	}
+	defer rc.Close()
+	data, _ := io.ReadAll(rc)
+	log.Printf("conteúdo: %s", string(data))
+}
+```
 
----
+### 2. Isolamento multi-tenant com `TenantStore`
 
-## `MemoryStore`
+```go
+package main
 
-`NewMemoryStore()` cria uma implementação em memória protegida por `sync.RWMutex`:
+import (
+	"bytes"
+	"context"
 
-- Calcula automaticamente o hash `SHA-256` em hexadecimal como `ETag`.
-- Aplica `PutOptions.MaxBytes` antes de persistir o objeto, retornando `ErrTooLarge` se excedido.
-- Realiza cópias defensivas dos bytes e do mapa `Metadata` em todas as operações.
-- Ordena o resultado de `List` por `Key` de forma determinística.
+	"github.com/promovaweb/go-sdk/infra/storage"
+)
 
----
+func saveTenantInvoice(ctx context.Context, base storage.Store, tenantID string, pdf []byte) (storage.ObjectInfo, error) {
+	ts, err := storage.NewTenantStore(base, tenantID)
+	if err != nil {
+		return storage.ObjectInfo{}, err
+	}
+	return ts.Put(ctx, "invoices/2027-01.pdf", bytes.NewReader(pdf), storage.PutOptions{
+		ContentType: "application/pdf",
+	})
+}
+```
 
-## `TenantStore` (*Fail-Closed*)
+## Referência Completa da API
 
-`NewTenantStore(store)` encapsula qualquer `Store` garantindo isolamento entre tenants:
+- `Store`: interface com `Put`, `Get`, `Stat`, `Exists`, `Delete` e `List`.
+- `PutOptions`: `ContentType`, `Metadata` e `MaxBytes`.
+- `ObjectInfo`: `Key`, `Size`, `ContentType`, `ETag`, `ModTime`.
+- `MemoryStore`: implementação em memória thread-safe.
+- `TenantStore`: wrapper *fail-closed* que prefixa todas as chaves com o `tenantID`.
+- Erros sentinela: `ErrNotFound`, `ErrInvalidKey`, `ErrTooLarge`.
 
-- Exige um tenant válido no contexto via `tenant.FromContext(ctx)`; na ausência, falha com `tenant.ErrMissingTenant`.
-- Valida a chave com `CleanKey` antes de aplicar o prefixo `<tenantID>/`, impedindo escape de namespace por path traversal.
-- Remove o prefixo `<tenantID>/` dos campos `ObjectInfo.Key` retornados por `Put`, `Get`, `Stat` e `List`.
-- Delega `SignedURL` ao store subjacente quando este implementa `Signer`.
+## Testes Offline
+
+```bash
+go test -race ./infra/storage/...
+```
+
+## Links Relacionados
+
+- Driver Local: [`storage-local.md`](storage-local.md)
+- Driver Cloudflare R2: [`storage-cloudflare.md`](storage-cloudflare.md)
+- Driver Supabase Storage: [`storage-supabase.md`](storage-supabase.md)
+- Código-fonte: [`infra/storage`](../../infra/storage/README.md)
