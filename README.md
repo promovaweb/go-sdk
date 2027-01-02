@@ -98,6 +98,7 @@ Blocos multi-tenant *fail-closed* em biblioteca padrão pura sobre `core/identit
 - **[Contacts (`modules/contacts`)](modules/contacts/README.md)** — Contatos multi-tenant com normalização, deduplicação por e-mail/telefone, `Merge` e import/export CSV nativo.
 - **[Accounts (`modules/accounts`)](modules/accounts/README.md)** — Contas multi-tenant, membros, papéis por conta, proteção do último `owner` e convites com expiração.
 - **[Activity Log (`modules/activitylog`)](modules/activitylog/README.md)** — Trilha de auditoria imutável com builder fluente, diff `Old`/`New` e captura automática de ator.
+- **[Billing (`modules/billing`)](modules/billing/README.md)** — Assinaturas, compras avulsas, add-ons, sujeito polimórfico (`account`/`user`/misto), trial, Free Tier, cotas, `UsageLog`, faturas próprias + HTML para PDF, reembolsos, cupons e auditoria financeira. Gateway: [Asaas](modules/billing/gateway/asaas/README.md).
 - **[Tags (`modules/tags`)](modules/tags/README.md)** — Taxonomia com `Slugify` e associação polimórfica (`Attach`/`Detach`/`Sync`).
 - **[Timeline (`modules/timeline`)](modules/timeline/README.md)** — Feed cronológico por entidade com pin, arquivamento e filtros.
 - **[Calendar (`modules/calendar`)](modules/calendar/README.md)** — Múltiplas agendas, participantes, preço em centavos, link de reunião, blocos livres/ocupados, cálculo de slots disponíveis, recorrência e sync bidirecional com Google Agenda ([`modules/calendar/sync/google`](modules/calendar/sync/google/README.md)).

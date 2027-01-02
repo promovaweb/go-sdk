@@ -7,6 +7,12 @@ e este projeto adere ao [Versionamento Semântico](https://semver.org/lang/pt-BR
 
 ## [Unreleased]
 
+## [0.27.0] - 2027-01-02
+
+### Added
+- `modules/billing/v0.27.0`: suíte financeira headless multi-tenant *fail-closed* em biblioteca padrão pura (valores monetários 100% em `int64` centavos) com sujeito cobrável polimórfico (`account`/`user`/`custom` + `Resolver` para modelo misto), catálogo completo (ciclos diário/semanal/mensal/trimestral/semestral/anual/vitalício, separação entre ciclo de cobrança e reset de cota, add-ons, compras avulsas), Trial (com/sem cartão, cotas de trial, `TrialUsed`, `ExtendTrial`, `TrialEndBehavior`), Free Tier nativo (`PriceCents: 0`) e `AllowanceGrant`, entitlements/cotas (`hard_cap`, `soft_cap`, `overage`, `rollover`), `UsageLog` + `SummarizeUsage`, faturas próprias + `RenderInvoiceHTML` (pronto para `infra/reports`), reembolsos, `CreditNote`, cupons, auditoria financeira, `GetBillingOverview`, `ManualGateway`, middlewares HTTP e hooks de ciclo.
+- `modules/billing/gateway/asaas/v0.27.0`: driver oficial de `billing.Gateway` sobre `connectors/asaas` cobrindo clientes, cobranças avulsas (PIX/Boleto/Cartão), assinaturas recorrentes, atualizações, cancelamentos, reembolsos e `WebhookHandler` idempotente com verificação em tempo constante.
+
 ## [0.26.0] - 2027-01-02
 
 ### Added
