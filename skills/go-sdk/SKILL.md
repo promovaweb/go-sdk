@@ -104,6 +104,7 @@ Se o usuário pedir...
 - `ai/agents` (runtime de agentes de IA com streaming SSE, `SQLSessionStore` + `Migrations()`, compactação de contexto, Budget Guard, multimídia, `RunHooks`, tools, MCP, `search_knowledge` e `UsageHook`): [references/ai-agents.md](references/ai-agents.md)
 - `ai/guardrails` (middleware `GuardedProvider` fail-closed sobre `ai.Provider`: redação/restauração de PII — CPF/CNPJ/Luhn/API keys, `InjectionGuard`, `OutputGuard` com auto-retry, `Pipeline` e `AuditHook`): [references/ai-guardrails.md](references/ai-guardrails.md)
 - `ai/memory` (memória em 3 camadas multi-tenant: longo prazo por sujeito + LGPD `ForgetSubject`, episódica `RecordCorrection` + `BuildContextPrompt`, `LLMExtractor`, `Migrations() fs.FS` e `SQLStore`): [references/ai-memory.md](references/ai-memory.md)
+- `ai/prompts` (templates versionados com publish/rollback, A/B determinístico `Experiment`, `Playbook`/`MatchPlaybooks`, `Persona` por canal + `ComposeSystemPrompt`, `Migrations() fs.FS` e `SQLStore`): [references/ai-prompts.md](references/ai-prompts.md)
 - `ai/filesearch/gemini` (Gemini File Search RAG + metadados em banco SQL/memória e SHA-256): [references/ai-filesearch-gemini.md](references/ai-filesearch-gemini.md)
 - `ai/media` (imagens, visão, transcrição de áudio e TTS): [references/ai-media.md](references/ai-media.md)
 
@@ -153,7 +154,7 @@ Cada pacote possui seu próprio `go.mod` com versionamento sincronizado (`<famí
 - `core/`: fundações sem acoplamento de transporte (`identity`, `tenant`, `vault`, `authz`, `config`, `spec`, `doctor`, `brand`, `scaffold`, `collections`, `slug`).
 - `runtime/`: superfícies de execução e rede (`mcp`, `cli`, `tui`, `server`, `router`, `api`, `webhooks`, `events`, `agentrun`, `openapi`, `proxy`).
 - `infra/`: persistência, filas, jobs, e-mail, notificações, mídia, PDF e workflows (`db`, `cache`, `csv`, `queue`, `jobs`, `mail`, `media`, `notify`, `pdf`, `reports`, `scheduler`, `storage`, `tempdir`, `tools`, `workflow` e seus drivers).
-- `ai/`: camada de inteligência artificial, agentes, guardrails, memória, RAG e provedores (`ai`, `agents`, `guardrails`, `memory`, `filesearch/gemini`, `media` e `provider/*`).
+- `ai/`: camada de inteligência artificial, agentes, guardrails, memória, prompts, RAG e provedores (`ai`, `agents`, `guardrails`, `memory`, `prompts`, `filesearch/gemini`, `media` e `provider/*`).
 - `modules/`: blocos de domínio multi-tenant (`users`, `contacts`, `accounts`, `activitylog`, `billing`, `tags`, `timeline`, `calendar`, `chat`, `comments`, `crm`, `knowledge`, `kanban`, `pipeline`, `credits`, `licensing`, `medialibrary`, `tickets`, `webinars`).
 - `connectors/`: integrações externas com clients em biblioteca padrão pura e submódulo `/mcp` separado.
 
