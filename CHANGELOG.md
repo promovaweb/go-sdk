@@ -7,6 +7,13 @@ e este projeto adere ao [Versionamento Semântico](https://semver.org/lang/pt-BR
 
 ## [Unreleased]
 
+## [0.28.0] - 2027-01-02
+
+### Added
+- `connectors/stripe/v0.28.0`: cliente HTTP em biblioteca padrão pura para a Stripe REST API v1 (Customers, Products, Prices, Checkout Sessions, Billing Portal, Subscriptions, Invoices, PaymentIntents, Refunds, Coupons, `Idempotency-Key`, redação de `APIKey` e verificação HMAC-SHA256 de `Stripe-Signature`).
+- `connectors/stripe/mcp/v0.28.0`: servidor MCP isolado (*fail-closed* por padrão, 16 tools de leitura + 6 tools de escrita opt-in), mantendo **100% dos 32 conectores do SDK com servidor MCP**.
+- `modules/billing/gateway/stripe/v0.28.0`: driver oficial de `billing.Gateway` sobre `connectors/stripe` com Checkout Session, Customer Portal (`CreatePortalURL`), assinaturas, reembolsos e `WebhookHandler` com verificação `Stripe-Signature` e idempotência.
+
 ## [0.27.0] - 2027-01-02
 
 ### Added
