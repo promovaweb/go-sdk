@@ -164,6 +164,7 @@ use (
 )
 
 replace (
+	github.com/promovaweb/go-sdk/runtime/events v0.35.0 => ./runtime/events
 	github.com/promovaweb/go-sdk/ai v0.34.1 => ./ai
 	github.com/promovaweb/go-sdk/ai v0.31.0 => ./ai
 	github.com/promovaweb/go-sdk/ai/filesearch/gemini v0.31.0 => ./ai/filesearch/gemini

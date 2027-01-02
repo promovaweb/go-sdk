@@ -13,6 +13,7 @@ import (
 	"github.com/promovaweb/go-sdk/ai"
 	"github.com/promovaweb/go-sdk/core/identity"
 	"github.com/promovaweb/go-sdk/core/tenant"
+	"github.com/promovaweb/go-sdk/runtime/events"
 	sdkmcp "github.com/promovaweb/go-sdk/runtime/mcp"
 )
 
@@ -61,6 +62,49 @@ func WithClock(clock func() time.Time) RunnerOption {
 	}
 }
 
+// WithEventBus conecta um *events.Bus para publicar automaticamente eventos
+// de streaming em "agent.stream.<kind>" (integracao direta com SSEHandler).
+func WithEventBus(bus *events.Bus) RunnerOption {
+	return func(r *Runner) {
+		r.eventBus = bus
+	}
+}
+
+// WithContextCompaction habilita a compactacao automatica de historico quando
+// os tokens estimados da sessao ultrapassarem maxTokens, preservando as
+// keepRecent mensagens mais recentes.
+func WithContextCompaction(maxTokens int64, keepRecent int, compactor ContextCompactor) RunnerOption {
+	return func(r *Runner) {
+		r.compactMaxTokens = maxTokens
+		r.compactKeepRecent = keepRecent
+		r.compactor = compactor
+	}
+}
+
+// WithBudgetChecker configura o hook externo de validacao de orcamento
+// (ex.: modules/billing ou modules/credits) verificado antes e durante o loop.
+func WithBudgetChecker(fn BudgetChecker) RunnerOption {
+	return func(r *Runner) {
+		r.budgetChecker = fn
+	}
+}
+
+// WithAttachmentProcessor configura o processador multimodal para anexos em
+// RunRequest.Attachments antes de chamar o modelo.
+func WithAttachmentProcessor(p AttachmentProcessor) RunnerOption {
+	return func(r *Runner) {
+		r.attachmentProcessor = p
+	}
+}
+
+// WithRunHooks configura os lifecycle hooks do Runner (BeforeModel, AfterModel,
+// BeforeTool, AfterTool, OnError).
+func WithRunHooks(hooks RunHooks) RunnerOption {
+	return func(r *Runner) {
+		r.hooks = hooks
+	}
+}
+
 type registeredTool struct {
 	def        ai.ToolDefinition
 	handler    ToolHandler
@@ -72,12 +116,19 @@ type registeredTool struct {
 // Runner orquestra agentes de IA com ferramentas customizadas, servidores MCP
 // em memoria (runtime/mcp), RAG com citacoes, permissoes fail-closed e sessoes.
 type Runner struct {
-	provider          ai.Provider
-	knowledgeSearcher KnowledgeSearcher
-	permissionChecker PermissionChecker
-	usageHook         UsageHook
-	sessionStore      SessionStore
-	clock             func() time.Time
+	provider            ai.Provider
+	knowledgeSearcher   KnowledgeSearcher
+	permissionChecker   PermissionChecker
+	usageHook           UsageHook
+	sessionStore        SessionStore
+	clock               func() time.Time
+	eventBus            *events.Bus
+	compactMaxTokens    int64
+	compactKeepRecent   int
+	compactor           ContextCompactor
+	budgetChecker       BudgetChecker
+	attachmentProcessor AttachmentProcessor
+	hooks               RunHooks
 
 	mu        sync.RWMutex
 	agents    map[string]map[string]AgentDefinition // tenantID -> agentID -> def
@@ -238,8 +289,6 @@ func (r *Runner) RegisterMCPServer(name string, srv *sdkmcp.Server) error {
 // Run executa o agente informado em um loop multi-turno (Chat -> ToolCalls ->
 // resposta final), isolado por tenant (fail-closed via tenant.Require).
 func (r *Runner) Run(ctx context.Context, req RunRequest) (RunResult, error) {
-	start := r.clock()
-
 	tenantID, err := tenant.Require(ctx)
 	if err != nil {
 		return RunResult{}, err
@@ -256,6 +305,18 @@ func (r *Runner) Run(ctx context.Context, req RunRequest) (RunResult, error) {
 		return RunResult{}, fmt.Errorf("%w: %s", ErrAgentInactive, agentDef.ID)
 	}
 
+	return r.runInternal(ctx, tenantID, agentDef, req, false, nil)
+}
+
+func (r *Runner) runInternal(
+	ctx context.Context,
+	tenantID string,
+	agentDef AgentDefinition,
+	req RunRequest,
+	streaming bool,
+	emit func(StreamEvent),
+) (RunResult, error) {
+	start := r.clock()
 	actor, _ := identity.FromContext(ctx)
 
 	maxSteps := agentDef.MaxSteps
@@ -263,27 +324,17 @@ func (r *Runner) Run(ctx context.Context, req RunRequest) (RunResult, error) {
 		maxSteps = DefaultMaxSteps
 	}
 
+	maxCost := agentDef.MaxCostMicroCents
+	if req.MaxCostMicroCents > 0 {
+		maxCost = req.MaxCostMicroCents
+	}
+	maxTokens := agentDef.MaxTokens
+	if req.MaxTokens > 0 {
+		maxTokens = req.MaxTokens
+	}
+
 	hasKnowledge := len(agentDef.KnowledgeBaseIDs) > 0 && r.knowledgeSearcher != nil
 	availableTools, allowedSet := r.resolveToolsForAgent(agentDef, hasKnowledge)
-
-	var history []ai.Message
-	if req.SessionID != "" && r.sessionStore != nil {
-		history, err = r.sessionStore.History(ctx, tenantID, req.SessionID)
-		if err != nil {
-			return RunResult{}, err
-		}
-	}
-
-	messages := make([]ai.Message, 0, len(history)+2)
-	if sysPrompt := buildSystemPrompt(agentDef.SystemPrompt, req.ExtraContext); sysPrompt != "" {
-		messages = append(messages, ai.SystemMessage(sysPrompt))
-	}
-	messages = append(messages, history...)
-
-	userMsg := ai.UserMessage(req.Input)
-	messages = append(messages, userMsg)
-
-	sessionDelta := []ai.Message{userMsg}
 
 	var (
 		totalUsage       ai.Usage
@@ -296,6 +347,9 @@ func (r *Runner) Run(ctx context.Context, req RunRequest) (RunResult, error) {
 	)
 
 	emitUsage := func(steps int, runErr error) {
+		if runErr != nil && r.hooks.OnError != nil {
+			r.hooks.OnError(ctx, runErr)
+		}
 		if r.usageHook == nil {
 			return
 		}
@@ -314,10 +368,90 @@ func (r *Runner) Run(ctx context.Context, req RunRequest) (RunResult, error) {
 		})
 	}
 
+	checkBudget := func(step int) error {
+		if maxCost > 0 && totalUsage.CostMicroCents > maxCost {
+			return fmt.Errorf("%w: cost %d exceeds max_cost_micro_cents %d", ErrBudgetExceeded, totalUsage.CostMicroCents, maxCost)
+		}
+		if maxTokens > 0 && totalUsage.TotalTokens > maxTokens {
+			return fmt.Errorf("%w: tokens %d exceeds max_tokens %d", ErrBudgetExceeded, totalUsage.TotalTokens, maxTokens)
+		}
+		if r.budgetChecker != nil {
+			if err := r.budgetChecker(ctx, BudgetCheckRequest{
+				TenantID:          tenantID,
+				AgentID:           agentDef.ID,
+				SessionID:         req.SessionID,
+				ActorID:           actor.ID,
+				Step:              step,
+				Usage:             totalUsage,
+				MaxCostMicroCents: maxCost,
+				MaxTokens:         maxTokens,
+			}); err != nil {
+				return err
+			}
+		}
+		return nil
+	}
+
+	// Pre-verificacao de orcamento antes de iniciar chamadas ao modelo.
+	if err := checkBudget(0); err != nil {
+		emitUsage(0, err)
+		return RunResult{}, err
+	}
+
+	var history []ai.Message
+	var err error
+	if req.SessionID != "" && r.sessionStore != nil {
+		history, err = r.sessionStore.History(ctx, tenantID, req.SessionID)
+		if err != nil {
+			emitUsage(0, err)
+			return RunResult{}, err
+		}
+		if r.compactMaxTokens > 0 && r.compactor != nil {
+			compacted, didCompact, compactErr := compactHistory(ctx, history, r.compactMaxTokens, r.compactKeepRecent, r.compactor)
+			if compactErr != nil {
+				emitUsage(0, compactErr)
+				return RunResult{}, compactErr
+			}
+			if didCompact {
+				history = compacted
+				if clearErr := r.sessionStore.Clear(ctx, tenantID, req.SessionID); clearErr != nil {
+					emitUsage(0, clearErr)
+					return RunResult{}, clearErr
+				}
+				if appendErr := r.sessionStore.Append(ctx, tenantID, req.SessionID, history...); appendErr != nil {
+					emitUsage(0, appendErr)
+					return RunResult{}, appendErr
+				}
+			}
+		}
+	}
+
+	userMsg, err := buildUserMessage(ctx, req.Input, req.Attachments, r.attachmentProcessor)
+	if err != nil {
+		emitUsage(0, err)
+		return RunResult{}, err
+	}
+
+	messages := make([]ai.Message, 0, len(history)+2)
+	if sysPrompt := buildSystemPrompt(agentDef.SystemPrompt, req.ExtraContext); sysPrompt != "" {
+		messages = append(messages, ai.SystemMessage(sysPrompt))
+	}
+	messages = append(messages, history...)
+	messages = append(messages, userMsg)
+
+	sessionDelta := []ai.Message{userMsg}
+
 	for step := 1; step <= maxSteps; step++ {
 		if err := ctx.Err(); err != nil {
 			emitUsage(step-1, err)
 			return RunResult{}, err
+		}
+
+		if streaming && emit != nil {
+			emit(StreamEvent{
+				Kind: StreamThinking,
+				Step: step,
+			})
 		}
 
 		chatReq := ai.ChatRequest{
@@ -328,10 +462,29 @@ func (r *Runner) Run(ctx context.Context, req RunRequest) (RunResult, error) {
 			Metadata:    agentDef.Metadata,
 		}
 
-		resp, err := r.provider.Chat(ctx, chatReq)
+		if r.hooks.BeforeModel != nil {
+			if err := r.hooks.BeforeModel(ctx, &chatReq); err != nil {
+				emitUsage(step, err)
+				return RunResult{}, err
+			}
+		}
+
+		var resp ai.ChatResponse
+		if streaming {
+			resp, err = r.callModelStreaming(ctx, chatReq, step, emit)
+		} else {
+			resp, err = r.provider.Chat(ctx, chatReq)
+		}
 		if err != nil {
 			emitUsage(step, err)
 			return RunResult{}, err
+		}
+
+		if r.hooks.AfterModel != nil {
+			if err := r.hooks.AfterModel(ctx, &resp); err != nil {
+				emitUsage(step, err)
+				return RunResult{}, err
+			}
 		}
 
 		if resp.Model != "" {
@@ -341,6 +494,19 @@ func (r *Runner) Run(ctx context.Context, req RunRequest) (RunResult, error) {
 			lastProvider = resp.Provider
 		}
 		totalUsage = totalUsage.Add(resp.Usage)
+
+		if err := checkBudget(step); err != nil {
+			emitUsage(step, err)
+			return RunResult{
+				Citations:        citations,
+				ToolTrace:        traces,
+				Steps:            step,
+				TotalUsage:       totalUsage,
+				HandoffRequested: handoffRequested,
+				HandoffReason:    handoffReason,
+				Duration:         r.clock().Sub(start),
+			}, err
+		}
 
 		assistantMsg := resp.Message.Clone()
 		if assistantMsg.Role == "" {
@@ -372,15 +538,61 @@ func (r *Runner) Run(ctx context.Context, req RunRequest) (RunResult, error) {
 
 		for _, tc := range assistantMsg.ToolCalls {
 			toolStart := r.clock()
+			tcCopy := tc.Clone()
+
+			if r.hooks.BeforeTool != nil {
+				if hookErr := r.hooks.BeforeTool(ctx, &tcCopy); hookErr != nil {
+					toolDur := r.clock().Sub(toolStart)
+					errStr := encodeToolError(hookErr)
+					if r.hooks.AfterTool != nil {
+						r.hooks.AfterTool(ctx, tcCopy, "", hookErr)
+					}
+					traces = append(traces, ToolTrace{
+						Step:      step,
+						ToolName:  tcCopy.Name,
+						Arguments: string(tcCopy.Arguments),
+						Error:     hookErr.Error(),
+						Duration:  toolDur,
+					})
+					if streaming && emit != nil {
+						emit(StreamEvent{
+							Kind:      StreamToolResult,
+							Step:      step,
+							ToolName:  tcCopy.Name,
+							Arguments: string(tcCopy.Arguments),
+							Error:     hookErr.Error(),
+							Err:       hookErr,
+						})
+					}
+					toolMsg := ai.ToolMessage(tcCopy.ID, errStr)
+					messages = append(messages, toolMsg)
+					sessionDelta = append(sessionDelta, toolMsg)
+					continue
+				}
+			}
+
+			if streaming && emit != nil {
+				emit(StreamEvent{
+					Kind:      StreamToolCall,
+					Step:      step,
+					ToolName:  tcCopy.Name,
+					Arguments: string(tcCopy.Arguments),
+				})
+			}
+
 			outStr, serverName, toolCitations, knowledgeTokens, hfReq, hfReason, toolErr := r.executeToolCall(
 				ctx,
 				agentDef,
 				actor,
 				allowedSet,
 				hasKnowledge,
-				tc,
+				tcCopy,
 			)
 			toolDur := r.clock().Sub(toolStart)
+
+			if r.hooks.AfterTool != nil {
+				r.hooks.AfterTool(ctx, tcCopy, outStr, toolErr)
+			}
 
 			if knowledgeTokens > 0 {
 				totalUsage.TotalTokens += knowledgeTokens
@@ -391,13 +603,21 @@ func (r *Runner) Run(ctx context.Context, req RunRequest) (RunResult, error) {
 			if hfReq {
 				handoffRequested = true
 				handoffReason = hfReason
+				if streaming && emit != nil {
+					emit(StreamEvent{
+						Kind:          StreamHandoff,
+						Step:          step,
+						ToolName:      tcCopy.Name,
+						HandoffReason: hfReason,
+					})
+				}
 			}
 
 			trace := ToolTrace{
 				Step:       step,
-				ToolName:   tc.Name,
+				ToolName:   tcCopy.Name,
 				ServerName: serverName,
-				Arguments:  string(tc.Arguments),
+				Arguments:  string(tcCopy.Arguments),
 				Result:     outStr,
 				Duration:   toolDur,
 			}
@@ -407,7 +627,23 @@ func (r *Runner) Run(ctx context.Context, req RunRequest) (RunResult, error) {
 			}
 			traces = append(traces, trace)
 
-			toolMsg := ai.ToolMessage(tc.ID, outStr)
+			if streaming && emit != nil {
+				ev := StreamEvent{
+					Kind:       StreamToolResult,
+					Step:       step,
+					ToolName:   tcCopy.Name,
+					ServerName: serverName,
+					Arguments:  string(tcCopy.Arguments),
+					Result:     outStr,
+				}
+				if toolErr != nil {
+					ev.Error = toolErr.Error()
+					ev.Err = toolErr
+				}
+				emit(ev)
+			}
+
+			toolMsg := ai.ToolMessage(tcCopy.ID, outStr)
 			messages = append(messages, toolMsg)
 			sessionDelta = append(sessionDelta, toolMsg)
 		}

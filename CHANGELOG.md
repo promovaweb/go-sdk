@@ -7,6 +7,17 @@ e este projeto adere ao [Versionamento Semântico](https://semver.org/lang/pt-BR
 
 ## [Unreleased]
 
+## [0.36.0] - 2027-01-02
+
+### Added
+- **`ai/agents/v0.36.0` (Spec 0082 — Motor de Agentes v2, 100% retrocompatível):**
+  - **Streaming em tempo real (`RunStream`) + `runtime/events` SSE:** eventos `thinking`, `tool_call`, `tool_result`, `delta`, `handoff`, `done`, `error` com `WithEventBus`.
+  - **Persistência SQL + `Migrations() fs.FS`:** `SQLSessionStore` (`*sql.DB`, zero CGO, `?` e `$1`) e `migrations/0001_create_agents_tables.sql` (22 módulos com migrations SQL no SDK).
+  - **Compactação automática de contexto:** `ContextCompactor`, `SummaryCompactor`, `EstimateTokens` e `WithContextCompaction`.
+  - **Budget Guard:** `MaxCostMicroCents`, `MaxTokens`, `ErrBudgetExceeded` e `BudgetChecker` plugável em `modules/billing`/`credits`.
+  - **Pré-processamento multimodal:** `InputAttachment` (`image`, `audio`, `pdf`, `file`), `AttachmentProcessor` e `WithAttachmentProcessor`.
+  - **Lifecycle Hooks:** `RunHooks` (`BeforeModel`, `AfterModel`, `BeforeTool`, `AfterTool`, `OnError`) e `WithRunHooks`.
+
 ## [0.35.0] - 2027-01-02
 
 ### Added
