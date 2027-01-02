@@ -42,6 +42,7 @@ Skill única do monorepo multi-módulo `github.com/promovaweb/go-sdk`. Carregue 
 - `infra/mail` (+ drivers `resend`, `mailersend`, `ses` AWS SES v2): [references/mail.md](references/mail.md)
 - `infra/media` (magic bytes, edição nativa de imagens em Go + `ffmpeg`/`ffprobe`/`magick` com `CheckDependencies()`): [references/media.md](references/media.md)
 - `infra/notify` (roteamento multi-canal: `Router`, `Channel`, `WebhookChannel`): [references/notify.md](references/notify.md)
+- `infra/reports` (+ driver `renderer/cloudflare` para PDF/PNG via Cloudflare Browser Rendering): [references/reports.md](references/reports.md)
 - `infra/scheduler` (cron de 5 campos, fuso horário, locks distribuídos, integração `infra/queue`): [references/scheduler.md](references/scheduler.md)
 - `infra/storage` (+ drivers `local`, `cloudflare` R2, `supabase`): [references/storage.md](references/storage.md)
 - `infra/workflow` (+ `store/cloudflare`, execução sequencial/paralela e compensação Saga): [references/workflow.md](references/workflow.md)
@@ -89,7 +90,7 @@ Cada pacote possui seu próprio `go.mod` com versionamento sincronizado (`<famí
 - `runtime/`: superfícies de execução e rede (`mcp`, `cli`, `tui`, `server`, `router`, `api`, `webhooks`).
 - `infra/`: persistência, filas, jobs, e-mail, notificações e workflows (`db`, `cache`, `queue`, `jobs`, `mail`, `notify`, `workflow` e seus drivers).
 - `ai/`: camada de inteligência artificial e provedores.
-- `modules/`: blocos de domínio multi-tenant (`users`, `teams`, `activitylog`, `tags`, `timeline`, `calendar`, `kanban`, `pipeline`).
+- `modules/`: blocos de domínio multi-tenant (`users`, `accounts`, `contacts`, `activitylog`, `tags`, `timeline`, `calendar`, `kanban`, `pipeline`, `credits`, `licensing`).
 - `connectors/`: integrações externas com clients em biblioteca padrão pura e submódulo `/mcp` separado.
 
 ## Uso nos alvos oficiais
