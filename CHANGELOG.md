@@ -7,6 +7,15 @@ e este projeto adere ao [Versionamento Semântico](https://semver.org/lang/pt-BR
 
 ## [Unreleased]
 
+## [0.37.0] - 2027-01-02
+
+### Added
+- **`ai/memory/v0.37.0` (Spec 0083 — Memória em 3 Camadas para Agentes, 161 módulos Go):**
+  - **Memória de Longo Prazo por Sujeito (`Subject`: `user`, `contact`, `company`, `account`, `agent`):** `Remember` (com upsert por `Key`), `Recall` (filtros por sujeito, tipos, tags, busca textual e ordenação por relevância/recência), `Update`, `Forget`, `ForgetSubject` (direito ao esquecimento LGPD) e `PruneExpired`.
+  - **Memória Episódica / Correções:** `RecordCorrection`, `ListCorrections` e `BuildContextPrompt` pronto para injeção no system prompt do `ai/agents`.
+  - **Extrator Automático Plugável:** interface `Extractor`, `LLMExtractor` sobre `ai.Provider` + `ai.StructuredOutput` e `ExtractFromSession`.
+  - **Persistência SQL + `Migrations() fs.FS`:** `MemoryStore` thread-safe em RAM, `SQLStore` (`*sql.DB`, zero CGO, `?` e `$1`) e `migrations/0001_create_memory_tables.sql` (23 módulos com migrations SQL no SDK).
+
 ## [0.36.0] - 2027-01-02
 
 ### Added
