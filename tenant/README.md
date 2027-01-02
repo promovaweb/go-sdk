@@ -145,38 +145,76 @@ func TestTenantMiddleware(t *testing.T) {
 
 ### Tipos Exportados
 
-| Tipo | Definição | Descrição |
-| --- | --- | --- |
-| `ID` | `type ID string` | Representa um identificador de tenant validável. Possui os métodos `String() string` e `Validate() error`. |
-| `Extractor` | `type Extractor func(*http.Request) (string, error)` | Função que extrai um identificador de tenant de uma requisição HTTP. Deve retornar `ErrMissingTenant` quando a fonte estiver ausente. |
-| `ErrorHandler` | `type ErrorHandler func(w http.ResponseWriter, r *http.Request, err error)` | Callback responsável por escrever a resposta HTTP quando a extração ou validação do tenant falha no `Middleware`. |
-| `Option` | `type Option func(*middlewareConfig)` | Opção funcional para configurar o comportamento de `Middleware`. |
+- **`ID`** (`type ID string`): Representa um identificador de tenant validável. Possui os métodos `String() string` e `Validate() error`.
+- **`Extractor`** (`type Extractor func(*http.Request) (string, error)`): Função que extrai um identificador de tenant de uma requisição HTTP. Deve retornar `ErrMissingTenant` quando a fonte estiver ausente.
+- **`ErrorHandler`** (`type ErrorHandler func(w http.ResponseWriter, r *http.Request, err error)`): Callback responsável por escrever a resposta HTTP quando a extração ou validação do tenant falha no `Middleware`.
+- **`Option`** (`type Option func(*middlewareConfig)`): Opção funcional para configurar o comportamento de `Middleware`.
 
 ### Funções, Métodos e Opções Exportadas
 
-| Assinatura | Parâmetros | Retorno | Descrição |
-| --- | --- | --- | --- |
-| `(id ID) String() string` | — | `string` | Retorna a representação em `string` do `ID`. |
-| `(id ID) Validate() error` | — | `error` | Valida o `ID` delegando para `Validate(string(id))`. |
-| `Validate(id string) error` | `id string` | `error` | Verifica se `id` é não vazio, tem no máximo `128` caracteres, contém apenas `[a-zA-Z0-9._-]` e não contém `.` isolado, `..` ou substring `..`. |
-| `WithTenant(ctx context.Context, id string) (context.Context, error)` | `ctx context.Context`, `id string` | `(context.Context, error)` | Valida `id` e retorna um contexto derivado contendo o tenant. **Fail-closed:** retorna `(nil, err)` se `id` for vazio ou inválido. Se `ctx == nil`, usa `context.Background()`. |
-| `MustWithTenant(ctx context.Context, id string) context.Context` | `ctx context.Context`, `id string` | `context.Context` | Anexa `id` a `ctx` ou dispara `panic(err)` se `id` for vazio ou inválido. |
-| `FromContext(ctx context.Context) (string, bool)` | `ctx context.Context` | `(string, bool)` | Recupera o tenant ID de `ctx`. Retorna `("", false)` se `ctx == nil`, se não houver tenant ou se o valor falhar em `Validate`. |
-| `Require(ctx context.Context) (string, error)` | `ctx context.Context` | `(string, error)` | Recupera o tenant ID de `ctx` ou retorna `("", ErrMissingTenant)` quando ausente. |
-| `WithErrorHandler(fn ErrorHandler) Option` | `fn ErrorHandler` | `Option` | Personaliza o handler de erro do `Middleware`. Ignorado se `fn == nil`. |
-| `HeaderExtractor(header string) Extractor` | `header string` | `Extractor` | Lê o tenant do cabeçalho HTTP informado (ou `DefaultHeader` se `header` for vazio/espaços) e o valida com `Validate`. |
-| `SubdomainExtractor(baseDomain string) Extractor` | `baseDomain string` | `Extractor` | Extrai o subdomínio anterior a `baseDomain` do `r.Host` (removendo porta e ponto final, case-insensitive) e o valida com `Validate`. |
-| `ChainExtractor(extractors ...Extractor) Extractor` | `extractors ...Extractor` | `Extractor` | Tenta os extratores em ordem. Avança para o próximo apenas quando o erro é `ErrMissingTenant`; qualquer outro erro (como `ErrInvalidTenant`) interrompe imediatamente. |
-| `Middleware(extractor Extractor, opts ...Option) func(http.Handler) http.Handler` | `extractor Extractor`, `opts ...Option` | `func(http.Handler) http.Handler` | Middleware `net/http` fail-closed que extrai, valida e injeta o tenant no `r.Context()`. Rejeita requisições inválidas/ausentes com HTTP `400 Bad Request` por padrão. |
+#### Tipo `ID` e Validação
+
+- **`(id ID) String() string`**
+  - **Parâmetros:** nenhum.
+  - **Retorno:** `string`.
+  - **Descrição:** Retorna a representação em `string` do `ID`.
+- **`(id ID) Validate() error`**
+  - **Parâmetros:** nenhum.
+  - **Retorno:** `error`.
+  - **Descrição:** Valida o `ID` delegando para `Validate(string(id))`.
+- **`Validate(id string) error`**
+  - **Parâmetros:** `id string`.
+  - **Retorno:** `error`.
+  - **Descrição:** Verifica se `id` é não vazio, tem no máximo `128` caracteres, contém apenas `[a-zA-Z0-9._-]` e não contém `.` isolado, `..` ou substring `..`.
+
+#### Contexto
+
+- **`WithTenant(ctx context.Context, id string) (context.Context, error)`**
+  - **Parâmetros:** `ctx context.Context`, `id string`.
+  - **Retorno:** `(context.Context, error)`.
+  - **Descrição:** Valida `id` e retorna um contexto derivado contendo o tenant. **Fail-closed:** retorna `(nil, err)` se `id` for vazio ou inválido. Se `ctx == nil`, usa `context.Background()`.
+- **`MustWithTenant(ctx context.Context, id string) context.Context`**
+  - **Parâmetros:** `ctx context.Context`, `id string`.
+  - **Retorno:** `context.Context`.
+  - **Descrição:** Anexa `id` a `ctx` ou dispara `panic(err)` se `id` for vazio ou inválido.
+- **`FromContext(ctx context.Context) (string, bool)`**
+  - **Parâmetros:** `ctx context.Context`.
+  - **Retorno:** `(string, bool)`.
+  - **Descrição:** Recupera o tenant ID de `ctx`. Retorna `("", false)` se `ctx == nil`, se não houver tenant ou se o valor falhar em `Validate`.
+- **`Require(ctx context.Context) (string, error)`**
+  - **Parâmetros:** `ctx context.Context`.
+  - **Retorno:** `(string, error)`.
+  - **Descrição:** Recupera o tenant ID de `ctx` ou retorna `("", ErrMissingTenant)` quando ausente.
+
+#### Extratores e Middleware HTTP
+
+- **`WithErrorHandler(fn ErrorHandler) Option`**
+  - **Parâmetros:** `fn ErrorHandler`.
+  - **Retorno:** `Option`.
+  - **Descrição:** Personaliza o handler de erro do `Middleware`. Ignorado se `fn == nil`.
+- **`HeaderExtractor(header string) Extractor`**
+  - **Parâmetros:** `header string`.
+  - **Retorno:** `Extractor`.
+  - **Descrição:** Lê o tenant do cabeçalho HTTP informado (ou `DefaultHeader` se `header` for vazio/espaços) e o valida com `Validate`.
+- **`SubdomainExtractor(baseDomain string) Extractor`**
+  - **Parâmetros:** `baseDomain string`.
+  - **Retorno:** `Extractor`.
+  - **Descrição:** Extrai o subdomínio anterior a `baseDomain` do `r.Host` (removendo porta e ponto final, case-insensitive) e o valida com `Validate`.
+- **`ChainExtractor(extractors ...Extractor) Extractor`**
+  - **Parâmetros:** `extractors ...Extractor`.
+  - **Retorno:** `Extractor`.
+  - **Descrição:** Tenta os extratores em ordem. Avança para o próximo apenas quando o erro é `ErrMissingTenant`; qualquer outro erro (como `ErrInvalidTenant`) interrompe imediatamente.
+- **`Middleware(extractor Extractor, opts ...Option) func(http.Handler) http.Handler`**
+  - **Parâmetros:** `extractor Extractor`, `opts ...Option`.
+  - **Retorno:** `func(http.Handler) http.Handler`.
+  - **Descrição:** Middleware `net/http` fail-closed que extrai, valida e injeta o tenant no `r.Context()`. Rejeita requisições inválidas/ausentes com HTTP `400 Bad Request` por padrão.
 
 ---
 
 ## Erros Sentinela e Comportamento Fail-Closed
 
-| Erro Sentinela | Mensagem | Quando ocorre |
-| --- | --- | --- |
-| `ErrMissingTenant` | `"tenant: missing tenant id"` | ID vazio em `Validate`/`WithTenant`, tenant ausente em `Require`, requisição `nil` ou cabeçalho/subdomínio ausente nos extratores, ou `extractor == nil` no `Middleware`. |
-| `ErrInvalidTenant` | `"tenant: invalid tenant id"` | ID excede `MaxIDLength` (128), é `"."`, `".."`, contém `".."` (path traversal), ou contém qualquer caractere fora de `[a-zA-Z0-9._-]`. Sempre encapsulado com `%w` (use `errors.Is(err, tenant.ErrInvalidTenant)`). |
+- **`ErrMissingTenant`** (`"tenant: missing tenant id"`): Ocorre quando o ID é vazio em `Validate`/`WithTenant`, quando o tenant está ausente em `Require`, quando a requisição é `nil` ou o cabeçalho/subdomínio está ausente nos extratores, ou quando `extractor == nil` no `Middleware`.
+- **`ErrInvalidTenant`** (`"tenant: invalid tenant id"`): Ocorre quando o ID excede `MaxIDLength` (128), é `"."`, `".."`, contém `".."` (path traversal), ou contém qualquer caractere fora de `[a-zA-Z0-9._-]`. Sempre encapsulado com `%w` (use `errors.Is(err, tenant.ErrInvalidTenant)`).
 
 ### Garantias de Segurança
 

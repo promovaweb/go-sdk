@@ -7,6 +7,12 @@ e este projeto adere ao [Versionamento Semântico](https://semver.org/lang/pt-BR
 
 ## [Unreleased]
 
+## [0.6.2] - 2027-01-01
+
+### Changed
+- `README.md` principal reformulado: tabela extensa substituída por seções temáticas limpas (**Fundação**, **Superfícies de entrega**, **Conectores prontos**, **Ferramentas e exemplos**) com links diretos para todos os módulos.
+- Tabelas muito largas em `identity/README.md`, `tenant/README.md`, `vault/README.md`, `mcp/README.md`, `cli/README.md`, `tui/README.md` e `server/README.md` convertidas em subtítulos, listas estruturadas e blocos `<details>` para leitura confortável no GitHub sem rolagem horizontal.
+
 ## [0.6.1] - 2027-01-01
 
 ### Added
