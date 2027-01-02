@@ -96,7 +96,7 @@ Blocos multi-tenant *fail-closed* em biblioteca padrão pura sobre `core/identit
 - **[Activity Log (`modules/activitylog`)](modules/activitylog/README.md)** — Trilha de auditoria imutável com builder fluente, diff `Old`/`New` e captura automática de ator.
 - **[Tags (`modules/tags`)](modules/tags/README.md)** — Taxonomia com `Slugify` e associação polimórfica (`Attach`/`Detach`/`Sync`).
 - **[Timeline (`modules/timeline`)](modules/timeline/README.md)** — Feed cronológico por entidade com pin, arquivamento e filtros.
-- **[Calendar (`modules/calendar`)](modules/calendar/README.md)** — Agenda multi-tenant com recorrência (`daily`/`weekly`/`monthly`), expansão por intervalo e detecção de conflitos.
+- **[Calendar (`modules/calendar`)](modules/calendar/README.md)** — Múltiplas agendas, participantes, preço em centavos, link de reunião, blocos livres/ocupados, cálculo de slots disponíveis, recorrência e sync bidirecional com Google Agenda ([`modules/calendar/sync/google`](modules/calendar/sync/google/README.md)).
 - **[Kanban (`modules/kanban`)](modules/kanban/README.md)** — Quadros, colunas com limite WIP e movimentação atômica de cartões.
 - **[Pipeline (`modules/pipeline`)](modules/pipeline/README.md)** — Funis com estágios, probabilidades, histórico de transições e resumo ponderado em centavos.
 - **[Credits (`modules/credits`)](modules/credits/README.md)** — Ledger de créditos e consumo por tenant com lotes FIFO, `Reserve`/`Commit`/`Release`, `RateTable` e `MeteredDebit`.

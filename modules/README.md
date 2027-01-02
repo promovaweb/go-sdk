@@ -9,7 +9,7 @@ Módulos de domínio independentes e *fail-closed* do **Promovaweb Go SDK**, con
 - **[`modules/activitylog`](activitylog/README.md)** — Trilha de auditoria imutável com builder fluente, diff `Old`/`New` e captura automática de ator.
 - **[`modules/tags`](tags/README.md)** — Taxonomia com `Slugify` e associação polimórfica (`Attach`/`Detach`/`Sync`).
 - **[`modules/timeline`](timeline/README.md)** — Feed cronológico por entidade com pin, arquivamento e filtros.
-- **[`modules/calendar`](calendar/README.md)** — Agenda multi-tenant com recorrência, expansão por intervalo e detecção de conflitos.
+- **[`modules/calendar`](calendar/README.md)** — Motor completo de agendas multi-tenant com múltiplas agendas, participantes, valor, link de reunião, blocos livres/ocupados, cálculo de slots disponíveis e sync com Google Agenda ([`sync/google`](calendar/sync/google/README.md) via `connectors/composio/google-calendar`).
 - **[`modules/kanban`](kanban/README.md)** — Quadros, colunas com limite WIP e movimentação atômica de cartões.
 - **[`modules/pipeline`](pipeline/README.md)** — Funis comerciais e operacionais com estágios, probabilidades, histórico e resumo em centavos (`int64`).
 - **[`modules/credits`](credits/README.md)** — Ledger de créditos e consumo por tenant com expiração FIFO, `Reserve`/`Commit`/`Release`, `RateTable` e `MeteredDebit` em `int64`.
