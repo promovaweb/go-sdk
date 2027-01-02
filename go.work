@@ -3,9 +3,11 @@ go 1.27
 use (
 	./ai
 	./ai/agents
+	./ai/approvals
 	./ai/guardrails
 	./ai/memory
 	./ai/prompts
+	./ai/traces
 	./ai/media
 	./ai/filesearch/gemini
 	./ai/provider/anthropic
@@ -85,7 +87,10 @@ use (
 	./core/collections
 	./core/config
 	./core/doctor
+	./core/flags
+	./core/id
 	./core/identity
+	./core/markdown
 	./core/slug
 	./core/spec
 	./core/tenant
@@ -167,6 +172,8 @@ use (
 )
 
 replace (
+	github.com/promovaweb/go-sdk/ai v0.38.0 => ./ai
+	github.com/promovaweb/go-sdk/runtime/events v0.38.0 => ./runtime/events
 	github.com/promovaweb/go-sdk/core/identity v0.38.0 => ./core/identity
 	github.com/promovaweb/go-sdk/core/tenant v0.38.0 => ./core/tenant
 	github.com/promovaweb/go-sdk/ai v0.37.0 => ./ai

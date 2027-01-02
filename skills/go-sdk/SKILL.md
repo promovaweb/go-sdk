@@ -67,6 +67,9 @@ Se o usuário pedir...
 - `core/brand` (tokens de marca, contraste WCAG AA/AAA, CSS `:root` e JSON): [references/brand.md](references/brand.md)
 - `core/scaffold` (motor de templates `fs.FS` com `DryRun` e gravação atômica): [references/scaffold.md](references/scaffold.md)
 - `core/collections` (filas, listas, pilhas, deque, priority queue, ring buffer e set genéricos): [references/collections.md](references/collections.md)
+- `core/flags` (feature flags multi-tenant, kill switch, regras, rollout SHA-256, ponte `modules/billing`, `RequireFlag`, `Migrations() fs.FS` e `SQLStore`): [references/flags.md](references/flags.md)
+- `core/id` (ULID monotônico, UUIDv7 RFC 9562 e `PrefixID` em stdlib pura com JSON e `database/sql`): [references/id.md](references/id.md)
+- `core/markdown` (Frontmatter YAML, HTML anti-XSS + GFM, TOC, `PlainText`, `ReadingTime` e `ChunkByHeadings` para RAG): [references/markdown.md](references/markdown.md)
 - `core/slug` (slugs PT-BR/Unicode, ShortID, palavras reservadas, `SQLChecker` anti-SQLi e histórico 301): [references/slug.md](references/slug.md)
 
 ### `runtime/`
@@ -102,9 +105,11 @@ Se o usuário pedir...
 ### `ai/`
 - `ai` (+ provedores `openai`, `anthropic`, `gemini`, `ollama`, `openrouter`, `opencode`, `StructuredOutput[T]` e `Router` com fallback): [references/ai.md](references/ai.md) · [anthropic](references/ai-anthropic.md) · [gemini](references/ai-gemini.md) · [ollama](references/ai-ollama.md)
 - `ai/agents` (runtime de agentes de IA com streaming SSE, `SQLSessionStore` + `Migrations()`, compactação de contexto, Budget Guard, multimídia, `RunHooks`, tools, MCP, `search_knowledge` e `UsageHook`): [references/ai-agents.md](references/ai-agents.md)
+- `ai/approvals` (inbox HITL persistente multi-tenant, políticas com wildcards, payload editável, `runtime/events`, `ApprovalGate`, `Migrations() fs.FS` e `SQLStore`): [references/ai-approvals.md](references/ai-approvals.md)
 - `ai/guardrails` (middleware `GuardedProvider` fail-closed sobre `ai.Provider`: redação/restauração de PII — CPF/CNPJ/Luhn/API keys, `InjectionGuard`, `OutputGuard` com auto-retry, `Pipeline` e `AuditHook`): [references/ai-guardrails.md](references/ai-guardrails.md)
 - `ai/memory` (memória em 3 camadas multi-tenant: longo prazo por sujeito + LGPD `ForgetSubject`, episódica `RecordCorrection` + `BuildContextPrompt`, `LLMExtractor`, `Migrations() fs.FS` e `SQLStore`): [references/ai-memory.md](references/ai-memory.md)
 - `ai/prompts` (templates versionados com publish/rollback, A/B determinístico `Experiment`, `Playbook`/`MatchPlaybooks`, `Persona` por canal + `ComposeSystemPrompt`, `Migrations() fs.FS` e `SQLStore`): [references/ai-prompts.md](references/ai-prompts.md)
+- `ai/traces` (`PricingTable` em `int64` micro-cents, `TracedProvider` com TTFT, `ToolCallLog`, `GetUsageSummary`, `Migrations() fs.FS` e `SQLStore`): [references/ai-traces.md](references/ai-traces.md)
 - `ai/filesearch/gemini` (Gemini File Search RAG + metadados em banco SQL/memória e SHA-256): [references/ai-filesearch-gemini.md](references/ai-filesearch-gemini.md)
 - `ai/media` (imagens, visão, transcrição de áudio e TTS): [references/ai-media.md](references/ai-media.md)
 
@@ -151,10 +156,10 @@ Se o usuário pedir...
 
 Cada pacote possui seu próprio `go.mod` com versionamento sincronizado (`<família>/<módulo>/vX.Y.Z`):
 
-- `core/`: fundações sem acoplamento de transporte (`identity`, `tenant`, `vault`, `authz`, `config`, `spec`, `doctor`, `brand`, `scaffold`, `collections`, `slug`).
+- `core/`: fundações sem acoplamento de transporte (`identity`, `tenant`, `vault`, `authz`, `config`, `spec`, `doctor`, `brand`, `scaffold`, `collections`, `flags`, `id`, `markdown`, `slug`).
 - `runtime/`: superfícies de execução e rede (`mcp`, `cli`, `tui`, `server`, `router`, `api`, `webhooks`, `events`, `agentrun`, `openapi`, `proxy`).
 - `infra/`: persistência, filas, jobs, e-mail, notificações, mídia, PDF e workflows (`db`, `cache`, `csv`, `queue`, `jobs`, `mail`, `media`, `notify`, `pdf`, `reports`, `scheduler`, `storage`, `tempdir`, `tools`, `workflow` e seus drivers).
-- `ai/`: camada de inteligência artificial, agentes, guardrails, memória, prompts, RAG e provedores (`ai`, `agents`, `guardrails`, `memory`, `prompts`, `filesearch/gemini`, `media` e `provider/*`).
+- `ai/`: camada de inteligência artificial, agentes, aprovações HITL, guardrails, memória, prompts, traces, RAG e provedores (`ai`, `agents`, `approvals`, `guardrails`, `memory`, `prompts`, `traces`, `filesearch/gemini`, `media` e `provider/*`).
 - `modules/`: blocos de domínio multi-tenant (`users`, `contacts`, `accounts`, `activitylog`, `billing`, `tags`, `timeline`, `calendar`, `chat`, `comments`, `crm`, `knowledge`, `kanban`, `pipeline`, `credits`, `licensing`, `medialibrary`, `tickets`, `webinars`).
 - `connectors/`: integrações externas com clients em biblioteca padrão pura e submódulo `/mcp` separado.
 

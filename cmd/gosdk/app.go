@@ -28,6 +28,8 @@ func run(args []string, stdout, stderr io.Writer) int {
 		return 0
 	case "catalog":
 		err = runCatalog(rest, stdout)
+	case "apidoc":
+		err = runAPIDoc(rest, stdout)
 	case "llms":
 		err = runLLMs(rest, stdout)
 	case "spec":
@@ -57,7 +59,9 @@ Usage:
 
 Commands:
   version                                         Print CLI version
-  catalog [--root <dir>] [--json] [--write]       List or write monorepo catalog.json
+  catalog [--root <dir>] [--json] [--write]       List or write monorepo catalog.json (and api-catalog.json with --write)
+  apidoc [--root <dir>] [--write] [--out-catalog <file>]
+                                                  Generate per-module API.md and api-catalog.json via stdlib AST
   llms [--root <dir>] [--write] [--out <file>]    Generate canonical llms.txt for AI agents
   spec <list|new|status|check> [flags]            Manage SDKSPEC.md and sdkspec/ files
   scaffold <connector|module> <name> [--root dir] Generate a new stdlib-only skeleton
