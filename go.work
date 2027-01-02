@@ -88,20 +88,26 @@ use (
 	./core/config
 	./core/doctor
 	./core/flags
+	./core/i18n
 	./core/id
 	./core/identity
 	./core/markdown
+	./core/sharelinks
 	./core/slug
 	./core/spec
+	./core/template
 	./core/tenant
 	./core/vault
 	./examples
+	./infra/backup
 	./infra/cache
 	./infra/cache/store/cloudflare
 	./infra/csv
 	./infra/db
 	./infra/db/driver/cloudflare
 	./infra/db/driver/supabase
+	./infra/docker
+	./infra/git
 	./infra/jobs
 	./infra/mail
 	./infra/mail/driver/resend
@@ -117,6 +123,7 @@ use (
 	./infra/pdf/renderer/browserless
 	./infra/pdf/renderer/chromium
 	./infra/pdf/renderer/cloudflare
+	./infra/proxmox
 	./infra/queue
 	./infra/queue/store/cloudflare
 	./infra/queue/store/rabbitmq
@@ -130,8 +137,10 @@ use (
 	./infra/storage/driver/supabase
 	./infra/storage/driver/local
 	./infra/storage/driver/cloudflare
+	./infra/sysservice
 	./infra/tempdir
 	./infra/tools
+	./infra/updater
 	./infra/workflow
 	./infra/workflow/store/cloudflare
 	./modules/activitylog
@@ -143,6 +152,7 @@ use (
 	./modules/chat
 	./modules/chat/provider/orkesio
 	./modules/comments
+	./modules/companycontext
 	./modules/crm
 	./modules/knowledge
 	./modules/licensing
@@ -151,10 +161,12 @@ use (
 	./modules/credits
 	./modules/kanban
 	./modules/pipeline
+	./modules/shortlinks
 	./modules/tags
 	./modules/tickets
 	./modules/accounts
 	./modules/timeline
+	./modules/trash
 	./modules/users
 	./modules/webinars
 	./runtime/agentrun
@@ -165,13 +177,20 @@ use (
 	./runtime/mcp/store/sqlite
 	./runtime/openapi
 	./runtime/proxy
+	./runtime/ratelimit
 	./runtime/router
 	./runtime/server
+	./runtime/supervisor
 	./runtime/tui
 	./runtime/webhooks
 )
 
 replace (
+	github.com/promovaweb/go-sdk/core/identity v0.39.0 => ./core/identity
+	github.com/promovaweb/go-sdk/core/slug v0.39.0 => ./core/slug
+	github.com/promovaweb/go-sdk/core/tenant v0.39.0 => ./core/tenant
+	github.com/promovaweb/go-sdk/infra/storage v0.39.0 => ./infra/storage
+	github.com/promovaweb/go-sdk/runtime/events v0.39.0 => ./runtime/events
 	github.com/promovaweb/go-sdk/ai v0.38.0 => ./ai
 	github.com/promovaweb/go-sdk/runtime/events v0.38.0 => ./runtime/events
 	github.com/promovaweb/go-sdk/core/identity v0.38.0 => ./core/identity
