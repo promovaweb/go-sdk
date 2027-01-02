@@ -1,6 +1,6 @@
-# `ai/agents` — Runtime de Agentes de IA com MCP, RAG e Permissões
+# `ai/agents` — Runtime de Agentes de IA v2 (Streaming, SQL, Compactação, Budget e Multimídia)
 
-Motor de orquestração de agentes de IA sobre qualquer `ai.Provider`, com suporte a ferramentas customizadas, servidores MCP em memória (`runtime/mcp`), busca em bases de conhecimento (`search_knowledge`), handoff para atendimento humano (`handoff_to_human`), verificação de permissões *fail-closed*, auditoria de consumo e memória de sessão isolada por tenant.
+Motor de orquestração de agentes de IA sobre qualquer `ai.Provider`, com streaming em tempo real (`RunStream` + `runtime/events`), persistência SQL (`SQLSessionStore` + `Migrations() fs.FS`), compactação automática de contexto (`ContextCompactor`), Budget Guard (`MaxCostMicroCents`, `MaxTokens`, `BudgetChecker`), pré-processamento multimodal (`InputAttachment` + `AttachmentProcessor`) e Lifecycle Hooks (`RunHooks`).
 
 ## Instalação
 
@@ -8,116 +8,43 @@ Motor de orquestração de agentes de IA sobre qualquer `ai.Provider`, com supor
 go get github.com/promovaweb/go-sdk/ai/agents
 ```
 
-Dependências internas: `ai`, `core/identity`, `core/tenant`, `runtime/mcp`.
+Dependências internas: `ai`, `core/identity`, `core/tenant`, `runtime/events`, `runtime/mcp`.
 
 ## Quando usar e integrações
 
-- **Quando usar**: construir assistentes e agentes autônomos com loop `Chat -> ToolCalls -> resposta final`, limite de passos (`MaxSteps`), histórico de sessão e controle de acesso por ator/tenant.
+- **Quando usar**: construir assistentes e agentes autônomos de produção com loop `Chat/Stream -> ToolCalls -> resposta final`, SSE em tempo real, persistência SQL multi-tenant, compactação de histórico, controle de custos e anexos multimodais.
 - **Integrações recomendadas**:
-  - `ai` para provedores (`Router` com fallback) e `MockProvider` em testes.
-  - `ai/filesearch/gemini` como backend do `KnowledgeSearcher` para RAG com citações.
-  - `core/tenant` e `core/identity` para isolamento multi-tenant e auditoria de ator.
-  - `runtime/mcp` para registrar servidores MCP em memória via `RegisterMCPServer`.
-
-## Exemplo completo de uso
-
-```go
-package main
-
-import (
-	"context"
-	"encoding/json"
-	"fmt"
-	"log"
-
-	"github.com/promovaweb/go-sdk/ai"
-	"github.com/promovaweb/go-sdk/ai/agents"
-	"github.com/promovaweb/go-sdk/core/identity"
-	"github.com/promovaweb/go-sdk/core/tenant"
-)
-
-func main() {
-	mock := ai.NewMockProvider("mock")
-	store := agents.NewMemorySessionStore(agents.DefaultMaxSessionMessages)
-
-	runner := agents.NewRunner(
-		mock,
-		agents.WithSessionStore(store),
-		agents.WithPermissionChecker(func(_ context.Context, actor identity.Actor, tool string) error {
-			if tool == "delete_record" && !actor.HasRole("admin") {
-				return agents.ErrPermissionDenied
-			}
-			return nil
-		}),
-		agents.WithUsageHook(func(_ context.Context, rec agents.RunUsageRecord) {
-			log.Printf("tenant=%s agent=%s steps=%d tokens=%d",
-				rec.TenantID, rec.AgentID, rec.Steps, rec.Usage.TotalTokens)
-		}),
-	)
-
-	runner.RegisterTool(ai.ToolDefinition{
-		Name:        "get_status",
-		Description: "Consulta o status de um pedido",
-	}, func(_ context.Context, raw json.RawMessage) (any, error) {
-		return map[string]string{"status": "em_transito"}, nil
-	})
-
-	ctx := tenant.WithContext(context.Background(), "acme")
-	err := runner.RegisterAgent(ctx, agents.AgentDefinition{
-		ID:           "support-bot",
-		Name:         "Suporte ACME",
-		SystemPrompt: "Você ajuda clientes da ACME com objetividade.",
-		MaxSteps:     5,
-		AllowedTools: []string{"get_status"},
-		Active:       true,
-	})
-	if err != nil {
-		log.Fatal(err)
-	}
-
-	list, err := runner.ListAgents(ctx)
-	if err != nil {
-		log.Fatal(err)
-	}
-	fmt.Printf("agentes registrados: %d\n", len(list))
-}
-```
+  - `runtime/events` via `WithEventBus(bus)` para entrega SSE/WebSocket em `agent.stream.*`.
+  - `modules/billing` / `modules/credits` via `WithBudgetChecker` e `WithUsageHook`.
+  - `ai/guardrails`, `ai/traces`, `ai/approvals` e `ai/memory` via `WithRunHooks`.
+  - `runtime/mcp` via `RegisterMCPServer`.
 
 ## Referência da API
 
 ### Constantes e erros sentinela
 
-- `DefaultMaxSteps = 8` — limite padrão de iterações no loop de ferramentas.
-- `DefaultMaxSessionMessages = 50` — limite padrão de mensagens por sessão.
-- `SearchKnowledgeToolName = "search_knowledge"` — ferramenta automática quando `KnowledgeBaseIDs` não está vazio e `WithKnowledgeSearcher` está configurado.
-- `HandoffToolName = "handoff_to_human"` — ferramenta automática quando `FallbackToHuman` está ativo.
-- Erros: `ErrNilProvider`, `ErrAgentNotFound`, `ErrAgentInactive`, `ErrInvalidAgent`, `ErrInvalidTool`, `ErrNilMCPServer`, `ErrToolNotFound`, `ErrToolNotAllowed`, `ErrPermissionDenied`, `ErrMaxStepsExceeded`.
-
-### Tipos principais
-
-- `AgentDefinition`: `ID`, `TenantID`, `Name`, `Description`, `SystemPrompt`, `Model`, `ProviderName`, `Temperature`, `MaxSteps`, `KnowledgeBaseIDs`, `AllowedTools`, `FallbackToHuman`, `Metadata`, `Active` (possui `Clone()`).
-- `ToolHandler`: `func(ctx context.Context, args json.RawMessage) (any, error)`.
-- `KnowledgeSearcher`: `func(ctx context.Context, baseIDs []string, question string) (KnowledgeResult, error)`.
-- `KnowledgeResult`: `Answer`, `Citations []KnowledgeHit`, `TokensUsed int64`.
-- `PermissionChecker`: `func(ctx context.Context, actor identity.Actor, toolName string) error`.
-- `RunUsageRecord`: `TenantID`, `AgentID`, `SessionID`, `ActorID`, `Model`, `Provider`, `Steps`, `Usage ai.Usage`, `Duration`, `Timestamp`, `Err`.
-- `UsageHook`: `func(ctx context.Context, rec RunUsageRecord)`.
+- `DefaultMaxSteps = 8`, `DefaultMaxSessionMessages = 50`, `SearchKnowledgeToolName = "search_knowledge"`, `HandoffToolName = "handoff_to_human"`.
+- `StreamEventKind`: `StreamThinking`, `StreamToolCall`, `StreamToolResult`, `StreamDelta`, `StreamHandoff`, `StreamDone`, `StreamError`.
+- `AttachmentKind`: `AttachmentImage`, `AttachmentAudio`, `AttachmentPDF`, `AttachmentFile`.
+- Erros: `ErrNilProvider`, `ErrAgentNotFound`, `ErrAgentInactive`, `ErrInvalidAgent`, `ErrInvalidTool`, `ErrNilMCPServer`, `ErrToolNotFound`, `ErrToolNotAllowed`, `ErrPermissionDenied`, `ErrMaxStepsExceeded`, `ErrBudgetExceeded`.
 
 ### Runner e opções `With*`
 
 - `NewRunner(provider ai.Provider, opts ...RunnerOption) *Runner`
-- `WithKnowledgeSearcher(fn KnowledgeSearcher)`
-- `WithPermissionChecker(fn PermissionChecker)`
-- `WithUsageHook(fn UsageHook)`
-- `WithSessionStore(store SessionStore)`
-- `WithClock(clock func() time.Time)`
-- Métodos: `RegisterAgent(ctx, def)`, `GetAgent(ctx, id)`, `ListAgents(ctx)`, `RegisterTool(def, fn)`, `RegisterMCPServer(name, srv)`, `Run(ctx, req)`.
-- Memória: `NewMemorySessionStore(maxMessages int)` — thread-safe e isolado por `(TenantID, SessionID)`.
+- `WithKnowledgeSearcher`, `WithPermissionChecker`, `WithUsageHook`, `WithSessionStore`, `WithClock`
+- `WithEventBus(bus *events.Bus)`
+- `WithContextCompaction(maxTokens int64, keepRecent int, compactor ContextCompactor)`
+- `WithBudgetChecker(fn BudgetChecker)`
+- `WithAttachmentProcessor(p AttachmentProcessor)`
+- `WithRunHooks(hooks RunHooks)`
+- Métodos: `RegisterAgent`, `GetAgent`, `ListAgents`, `RegisterTool`, `RegisterMCPServer`, `Run`, `RunStream`.
 
-### Segurança multi-tenant
+### Persistência, Compactação e Multimodal
 
-- `RegisterAgent`, `GetAgent`, `ListAgents` e `Run` exigem `tenant.Require(ctx)` (*fail-closed*).
-- Registrar agente cujo `TenantID` difere do contexto retorna `ErrInvalidAgent`.
+- `Migrations() fs.FS` (`0001_create_agents_tables.sql`: `agent_definitions`, `agent_sessions`, `agent_messages`).
+- `NewSQLSessionStore(db *sql.DB, opts ...SQLStoreOption)` (`WithPostgresPlaceholders()`, `WithSQLClock(...)`).
+- `NewSummaryCompactor(provider, model)` / `NewSummaryFuncCompactor(fn)` / `EstimateTokens(msgs...)`.
+- `DefaultAttachmentProcessor` / `AttachmentProcessorFunc`.
 
 ## Links
 
