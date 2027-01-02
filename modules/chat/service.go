@@ -49,6 +49,28 @@ func WithIDGenerator(fn func(prefix string) string) Option {
 	}
 }
 
+// WithAnalyzer attaches an AI Analyzer for sentiment analysis, summarization,
+// and history compaction.
+func WithAnalyzer(a Analyzer) Option {
+	return func(s *Service) {
+		s.analyzer = a
+	}
+}
+
+// WithSLAPolicy configures the SLA policy evaluated by CheckSLAs.
+func WithSLAPolicy(policy SLAPolicy) Option {
+	return func(s *Service) {
+		s.slaPolicy = policy
+	}
+}
+
+// WithBusinessHours configures the operating schedule evaluated by IsWithinBusinessHours.
+func WithBusinessHours(bh BusinessHours) Option {
+	return func(s *Service) {
+		s.businessHours = bh
+	}
+}
+
 // Service coordinates multi-tenant omnichannel chat operations in fail-closed mode.
 type Service struct {
 	store       Store
@@ -57,9 +79,13 @@ type Service struct {
 	clock       func() time.Time
 	idGen       func(prefix string) string
 	seq         atomic.Uint64
+	rrSeq       atomic.Uint64
 
-	mu        sync.RWMutex
-	providers map[string]Provider
+	mu            sync.RWMutex
+	providers     map[string]Provider
+	analyzer      Analyzer
+	slaPolicy     SLAPolicy
+	businessHours BusinessHours
 }
 
 // NewService creates a new chat Service backed by store.
@@ -400,6 +426,10 @@ func (s *Service) SendMessage(ctx context.Context, msg Message) (Message, error)
 	}
 
 	sentAt := saved.SentAt
+	if conv.FirstResponseAt == nil {
+		fr := sentAt
+		conv.FirstResponseAt = &fr
+	}
 	conv.LastMessageAt = &sentAt
 	conv.LastMessagePreview = messagePreview(saved)
 	conv.UpdatedAt = now
@@ -572,7 +602,12 @@ func (s *Service) UpdateStatus(ctx context.Context, conversationID string, statu
 		return Conversation{}, err
 	}
 	conv.Status = status
-	conv.UpdatedAt = s.clock()
+	now := s.clock()
+	if status == StatusResolved && conv.ResolvedAt == nil {
+		resAt := now
+		conv.ResolvedAt = &resAt
+	}
+	conv.UpdatedAt = now
 	updated, err := s.store.UpdateConversation(ctx, conv)
 	if err != nil {
 		return Conversation{}, err

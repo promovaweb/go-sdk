@@ -7,6 +7,16 @@ e este projeto adere ao [Versionamento Semântico](https://semver.org/lang/pt-BR
 
 ## [Unreleased]
 
+## [0.32.0] - 2027-01-02
+
+### Added
+- `modules/chat/v0.32.0` (Spec 0073): evolução completa para suíte de atendimento multi-tenant com `SQLStore` + `Migrations() fs.FS`, `LocalProvider` para chat web standalone, handoff humano ↔ IA (`AssignmentRecord`, `Transfer`, `HandoffToHuman`, `HandoffToAI`, `Watchers`), reações, edição/exclusão suave, busca, `Analyzer` (sentimento, resumos e `CompactHistory`), SLA, `AutoAssign` (`round_robin`/`least_load`), respostas rápidas (`/atalho`), horário de expediente, CSAT e `GetMetrics`.
+- `modules/webinars/v0.32.0` (Spec 0074): eventos online e séries com apresentadores, `ResolveRedirect` + `RedirectHandler` (fases `pre`/`live`/`replay`/`expired`), inscrições + lista de espera com promoção automática, exportação CSV (`infra/csv`) e `.ics` (RFC 5545), lembretes, feedback, estatísticas, `Migrations() fs.FS` e `SQLStore`.
+- `modules/tickets/v0.32.0` (Spec 0077): helpdesk e suporte (`TKT-00001`) com SLA dinâmico por plano (`SLAResolver` integrável ao `modules/billing`, pausa em `waiting_customer`, `warning`/`breached`, `Escalate`), `PublicView` ocultando notas e metadados internos, `AIResponder`, CSAT, métricas, `Migrations() fs.FS` e `SQLStore`.
+- `modules/knowledge/v0.32.0` (Spec 0078): bases de conhecimento multi-tenant sobre `ai/filesearch/gemini` (`GeminiBackend` + `MemoryBackend`) com visibilidade/permissões (`core/authz`), deduplicação SHA-256, citações, `QueryLog` + `UsageRecorder`, `Migrations() fs.FS` e `SQLStore`.
+- `ai/agents/v0.32.0` (Spec 0079): runtime de agentes de IA conectando `ai`, servidores MCP (`runtime/mcp` via `Catalog()`/`CallTool()`), busca automática em base de conhecimento (`search_knowledge` + citações), `AllowedTools`, `PermissionChecker` *fail-closed*, `UsageHook`, `MaxSteps` e memória de sessão multi-tenant.
+- `modules/crm/v0.32.0` (Spec 0080): suíte completa de CRM comercial com empresas, múltiplos pipelines e estágios (`RottenDays`), deals com `ConversationIDs` e `MoveToPipeline`/`CloneToPipeline`, propostas/orçamentos (`PROP-AAAA-00001` + `RenderProposalHTML` para `infra/pdf`), atividades, timeline 360° customizável, forecast/analytics em `int64`, `Migrations() fs.FS` e `SQLStore`.
+
 ## [0.31.0] - 2027-01-02
 
 ### Added
