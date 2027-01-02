@@ -5,6 +5,7 @@ use (
 	./ai/agents
 	./ai/guardrails
 	./ai/memory
+	./ai/prompts
 	./ai/media
 	./ai/filesearch/gemini
 	./ai/provider/anthropic
@@ -166,6 +167,8 @@ use (
 )
 
 replace (
+	github.com/promovaweb/go-sdk/core/identity v0.38.0 => ./core/identity
+	github.com/promovaweb/go-sdk/core/tenant v0.38.0 => ./core/tenant
 	github.com/promovaweb/go-sdk/ai v0.37.0 => ./ai
 	github.com/promovaweb/go-sdk/ai v0.36.0 => ./ai
 	github.com/promovaweb/go-sdk/core/identity v0.36.0 => ./core/identity
