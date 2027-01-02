@@ -175,6 +175,49 @@ cd infra/pdf/renderer/chromium && GOWORK=off go vet ./... && GOWORK=off go test 
 
 ---
 
+
+---
+
+## Guia de Integração e Boas Práticas
+
+O módulo `infra/pdf/renderer/chromium` (`github.com/promovaweb/go-sdk/infra/pdf/renderer/chromium`) segue os padrões do Promovaweb Go SDK para facilitar adoção incremental, testes offline e baixo acoplamento entre camadas.
+
+### Operação em Produção
+
+- **Propagação de contexto:** passe sempre um `context.Context` com timeout ou cancelamento explícito nas chamadas de I/O, rede ou subprocessos.
+- **Isolamento de credenciais:** carregue tokens, chaves e DSNs de variáveis de ambiente ou cofre de segredos; nunca versione credenciais no repositório.
+- **Validação na inicialização:** valide configurações e dependências logo no bootstrap da aplicação para falhar rápido antes de aceitar tráfego.
+- **Observabilidade:** registre erros com `fmt.Errorf("...: %w", err)` preservando erros sentinela para checagens com `errors.Is` e `errors.As`.
+- **Testes determinísticos:** execute `go vet ./...` e `go test -race ./...` em CI sem depender de serviços externos.
+
+### Resumo de Símbolos Exportados (Extraído do Código)
+
+- **Tipos e interfaces:** `Engine`, `CommandRunner`, `ExecRunner`, `FakeCall`, `FakeRunner`, `DependencyStatus`, `Config`, `Renderer`.
+- **Construtores e funções:** `NewFakeRunner`, `CheckDependencies`, `New`.
+- **Métodos principais:** `LookPath`, `Run`, `SetPath`, `SetRunFunc`, `Calls`, `Reset`, `Binary`, `Engine`, `RenderPDF`, `RenderScreenshot`.
+
+### Checklist de Adoção
+
+1. Adicione o módulo com `go get github.com/promovaweb/go-sdk/infra/pdf/renderer/chromium`.
+2. Defina limites de timeout e retry compatíveis com o SLA do serviço consumidor.
+3. Confirme que não há migrations SQL pendentes para este módulo.
+4. Cubra o caminho feliz e o tratamento de erros com testes offline usando `GOWORK=off go test -race ./...`.
+
+### Comandos Úteis de Verificação
+
+```bash
+cd infra/pdf/renderer/chromium && GOWORK=off go vet ./...
+cd infra/pdf/renderer/chromium && GOWORK=off go test -race -count=1 ./...
+```
+
+### Compatibilidade com Outros Módulos do SDK
+
+- Integra-se naturalmente com `core/doctor` para verificações de saúde no startup.
+- Pode ser combinado com `runtime/events` e `infra/notify` para alertas e auditoria de falhas operacionais.
+- Mantém compatibilidade com execução isolada (`GOWORK=off`) e em workspace Go (`go.work`).
+
+---
+
 ## Licença
 
 Distribuído sob a licença MIT. Consulte o arquivo `LICENSE` na raiz do repositório.

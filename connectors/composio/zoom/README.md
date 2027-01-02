@@ -183,3 +183,46 @@ Ao combinar o conector com webhooks do Zoom:
 ## Contribuir e Licenca
 
 Veja [CONTRIBUTING.md](../../../CONTRIBUTING.md), [CHANGELOG.md](../../../CHANGELOG.md) e [LICENSE](../../../LICENSE) (MIT).
+
+---
+
+## Guia de Integração e Boas Práticas
+
+O módulo `connectors/composio/zoom` (`github.com/promovaweb/go-sdk/connectors/composio/zoom`) segue os padrões do Promovaweb Go SDK para facilitar adoção incremental, testes offline e baixo acoplamento entre camadas.
+
+### Operação em Produção
+
+- **Propagação de contexto:** passe sempre um `context.Context` com timeout ou cancelamento explícito nas chamadas de I/O, rede ou subprocessos.
+- **Isolamento de credenciais:** carregue tokens, chaves e DSNs de variáveis de ambiente ou cofre de segredos; nunca versione credenciais no repositório.
+- **Validação na inicialização:** valide configurações e dependências logo no bootstrap da aplicação para falhar rápido antes de aceitar tráfego.
+- **Observabilidade:** registre erros com `fmt.Errorf("...: %w", err)` preservando erros sentinela para checagens com `errors.Is` e `errors.As`.
+- **Testes determinísticos:** execute `go vet ./...` e `go test -race ./...` em CI sem depender de serviços externos.
+
+### Resumo de Símbolos Exportados (Extraído do Código)
+
+- **Tipos e interfaces:** `Option`, `ToolResult`, `Client`, `ProviderError`, `ScheduleMeetingRequest`, `ScheduledMeeting`, `UpcomingMeetingsRequest`, `MeetingSummary`, `UpcomingMeetingsResult`, `AttendanceRequest`, `AttendanceEntry`, `AttendanceResult`, `MeetingRecordingsRequest`, `RecordingFile`, `MeetingRecordingsResult`, `DeleteRecordingsRequest`, `DeleteRecordingsResult`, `MeetingTranscriptRequest`.
+- **Opções `With*`:** `WithVersion`, `WithConnectedAccountID`, `WithUserID`.
+- **Construtores e funções:** `NewClient`, `NewClientFromEnv`, `NewProtectedValue`, `EncodeZoomUUID`.
+- **Métodos principais:** `Decode`, `Version`, `Unwrap`, `Is`, `Error`, `String`, `GoString`, `ScheduleMeeting`, `UpcomingMeetings`, `AttendanceReport`, `MeetingRecordings`, `DeleteRecordings`, `MeetingTranscript`, `MeetingSummary`, `Value`, `IsZero`.
+- **Erros sentinela:** `ErrProviderAPI`, `ErrUnrecognizedResponse`, `ErrMeetingResultUncertain`, `ErrConfirmationRequired`, `ErrRepeatedPageToken`, `ErrInstanceNotFound`.
+
+### Checklist de Adoção
+
+1. Adicione o módulo com `go get github.com/promovaweb/go-sdk/connectors/composio/zoom`.
+2. Defina limites de timeout e retry compatíveis com o SLA do serviço consumidor.
+3. Confirme que não há migrations SQL pendentes para este módulo.
+4. Cubra o caminho feliz e o tratamento de erros com testes offline usando `GOWORK=off go test -race ./...`.
+
+### Comandos Úteis de Verificação
+
+```bash
+cd connectors/composio/zoom && GOWORK=off go vet ./...
+cd connectors/composio/zoom && GOWORK=off go test -race -count=1 ./...
+```
+
+### Compatibilidade com Outros Módulos do SDK
+
+- Integra-se naturalmente com `core/doctor` para verificações de saúde no startup.
+- Pode ser combinado com `runtime/events` e `infra/notify` para alertas e auditoria de falhas operacionais.
+- Mantém compatibilidade com execução isolada (`GOWORK=off`) e em workspace Go (`go.work`).
+

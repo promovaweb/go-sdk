@@ -1,8 +1,19 @@
-# `infra/media`: Inspeção, Edição de Imagens e Processamento de Vídeo/Áudio
+# `infra/media`: Processamento de Imagens, Vídeo e Áudio
 
 [![Go Reference](https://pkg.go.dev/badge/github.com/promovaweb/go-sdk/infra/media.svg)](https://pkg.go.dev/github.com/promovaweb/go-sdk/infra/media)
 
-O pacote `media` oferece um conjunto de utilitários em Go puro (biblioteca padrão, zero dependências no `go.mod`) organizado em três camadas: inspeção e edição nativa de imagens em memória, processamento avançado de vídeo/áudio/imagens via binários do servidor e verificação de dependências instaladas no ambiente.
+O pacote `media` reúne utilitários de inspeção de arquivos, sanitização de nomes, manipulação pura de imagens em Go (`Resize`, `Fit`, `Thumbnail`, `Crop`, `Rotate90`, `FlipHorizontal`, `Overlay`) e wrappers seguros para `ffmpeg`, `ffprobe` e ImageMagick através da interface `CommandRunner`.
+
+## Visão Geral e Casos de Uso
+
+Aplicações modernas frequentemente recebem uploads de fotos, vídeos curtos e áudios que precisam ser validados, redimensionados, convertidos e preparados para entrega em CDN ou transcrição.
+
+O `infra/media` oferece:
+
+- **Processamento de imagens em Go puro:** redimensionamento, corte, rotação, espelhamento, marca d'água e codificação PNG/JPEG sem dependências externas obrigatórias.
+- **Inspeção e sanitização de uploads:** detecção básica de tipo/metadados via `Inspect` e limpeza de nomes de arquivo via `SanitizeFilename` para evitar path traversal e caracteres inválidos.
+- **Wrappers para mídia pesada:** `VideoProcessor`, `AudioProcessor` e `ImageMagickProcessor` executados via `CommandRunner`, permitindo testar toda a lógica offline com `FakeRunner`.
+- **Diagnóstico de ambiente:** `CheckDependencies` informa quais binários externos estão instalados e traz instruções de instalação (`InstallHints`) para Linux e macOS.
 
 ---
 
@@ -43,29 +54,73 @@ go get github.com/promovaweb/go-sdk/infra/media
 
 - **Módulo:** `github.com/promovaweb/go-sdk/infra/media`
 - **Versão mínima do Go:** `go 1.27`
-- **Dependências Go:** nenhuma (apenas biblioteca padrão).
+- **Dependências externas Go:** nenhuma (apenas biblioteca padrão do Go).
+- **Binários opcionais para vídeo/áudio/ImageMagick:**
 
-### Dependências de Servidor (Apenas Camada 2)
+```bash
+# Debian / Ubuntu
+sudo apt-get update && sudo apt-get install -y ffmpeg imagemagick
 
-| Ferramenta | Debian / Ubuntu (`apt`) | Alpine (`apk`) | macOS (`brew`) |
-| --- | --- | --- | --- |
-| `ffmpeg` / `ffprobe` | `sudo apt-get install -y ffmpeg` | `apk add --no-cache ffmpeg` | `brew install ffmpeg` |
-| `magick` | `sudo apt-get install -y imagemagick` | `apk add --no-cache imagemagick` | `brew install imagemagick` |
+# Alpine Linux
+apk add --no-cache ffmpeg imagemagick
+
+# macOS (Homebrew)
+brew install ffmpeg imagemagick
+```
 
 ---
 
 ## Arquitetura e Segurança
 
-- **Detecção por *magic bytes*:** `Inspect` valida o conteúdo real (PNG, JPEG, WebP, GIF, SVG, PDF, MP3, WAV, MP4), não confiando apenas na extensão do arquivo.
-- **Sanitização de nomes:** `SanitizeFilename` remove caminhos de diretório, bytes nulos e caracteres inseguros.
-- **Execução segura sem shell:** `VideoProcessor`, `AudioProcessor` e `ImageMagickProcessor` executam binários diretamente via `CommandRunner`.
-- **Diagnóstico integrado:** `CheckDependencies(lookPath)` reporta disponibilidade e dicas de instalação (`apt`, `apk`, `brew`).
+- **Execução sem shell:** `ExecRunner` invoca binários diretamente via `exec.CommandContext` com lista de argumentos separada, eliminando riscos de injeção de comandos por shell.
+- **Sanitização de nomes:** `SanitizeFilename` remove sequências de diretório, barras e caracteres problemáticos antes de gravar uploads em disco ou object storage.
+- **Testabilidade total:** `FakeRunner` implementa `CommandRunner`, registra cada invocação em `Calls()` (`[]RecordedCommand`) e permite validar fluxos de `VideoProcessor`, `AudioProcessor` e `ImageMagickProcessor` sem `ffmpeg` instalado.
+- **Verificação proativa:** `CheckDependencies` pode ser integrado a comandos de `doctor` ou startup de workers para falhar cedo com dicas claras de instalação.
 
 ---
 
 ## Exemplos de Uso
 
-### 1. Camada Nativa + Diagnóstico + Extração de Frame
+### 1. Setup Básico: Inspeção, Redimensionamento e Codificação de Imagem
+
+```go
+package main
+
+import (
+	"bytes"
+	"fmt"
+
+	"github.com/promovaweb/go-sdk/infra/media"
+)
+
+func main() {
+	// raw contém os bytes de uma imagem PNG ou JPEG válida.
+	var raw []byte
+	info, err := media.Inspect(raw)
+	if err != nil {
+		panic(err)
+	}
+	fmt.Printf("Arquivo detectado: %s (%d bytes)\n", info.MIMEType, info.Size)
+
+	img, _, err := media.DecodeImage(bytes.NewReader(raw))
+	if err != nil {
+		panic(err)
+	}
+
+	thumb, err := media.Thumbnail(img, 256)
+	if err != nil {
+		panic(err)
+	}
+
+	out, err := media.EncodeJPEG(thumb, 85)
+	if err != nil {
+		panic(err)
+	}
+	fmt.Printf("Thumbnail gerada: %d bytes\n", len(out))
+}
+```
+
+### 2. Uso Avançado: Processamento de Vídeo e Áudio com `FakeRunner` em Testes
 
 ```go
 package main
@@ -79,33 +134,108 @@ import (
 )
 
 func main() {
-	safeName := media.SanitizeFilename("../../Foto Final (1).png")
-	fmt.Println("Nome seguro:", safeName)
+	runner := &media.FakeRunner{}
+	video := media.NewVideoProcessor(runner)
 
-	for _, dep := range media.CheckDependencies(nil) {
-		fmt.Printf("%s instalado=%v path=%s\n", dep.Name, dep.Installed, dep.Path)
+	ctx := context.Background()
+	err := video.Trim(ctx, "entrada.mp4", "corte.mp4", 5*time.Second, 30*time.Second)
+	if err != nil {
+		panic(err)
 	}
 
-	vp := media.NewVideoProcessor(nil)
-	_ = vp.ExtractFrame(context.Background(), "video.mp4", "capa.jpg", 3*time.Second)
+	err = video.ExtractFrame(ctx, "corte.mp4", "capa.jpg", 2*time.Second)
+	if err != nil {
+		panic(err)
+	}
+
+	for _, call := range runner.Calls() {
+		fmt.Printf("Comando: %s %v\n", call.Name, call.Args)
+	}
 }
 ```
 
-### 2. Testes Offline com `FakeRunner`
+### 3. Integração com `infra/tempdir` para Pipeline Temporário de Áudio
 
 ```go
-runner := &media.FakeRunner{}
-vp := media.NewVideoProcessor(runner)
-_ = vp.Trim(context.Background(), "in.mp4", "out.mp4", 0, 5*time.Second)
+package main
+
+import (
+	"context"
+	"fmt"
+	"os/exec"
+
+	"github.com/promovaweb/go-sdk/infra/media"
+	"github.com/promovaweb/go-sdk/infra/tempdir"
+)
+
+func prepararAudio(ctx context.Context, inputPath string) error {
+	statuses := media.CheckDependencies(exec.LookPath)
+	for _, st := range statuses {
+		if !st.Available {
+			fmt.Printf("Aviso: %s ausente\n", st.Name)
+		}
+	}
+
+	mgr, err := tempdir.NewManager()
+	if err != nil {
+		return err
+	}
+	scope, err := mgr.NewScope(ctx, tempdir.WithLabel("media-audio"))
+	if err != nil {
+		return err
+	}
+	defer scope.Close()
+
+	outPath, err := scope.Path("normalizado.wav")
+	if err != nil {
+		return err
+	}
+
+	audio := media.NewAudioProcessor(media.ExecRunner{})
+	return audio.Normalize(ctx, inputPath, outPath)
+}
 ```
 
 ---
 
 ## Referência Completa da API
 
-- **Camada 1 (Go nativo):** `Inspect(data)`, `SanitizeFilename(name)`, `DecodeImage`, `EncodePNG`, `EncodeJPEG`, `Resize`, `Fit`, `Thumbnail`, `Crop`, `Rotate90`, `FlipHorizontal`, `Overlay`.
-- **Camada 2 (CLI):** `VideoProcessor` (`Probe`, `Trim`, `ExtractFrame`, `Transcode`, `ExtractAudio`), `AudioProcessor` (`Probe`, `Trim`, `Convert`, `Normalize`), `ImageMagickProcessor` (`Convert`).
-- **Camada 3 (Diagnóstico):** `CheckDependencies(lookPath)`, `ExecRunner`, `FakeRunner`, `ErrBinaryNotFound`.
+### Dependências e Diagnóstico
+
+- `InstallHints`
+- `DependencyStatus`
+- `CheckDependencies(lookPath func(string) (string, error)) []DependencyStatus`
+
+### Inspeção e Sanitização
+
+- `FileInfo`
+- `Inspect(data []byte) (FileInfo, error)`
+- `SanitizeFilename(name string) string`
+
+### Imagens em Go Puro
+
+- `Position`
+- `DecodeImage(r io.Reader) (image.Image, string, error)`
+- `EncodePNG(img image.Image) ([]byte, error)`
+- `EncodeJPEG(img image.Image, quality int) ([]byte, error)`
+- `Resize(img image.Image, w, h int) (image.Image, error)`
+- `Fit(img image.Image, maxW, maxH int) (image.Image, error)`
+- `Thumbnail(img image.Image, size int) (image.Image, error)`
+- `Crop(img image.Image, rect image.Rectangle) (image.Image, error)`
+- `Rotate90(img image.Image) (image.Image, error)`
+- `FlipHorizontal(img image.Image) (image.Image, error)`
+- `Overlay(base, watermark image.Image, pos Position) (image.Image, error)`
+
+### Processadores Externos e Runners
+
+- `CommandRunner` (interface)
+- `ExecRunner` com `Run(ctx context.Context, name string, args ...string) ([]byte, error)`
+- `RecordedCommand`
+- `FakeRunner` com `Run(...)` e `Calls() []RecordedCommand`
+- `MediaMetadata`, `TranscodeOptions`, `AudioConvertOptions`, `ImageConvertOptions`
+- `VideoProcessor` (`NewVideoProcessor`): `Probe`, `Trim`, `ExtractFrame`, `Transcode`, `ExtractAudio`
+- `AudioProcessor` (`NewAudioProcessor`): `Probe`, `Trim`, `Convert`, `Normalize`
+- `ImageMagickProcessor` (`NewImageMagickProcessor`): `Convert`
 
 ---
 
