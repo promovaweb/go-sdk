@@ -1,7 +1,8 @@
 # Usar `notify`
 
 O módulo `github.com/promovaweb/go-sdk/infra/notify` oferece roteamento desacoplado de
-notificações multi-canal usando apenas a biblioteca padrão do Go (stdlib pura).
+notificações multi-canal com persistência in-app (sino de notificações) usando apenas
+a biblioteca padrão do Go (zero dependências externas e zero CGO).
 
 ## Instalação
 
@@ -11,63 +12,57 @@ go get github.com/promovaweb/go-sdk/infra/notify
 
 ## Modelo de dados
 
-- `notify.Level`: `LevelInfo`, `LevelSuccess`, `LevelWarning`, `LevelError`.
+- `notify.Severity`: `SeverityInfo`, `SeveritySuccess`, `SeverityWarning`, `SeverityError`.
+- `notify.Level`: `LevelInfo`, `LevelSuccess`, `LevelWarning`, `LevelError` (retrocompatível).
 - `notify.Recipient`: `ID`, `TenantID`, `Name`, `Email`, `Phone`, `Address map[string]string`.
-- `notify.Notification`: `ID`, `TenantID`, `Subject`, `Body`, `Level`, `Channels []string`, `Metadata map[string]string`, `CreatedAt time.Time`.
-- `Notification.Validate()` exige `Subject` ou `Body` não vazio, nível válido (quando preenchido) e nenhum nome de canal vazio.
+- `notify.Notification`: `ID`, `TenantID`, `Category`, `Subject`, `Body`, `Level`, `Severity`, `Channels []string`, `Metadata map[string]string`, `CreatedAt time.Time`.
+- `notify.DeliveryResult`: `Channel`, `Sent`, `Error`, `SentAt`.
+- `notify.NotificationRecord`: `ID`, `TenantID`, `RecipientID`, `Category`, `Title`, `Body`, `Severity`, `Channels`, `Deliveries map[string]DeliveryResult`, `Metadata`, `ReadAt *time.Time`, `CreatedAt`.
+- `notify.Filter`: `TenantID`, `RecipientID`, `Category`, `Severity`, `UnreadOnly`, `Limit`, `Offset`.
 
-## Canais disponíveis
+## Canais e Persistência
 
-- `notify.Channel`: interface com `Name() string` e `Send(ctx, recipient, n) error`.
-- `notify.NewFuncChannel(name, fn)`: adaptador funcional para provedores customizados (SMTP, WhatsApp/Orkesio, Discord, Slack).
-- `notify.NewMemoryChannel(name)`: canal thread-safe em memória para testes (`Deliveries()`, `Reset()`, `SetError(err)`).
-- `notify.NewWebhookChannel(name, endpoint, opts...)`: envia `WebhookPayload` em JSON via HTTP `POST` (`WithHTTPClient`, `WithHeader`, `WithHeaders`).
+- `notify.Channel`: `NewFuncChannel`, `NewMemoryChannel`, `NewWebhookChannel`.
+- `notify.Store`: interface com `Save`, `Get`, `List`, `MarkRead`, `MarkAllRead`, `UnreadCount`.
+- `notify.NewMemoryStore()`: store thread-safe em memória.
+- `notify.NewSQLStore(db, opts...)`: store sobre `*sql.DB` (`WithTableName`, `WithPlaceholderStyle`).
+- `notify.Migrations() fs.FS`: arquivos SQL embarcados em `migrations/*.sql`.
 
-## Roteamento com `Router`
+## Roteamento + Sino In-App
 
 ```go
-package main
+store := notify.NewMemoryStore()
+router, err := notify.NewRouter(emailChannel)
+if err != nil {
+	return err
+}
+router.WithStore(store)
 
-import (
-	"context"
-	"fmt"
-
-	"github.com/promovaweb/go-sdk/infra/notify"
+report, err := router.Dispatch(
+	ctx,
+	notify.Recipient{ID: "usr_1", TenantID: "acme", Email: "ana@acme.com"},
+	notify.Notification{
+		ID:       "ntf_1",
+		Category: "deploy",
+		Subject:  "Deploy concluído",
+		Body:     "Release publicada.",
+		Severity: notify.SeveritySuccess,
+	},
 )
 
-func dispatch(ctx context.Context) error {
-	email := notify.NewFuncChannel("email", func(ctx context.Context, r notify.Recipient, n notify.Notification) error {
-		fmt.Println("email:", r.Email, n.Subject)
-		return nil
-	})
-	audit := notify.NewMemoryChannel("audit")
-
-	router, err := notify.NewRouter(email, audit)
-	if err != nil {
-		return err
-	}
-
-	report, err := router.Dispatch(
-		ctx,
-		notify.Recipient{ID: "usr_1", TenantID: "acme", Email: "ana@acme.com"},
-		notify.Notification{
-			ID:      "ntf_1",
-			Subject: "Deploy concluído",
-			Body:    "Release publicada.",
-			Level:   notify.LevelSuccess,
-		},
-	)
-	if err != nil {
-		fmt.Printf("falha parcial: ok=%d falhas=%d\n", report.Succeeded(), report.Failed())
-		return err
-	}
-	return nil
-}
+unread, _ := router.UnreadCount(ctx, "acme", "usr_1")
+items, _ := router.ListNotifications(ctx, notify.Filter{
+	TenantID:    "acme",
+	RecipientID: "usr_1",
+	UnreadOnly:  true,
+})
+_ = router.MarkRead(ctx, "acme", "usr_1", "ntf_1")
+_ = router.MarkAllRead(ctx, "acme", "usr_1")
 ```
 
 ## Regras práticas
 
 - Se `n.Channels` estiver vazio, `Router.Dispatch` envia para todos os canais registrados na ordem de cadastro.
-- Falhas em um canal (ou canal inexistente, que gera `ErrUnknownChannel`) não abortam os demais canais; todos os erros são agregados com `errors.Join` e registrados em `DispatchReport.Results`.
-- Para testar `WebhookChannel` offline, use `httptest.NewServer` com `notify.WithHTTPClient(srv.Client())`.
-- Para testar falhas parciais e concorrência, combine `MemoryChannel.SetError` com `go test -race`.
+- Falhas em um canal não abortam os demais; os erros são agregados com `errors.Join` e registrados tanto em `DispatchReport.Results` quanto em `NotificationRecord.Deliveries`.
+- Sem `WithStore`, os métodos in-app do `Router` retornam `ErrStoreNotConfigured`.
+- Todas as operações de leitura/marcação isolam estritamente por `tenantID` e `recipientID`.

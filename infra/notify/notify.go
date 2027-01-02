@@ -27,7 +27,40 @@ var (
 
 	// ErrNoChannels is returned when Dispatch is called with no target channels available.
 	ErrNoChannels = errors.New("notify: no channels available")
+
+	// ErrNotFound is returned when a notification record is not found in the store.
+	ErrNotFound = errors.New("notify: notification not found")
+
+	// ErrStoreNotConfigured is returned when an in-app store method is called on a Router without a Store.
+	ErrStoreNotConfigured = errors.New("notify: store not configured")
 )
+
+// Severity represents the severity level of a notification record.
+type Severity string
+
+const (
+	// SeverityInfo indicates an informational notification.
+	SeverityInfo Severity = "info"
+
+	// SeveritySuccess indicates a successful operation or milestone.
+	SeveritySuccess Severity = "success"
+
+	// SeverityWarning indicates a non-critical warning that may require attention.
+	SeverityWarning Severity = "warning"
+
+	// SeverityError indicates a failure or critical alert.
+	SeverityError Severity = "error"
+)
+
+// Valid reports whether s is one of the recognized notification severities.
+func (s Severity) Valid() bool {
+	switch s {
+	case SeverityInfo, SeveritySuccess, SeverityWarning, SeverityError:
+		return true
+	default:
+		return false
+	}
+}
 
 // Level represents the severity or intent of a notification.
 type Level string
@@ -76,9 +109,11 @@ func (r Recipient) Clone() Recipient {
 type Notification struct {
 	ID        string            `json:"id,omitempty"`
 	TenantID  string            `json:"tenant_id,omitempty"`
+	Category  string            `json:"category,omitempty"`
 	Subject   string            `json:"subject,omitempty"`
 	Body      string            `json:"body"`
 	Level     Level             `json:"level,omitempty"`
+	Severity  Severity          `json:"severity,omitempty"`
 	Channels  []string          `json:"channels,omitempty"`
 	Metadata  map[string]string `json:"metadata,omitempty"`
 	CreatedAt time.Time         `json:"created_at,omitempty"`
@@ -91,6 +126,9 @@ func (n Notification) Validate() error {
 	}
 	if n.Level != "" && !n.Level.Valid() {
 		return fmt.Errorf("%w: unsupported level %q", ErrInvalidNotification, n.Level)
+	}
+	if n.Severity != "" && !n.Severity.Valid() {
+		return fmt.Errorf("%w: unsupported severity %q", ErrInvalidNotification, n.Severity)
 	}
 	for _, ch := range n.Channels {
 		if strings.TrimSpace(ch) == "" {
