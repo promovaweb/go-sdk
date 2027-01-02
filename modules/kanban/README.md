@@ -1,8 +1,8 @@
-# `modules/kanban`: Quadros Kanban Multi-Tenant com Limite WIP
+# `modules/kanban`: Quadros Kanban e Pipelines de Deals Multi-Tenant
 
 [![Go Reference](https://pkg.go.dev/badge/github.com/promovaweb/go-sdk/modules/kanban.svg)](https://pkg.go.dev/github.com/promovaweb/go-sdk/modules/kanban)
 
-O módulo `modules/kanban` fornece um domínio completo para quadros Kanban multi-tenant em Go, com colunas ordenadas, controle de limite WIP (Work In Progress) e movimentação atômica de cartões com reindexação consistente de posições.
+O módulo `modules/kanban` fornece um domínio completo para quadros Kanban e pipelines de deals multi-tenant em Go, com múltiplos quadros por tenant, colunas ordenadas com probabilidade de estágio (`StageOpen`, `StageWon`, `StageLost`), controle de limite WIP, filtros de cartões, resumo financeiro/forecast ponderado em centavos (`int64`) e movimentação atômica de cartões com reindexação consistente de posições.
 
 Ele foi projetado com política **fail-closed** usando `tenant.FromContext(ctx)`, garantindo isolamento estrito entre tenants, cópias defensivas em leituras e escritas e uma implementação `MemoryStore` thread-safe pronta para testes offline.
 
@@ -115,9 +115,11 @@ func main() {
 
 ### Tipos Principais
 
-- **`Board`:** representa um quadro Kanban (`ID`, `TenantID`, `Name`, `Description`, `CreatedAt`, `UpdatedAt`).
-- **`Column`:** representa uma coluna ordenada (`ID`, `TenantID`, `BoardID`, `Name`, `Position`, `WIPLimit`; valor `0` indica sem limite).
-- **`Card`:** representa um cartão (`ID`, `TenantID`, `BoardID`, `ColumnID`, `Title`, `Description`, `Position`, `AssigneeID`, `Labels`, `DueAt`, `Metadata`, `CreatedAt`, `UpdatedAt`).
+- **`Board`:** representa um quadro ou pipeline Kanban (`ID`, `TenantID`, `Name`, `Description`, `Currency` padrão `"BRL"`, `Kind` como `"deals"`/`"tasks"`, `CreatedAt`, `UpdatedAt`).
+- **`Column`:** representa uma coluna ordenada (`ID`, `TenantID`, `BoardID`, `Name`, `Position`, `WIPLimit`, `Probability` de `0` a `100`, `StageKind` em `StageOpen`, `StageWon` ou `StageLost`).
+- **`Card`:** representa um cartão ou deal (`ID`, `TenantID`, `BoardID`, `ColumnID`, `Title`, `Description`, `Position`, `OwnerID`, `AssigneeID`, `AssigneeIDs`, `ValueCents` em `int64`, `Currency`, `ContactID`, `Labels`, `Tags`, `Priority`, `DueAt`, `LostReason`, `ClosedAt`, `Metadata`, `CreatedAt`, `UpdatedAt`).
+- **`CardFilter`:** filtros combináveis para `FilterCards` (`OwnerID`, `AssigneeID`, `ContactID`, `ColumnID`, `Tag`, `Query`).
+- **`ColumnSummary` e `BoardSummary`:** agregações por coluna e no quadro inteiro (`CardCount`, `TotalValueCents`, `WeightedValueCents`, `WonCount`, `WonValueCents`, `LostCount`, `LostValueCents`).
 - **`ColumnWithCards`:** combina `Column` com o slice ordenado `Cards`.
 - **`BoardView`:** visão consolidada de leitura com `Board` e `Columns []ColumnWithCards`.
 - **`Store`:** interface de persistência isolada por `TenantID`.
@@ -134,13 +136,18 @@ func main() {
 
 Todos os métodos exigem tenant válido em `ctx` via `tenant.FromContext(ctx)`, retornando `tenant.ErrMissingTenant` quando ausente:
 
-- **`CreateBoard(ctx, input)`:** cria um novo quadro no tenant.
+- **`CreateBoard(ctx, input)`:** cria um novo quadro/pipeline no tenant (moeda padrão `BRL`).
+- **`ListBoards(ctx)`:** lista todos os quadros/pipelines pertencentes ao tenant atual.
 - **`GetBoardView(ctx, boardID)`:** retorna o quadro com colunas e cartões ordenados por `Position`.
-- **`AddColumn(ctx, input)`:** adiciona coluna na posição informada e reindexa as colunas do quadro.
-- **`CreateCard(ctx, input)`:** cria um cartão no final da coluna, validando pertencimento ao quadro e `WIPLimit`.
+- **`GetBoardSummary(ctx, boardID)`:** calcula contagem de cartões, valor total (`TotalValueCents`), forecast ponderado (`WeightedValueCents = ValueCents * Probability / 100`), valor ganho (`WonValueCents`) e perdidos (`LostCount`) em `int64`.
+- **`AddColumn(ctx, input)`:** adiciona coluna na posição informada com `WIPLimit`, `Probability` (0..100) e `StageKind` e reindexa as colunas do quadro.
+- **`CreateCard(ctx, input)`:** cria um cartão/deal no final da coluna, herdando `Currency` do quadro quando omitida, validando pertencimento ao quadro e `WIPLimit`.
 - **`UpdateCard(ctx, cardID, input)`:** atualiza os campos editáveis do cartão preservando posição e coluna.
 - **`DeleteCard(ctx, cardID)`:** remove o cartão e reindexa os cartões restantes da coluna.
-- **`MoveCard(ctx, cardID, targetColumnID, targetPosition)`:** move o cartão entre colunas ou dentro da mesma coluna, validando tenant, quadro, `WIPLimit` e reindexando posições de forma atômica.
+- **`MoveCard(ctx, cardID, targetColumnID, targetPosition)`:** move o cartão entre colunas ou dentro da mesma coluna, validando tenant, quadro, `WIPLimit`, atualizando `ClosedAt` automaticamente ao entrar/sair de `StageWon`/`StageLost` e reindexando posições de forma atômica.
+- **`FilterCards(ctx, boardID, filter)`:** filtra cartões do quadro por dono, responsável, contato, coluna, tag ou busca textual.
+- **`MarkWon(ctx, cardID)`:** marca o deal como ganho, preenche `ClosedAt`, limpa `LostReason` e move para a coluna `StageWon` quando existir.
+- **`MarkLost(ctx, cardID, reason)`:** marca o deal como perdido com motivo, preenche `ClosedAt` e move para a coluna `StageLost` quando existir.
 
 ### Erros Sentinelas
 
