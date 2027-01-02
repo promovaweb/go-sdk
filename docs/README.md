@@ -24,6 +24,7 @@ Os módulos são organizados em **6 famílias oficiais**: `core/`, `runtime/`, `
 - `core/brand` — [README](../core/brand/README.md) · [Referência](modules/brand.md)
 - `core/scaffold` — [README](../core/scaffold/README.md) · [Referência](modules/scaffold.md)
 - `core/collections` — [README](../core/collections/README.md) · [Referência](modules/collections.md)
+- `core/slug` — [README](../core/slug/README.md) · [Referência](modules/slug.md)
 
 ### `runtime/` — Superfícies de execução e transporte
 
@@ -68,6 +69,8 @@ Os módulos são organizados em **6 famílias oficiais**: `core/`, `runtime/`, `
 - `infra/storage/driver/local` — [README](../infra/storage/driver/local/README.md) · [Referência](modules/storage-local.md)
 - `infra/storage/driver/cloudflare` — [README](../infra/storage/driver/cloudflare/README.md) · [Referência](modules/storage-cloudflare.md)
 - `infra/storage/driver/supabase` — [README](../infra/storage/driver/supabase/README.md) · [Referência](modules/storage-supabase.md)
+- `infra/tempdir` — [README](../infra/tempdir/README.md) · [Referência](modules/tempdir.md)
+- `infra/tools` — [README](../infra/tools/README.md) · [Referência](modules/tools.md)
 - `infra/workflow` — [README](../infra/workflow/README.md) · [Referência](modules/workflow.md)
 - `infra/workflow/store/cloudflare` — [README](../infra/workflow/store/cloudflare/README.md) · [Referência](modules/workflow-cloudflare.md)
 
@@ -95,6 +98,7 @@ Os módulos são organizados em **6 famílias oficiais**: `core/`, `runtime/`, `
 - `modules/calendar/sync/google` — [README](../modules/calendar/sync/google/README.md) · [Referência](modules/calendar-google.md)
 - `modules/chat` — [README](../modules/chat/README.md) · [Referência](modules/chat.md)
 - `modules/chat/provider/orkesio` — [README](../modules/chat/provider/orkesio/README.md) · [Referência](modules/chat-orkesio.md)
+- `modules/comments` — [README](../modules/comments/README.md) · [Referência](modules/comments.md)
 - `modules/kanban` — [README](../modules/kanban/README.md) · [Referência](modules/kanban.md)
 - `modules/pipeline` — [README](../modules/pipeline/README.md) · [Referência](modules/pipeline.md)
 - `modules/credits` — [README](../modules/credits/README.md) · [Referência](modules/credits.md)

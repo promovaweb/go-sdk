@@ -4,6 +4,7 @@ import (
 	"context"
 	"strings"
 	"sync"
+	"time"
 
 	"github.com/promovaweb/go-sdk/core/identity"
 	"github.com/promovaweb/go-sdk/core/tenant"
@@ -15,16 +16,23 @@ type RoleStore interface {
 	HasPermission(ctx context.Context, actor identity.Actor, perm string) (bool, error)
 }
 
-// MemoryRoleStore is a thread-safe, in-memory RoleStore partitioned by tenant ID.
+// MemoryRoleStore is a thread-safe, in-memory RoleStore and ScopedStore partitioned by tenant ID.
 type MemoryRoleStore struct {
-	mu    sync.RWMutex
-	roles map[string]map[string][]string
+	mu          sync.RWMutex
+	roles       map[string]map[string][]string
+	roleDefs    map[string]map[string]RoleDefinition
+	assignments map[string]map[string][]roleAssignment
+	directPerms map[string]map[string][]directPermGrant
+	now         func() time.Time
 }
 
 // NewMemoryRoleStore creates an empty MemoryRoleStore.
 func NewMemoryRoleStore() *MemoryRoleStore {
 	return &MemoryRoleStore{
-		roles: make(map[string]map[string][]string),
+		roles:       make(map[string]map[string][]string),
+		roleDefs:    make(map[string]map[string]RoleDefinition),
+		assignments: make(map[string]map[string][]roleAssignment),
+		directPerms: make(map[string]map[string][]directPermGrant),
 	}
 }
 
@@ -70,73 +78,35 @@ func (s *MemoryRoleStore) DefineRole(tenantID, role string, permissions ...strin
 	tenantRoles[role] = cleaned
 }
 
-// PermissionsForActor returns the effective permissions for actor in the active tenant.
+// PermissionsForActor returns the effective permissions for actor in the active tenant
+// and scope (defaults to ScopeGlobal when no scope is attached to ctx).
 //
 // It is fail-closed when the tenant is missing from ctx (returning tenant.ErrMissingTenant).
 // Effective permissions combine actor.Scopes with all permissions defined for actor.Roles
-// under the active tenant. If actor.TenantID is set and differs from the active tenant,
-// no permissions are returned.
+// and scoped assignments under the active tenant, minus any explicitly denied permissions.
+// If actor.TenantID is set and differs from the active tenant, no permissions are returned.
 func (s *MemoryRoleStore) PermissionsForActor(ctx context.Context, actor identity.Actor) ([]string, error) {
-	tenantID, err := tenant.Require(ctx)
+	scope, _ := ScopeFromContext(ctx)
+	snap, err := s.EffectivePermissions(ctx, actor, scope)
 	if err != nil {
 		return nil, err
 	}
-	if !actor.IsAuthenticated() {
-		return nil, nil
-	}
-	if actor.TenantID != "" && actor.TenantID != tenantID {
-		return nil, nil
-	}
-
-	seen := make(map[string]struct{})
-	perms := make([]string, 0, len(actor.Scopes))
-	addPerm := func(raw string) {
-		p := strings.TrimSpace(raw)
-		if p == "" {
-			return
-		}
-		if _, exists := seen[p]; exists {
-			return
-		}
-		seen[p] = struct{}{}
-		perms = append(perms, p)
-	}
-
-	for _, scope := range actor.Scopes {
-		addPerm(scope)
-	}
-
-	if s != nil {
-		s.mu.RLock()
-		tenantRoles := s.roles[tenantID]
-		for _, role := range actor.Roles {
-			r := strings.TrimSpace(role)
-			if r == "" {
-				continue
-			}
-			for _, perm := range tenantRoles[r] {
-				addPerm(perm)
-			}
-		}
-		s.mu.RUnlock()
-	}
-
-	return perms, nil
+	return snap.Allowed, nil
 }
 
-// HasPermission reports whether actor has a permission matching perm in the active tenant.
+// HasPermission reports whether actor has a permission matching perm in the active tenant
+// and scope. Explicit denies always take precedence over any allow (including "*").
 func (s *MemoryRoleStore) HasPermission(ctx context.Context, actor identity.Actor, perm string) (bool, error) {
-	perms, err := s.PermissionsForActor(ctx, actor)
+	scope, _ := ScopeFromContext(ctx)
+	snap, err := s.EffectivePermissions(ctx, actor, scope)
 	if err != nil {
 		return false, err
 	}
 	if strings.TrimSpace(perm) == "" {
 		return false, nil
 	}
-	for _, granted := range perms {
-		if MatchPermission(granted, perm) {
-			return true, nil
-		}
+	if matchesDenied(snap.Denied, perm) != "" {
+		return false, nil
 	}
-	return false, nil
+	return matchesAllowed(snap.Allowed, perm) != "", nil
 }

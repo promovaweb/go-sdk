@@ -79,6 +79,7 @@ use (
 	./core/config
 	./core/doctor
 	./core/identity
+	./core/slug
 	./core/spec
 	./core/tenant
 	./core/vault
@@ -109,6 +110,8 @@ use (
 	./infra/storage/driver/supabase
 	./infra/storage/driver/local
 	./infra/storage/driver/cloudflare
+	./infra/tempdir
+	./infra/tools
 	./infra/workflow
 	./infra/workflow/store/cloudflare
 	./modules/activitylog
@@ -119,6 +122,7 @@ use (
 	./modules/calendar/sync/google
 	./modules/chat
 	./modules/chat/provider/orkesio
+	./modules/comments
 	./modules/licensing
 	./modules/contacts
 	./modules/credits
@@ -143,6 +147,9 @@ use (
 )
 
 replace (
+	github.com/promovaweb/go-sdk/core/identity v0.29.0 => ./core/identity
+	github.com/promovaweb/go-sdk/core/tenant v0.29.0 => ./core/tenant
+	github.com/promovaweb/go-sdk/runtime/events v0.29.0 => ./runtime/events
 	github.com/promovaweb/go-sdk/runtime/events v0.28.0 => ./runtime/events
 	github.com/promovaweb/go-sdk/connectors/stripe v0.28.0 => ./connectors/stripe
 	github.com/promovaweb/go-sdk/runtime/mcp v0.27.0 => ./runtime/mcp

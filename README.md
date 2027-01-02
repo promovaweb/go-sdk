@@ -80,6 +80,7 @@ O repositório é organizado em **famílias claras de módulos independentes** (
 - **[Brand (`core/brand`)](core/brand/README.md)** — Tokens de marca, cálculo de luminância/contraste WCAG AA/AAA e exportação CSS `:root` e JSON. *(stdlib pura)*
 - **[Scaffold (`core/scaffold`)](core/scaffold/README.md)** — Motor de templates sobre `fs.FS` com `DryRun`, helpers de casing e gravação atômica segura. *(stdlib pura)*
 - **[Collections (`core/collections`)](core/collections/README.md)** — Estruturas de dados genéricas em Go: `Queue[T]`, `Stack[T]`, `List[T]`, `Deque[T]`, `PriorityQueue[T]`, `RingBuffer[T]` e `Set[T]`. *(stdlib pura)*
+- **[Slug (`core/slug`)](core/slug/README.md)** — Slugs PT-BR/Unicode, códigos curtos (`ShortID`), palavras reservadas, unicidade (`SQLChecker`) e histórico 301. *(stdlib pura)*
 
 ### [`runtime/`](runtime/README.md) — Superfícies de Entrada e Saída
 
@@ -108,6 +109,8 @@ O repositório é organizado em **famílias claras de módulos independentes** (
 - **[Reports (`infra/reports`)](infra/reports/README.md)** — Composição de relatórios HTML (`Composer`, `@page`, `Service`, `MemoryRenderer`) e renderização PDF/PNG *(stdlib pura)*. Driver: [Cloudflare Browser Rendering](infra/reports/renderer/cloudflare/README.md).
 - **[Scheduler (`infra/scheduler`)](infra/scheduler/README.md)** — Agendador cron com parser de 5 campos, fuso horário, locks distribuídos (`MemoryLocker`, `CacheLocker`) e disparo para `infra/queue`. *(stdlib pura)*
 - **[Storage (`infra/storage`)](infra/storage/README.md)** — Armazenamento multi-tenant (`Store`, `MemoryStore`, `TenantStore`). Drivers: [Local FS](infra/storage/driver/local/README.md) · [Cloudflare R2 (SigV4)](infra/storage/driver/cloudflare/README.md) · [Supabase Storage](infra/storage/driver/supabase/README.md).
+- **[TempDir (`infra/tempdir`)](infra/tempdir/README.md)** — Diretórios temporários em disco com limpeza automática em 4 camadas (`Close`, contexto, `runtime.AddCleanup` no GC e `Sweep`/Reaper pós-crash). *(stdlib pura)*
+- **[Tools (`infra/tools`)](infra/tools/README.md)** — Camada segura de ferramentas CLI de servidor Linux (`Whisper`, `LibreOffice`, `Pandoc`, `Ghostscript`, `Poppler`, `WebP`/`AVIF`) com `CheckAll` e `FakeRunner`. *(stdlib pura)*
 - **[Workflow (`infra/workflow`)](infra/workflow/README.md)** — Workflows sequenciais e paralelos com compensação Saga (`Compensate`) e `StateStore` *(stdlib pura)*. Driver: [Cloudflare Workflows + KV](infra/workflow/store/cloudflare/README.md).
 
 ### [`ai/`](ai/README.md) — Inteligência Artificial e Provedores
@@ -130,6 +133,7 @@ Blocos multi-tenant *fail-closed* em biblioteca padrão pura sobre `core/identit
 - **[Timeline (`modules/timeline`)](modules/timeline/README.md)** — Feed cronológico por entidade com pin, arquivamento e filtros.
 - **[Calendar (`modules/calendar`)](modules/calendar/README.md)** — Múltiplas agendas, participantes, preço em centavos, link de reunião, blocos livres/ocupados, cálculo de slots disponíveis, recorrência e sync bidirecional com Google Agenda ([`modules/calendar/sync/google`](modules/calendar/sync/google/README.md)).
 - **[Chat (`modules/chat`)](modules/chat/README.md)** — Motor headless de chat omnichannel multi-tenant (WhatsApp, Instagram, Web) com multi-inbox, conversas, mensagens (`story_reply`, mídia, notas), `ContactSyncFunc`, tempo real via `runtime/events` (SSE) e sync completo com a Orkesio ([`modules/chat/provider/orkesio`](modules/chat/provider/orkesio/README.md)).
+- **[Comments (`modules/comments`)](modules/comments/README.md)** — Comentários polimórficos com Markdown seguro anti-XSS, threads, menções, reações, anexos de mídia, `Migrations() fs.FS` e `SQLStore`.
 - **[Kanban (`modules/kanban`)](modules/kanban/README.md)** — Quadros e Kanban de Deals multi-tenant com múltiplos pipelines, dono, usuários associados, valor em centavos, contato associado, limite WIP, `FilterCards`, `GetBoardSummary` e `MarkWon`/`MarkLost`.
 - **[Pipeline (`modules/pipeline`)](modules/pipeline/README.md)** — Funis com estágios, probabilidades, histórico de transições e resumo ponderado em centavos.
 - **[Credits (`modules/credits`)](modules/credits/README.md)** — Ledger de créditos e consumo por tenant com lotes FIFO, `Reserve`/`Commit`/`Release`, `RateTable` e `MeteredDebit`.
