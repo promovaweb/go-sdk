@@ -106,6 +106,7 @@ Se o usuário pedir...
 - `infra/proxmox` (cliente REST Proxmox VE em stdlib pura: `PVEAPIToken` redigido, nós, `WaitTask`, QEMU/LXC, snapshots, `vzdump`, storages e firewall): [references/proxmox.md](references/proxmox.md)
 - `infra/reports` (+ driver `renderer/cloudflare` para PDF/PNG via Cloudflare Browser Rendering): [references/reports.md](references/reports.md)
 - `infra/scheduler` (cron de 5 campos, locks distribuídos, histórico SQL, `GetTaskStats`, `Pause`/`TriggerNow` e alertas): [references/scheduler.md](references/scheduler.md)
+- `infra/search` (busca global `Ctrl+K`, BM25 PT-BR, prefix/autocomplete, fuzzy, highlight anti-XSS, facetas, ACL, `EventIndexer`, `SQLIndex` e `Migrations() fs.FS`): [references/search.md](references/search.md)
 - `infra/storage` (+ drivers `local`, `cloudflare` R2, `supabase`): [references/storage.md](references/storage.md)
 - `infra/sysservice` (instalador/gestor `systemd` Linux e `launchd` macOS com `DryRun` e `FakeRunner`): [references/sysservice.md](references/sysservice.md)
 - `infra/tempdir` (diretórios temporários com limpeza em 4 camadas, `runtime.AddCleanup` no GC e Reaper pós-crash): [references/tempdir.md](references/tempdir.md)
@@ -117,6 +118,7 @@ Se o usuário pedir...
 - `ai` (+ provedores `openai`, `anthropic`, `gemini`, `ollama`, `openrouter`, `opencode`, `StructuredOutput[T]` e `Router` com fallback): [references/ai.md](references/ai.md) · [anthropic](references/ai-anthropic.md) · [gemini](references/ai-gemini.md) · [ollama](references/ai-ollama.md)
 - `ai/agents` (runtime de agentes de IA com streaming SSE, `SQLSessionStore` + `Migrations()`, compactação de contexto, Budget Guard, multimídia, `RunHooks`, tools, MCP, `search_knowledge` e `UsageHook`): [references/ai-agents.md](references/ai-agents.md)
 - `ai/approvals` (inbox HITL persistente multi-tenant, políticas com wildcards, payload editável, `runtime/events`, `ApprovalGate`, `Migrations() fs.FS` e `SQLStore`): [references/ai-approvals.md](references/ai-approvals.md)
+- `ai/assistants` (`ScheduledAssistant`, `EventAssistant`, `AgentTeam` Supervisor + Maker-Checker + `HandoffSummary` e `ComplexityRouter`): [references/ai-assistants.md](references/ai-assistants.md)
 - `ai/guardrails` (middleware `GuardedProvider` fail-closed sobre `ai.Provider`: redação/restauração de PII — CPF/CNPJ/Luhn/API keys, `InjectionGuard`, `OutputGuard` com auto-retry, `Pipeline` e `AuditHook`): [references/ai-guardrails.md](references/ai-guardrails.md)
 - `ai/memory` (memória em 3 camadas multi-tenant: longo prazo por sujeito + LGPD `ForgetSubject`, episódica `RecordCorrection` + `BuildContextPrompt`, `LLMExtractor`, `Migrations() fs.FS` e `SQLStore`): [references/ai-memory.md](references/ai-memory.md)
 - `ai/prompts` (templates versionados com publish/rollback, A/B determinístico `Experiment`, `Playbook`/`MatchPlaybooks`, `Persona` por canal + `ComposeSystemPrompt`, `Migrations() fs.FS` e `SQLStore`): [references/ai-prompts.md](references/ai-prompts.md)
@@ -137,12 +139,16 @@ Se o usuário pedir...
 - `modules/comments` (comentários polimórficos com Markdown seguro anti-XSS, threads, menções, reações, anexos de mídia, `Migrations() fs.FS` e `SQLStore`): [references/modules/comments.md](references/modules/comments.md)
 - `modules/companycontext` (perfil institucional, políticas, matriz "quem cuida de quê" `ResolveOwner`, respostas padrão, `BuildAgentContext`, `Migrations() fs.FS` e `SQLStore`): [references/modules/companycontext.md](references/modules/companycontext.md)
 - `modules/crm` (empresas, pipelines/estágios com `RottenDays`, deals + `ConversationIDs` + passagem/clonagem entre pipelines, propostas HTML/PDF, atividades, timeline 360°, forecast/analytics, `Migrations() fs.FS` e `SQLStore`): [references/modules/crm.md](references/modules/crm.md)
+- `modules/customfields` (campos personalizados polimórficos tipados, `GetPublicValues`, `FindEntityIDs`, JSON Schema, `Migrations() fs.FS` e `SQLStore`): [references/modules/customfields.md](references/modules/customfields.md)
+- `modules/datatables` (`ModeStructured` + `ModeDocument` JSON, queries dot-notation, Merge Patch, `InferColumns`, `UpsertRow`, `Aggregate`, CSV, multi-banco, `Migrations() fs.FS` e `SQLStore`): [references/modules/datatables.md](references/modules/datatables.md)
+- `modules/forms` (formulários multi-step, `ShowWhen`, honeypot, UTM, NPS/Quiz score, CSV, `Migrations() fs.FS` e `SQLStore`): [references/modules/forms.md](references/modules/forms.md)
 - `modules/knowledge` (bases de conhecimento multi-tenant sobre `ai/filesearch/gemini` com permissões, SHA-256, citações, `QueryLog` + `UsageRecorder`, `Migrations() fs.FS` e `SQLStore`): [references/modules/knowledge.md](references/modules/knowledge.md)
 - `modules/kanban` (quadros, Kanban de Deals com múltiplos pipelines, dono, valor, contato, `GetBoardSummary`): [references/modules/kanban.md](references/modules/kanban.md)
 - `modules/pipeline`: [references/modules/pipeline.md](references/modules/pipeline.md)
 - `modules/credits` (ledger de créditos, lotes FIFO, reservas e `MeteredDebit`): [references/modules/credits.md](references/modules/credits.md)
 - `modules/licensing` (chaves seriais SHA-256, assentos e verificação offline Ed25519): [references/modules/licensing.md](references/modules/licensing.md)
 - `modules/medialibrary` (biblioteca de mídias sobre `infra/storage`, `Owner` conta/usuário, *cascade delete*, cota de bytes, `Migrations() fs.FS` e `SQLStore`): [references/modules/medialibrary.md](references/modules/medialibrary.md)
+- `modules/onboarding` (onboarding dinâmico ponderado por `RuleEvaluator` + Setup Wizard condicional com rascunho e `CompleteWizard` idempotente, `Migrations() fs.FS` e `SQLStore`): [references/modules/onboarding.md](references/modules/onboarding.md)
 - `modules/shortlinks` (links curtos via `core/slug`, UTMs, expiração `410 Gone`, A/B + device targeting, QR Code SVG/PNG em stdlib pura, Link Tracking por contato vs anônimo, `Migrations() fs.FS` e `SQLStore`): [references/modules/shortlinks.md](references/modules/shortlinks.md)
 - `modules/tickets` (helpdesk `TKT-00001`, SLA dinâmico por plano com pausa/escalonamento, visão pública vs notas internas, `AIResponder`, CSAT, métricas, `Migrations() fs.FS` e `SQLStore`): [references/modules/tickets.md](references/modules/tickets.md)
 - `modules/trash` (lixeira universal polimórfica multi-tenant com snapshot JSON, retenção, `Restore`/`PurgeExpired` com callbacks, `Migrations() fs.FS` e `SQLStore`): [references/modules/trash.md](references/modules/trash.md)
@@ -172,9 +178,9 @@ Cada pacote possui seu próprio `go.mod` com versionamento sincronizado (`<famí
 
 - `core/`: fundações sem acoplamento de transporte (`identity`, `tenant`, `vault`, `authz`, `config`, `spec`, `doctor`, `brand`, `scaffold`, `collections`, `flags`, `i18n`, `id`, `markdown`, `sharelinks`, `slug`, `template`).
 - `runtime/`: superfícies de execução e rede (`mcp`, `cli`, `tui`, `server`, `router`, `api`, `webhooks`, `events`, `agentrun`, `openapi`, `proxy`, `ratelimit`, `supervisor`).
-- `infra/`: persistência, filas, jobs, e-mail, notificações, mídia, PDF, backup, automação e workflows (`backup`, `db`, `cache`, `csv`, `docker`, `git`, `queue`, `jobs`, `mail`, `media`, `notify`, `pdf`, `proxmox`, `reports`, `scheduler`, `storage`, `sysservice`, `tempdir`, `tools`, `updater`, `workflow` e seus drivers).
-- `ai/`: camada de inteligência artificial, agentes, aprovações HITL, guardrails, memória, prompts, traces, RAG e provedores (`ai`, `agents`, `approvals`, `guardrails`, `memory`, `prompts`, `traces`, `filesearch/gemini`, `media` e `provider/*`).
-- `modules/`: blocos de domínio multi-tenant (`users`, `contacts`, `accounts`, `activitylog`, `billing`, `tags`, `timeline`, `calendar`, `chat`, `comments`, `companycontext`, `crm`, `knowledge`, `kanban`, `pipeline`, `credits`, `licensing`, `medialibrary`, `shortlinks`, `tickets`, `trash`, `webinars`).
+- `infra/`: persistência, filas, jobs, e-mail, notificações, mídia, PDF, backup, busca, automação e workflows (`backup`, `db`, `cache`, `csv`, `docker`, `git`, `queue`, `jobs`, `mail`, `media`, `notify`, `pdf`, `proxmox`, `reports`, `scheduler`, `search`, `storage`, `sysservice`, `tempdir`, `tools`, `updater`, `workflow` e seus drivers).
+- `ai/`: camada de inteligência artificial, agentes, aprovações HITL, assistentes, guardrails, memória, prompts, traces, RAG e provedores (`ai`, `agents`, `approvals`, `assistants`, `guardrails`, `memory`, `prompts`, `traces`, `filesearch/gemini`, `media` e `provider/*`).
+- `modules/`: blocos de domínio multi-tenant (`users`, `contacts`, `accounts`, `activitylog`, `billing`, `tags`, `timeline`, `calendar`, `chat`, `comments`, `companycontext`, `crm`, `customfields`, `datatables`, `forms`, `knowledge`, `kanban`, `pipeline`, `credits`, `licensing`, `medialibrary`, `onboarding`, `shortlinks`, `tickets`, `trash`, `webinars`).
 - `connectors/`: integrações externas com clients em biblioteca padrão pura e submódulo `/mcp` separado.
 
 ## Uso nos alvos oficiais
