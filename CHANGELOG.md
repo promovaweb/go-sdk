@@ -7,6 +7,15 @@ e este projeto adere ao [Versionamento Semântico](https://semver.org/lang/pt-BR
 
 ## [Unreleased]
 
+## [0.34.0] - 2027-01-02
+
+### Added
+- **Descoberta Agêntica Total** (Spec 0076):
+  - `llms.txt` na raiz do repositório seguindo o padrão [llmstxt.org](https://llmstxt.org/), com mapa de intenções rápido e links diretos GitHub (`blob/main` e `raw.githubusercontent.com`) para todos os **157 módulos Go** nas 6 famílias.
+  - `catalog.json` na raiz gerado automaticamente por `gosdk catalog --write` com metadados estruturados de todos os 157 módulos (`import_path`, `family`, `summary`, `has_mcp`, `has_migrations`, `readme_path`, `doc_path`, `skill_ref_path`, `github_url`, `raw_readme_url`).
+  - Novo subcomando `gosdk llms [--root <dir>] [--write] [--out <file>]` e travas permanentes de CI em `gosdk check` garantindo 100% de cobertura em `catalog.json`, `llms.txt` e `skills/go-sdk/SKILL.md`.
+  - Roteador agêntico completo em `skills/go-sdk/SKILL.md` (mapa de decisão rápida por problema + descoberta local e GitHub) e novos prompts práticos em `COMECE-COM-AGENTE.md`.
+
 ## [0.33.0] - 2027-01-02
 
 ### Added
