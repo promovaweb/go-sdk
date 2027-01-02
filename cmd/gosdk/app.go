@@ -56,7 +56,7 @@ Commands:
   catalog [--root <dir>] [--json]                 List monorepo modules and connectors
   spec <list|new|status|check> [flags]            Manage SDKSPEC.md and sdkspec/ files
   scaffold <connector|module> <name> [--root dir] Generate a new stdlib-only skeleton
-  check [--root <dir>]                            Validate go.mod isolation and Go version
+  check [--root <dir>]                            Validate go.mod isolation, Go version, and README.md
   help                                            Show this help message
 `, Version)
 }

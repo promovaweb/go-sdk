@@ -1,6 +1,6 @@
 # Orkesio MCP (`github.com/promovaweb/go-sdk/connectors/orkesio/mcp`)
 
-Servidor MCP (Model Context Protocol) em Go para a API da [Orkesio](https://orkesio.com/docs/), construído sobre o [orkesio-sdk-go](https://github.com/promovaweb/go-sdk/connectors/orkesio) e o [go-sdk-mcp](https://github.com/promovaweb/go-sdk/mcp).
+Servidor MCP (Model Context Protocol) em Go para a API da [Orkesio](https://orkesio.com/docs/), construído sobre o [go-sdk/connectors/orkesio](https://github.com/promovaweb/go-sdk/tree/main/connectors/orkesio) e o [go-sdk-mcp](https://github.com/promovaweb/go-sdk/mcp).
 
 Com ele, um assistente de IA (Claude, ChatGPT, Cursor, n8n ou qualquer cliente MCP) consulta conversas, contatos, etiquetas e estado das suas caixas de entrada do WhatsApp e, quando você ligar a escrita, resolve conversas e envia mensagens com confirmação explícita antes do disparo.
 
@@ -77,6 +77,33 @@ Veja o exemplo completo em [`examples/http/`](examples/http/). Ele expõe Stream
 
 - **Claude Desktop / Cursor (local, STDIO):** aponte o comando para o binário compilado de `examples/stdio` com as variáveis `ORKESIO_BASE_URL`, `ORKESIO_TOKEN` e `ORKESIO_INBOX_ID`.
 - **ChatGPT / Claude remoto / n8n (HTTP + OAuth 2.1):** publique o servidor de `examples/http` atrás de HTTPS e informe a URL `https://seu-dominio.com/mcp`. O assistente descobre o OAuth automaticamente via `/.well-known/oauth-protected-resource`.
+
+<!-- apoio:inicio -->
+<!-- markdownlint-capture -->
+<!-- markdownlint-disable MD013 MD033 -->
+
+## Apoio
+
+Este projeto é aberto e gratuito. Obrigado às empresas que apoiam o trabalho da Promovaweb e ajudam a manter este repositório.
+
+<table>
+  <tr>
+    <td width="50%" align="center" valign="top">
+      <a href="https://cart.staycloud.com/aff?aff=343&amp;to=vps-cloud&amp;utm_source=afiliado&amp;utm_campaign=promovaweb&amp;utm_medium=readme&amp;utm_content=go-sdk" rel="sponsored noopener"><img src="https://media.promovaweb.com/apoiadores/staycloud.png" alt="StayCloud: feche o notebook, seus agentes continuam no servidor. VPS em São Paulo, com acesso root e NVMe."></a><br><br>
+      <a href="https://cart.staycloud.com/aff?aff=343&amp;to=vps-cloud&amp;utm_source=afiliado&amp;utm_campaign=promovaweb&amp;utm_medium=readme&amp;utm_content=go-sdk" rel="sponsored noopener"><strong>StayCloud</strong></a><br>
+      VPS no Brasil para aplicações e agentes de código.<br>
+      <sub>Link de afiliado: a Promovaweb recebe comissão pelas contratações.</sub>
+    </td>
+    <td width="50%" align="center" valign="top">
+      <a href="https://orkesio.com/?utm_source=github&amp;utm_medium=readme&amp;utm_campaign=promovaweb&amp;utm_content=go-sdk"><img src="https://media.promovaweb.com/apoiadores/orkesio.png" alt="Orkesio: uma chamada de API, mensagem entregue no WhatsApp. API de WhatsApp com suporte humano."></a><br><br>
+      <a href="https://orkesio.com/?utm_source=github&amp;utm_medium=readme&amp;utm_campaign=promovaweb&amp;utm_content=go-sdk"><strong>Orkesio</strong></a><br>
+      API para integrar o seu sistema ao WhatsApp.
+    </td>
+  </tr>
+</table>
+
+<!-- markdownlint-restore -->
+<!-- apoio:fim -->
 
 ## Documentação completa
 

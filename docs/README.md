@@ -7,6 +7,23 @@ Bem-vindo à documentação técnica do **Promovaweb Go SDK**, o kit de desenvol
 - **[Arquitetura (`architecture.md`)](architecture.md)** — Como o repositório é organizado em módulos Go independentes (`go.mod` isolados), grafo de dependências, princípios de segurança (*fail-closed*, zero peso morto) e compatibilidade com **Termfy Go**, **Full-Stack Go** e **Laravel Go**.
 - **[Catálogo de Connectors (`connectors.md`)](connectors.md)** — Lista completa dos **13 connectors diretos** e da **suíte Composio** (base + 17 serviços), com *import paths*, quantidade de operações/escopo e indicação de quais módulos possuem servidor `/mcp`.
 
+## Referência completa por módulo (`docs/modules/`)
+
+Cada módulo do SDK possui seu próprio `README.md` na pasta do pacote e uma página de referência detalhada em `docs/modules/`:
+
+| Módulo | README do pacote | Referência completa |
+| --- | --- | --- |
+| `identity` | [`identity/README.md`](../identity/README.md) | [`docs/modules/identity.md`](modules/identity.md) |
+| `tenant` | [`tenant/README.md`](../tenant/README.md) | [`docs/modules/tenant.md`](modules/tenant.md) |
+| `vault` | [`vault/README.md`](../vault/README.md) | [`docs/modules/vault.md`](modules/vault.md) |
+| `mcp` | [`mcp/README.md`](../mcp/README.md) | [`docs/modules/mcp.md`](modules/mcp.md) |
+| `mcp/store/sqlite` | [`mcp/store/sqlite/README.md`](../mcp/store/sqlite/README.md) | [`docs/modules/mcp-sqlite.md`](modules/mcp-sqlite.md) |
+| `cli` | [`cli/README.md`](../cli/README.md) | [`docs/modules/cli.md`](modules/cli.md) |
+| `tui` | [`tui/README.md`](../tui/README.md) | [`docs/modules/tui.md`](modules/tui.md) |
+| `server` | [`server/README.md`](../server/README.md) | [`docs/modules/server.md`](modules/server.md) |
+| `cmd/gosdk` | [`cmd/gosdk/README.md`](../cmd/gosdk/README.md) | [`docs/modules/gosdk.md`](modules/gosdk.md) |
+| `examples` | [`examples/README.md`](../examples/README.md) | — |
+
 ## Guias na raiz do repositório
 
 - **[README principal](../README.md)** — Visão geral, blocos disponíveis e instalação rápida.
