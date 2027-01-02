@@ -1,11 +1,11 @@
 # Usar `api`
 
-O módulo `github.com/promovaweb/go-sdk/api` fornece um cliente HTTP REST construído apenas com a biblioteca padrão do Go (`go 1.27`, sem dependências externas). Use este pacote como base para integrações HTTP e conectores que precisam de autenticação por token, retentativas seguras, erros tipados e paginação genérica.
+O módulo `github.com/promovaweb/go-sdk/runtime/api` fornece um cliente HTTP REST construído apenas com a biblioteca padrão do Go (`go 1.27`, sem dependências externas). Use este pacote como base para integrações HTTP e conectores que precisam de autenticação por token, retentativas seguras, erros tipados e paginação genérica.
 
 ## Instalação
 
 ```bash
-go get github.com/promovaweb/go-sdk/api
+go get github.com/promovaweb/go-sdk/runtime/api
 ```
 
 ## Construção do cliente

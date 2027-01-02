@@ -12,9 +12,9 @@ import (
 
 	"github.com/promovaweb/go-sdk/connectors/composio"
 	facebook "github.com/promovaweb/go-sdk/connectors/composio/facebook"
-	sdkmcp "github.com/promovaweb/go-sdk/mcp"
-	"github.com/promovaweb/go-sdk/mcp/accounts"
-	"github.com/promovaweb/go-sdk/mcp/auth"
+	sdkmcp "github.com/promovaweb/go-sdk/runtime/mcp"
+	"github.com/promovaweb/go-sdk/runtime/mcp/accounts"
+	"github.com/promovaweb/go-sdk/runtime/mcp/auth"
 )
 
 // TestInternalCoverageFacebookMCP covers all remaining validation, security,

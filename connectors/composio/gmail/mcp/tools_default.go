@@ -9,7 +9,7 @@ import (
 	"time"
 
 	gmail "github.com/promovaweb/go-sdk/connectors/composio/gmail"
-	sdkmcp "github.com/promovaweb/go-sdk/mcp"
+	sdkmcp "github.com/promovaweb/go-sdk/runtime/mcp"
 )
 
 // defaultTools builds the read-only default Gmail profile (10 tools, <= 14).

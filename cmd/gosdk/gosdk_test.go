@@ -52,7 +52,7 @@ func TestCatalogTableAndJSON(t *testing.T) {
 	writeFixtureFile(t, filepath.Join(root, "identity", "go.mod"), "module github.com/promovaweb/go-sdk/identity\n\ngo 1.27\n")
 	writeFixtureFile(t, filepath.Join(root, "vault", "go.mod"), "module github.com/promovaweb/go-sdk/vault\n\ngo 1.27\n\nrequire (\n\tgolang.org/x/crypto v0.33.0\n)\n")
 	writeFixtureFile(t, filepath.Join(root, "connectors", "asaas", "go.mod"), "module github.com/promovaweb/go-sdk/connectors/asaas\n\ngo 1.27\n")
-	writeFixtureFile(t, filepath.Join(root, "connectors", "asaas", "mcp", "go.mod"), "module github.com/promovaweb/go-sdk/connectors/asaas/mcp\n\ngo 1.27\n\nrequire github.com/promovaweb/go-sdk/mcp v0.2.0\n")
+	writeFixtureFile(t, filepath.Join(root, "connectors", "asaas", "mcp", "go.mod"), "module github.com/promovaweb/go-sdk/connectors/asaas/mcp\n\ngo 1.27\n\nrequire github.com/promovaweb/go-sdk/runtime/mcp v0.2.0\n")
 	writeFixtureFile(t, filepath.Join(root, "modules", "billing", "go.mod"), "module github.com/promovaweb/go-sdk/modules/billing\n\ngo 1.27\n")
 	writeFixtureFile(t, filepath.Join(root, "cmd", "gosdk", "go.mod"), "module github.com/promovaweb/go-sdk/cmd/gosdk\n\ngo 1.27\n")
 	// Hidden directories must be ignored.
@@ -300,8 +300,8 @@ func TestScaffoldConnectorAndModule(t *testing.T) {
 func TestCheckGoModIsolation(t *testing.T) {
 	t.Run("valid modules pass", func(t *testing.T) {
 		root := t.TempDir()
-		writeFixtureFile(t, filepath.Join(root, "identity", "go.mod"), "module github.com/promovaweb/go-sdk/identity\n\n// replace comment should be ignored\ngo 1.27\n")
-		writeFixtureFile(t, filepath.Join(root, "identity", "README.md"), "# identity\n\nIdentity module.\n")
+		writeFixtureFile(t, filepath.Join(root, "core", "identity", "go.mod"), "module github.com/promovaweb/go-sdk/core/identity\n\n// replace comment should be ignored\ngo 1.27\n")
+		writeFixtureFile(t, filepath.Join(root, "core", "identity", "README.md"), "# identity\n\nIdentity module.\n")
 		writeFixtureFile(t, filepath.Join(root, "connectors", "foo", "go.mod"), "module github.com/promovaweb/go-sdk/connectors/foo\n\ngo 1.27\n")
 		writeFixtureFile(t, filepath.Join(root, "connectors", "foo", "README.md"), "# foo\n\nFoo connector.\n")
 
@@ -314,18 +314,46 @@ func TestCheckGoModIsolation(t *testing.T) {
 		}
 	})
 
+	t.Run("loose root module outside 6 families fails", func(t *testing.T) {
+		root := t.TempDir()
+		writeFixtureFile(t, filepath.Join(root, "loosemod", "go.mod"), "module github.com/promovaweb/go-sdk/loosemod\n\ngo 1.27\n")
+		writeFixtureFile(t, filepath.Join(root, "loosemod", "README.md"), "# loosemod\n\nLoose module.\n")
+
+		code, _, errOut := execCLI("check", "--root", root)
+		if code == 0 {
+			t.Fatalf("expected check to fail for loose root module")
+		}
+		if !strings.Contains(errOut, "module must live under core/, runtime/, infra/") {
+			t.Errorf("expected hierarchy error, got:\n%s", errOut)
+		}
+	})
+
+	t.Run("forbidden third-party reference in README fails", func(t *testing.T) {
+		root := t.TempDir()
+		writeFixtureFile(t, filepath.Join(root, "modules", "demo", "go.mod"), "module github.com/promovaweb/go-sdk/modules/demo\n\ngo 1.27\n")
+		writeFixtureFile(t, filepath.Join(root, "modules", "demo", "README.md"), "# demo\n\nInspired by Spatie.\n")
+
+		code, _, errOut := execCLI("check", "--root", root)
+		if code == 0 {
+			t.Fatalf("expected check to fail for forbidden third-party reference")
+		}
+		if !strings.Contains(errOut, "forbidden third-party reference") {
+			t.Errorf("expected forbidden reference error, got:\n%s", errOut)
+		}
+	})
+
 	t.Run("replace directive and wrong go version fail", func(t *testing.T) {
 		root := t.TempDir()
-		writeFixtureFile(t, filepath.Join(root, "a", "go.mod"), "module example.com/a\n\ngo 1.27\n\nreplace example.com/b => ../b\n")
-		writeFixtureFile(t, filepath.Join(root, "a", "README.md"), "# a\n")
-		writeFixtureFile(t, filepath.Join(root, "b", "go.mod"), "module example.com/b\n\ngo 1.26\n\nreplace (\n\texample.com/c => ../c\n)\n")
-		writeFixtureFile(t, filepath.Join(root, "b", "README.md"), "# b\n")
+		writeFixtureFile(t, filepath.Join(root, "core", "a", "go.mod"), "module example.com/a\n\ngo 1.27\n\nreplace example.com/b => ../b\n")
+		writeFixtureFile(t, filepath.Join(root, "core", "a", "README.md"), "# a\n")
+		writeFixtureFile(t, filepath.Join(root, "core", "b", "go.mod"), "module example.com/b\n\ngo 1.26\n\nreplace (\n\texample.com/c => ../c\n)\n")
+		writeFixtureFile(t, filepath.Join(root, "core", "b", "README.md"), "# b\n")
 
 		code, _, errOut := execCLI("check", "--root", root)
 		if code == 0 {
 			t.Fatalf("expected check to fail")
 		}
-		for _, want := range []string{"a/go.mod: forbidden replace directive", "b/go.mod: expected 'go 1.27', got \"1.26\"", "b/go.mod: forbidden replace directive"} {
+		for _, want := range []string{"core/a/go.mod: forbidden replace directive", "core/b/go.mod: expected 'go 1.27', got \"1.26\"", "core/b/go.mod: forbidden replace directive"} {
 			if !strings.Contains(errOut, want) {
 				t.Errorf("expected stderr to contain %q, got:\n%s", want, errOut)
 			}
@@ -334,22 +362,22 @@ func TestCheckGoModIsolation(t *testing.T) {
 
 	t.Run("missing or empty README.md fails", func(t *testing.T) {
 		root := t.TempDir()
-		writeFixtureFile(t, filepath.Join(root, "a", "go.mod"), "module example.com/a\n\ngo 1.27\n")
-		writeFixtureFile(t, filepath.Join(root, "b", "go.mod"), "module example.com/b\n\ngo 1.27\n")
-		writeFixtureFile(t, filepath.Join(root, "b", "README.md"), "   \n\t\n")
-		writeFixtureFile(t, filepath.Join(root, "c", "go.mod"), "module example.com/c\n\ngo 1.27\n")
-		writeFixtureFile(t, filepath.Join(root, "c", "README.md"), "# c\n\nDocumented.\n")
+		writeFixtureFile(t, filepath.Join(root, "core", "a", "go.mod"), "module example.com/a\n\ngo 1.27\n")
+		writeFixtureFile(t, filepath.Join(root, "core", "b", "go.mod"), "module example.com/b\n\ngo 1.27\n")
+		writeFixtureFile(t, filepath.Join(root, "core", "b", "README.md"), "   \n\t\n")
+		writeFixtureFile(t, filepath.Join(root, "core", "c", "go.mod"), "module example.com/c\n\ngo 1.27\n")
+		writeFixtureFile(t, filepath.Join(root, "core", "c", "README.md"), "# c\n\nDocumented.\n")
 
 		code, _, errOut := execCLI("check", "--root", root)
 		if code == 0 {
 			t.Fatalf("expected check to fail when README.md is missing or empty")
 		}
-		for _, want := range []string{"a/README.md: missing README.md", "b/README.md: README.md is empty"} {
+		for _, want := range []string{"core/a/README.md: missing README.md", "core/b/README.md: README.md is empty"} {
 			if !strings.Contains(errOut, want) {
 				t.Errorf("expected stderr to contain %q, got:\n%s", want, errOut)
 			}
 		}
-		if strings.Contains(errOut, "c/README.md") {
+		if strings.Contains(errOut, "core/c/README.md") {
 			t.Errorf("unexpected violation for documented module c:\n%s", errOut)
 		}
 	})

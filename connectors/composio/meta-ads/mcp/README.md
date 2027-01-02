@@ -1,6 +1,6 @@
 # Servidor MCP do Meta Ads (`meta-ads-go-sdk/connectors/composio/mcp`)
 
-Módulo Go independente que expõe um servidor Model Context Protocol (MCP) seguro para o Meta Ads via Composio, construído sobre o [go-sdk-mcp](https://github.com/promovaweb/go-sdk/mcp) e o [meta-ads-go-sdk/connectors/composio](https://github.com/promovaweb/go-sdk/tree/main/connectors/composio/meta-ads).
+Módulo Go independente que expõe um servidor Model Context Protocol (MCP) seguro para o Meta Ads via Composio, construído sobre o [go-sdk-mcp](https://github.com/promovaweb/go-sdk/runtime/mcp) e o [meta-ads-go-sdk/connectors/composio](https://github.com/promovaweb/go-sdk/tree/main/connectors/composio/meta-ads).
 
 ## Instalação
 

@@ -1,0 +1,4 @@
+github.com/promovaweb/go-sdk/queue v0.8.0 h1:Pez/iFr6UYF4lJ7ZQn7LiNd9vlBswFnsoCJzg7njoSs=
+github.com/promovaweb/go-sdk/queue v0.8.0/go.mod h1:p2e+e/cqnqWq+bB0ol+otKCKU0/VI9oCo9heKOCNDRc=
+github.com/promovaweb/go-sdk/tenant v0.8.0 h1:cJGmvq17gD7XbekI69Ncq4+dU/igHDuBDK5cynVWepo=
+github.com/promovaweb/go-sdk/tenant v0.8.0/go.mod h1:Z/fOTVkwcoOT+Q6PJF/bAwez9aNBHw87KtkSfNcxzB4=

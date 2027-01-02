@@ -1,4 +1,4 @@
-# Módulo `server` (`github.com/promovaweb/go-sdk/server`)
+# Módulo `server` (`github.com/promovaweb/go-sdk/runtime/server`)
 
 O módulo `server` entrega um servidor HTTP pronto para produção que integra em um único binário:
 - Endpoints REST `/healthz`, `/api/v1/status`, `/api/v1/tools`, `POST /api/v1/tools/{name}`, `/api/v1/mcp` e `/api/v1/openapi.json`
@@ -25,8 +25,8 @@ import (
 	"syscall"
 	"time"
 
-	sdkmcp "github.com/promovaweb/go-sdk/mcp"
-	"github.com/promovaweb/go-sdk/server"
+	sdkmcp "github.com/promovaweb/go-sdk/runtime/mcp"
+	"github.com/promovaweb/go-sdk/runtime/server"
 )
 
 func main() {

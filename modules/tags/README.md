@@ -2,7 +2,7 @@
 
 [![Go Reference](https://pkg.go.dev/badge/github.com/promovaweb/go-sdk/modules/tags.svg)](https://pkg.go.dev/github.com/promovaweb/go-sdk/modules/tags)
 
-O módulo `modules/tags` oferece taxonomia e associação polimórfica de tags multi-tenant em Go, inspirado no padrão Spatie Laravel Tags. Toda operação exige um tenant válido em `context.Context` (comportamento fail-closed via `tenant.FromContext`), garantindo isolamento estrito entre clientes.
+O módulo `modules/tags` oferece taxonomia e associação polimórfica de tags multi-tenant em Go. Toda operação exige um tenant válido em `context.Context` (comportamento fail-closed via `tenant.FromContext`), garantindo isolamento estrito entre clientes.
 
 ---
 
@@ -14,7 +14,7 @@ go get github.com/promovaweb/go-sdk/modules/tags
 
 - **Módulo:** `github.com/promovaweb/go-sdk/modules/tags`
 - **Versão mínima do Go:** `go 1.27`
-- **Dependência:** `github.com/promovaweb/go-sdk/tenant`
+- **Dependência:** `github.com/promovaweb/go-sdk/core/tenant`
 
 ---
 
@@ -29,7 +29,7 @@ import (
 	"log"
 
 	"github.com/promovaweb/go-sdk/modules/tags"
-	"github.com/promovaweb/go-sdk/tenant"
+	"github.com/promovaweb/go-sdk/core/tenant"
 )
 
 func main() {

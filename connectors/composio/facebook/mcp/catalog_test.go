@@ -10,8 +10,8 @@ import (
 	"github.com/promovaweb/go-sdk/connectors/composio"
 	facebook "github.com/promovaweb/go-sdk/connectors/composio/facebook"
 	facebookmcp "github.com/promovaweb/go-sdk/connectors/composio/facebook/mcp"
-	sdkmcp "github.com/promovaweb/go-sdk/mcp"
-	"github.com/promovaweb/go-sdk/mcp/mcptest"
+	sdkmcp "github.com/promovaweb/go-sdk/runtime/mcp"
+	"github.com/promovaweb/go-sdk/runtime/mcp/mcptest"
 )
 
 // TestOperationCatalogExhaustiveAndContract verifies by reflection that every

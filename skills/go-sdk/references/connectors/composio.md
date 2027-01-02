@@ -1,6 +1,6 @@
 # Connectors Composio (`connectors/composio` + 17 serviços + `/mcp`)
 
-Suíte completa para a API v3.1 do Composio em biblioteca padrão pura do Go, acompanhada de 17 connectors de serviços tipados e seus respectivos módulos MCP sobre `github.com/promovaweb/go-sdk/mcp`.
+Suíte completa para a API v3.1 do Composio em biblioteca padrão pura do Go, acompanhada de 17 connectors de serviços tipados e seus respectivos módulos MCP sobre `github.com/promovaweb/go-sdk/runtime/mcp`.
 
 ## Instalação
 

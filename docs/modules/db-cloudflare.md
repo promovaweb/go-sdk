@@ -1,6 +1,6 @@
 # `db/driver/cloudflare` — Guia Técnico
 
-Este guia descreve a arquitetura interna do submódulo `github.com/promovaweb/go-sdk/db/driver/cloudflare`, um driver `database/sql/driver` e cliente HTTP em Go puro (`go 1.27`, zero CGO e zero dependências externas) para o **Cloudflare D1**.
+Este guia descreve a arquitetura interna do submódulo `github.com/promovaweb/go-sdk/infra/db/driver/cloudflare`, um driver `database/sql/driver` e cliente HTTP em Go puro (`go 1.27`, zero CGO e zero dependências externas) para o **Cloudflare D1**.
 
 ---
 

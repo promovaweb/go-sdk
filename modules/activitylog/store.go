@@ -4,7 +4,7 @@ import (
 	"context"
 	"sync"
 
-	"github.com/promovaweb/go-sdk/tenant"
+	"github.com/promovaweb/go-sdk/core/tenant"
 )
 
 // Store defines the append-only persistence contract for audit entries.

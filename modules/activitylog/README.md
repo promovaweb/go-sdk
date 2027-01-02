@@ -2,7 +2,7 @@
 
 [![Go Reference](https://pkg.go.dev/badge/github.com/promovaweb/go-sdk/modules/activitylog.svg)](https://pkg.go.dev/github.com/promovaweb/go-sdk/modules/activitylog)
 
-O módulo `modules/activitylog` oferece uma trilha de auditoria imutável e multi-tenant para aplicações Go, inspirada na ergonomia fluente do Spatie Laravel Activitylog. Ele captura automaticamente o ator (`identity.Actor`) e o tenant (`tenant.FromContext`) presentes no `context.Context`, com política fail-closed para isolamento de tenants e cópias defensivas em todas as leituras e escritas.
+O módulo `modules/activitylog` oferece uma trilha de auditoria imutável e multi-tenant com API fluente para aplicações Go. Ele captura automaticamente o ator (`identity.Actor`) e o tenant (`tenant.FromContext`) presentes no `context.Context`, com política fail-closed para isolamento de tenants e cópias defensivas em todas as leituras e escritas.
 
 ---
 
@@ -14,7 +14,7 @@ go get github.com/promovaweb/go-sdk/modules/activitylog
 
 - **Módulo:** `github.com/promovaweb/go-sdk/modules/activitylog`
 - **Versão mínima do Go:** `go 1.27`
-- **Dependências:** `github.com/promovaweb/go-sdk/identity` e `github.com/promovaweb/go-sdk/tenant`
+- **Dependências:** `github.com/promovaweb/go-sdk/core/identity` e `github.com/promovaweb/go-sdk/core/tenant`
 
 ---
 
@@ -28,9 +28,9 @@ import (
 	"fmt"
 	"log"
 
-	"github.com/promovaweb/go-sdk/identity"
+	"github.com/promovaweb/go-sdk/core/identity"
 	"github.com/promovaweb/go-sdk/modules/activitylog"
-	"github.com/promovaweb/go-sdk/tenant"
+	"github.com/promovaweb/go-sdk/core/tenant"
 )
 
 func main() {

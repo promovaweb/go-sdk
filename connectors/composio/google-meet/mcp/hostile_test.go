@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/promovaweb/go-sdk/mcp/mcptest"
+	"github.com/promovaweb/go-sdk/runtime/mcp/mcptest"
 )
 
 // TestHostileAPIScenarios proves that the Google Meet MCP server resists

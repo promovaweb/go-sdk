@@ -1,16 +1,16 @@
 
 # Usar `server`
 
-O módulo `github.com/promovaweb/go-sdk/server` expõe um servidor HTTP completo
-construído diretamente sobre `github.com/promovaweb/go-sdk/mcp`, reunindo no
+O módulo `github.com/promovaweb/go-sdk/runtime/server` expõe um servidor HTTP completo
+construído diretamente sobre `github.com/promovaweb/go-sdk/runtime/mcp`, reunindo no
 mesmo binário o endpoint `/mcp`, a API REST `/api/v1`, a especificação OpenAPI
 e o SPA embutido.
 
 ## Instalação
 
 ```bash
-go get github.com/promovaweb/go-sdk/server
-go get github.com/promovaweb/go-sdk/mcp
+go get github.com/promovaweb/go-sdk/runtime/server
+go get github.com/promovaweb/go-sdk/runtime/mcp
 ```
 
 ## Arquitetura sobre `go-sdk/mcp`
@@ -25,7 +25,7 @@ o catálogo (`Catalog()`) e a invocação in-process (`CallTool`) do servidor MC
 
 ## Middlewares e segurança
 
-- Combine `tenant.Middleware` (`github.com/promovaweb/go-sdk/tenant`) e autenticação com `identity.WithActor` (`github.com/promovaweb/go-sdk/identity`) antes de encaminhar requisições para `/api/v1` e `/mcp`.
+- Combine `tenant.Middleware` (`github.com/promovaweb/go-sdk/core/tenant`) e autenticação com `identity.WithActor` (`github.com/promovaweb/go-sdk/core/identity`) antes de encaminhar requisições para `/api/v1` e `/mcp`.
 - Mantenha a política *fail-closed*: requisição sem tenant válido ou sem ator autorizado retorna erro HTTP adequado antes de alcançar qualquer handler de negócio.
 - Configure bind, porta e origens permitidas por opções explícitas ou variáveis de ambiente documentadas.
 

@@ -1,14 +1,14 @@
 # Módulo `cache`
 
-O módulo `github.com/promovaweb/go-sdk/cache` fornece uma interface de cache agnóstica de backend (`Store`), uma implementação em memória com TTL e eviction LRU (`MemoryStore`), isolamento de chaves por namespace (`NamespacedStore`) e helpers genéricos JSON (`GetJSON`, `SetJSON`, `Remember`), tudo em biblioteca padrão pura do Go.
+O módulo `github.com/promovaweb/go-sdk/infra/cache` fornece uma interface de cache agnóstica de backend (`Store`), uma implementação em memória com TTL e eviction LRU (`MemoryStore`), isolamento de chaves por namespace (`NamespacedStore`) e helpers genéricos JSON (`GetJSON`, `SetJSON`, `Remember`), tudo em biblioteca padrão pura do Go.
 
 ## Instalação e Dependências
 
 ```bash
-go get github.com/promovaweb/go-sdk/cache
+go get github.com/promovaweb/go-sdk/infra/cache
 ```
 
-- **Import path:** `github.com/promovaweb/go-sdk/cache`
+- **Import path:** `github.com/promovaweb/go-sdk/infra/cache`
 - **Go:** `1.27+`
 - **Dependências externas:** nenhuma (apenas standard library).
 

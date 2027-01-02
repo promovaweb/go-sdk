@@ -14,7 +14,7 @@ este projeto adota [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
 ### Adicionado
 
-- **Módulo `slackmcp` (`github.com/promovaweb/go-sdk/connectors/composio/slack/mcp`, spec `0002`)** construído sobre `github.com/promovaweb/go-sdk/mcp` (`v0.3.1`).
+- **Módulo `slackmcp` (`github.com/promovaweb/go-sdk/connectors/composio/slack/mcp`, spec `0002`)** construído sobre `github.com/promovaweb/go-sdk/runtime/mcp` (`v0.3.1`).
 - **Perfil padrão somente leitura**: consulta de contas, identidade do usuário conectado, canais, informações de canal, mensagens não lidas em canais e DMs, busca, histórico de conversas, respostas de threads e lista de usuários.
 - **Grupos opcionais e isolados com confirmação humana**: `WithWrite()` (reações e edição de mensagens), `WithSendMessage()` (envio de mensagens e resposta em thread), `WithDeleteMessage()` (exclusão permanente) e `WithInviteUsers()` (convite de usuários para canal).
 - **Prévias completas e proteções**: verificação de posse da conta conectada no Composio, exibição de canal, visibilidade, contagem de membros, nomes resolvidos de convidados, bloqueio de menções em massa sem opt-in explícito e isolamento de conteúdo externo com `sdkmcp.Untrusted`.

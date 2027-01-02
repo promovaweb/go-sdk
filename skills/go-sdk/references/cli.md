@@ -1,7 +1,7 @@
 
 # Usar `cli`
 
-O módulo `github.com/promovaweb/go-sdk/cli` entrega o motor reutilizável de CLI
+O módulo `github.com/promovaweb/go-sdk/runtime/cli` entrega o motor reutilizável de CLI
 do Promovaweb Go SDK: registro declarativo de comandos, montagem da árvore
 Cobra (`BuildCobraTree`), parser consistente, exportação OpenCLI, saída `--json`,
 flag `--skill` e códigos de saída padronizados.
@@ -9,7 +9,7 @@ flag `--skill` e códigos de saída padronizados.
 ## Instalação
 
 ```bash
-go get github.com/promovaweb/go-sdk/cli
+go get github.com/promovaweb/go-sdk/runtime/cli
 ```
 
 ## Registro declarativo e árvore Cobra
@@ -25,7 +25,7 @@ package main
 import (
 	"os"
 
-	"github.com/promovaweb/go-sdk/cli"
+	"github.com/promovaweb/go-sdk/runtime/cli"
 )
 
 func main() {

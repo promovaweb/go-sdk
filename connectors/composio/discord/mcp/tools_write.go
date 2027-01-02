@@ -8,7 +8,7 @@ import (
 	"unicode/utf8"
 
 	discord "github.com/promovaweb/go-sdk/connectors/composio/discord"
-	sdkmcp "github.com/promovaweb/go-sdk/mcp"
+	sdkmcp "github.com/promovaweb/go-sdk/runtime/mcp"
 )
 
 // maxMessageContentRunes is Discord's maximum message length.

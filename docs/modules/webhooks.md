@@ -1,14 +1,14 @@
 # Módulo `webhooks`
 
-O módulo `github.com/promovaweb/go-sdk/webhooks` oferece primitivas em biblioteca padrão pura do Go para recebimento seguro (inbound) e entrega confiável (outbound) de webhooks.
+O módulo `github.com/promovaweb/go-sdk/runtime/webhooks` oferece primitivas em biblioteca padrão pura do Go para recebimento seguro (inbound) e entrega confiável (outbound) de webhooks.
 
 ## Instalação e Dependências
 
 ```bash
-go get github.com/promovaweb/go-sdk/webhooks
+go get github.com/promovaweb/go-sdk/runtime/webhooks
 ```
 
-- **Import path:** `github.com/promovaweb/go-sdk/webhooks`
+- **Import path:** `github.com/promovaweb/go-sdk/runtime/webhooks`
 - **Go:** `1.27+`
 - **Dependências externas:** nenhuma (apenas standard library).
 

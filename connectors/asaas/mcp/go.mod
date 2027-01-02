@@ -4,15 +4,15 @@ go 1.27
 
 require (
 	github.com/modelcontextprotocol/go-sdk v1.9.1
-	github.com/promovaweb/go-sdk/connectors/asaas v0.3.0
-	github.com/promovaweb/go-sdk/mcp v0.2.0
+	github.com/promovaweb/go-sdk/connectors/asaas v0.10.0
+	github.com/promovaweb/go-sdk/runtime/mcp v0.10.0
 )
 
 require (
 	github.com/golang-jwt/jwt/v5 v5.3.1 // indirect
 	github.com/google/jsonschema-go v0.4.3 // indirect
-	github.com/promovaweb/go-sdk/identity v0.1.0 // indirect
-	github.com/promovaweb/go-sdk/tenant v0.1.0 // indirect
+	github.com/promovaweb/go-sdk/core/identity v0.10.0 // indirect
+	github.com/promovaweb/go-sdk/core/tenant v0.10.0 // indirect
 	github.com/segmentio/asm v1.1.3 // indirect
 	github.com/segmentio/encoding v0.5.4 // indirect
 	github.com/yosida95/uritemplate/v3 v3.0.2 // indirect

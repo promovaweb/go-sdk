@@ -11,7 +11,7 @@ import (
 
 	"github.com/promovaweb/go-sdk/connectors/composio"
 	discord "github.com/promovaweb/go-sdk/connectors/composio/discord"
-	"github.com/promovaweb/go-sdk/mcp/accounts"
+	"github.com/promovaweb/go-sdk/runtime/mcp/accounts"
 )
 
 // officialComposioHost is the only Composio API host allowed by default.

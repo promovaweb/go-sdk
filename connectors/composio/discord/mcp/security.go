@@ -11,7 +11,7 @@ import (
 
 	"github.com/promovaweb/go-sdk/connectors/composio"
 	discord "github.com/promovaweb/go-sdk/connectors/composio/discord"
-	sdkmcp "github.com/promovaweb/go-sdk/mcp"
+	sdkmcp "github.com/promovaweb/go-sdk/runtime/mcp"
 )
 
 // defaultPageLimit is the default page size for Discord list queries.

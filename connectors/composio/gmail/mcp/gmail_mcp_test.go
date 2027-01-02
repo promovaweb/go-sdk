@@ -11,8 +11,8 @@ import (
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 	"github.com/promovaweb/go-sdk/connectors/composio"
 	gmailmcp "github.com/promovaweb/go-sdk/connectors/composio/gmail/mcp"
-	sdkmcp "github.com/promovaweb/go-sdk/mcp"
-	"github.com/promovaweb/go-sdk/mcp/mcptest"
+	sdkmcp "github.com/promovaweb/go-sdk/runtime/mcp"
+	"github.com/promovaweb/go-sdk/runtime/mcp/mcptest"
 )
 
 // toolResult wraps a *mcp.CallToolResult with its extracted text payload.

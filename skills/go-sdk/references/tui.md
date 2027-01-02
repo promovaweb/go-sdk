@@ -1,14 +1,14 @@
 
 # Usar `tui`
 
-O módulo `github.com/promovaweb/go-sdk/tui` fornece o motor visual em Bubble Tea
+O módulo `github.com/promovaweb/go-sdk/runtime/tui` fornece o motor visual em Bubble Tea
 v2 (`charm.land/bubbletea/v2`) do Promovaweb Go SDK, com shell de abas, paleta
 de comandos, overlays, tema *modern unix* e suporte nativo a testes por frame.
 
 ## Instalação
 
 ```bash
-go get github.com/promovaweb/go-sdk/tui
+go get github.com/promovaweb/go-sdk/runtime/tui
 ```
 
 ## Arquitetura do shell
@@ -27,7 +27,7 @@ descarta resultados assíncronos de telas que já foram fechadas.
 package main
 
 import (
-	"github.com/promovaweb/go-sdk/tui"
+	"github.com/promovaweb/go-sdk/runtime/tui"
 )
 
 func runTUI(screens []tui.Screen) error {

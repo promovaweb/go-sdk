@@ -14,7 +14,7 @@ import (
 	"time"
 
 	"github.com/promovaweb/go-sdk/connectors/composio"
-	sdkmcp "github.com/promovaweb/go-sdk/mcp"
+	sdkmcp "github.com/promovaweb/go-sdk/runtime/mcp"
 )
 
 // saoPauloLoc caches the America/Sao_Paulo time zone (falling back to UTC-3 if

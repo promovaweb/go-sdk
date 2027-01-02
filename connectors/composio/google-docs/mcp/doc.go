@@ -1,6 +1,6 @@
 // Package docsmcp provides a Model Context Protocol (MCP) server module for
 // Google Docs executed through Composio, built on
-// github.com/promovaweb/go-sdk/mcp and
+// github.com/promovaweb/go-sdk/runtime/mcp and
 // github.com/promovaweb/go-sdk/connectors/composio/google-docs.
 //
 // The default profile is strictly read-only and exposes tools for listing

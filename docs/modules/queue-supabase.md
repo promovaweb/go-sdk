@@ -1,6 +1,6 @@
 # `queue/store/supabase` — Guia Técnico
 
-Este guia detalha o funcionamento interno do submódulo `github.com/promovaweb/go-sdk/queue/store/supabase`, que implementa `queue.Queue` sobre **Supabase Queues (`pgmq`)** nos modos **API PostgREST RPC** e **Postgres SQL** usando apenas a biblioteca padrão do Go além de `github.com/promovaweb/go-sdk/queue` (zero CGO e zero dependências externas).
+Este guia detalha o funcionamento interno do submódulo `github.com/promovaweb/go-sdk/infra/queue/store/supabase`, que implementa `queue.Queue` sobre **Supabase Queues (`pgmq`)** nos modos **API PostgREST RPC** e **Postgres SQL** usando apenas a biblioteca padrão do Go além de `github.com/promovaweb/go-sdk/infra/queue` (zero CGO e zero dependências externas).
 
 ---
 

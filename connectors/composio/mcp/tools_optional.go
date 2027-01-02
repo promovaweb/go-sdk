@@ -7,7 +7,7 @@ import (
 	"strings"
 
 	"github.com/promovaweb/go-sdk/connectors/composio"
-	sdkmcp "github.com/promovaweb/go-sdk/mcp"
+	sdkmcp "github.com/promovaweb/go-sdk/runtime/mcp"
 )
 
 // validTriggerUpdateStatuses lists the status values accepted by composio_update_trigger.

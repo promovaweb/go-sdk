@@ -14,12 +14,12 @@ import (
 	"time"
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
-	sdkmcp "github.com/promovaweb/go-sdk/mcp"
-	"github.com/promovaweb/go-sdk/mcp/auth"
-	"github.com/promovaweb/go-sdk/mcp/auth/oauth"
-	"github.com/promovaweb/go-sdk/mcp/httpserver"
-	"github.com/promovaweb/go-sdk/mcp/mcptest"
-	"github.com/promovaweb/go-sdk/mcp/store/memory"
+	sdkmcp "github.com/promovaweb/go-sdk/runtime/mcp"
+	"github.com/promovaweb/go-sdk/runtime/mcp/auth"
+	"github.com/promovaweb/go-sdk/runtime/mcp/auth/oauth"
+	"github.com/promovaweb/go-sdk/runtime/mcp/httpserver"
+	"github.com/promovaweb/go-sdk/runtime/mcp/mcptest"
+	"github.com/promovaweb/go-sdk/runtime/mcp/store/memory"
 	"github.com/promovaweb/go-sdk/connectors/orkesio"
 	orkesiomcp "github.com/promovaweb/go-sdk/connectors/orkesio/mcp"
 )

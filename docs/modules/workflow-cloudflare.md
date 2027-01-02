@@ -1,6 +1,6 @@
 # `workflow/store/cloudflare` — Guia Técnico
 
-Este guia detalha o funcionamento interno do submódulo `github.com/promovaweb/go-sdk/workflow/store/cloudflare`, que implementa `workflow.StateStore` sobre a **Cloudflare Workers KV REST API** e disponibiliza um cliente HTTP puro para a **Cloudflare Workflows REST API**, sem dependências externas além de `github.com/promovaweb/go-sdk/workflow`.
+Este guia detalha o funcionamento interno do submódulo `github.com/promovaweb/go-sdk/infra/workflow/store/cloudflare`, que implementa `workflow.StateStore` sobre a **Cloudflare Workers KV REST API** e disponibiliza um cliente HTTP puro para a **Cloudflare Workflows REST API**, sem dependências externas além de `github.com/promovaweb/go-sdk/infra/workflow`.
 
 ---
 

@@ -8,9 +8,9 @@ import (
 	"testing"
 
 	"github.com/promovaweb/go-sdk/connectors/composio"
-	sdkmcp "github.com/promovaweb/go-sdk/mcp"
-	"github.com/promovaweb/go-sdk/mcp/auth"
-	"github.com/promovaweb/go-sdk/mcp/mcptest"
+	sdkmcp "github.com/promovaweb/go-sdk/runtime/mcp"
+	"github.com/promovaweb/go-sdk/runtime/mcp/auth"
+	"github.com/promovaweb/go-sdk/runtime/mcp/mcptest"
 	sheetsmcp "github.com/promovaweb/go-sdk/connectors/composio/google-sheets/mcp"
 )
 

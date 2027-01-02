@@ -1,10 +1,6 @@
 go 1.27
 
 use (
-	./api
-	./cache
-	./cache/store/cloudflare
-	./cli
 	./cmd/gosdk
 	./connectors/asaas
 	./connectors/asaas/mcp
@@ -58,87 +54,134 @@ use (
 	./connectors/orkesio/mcp
 	./connectors/supabase
 	./connectors/todoist
+	./core/authz
+	./core/config
+	./core/identity
+	./core/tenant
+	./core/vault
 	./examples
-	./identity
-	./mcp
-	./mcp/store/sqlite
-	./server
-	./tenant
-	./tui
-	./db
-	./db/driver/cloudflare
-	./db/driver/supabase
-	./mail
+	./infra/cache
+	./infra/cache/store/cloudflare
+	./infra/db
+	./infra/db/driver/cloudflare
+	./infra/db/driver/supabase
+	./infra/jobs
+	./infra/mail
+	./infra/notify
+	./infra/queue
+	./infra/queue/store/cloudflare
+	./infra/queue/store/rabbitmq
+	./infra/queue/store/redis
+	./infra/queue/store/sql
+	./infra/queue/store/supabase
+	./infra/workflow
+	./infra/workflow/store/cloudflare
 	./modules/activitylog
 	./modules/calendar
-	./modules/pipeline
 	./modules/kanban
-	./modules/users
+	./modules/pipeline
+	./modules/tags
 	./modules/teams
 	./modules/timeline
-	./modules/tags
-	./notify
-	./queue
-	./queue/store/cloudflare
-	./queue/store/rabbitmq
-	./queue/store/redis
-	./queue/store/sql
-	./queue/store/supabase
-	./webhooks
-	./workflow
-	./workflow/store/cloudflare
-	./vault
+	./modules/users
+	./runtime/api
+	./runtime/cli
+	./runtime/mcp
+	./runtime/mcp/store/sqlite
+	./runtime/router
+	./runtime/server
+	./runtime/tui
+	./runtime/webhooks
 )
 
 replace (
-	github.com/promovaweb/go-sdk/tenant v0.8.0 => ./tenant
-	github.com/promovaweb/go-sdk/identity v0.8.0 => ./identity
-	github.com/promovaweb/go-sdk/workflow v0.8.0 => ./workflow
-	github.com/promovaweb/go-sdk/cache v0.8.0 => ./cache
-	github.com/promovaweb/go-sdk/queue v0.8.0 => ./queue
-	github.com/promovaweb/go-sdk/identity v0.1.0 => ./identity
-	github.com/promovaweb/go-sdk/mcp v0.2.0 => ./mcp
-	github.com/promovaweb/go-sdk/tenant v0.1.0 => ./tenant
+	github.com/promovaweb/go-sdk/connectors/asaas v0.10.0 => ./connectors/asaas
+	github.com/promovaweb/go-sdk/connectors/asaas/mcp v0.10.0 => ./connectors/asaas/mcp
+	github.com/promovaweb/go-sdk/connectors/brevo v0.10.0 => ./connectors/brevo
+	github.com/promovaweb/go-sdk/connectors/chatwoot v0.10.0 => ./connectors/chatwoot
+	github.com/promovaweb/go-sdk/connectors/clickup v0.10.0 => ./connectors/clickup
+	github.com/promovaweb/go-sdk/connectors/composio v0.10.0 => ./connectors/composio
+	github.com/promovaweb/go-sdk/connectors/composio/discord v0.10.0 => ./connectors/composio/discord
+	github.com/promovaweb/go-sdk/connectors/composio/discord/mcp v0.10.0 => ./connectors/composio/discord/mcp
+	github.com/promovaweb/go-sdk/connectors/composio/facebook v0.10.0 => ./connectors/composio/facebook
+	github.com/promovaweb/go-sdk/connectors/composio/facebook/mcp v0.10.0 => ./connectors/composio/facebook/mcp
+	github.com/promovaweb/go-sdk/connectors/composio/gmail v0.10.0 => ./connectors/composio/gmail
+	github.com/promovaweb/go-sdk/connectors/composio/gmail/mcp v0.10.0 => ./connectors/composio/gmail/mcp
+	github.com/promovaweb/go-sdk/connectors/composio/google-calendar v0.10.0 => ./connectors/composio/google-calendar
+	github.com/promovaweb/go-sdk/connectors/composio/google-calendar/mcp v0.10.0 => ./connectors/composio/google-calendar/mcp
+	github.com/promovaweb/go-sdk/connectors/composio/google-docs v0.10.0 => ./connectors/composio/google-docs
+	github.com/promovaweb/go-sdk/connectors/composio/google-docs/mcp v0.10.0 => ./connectors/composio/google-docs/mcp
+	github.com/promovaweb/go-sdk/connectors/composio/google-drive v0.10.0 => ./connectors/composio/google-drive
+	github.com/promovaweb/go-sdk/connectors/composio/google-drive/mcp v0.10.0 => ./connectors/composio/google-drive/mcp
+	github.com/promovaweb/go-sdk/connectors/composio/google-meet v0.10.0 => ./connectors/composio/google-meet
+	github.com/promovaweb/go-sdk/connectors/composio/google-meet/mcp v0.10.0 => ./connectors/composio/google-meet/mcp
+	github.com/promovaweb/go-sdk/connectors/composio/google-sheets v0.10.0 => ./connectors/composio/google-sheets
+	github.com/promovaweb/go-sdk/connectors/composio/google-sheets/mcp v0.10.0 => ./connectors/composio/google-sheets/mcp
+	github.com/promovaweb/go-sdk/connectors/composio/google-tasks v0.10.0 => ./connectors/composio/google-tasks
+	github.com/promovaweb/go-sdk/connectors/composio/google-tasks/mcp v0.10.0 => ./connectors/composio/google-tasks/mcp
+	github.com/promovaweb/go-sdk/connectors/composio/instagram v0.10.0 => ./connectors/composio/instagram
+	github.com/promovaweb/go-sdk/connectors/composio/instagram/mcp v0.10.0 => ./connectors/composio/instagram/mcp
+	github.com/promovaweb/go-sdk/connectors/composio/linkedin v0.10.0 => ./connectors/composio/linkedin
+	github.com/promovaweb/go-sdk/connectors/composio/linkedin/mcp v0.10.0 => ./connectors/composio/linkedin/mcp
+	github.com/promovaweb/go-sdk/connectors/composio/mcp v0.10.0 => ./connectors/composio/mcp
+	github.com/promovaweb/go-sdk/connectors/composio/meta-ads v0.10.0 => ./connectors/composio/meta-ads
+	github.com/promovaweb/go-sdk/connectors/composio/meta-ads/mcp v0.10.0 => ./connectors/composio/meta-ads/mcp
+	github.com/promovaweb/go-sdk/connectors/composio/notion v0.10.0 => ./connectors/composio/notion
+	github.com/promovaweb/go-sdk/connectors/composio/notion/mcp v0.10.0 => ./connectors/composio/notion/mcp
+	github.com/promovaweb/go-sdk/connectors/composio/slack v0.10.0 => ./connectors/composio/slack
+	github.com/promovaweb/go-sdk/connectors/composio/slack/mcp v0.10.0 => ./connectors/composio/slack/mcp
+	github.com/promovaweb/go-sdk/connectors/composio/tiktok v0.10.0 => ./connectors/composio/tiktok
+	github.com/promovaweb/go-sdk/connectors/composio/tiktok/mcp v0.10.0 => ./connectors/composio/tiktok/mcp
+	github.com/promovaweb/go-sdk/connectors/composio/youtube v0.10.0 => ./connectors/composio/youtube
+	github.com/promovaweb/go-sdk/connectors/composio/youtube/mcp v0.10.0 => ./connectors/composio/youtube/mcp
+	github.com/promovaweb/go-sdk/connectors/composio/zoom v0.10.0 => ./connectors/composio/zoom
+	github.com/promovaweb/go-sdk/connectors/composio/zoom/mcp v0.10.0 => ./connectors/composio/zoom/mcp
+	github.com/promovaweb/go-sdk/connectors/eduzz v0.10.0 => ./connectors/eduzz
+	github.com/promovaweb/go-sdk/connectors/herdr v0.10.0 => ./connectors/herdr
+	github.com/promovaweb/go-sdk/connectors/hotmart v0.10.0 => ./connectors/hotmart
+	github.com/promovaweb/go-sdk/connectors/hotmart/mcp v0.10.0 => ./connectors/hotmart/mcp
+	github.com/promovaweb/go-sdk/connectors/hubspot v0.10.0 => ./connectors/hubspot
+	github.com/promovaweb/go-sdk/connectors/mautic v0.10.0 => ./connectors/mautic
+	github.com/promovaweb/go-sdk/connectors/n8n v0.10.0 => ./connectors/n8n
+	github.com/promovaweb/go-sdk/connectors/orkesio v0.10.0 => ./connectors/orkesio
+	github.com/promovaweb/go-sdk/connectors/orkesio/mcp v0.10.0 => ./connectors/orkesio/mcp
+	github.com/promovaweb/go-sdk/connectors/supabase v0.10.0 => ./connectors/supabase
+	github.com/promovaweb/go-sdk/connectors/todoist v0.10.0 => ./connectors/todoist
+	github.com/promovaweb/go-sdk/core/authz v0.10.0 => ./core/authz
+	github.com/promovaweb/go-sdk/core/config v0.10.0 => ./core/config
+	github.com/promovaweb/go-sdk/core/identity v0.10.0 => ./core/identity
+	github.com/promovaweb/go-sdk/core/tenant v0.10.0 => ./core/tenant
+	github.com/promovaweb/go-sdk/core/vault v0.10.0 => ./core/vault
+	github.com/promovaweb/go-sdk/infra/cache v0.10.0 => ./infra/cache
+	github.com/promovaweb/go-sdk/infra/cache/store/cloudflare v0.10.0 => ./infra/cache/store/cloudflare
+	github.com/promovaweb/go-sdk/infra/db v0.10.0 => ./infra/db
+	github.com/promovaweb/go-sdk/infra/db/driver/cloudflare v0.10.0 => ./infra/db/driver/cloudflare
+	github.com/promovaweb/go-sdk/infra/db/driver/supabase v0.10.0 => ./infra/db/driver/supabase
+	github.com/promovaweb/go-sdk/infra/jobs v0.10.0 => ./infra/jobs
+	github.com/promovaweb/go-sdk/infra/mail v0.10.0 => ./infra/mail
+	github.com/promovaweb/go-sdk/infra/notify v0.10.0 => ./infra/notify
+	github.com/promovaweb/go-sdk/infra/queue v0.10.0 => ./infra/queue
+	github.com/promovaweb/go-sdk/infra/queue/store/cloudflare v0.10.0 => ./infra/queue/store/cloudflare
+	github.com/promovaweb/go-sdk/infra/queue/store/rabbitmq v0.10.0 => ./infra/queue/store/rabbitmq
+	github.com/promovaweb/go-sdk/infra/queue/store/redis v0.10.0 => ./infra/queue/store/redis
+	github.com/promovaweb/go-sdk/infra/queue/store/sql v0.10.0 => ./infra/queue/store/sql
+	github.com/promovaweb/go-sdk/infra/queue/store/supabase v0.10.0 => ./infra/queue/store/supabase
+	github.com/promovaweb/go-sdk/infra/workflow v0.10.0 => ./infra/workflow
+	github.com/promovaweb/go-sdk/infra/workflow/store/cloudflare v0.10.0 => ./infra/workflow/store/cloudflare
+	github.com/promovaweb/go-sdk/modules/activitylog v0.10.0 => ./modules/activitylog
+	github.com/promovaweb/go-sdk/modules/calendar v0.10.0 => ./modules/calendar
+	github.com/promovaweb/go-sdk/modules/kanban v0.10.0 => ./modules/kanban
+	github.com/promovaweb/go-sdk/modules/pipeline v0.10.0 => ./modules/pipeline
+	github.com/promovaweb/go-sdk/modules/tags v0.10.0 => ./modules/tags
+	github.com/promovaweb/go-sdk/modules/teams v0.10.0 => ./modules/teams
+	github.com/promovaweb/go-sdk/modules/timeline v0.10.0 => ./modules/timeline
+	github.com/promovaweb/go-sdk/modules/users v0.10.0 => ./modules/users
+	github.com/promovaweb/go-sdk/runtime/api v0.10.0 => ./runtime/api
+	github.com/promovaweb/go-sdk/runtime/cli v0.10.0 => ./runtime/cli
+	github.com/promovaweb/go-sdk/runtime/mcp v0.10.0 => ./runtime/mcp
+	github.com/promovaweb/go-sdk/runtime/mcp/store/sqlite v0.10.0 => ./runtime/mcp/store/sqlite
+	github.com/promovaweb/go-sdk/runtime/router v0.10.0 => ./runtime/router
+	github.com/promovaweb/go-sdk/runtime/server v0.10.0 => ./runtime/server
+	github.com/promovaweb/go-sdk/runtime/tui v0.10.0 => ./runtime/tui
+	github.com/promovaweb/go-sdk/runtime/webhooks v0.10.0 => ./runtime/webhooks
 )
-
-replace github.com/promovaweb/go-sdk/connectors/hotmart v0.3.0 => ./connectors/hotmart
-
-replace github.com/promovaweb/go-sdk/connectors/orkesio v0.3.0 => ./connectors/orkesio
-
-replace github.com/promovaweb/go-sdk/connectors/asaas v0.3.0 => ./connectors/asaas
-
-replace github.com/promovaweb/go-sdk/connectors/composio v0.5.0 => ./connectors/composio
-
-replace github.com/promovaweb/go-sdk/connectors/composio/discord v0.5.0 => ./connectors/composio/discord
-
-replace github.com/promovaweb/go-sdk/connectors/composio/facebook v0.5.0 => ./connectors/composio/facebook
-
-replace github.com/promovaweb/go-sdk/connectors/composio/gmail v0.5.0 => ./connectors/composio/gmail
-
-replace github.com/promovaweb/go-sdk/connectors/composio/google-calendar v0.5.0 => ./connectors/composio/google-calendar
-
-replace github.com/promovaweb/go-sdk/connectors/composio/google-docs v0.5.0 => ./connectors/composio/google-docs
-
-replace github.com/promovaweb/go-sdk/connectors/composio/google-drive v0.5.0 => ./connectors/composio/google-drive
-
-replace github.com/promovaweb/go-sdk/connectors/composio/google-meet v0.5.0 => ./connectors/composio/google-meet
-
-replace github.com/promovaweb/go-sdk/connectors/composio/google-sheets v0.5.0 => ./connectors/composio/google-sheets
-
-replace github.com/promovaweb/go-sdk/connectors/composio/google-tasks v0.5.0 => ./connectors/composio/google-tasks
-
-replace github.com/promovaweb/go-sdk/connectors/composio/instagram v0.5.0 => ./connectors/composio/instagram
-
-replace github.com/promovaweb/go-sdk/connectors/composio/linkedin v0.5.0 => ./connectors/composio/linkedin
-
-replace github.com/promovaweb/go-sdk/connectors/composio/meta-ads v0.5.0 => ./connectors/composio/meta-ads
-
-replace github.com/promovaweb/go-sdk/connectors/composio/notion v0.5.0 => ./connectors/composio/notion
-
-replace github.com/promovaweb/go-sdk/connectors/composio/slack v0.5.0 => ./connectors/composio/slack
-
-replace github.com/promovaweb/go-sdk/connectors/composio/tiktok v0.5.0 => ./connectors/composio/tiktok
-
-replace github.com/promovaweb/go-sdk/connectors/composio/youtube v0.5.0 => ./connectors/composio/youtube
-
-replace github.com/promovaweb/go-sdk/connectors/composio/zoom v0.5.0 => ./connectors/composio/zoom

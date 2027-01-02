@@ -9,7 +9,7 @@ import (
 
 	"github.com/promovaweb/go-sdk/connectors/composio"
 	facebookmcp "github.com/promovaweb/go-sdk/connectors/composio/facebook/mcp"
-	sdkmcp "github.com/promovaweb/go-sdk/mcp"
+	sdkmcp "github.com/promovaweb/go-sdk/runtime/mcp"
 )
 
 // TestReviewFixesTargetStateRealResponseAndMessenger verifies every R11 review

@@ -1,5 +1,5 @@
 // Package metaadsmcp provides a safe Model Context Protocol (MCP) server for
-// Meta Ads via Composio, built on github.com/promovaweb/go-sdk/mcp and
+// Meta Ads via Composio, built on github.com/promovaweb/go-sdk/runtime/mcp and
 // github.com/promovaweb/go-sdk/connectors/composio/meta-ads.
 //
 // By default, only a read-only profile is enabled: ad accounts, campaign

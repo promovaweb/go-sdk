@@ -1,6 +1,6 @@
 # Instagram MCP Server (pelo Composio)
 
-Servidor MCP em módulo Go separado (`github.com/promovaweb/go-sdk/connectors/composio/instagram/mcp`) construído sobre [go-sdk-mcp](https://github.com/promovaweb/go-sdk/mcp) v0.3.1.
+Servidor MCP em módulo Go separado (`github.com/promovaweb/go-sdk/connectors/composio/instagram/mcp`) construído sobre [go-sdk-mcp](https://github.com/promovaweb/go-sdk/runtime/mcp) v0.3.1.
 
 ## Segurança por padrão
 

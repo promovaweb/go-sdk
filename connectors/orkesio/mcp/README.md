@@ -1,6 +1,6 @@
 # Orkesio MCP (`github.com/promovaweb/go-sdk/connectors/orkesio/mcp`)
 
-Servidor MCP (Model Context Protocol) em Go para a API da [Orkesio](https://orkesio.com/docs/), construído sobre o [go-sdk/connectors/orkesio](https://github.com/promovaweb/go-sdk/tree/main/connectors/orkesio) e o [go-sdk-mcp](https://github.com/promovaweb/go-sdk/mcp).
+Servidor MCP (Model Context Protocol) em Go para a API da [Orkesio](https://orkesio.com/docs/), construído sobre o [go-sdk/connectors/orkesio](https://github.com/promovaweb/go-sdk/tree/main/connectors/orkesio) e o [go-sdk-mcp](https://github.com/promovaweb/go-sdk/runtime/mcp).
 
 Com ele, um assistente de IA (Claude, ChatGPT, Cursor, n8n ou qualquer cliente MCP) consulta conversas, contatos, etiquetas e estado das suas caixas de entrada do WhatsApp e, quando você ligar a escrita, resolve conversas e envia mensagens com confirmação explícita antes do disparo.
 

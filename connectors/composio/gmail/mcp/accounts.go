@@ -10,7 +10,7 @@ import (
 
 	"github.com/promovaweb/go-sdk/connectors/composio"
 	gmail "github.com/promovaweb/go-sdk/connectors/composio/gmail"
-	"github.com/promovaweb/go-sdk/mcp/accounts"
+	"github.com/promovaweb/go-sdk/runtime/mcp/accounts"
 )
 
 const (

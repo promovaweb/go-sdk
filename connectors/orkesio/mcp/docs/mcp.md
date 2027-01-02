@@ -1,6 +1,6 @@
 # Guia do Orkesio MCP
 
-Este guia documenta o módulo `github.com/promovaweb/go-sdk/connectors/orkesio/mcp`, que expõe a API da Orkesio como servidor MCP sobre o [`go-sdk-mcp`](https://github.com/promovaweb/go-sdk/mcp).
+Este guia documenta o módulo `github.com/promovaweb/go-sdk/connectors/orkesio/mcp`, que expõe a API da Orkesio como servidor MCP sobre o [`go-sdk-mcp`](https://github.com/promovaweb/go-sdk/runtime/mcp).
 
 ## Perfil padrão enxuto
 

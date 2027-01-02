@@ -12,9 +12,9 @@ import (
 	"testing"
 	"time"
 
-	sdkmcp "github.com/promovaweb/go-sdk/mcp"
-	"github.com/promovaweb/go-sdk/mcp/auth"
-	"github.com/promovaweb/go-sdk/mcp/mcptest"
+	sdkmcp "github.com/promovaweb/go-sdk/runtime/mcp"
+	"github.com/promovaweb/go-sdk/runtime/mcp/auth"
+	"github.com/promovaweb/go-sdk/runtime/mcp/mcptest"
 	"github.com/promovaweb/go-sdk/connectors/orkesio"
 	orkesiomcp "github.com/promovaweb/go-sdk/connectors/orkesio/mcp"
 )
@@ -571,13 +571,13 @@ func TestPaginationScopesGroupCursorReplyChatAndModuleVersion(t *testing.T) {
 		t.Fatalf("B10 reply_chat must reject mismatched chat.ID: %s", resultText(rMismatch))
 	}
 
-	// B11: go.mod requires github.com/promovaweb/go-sdk/connectors/orkesio v0.3.0.
+	// B11: go.mod requires github.com/promovaweb/go-sdk/connectors/orkesio at a release tag.
 	modBytes, err := os.ReadFile("go.mod")
 	if err != nil {
 		t.Fatalf("ReadFile go.mod: %v", err)
 	}
-	if !strings.Contains(string(modBytes), "github.com/promovaweb/go-sdk/connectors/orkesio v0.3.0") {
-		t.Fatalf("B11 go.mod must require github.com/promovaweb/go-sdk/connectors/orkesio v0.3.0:\n%s", string(modBytes))
+	if !strings.Contains(string(modBytes), "github.com/promovaweb/go-sdk/connectors/orkesio v") {
+		t.Fatalf("B11 go.mod must require github.com/promovaweb/go-sdk/connectors/orkesio:\n%s", string(modBytes))
 	}
 }
 

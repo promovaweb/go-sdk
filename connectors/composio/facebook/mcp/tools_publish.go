@@ -7,7 +7,7 @@ import (
 	"time"
 
 	facebook "github.com/promovaweb/go-sdk/connectors/composio/facebook"
-	sdkmcp "github.com/promovaweb/go-sdk/mcp"
+	sdkmcp "github.com/promovaweb/go-sdk/runtime/mcp"
 )
 
 // publishTools builds the isolated "publish" group (disabled by default;

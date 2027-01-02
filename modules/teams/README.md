@@ -16,7 +16,7 @@ go get github.com/promovaweb/go-sdk/modules/teams
 
 - **Módulo:** `github.com/promovaweb/go-sdk/modules/teams`
 - **Versão mínima do Go:** `go 1.27`
-- **Dependências:** `github.com/promovaweb/go-sdk/identity` e `github.com/promovaweb/go-sdk/tenant`.
+- **Dependências:** `github.com/promovaweb/go-sdk/core/identity` e `github.com/promovaweb/go-sdk/core/tenant`.
 
 ---
 
@@ -31,9 +31,9 @@ import (
 	"log"
 	"time"
 
-	"github.com/promovaweb/go-sdk/identity"
+	"github.com/promovaweb/go-sdk/core/identity"
 	"github.com/promovaweb/go-sdk/modules/teams"
-	"github.com/promovaweb/go-sdk/tenant"
+	"github.com/promovaweb/go-sdk/core/tenant"
 )
 
 func main() {

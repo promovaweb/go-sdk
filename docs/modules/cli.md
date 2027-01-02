@@ -1,4 +1,4 @@
-# Módulo `cli` (`github.com/promovaweb/go-sdk/cli`)
+# Módulo `cli` (`github.com/promovaweb/go-sdk/runtime/cli`)
 
 O módulo `cli` fornece uma fundação declarativa para construir binários de linha de comando em Go: você declara uma única árvore `*cli.Command` e obtém automaticamente:
 
@@ -27,8 +27,8 @@ import (
 	"embed"
 	"os"
 
-	"github.com/promovaweb/go-sdk/cli"
-	"github.com/promovaweb/go-sdk/cli/skill"
+	"github.com/promovaweb/go-sdk/runtime/cli"
+	"github.com/promovaweb/go-sdk/runtime/cli/skill"
 )
 
 //go:embed docs/*.md

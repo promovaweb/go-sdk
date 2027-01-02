@@ -1,14 +1,14 @@
 # Módulo `queue`
 
-O módulo `github.com/promovaweb/go-sdk/queue` implementa uma fila de jobs em background com agendamento futuro, dead-letter queue e pool de workers com shutdown gracioso, usando exclusivamente a biblioteca padrão do Go.
+O módulo `github.com/promovaweb/go-sdk/infra/queue` implementa uma fila de jobs em background com agendamento futuro, dead-letter queue e pool de workers com shutdown gracioso, usando exclusivamente a biblioteca padrão do Go.
 
 ## Instalação e Dependências
 
 ```bash
-go get github.com/promovaweb/go-sdk/queue
+go get github.com/promovaweb/go-sdk/infra/queue
 ```
 
-- **Import path:** `github.com/promovaweb/go-sdk/queue`
+- **Import path:** `github.com/promovaweb/go-sdk/infra/queue`
 - **Go:** `1.27+`
 - **Dependências externas:** nenhuma (stdlib pura).
 
@@ -40,7 +40,7 @@ import (
 	"sync/atomic"
 	"time"
 
-	"github.com/promovaweb/go-sdk/queue"
+	"github.com/promovaweb/go-sdk/infra/queue"
 )
 
 func main() {

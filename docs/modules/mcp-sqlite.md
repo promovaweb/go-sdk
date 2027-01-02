@@ -1,8 +1,8 @@
-# Módulo `mcp/store/sqlite` (`github.com/promovaweb/go-sdk/mcp/store/sqlite`)
+# Módulo `mcp/store/sqlite` (`github.com/promovaweb/go-sdk/runtime/mcp/store/sqlite`)
 
 > **Voltar:** [Índice da Documentação](../README.md) · [Arquitetura](../architecture.md) · [Módulo `mcp`](./mcp.md) · [README do Módulo](../../mcp/store/sqlite/README.md)
 
-O módulo `github.com/promovaweb/go-sdk/mcp/store/sqlite` (pacote **`sqlite`**) fornece uma implementação persistente, transacional e **100% em Go puro (sem CGO)** da interface `auth.Store` definida em `github.com/promovaweb/go-sdk/mcp/auth`.
+O módulo `github.com/promovaweb/go-sdk/runtime/mcp/store/sqlite` (pacote **`sqlite`**) fornece uma implementação persistente, transacional e **100% em Go puro (sem CGO)** da interface `auth.Store` definida em `github.com/promovaweb/go-sdk/runtime/mcp/auth`.
 
 ---
 
@@ -11,13 +11,13 @@ O módulo `github.com/promovaweb/go-sdk/mcp/store/sqlite` (pacote **`sqlite`**) 
 Requer **Go 1.27+**.
 
 ```bash
-go get github.com/promovaweb/go-sdk/mcp/store/sqlite
+go get github.com/promovaweb/go-sdk/runtime/mcp/store/sqlite
 ```
 
 ### Por que vive em um módulo próprio?
 
-- O módulo `github.com/promovaweb/go-sdk/mcp` não importa `modernc.org/sqlite`, mantendo binários STDIO mínimos e rápidos de compilar.
-- `mcp/store/sqlite/go.mod` depende apenas de `github.com/promovaweb/go-sdk/mcp` e `modernc.org/sqlite` — sem Bubble Tea (`tui`), sem Cobra (`cli`) e sem CGO.
+- O módulo `github.com/promovaweb/go-sdk/runtime/mcp` não importa `modernc.org/sqlite`, mantendo binários STDIO mínimos e rápidos de compilar.
+- `mcp/store/sqlite/go.mod` depende apenas de `github.com/promovaweb/go-sdk/runtime/mcp` e `modernc.org/sqlite` — sem Bubble Tea (`tui`), sem Cobra (`cli`) e sem CGO.
 - Permite alternar de `memory.New()` (testes/dev) para `sqlite.Open(path)` (produção) trocando uma única linha de código, pois ambos implementam `auth.Store`.
 
 ---
@@ -33,11 +33,11 @@ import (
 	"net/http"
 	"time"
 
-	sdkmcp "github.com/promovaweb/go-sdk/mcp"
-	"github.com/promovaweb/go-sdk/mcp/auth"
-	"github.com/promovaweb/go-sdk/mcp/auth/oauth"
-	"github.com/promovaweb/go-sdk/mcp/httpserver"
-	"github.com/promovaweb/go-sdk/mcp/store/sqlite"
+	sdkmcp "github.com/promovaweb/go-sdk/runtime/mcp"
+	"github.com/promovaweb/go-sdk/runtime/mcp/auth"
+	"github.com/promovaweb/go-sdk/runtime/mcp/auth/oauth"
+	"github.com/promovaweb/go-sdk/runtime/mcp/httpserver"
+	"github.com/promovaweb/go-sdk/runtime/mcp/store/sqlite"
 )
 
 func main() {

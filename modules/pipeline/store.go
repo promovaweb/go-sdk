@@ -6,7 +6,7 @@ import (
 	"slices"
 	"sync"
 
-	"github.com/promovaweb/go-sdk/tenant"
+	"github.com/promovaweb/go-sdk/core/tenant"
 )
 
 // Store defines the persistence contract for pipelines, stages, and deals.

@@ -14,7 +14,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/promovaweb/go-sdk/connectors/composio"
-	sdkmcp "github.com/promovaweb/go-sdk/mcp"
+	sdkmcp "github.com/promovaweb/go-sdk/runtime/mcp"
 	linkedin "github.com/promovaweb/go-sdk/connectors/composio/linkedin"
 )
 

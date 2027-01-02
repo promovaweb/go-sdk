@@ -1,11 +1,11 @@
 # Usar `webhooks`
 
-O módulo `github.com/promovaweb/go-sdk/webhooks` fornece recebimento seguro (inbound) e envio confiável (outbound) de webhooks usando apenas a biblioteca padrão do Go (`go 1.27`, zero dependências externas).
+O módulo `github.com/promovaweb/go-sdk/runtime/webhooks` fornece recebimento seguro (inbound) e envio confiável (outbound) de webhooks usando apenas a biblioteca padrão do Go (`go 1.27`, zero dependências externas).
 
 ## Instalação
 
 ```bash
-go get github.com/promovaweb/go-sdk/webhooks
+go get github.com/promovaweb/go-sdk/runtime/webhooks
 ```
 
 ## Assinatura HMAC-SHA256

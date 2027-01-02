@@ -3,7 +3,7 @@
 O connector Hotmart é dividido em dois módulos independentes dentro do monorepo:
 
 - `github.com/promovaweb/go-sdk/connectors/hotmart`: cliente HTTP em stdlib pura (zero dependências externas) cobrindo a API Hotmart (vendas, assinaturas, produtos, Club, cupons, links de pagamento, produtos físicos, ingressos, usuários e webhooks), com OAuth2 client credentials, retry/rate-limit, paginação e `hotmarttest` para testes offline.
-- `github.com/promovaweb/go-sdk/connectors/hotmart/mcp`: servidor e módulo MCP construído sobre `github.com/promovaweb/go-sdk/mcp`, com perfil padrão somente leitura, grupos opcionais e operações financeiras isoladas sob confirmação obrigatória.
+- `github.com/promovaweb/go-sdk/connectors/hotmart/mcp`: servidor e módulo MCP construído sobre `github.com/promovaweb/go-sdk/runtime/mcp`, com perfil padrão somente leitura, grupos opcionais e operações financeiras isoladas sob confirmação obrigatória.
 
 ## Instalação
 

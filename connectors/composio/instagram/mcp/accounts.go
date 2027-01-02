@@ -10,7 +10,7 @@ import (
 	"sync"
 
 	"github.com/promovaweb/go-sdk/connectors/composio"
-	"github.com/promovaweb/go-sdk/mcp/accounts"
+	"github.com/promovaweb/go-sdk/runtime/mcp/accounts"
 	instagram "github.com/promovaweb/go-sdk/connectors/composio/instagram"
 )
 

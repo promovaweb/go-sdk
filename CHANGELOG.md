@@ -7,10 +7,22 @@ e este projeto adere ao [Versionamento Semântico](https://semver.org/lang/pt-BR
 
 ## [Unreleased]
 
+## [0.10.0] - 2027-01-01
+
+### Changed
+- **Hierarquia oficial em 6 famílias:** módulos reorganizados sob `core/`, `runtime/`, `infra/`, `ai/`, `modules/` e `connectors/` (+ `cmd/` e `examples/`), com `README.md` índice em cada família e trava automática em `gosdk check` proibindo `go.mod` soltos fora das famílias oficiais.
+
+### Added
+- 4 novos módulos independentes em biblioteca padrão pura (`go 1.27`, zero `replace`, testes 100% offline com `-race`, `README.md` com Apoio, `docs/modules/` e referências na skill `go-sdk`):
+  - `core/authz/v0.10.0`: permissões com wildcards, papéis multi-tenant, `Gate`, `Policy` e middlewares `net/http`.
+  - `core/config/v0.10.0`: configuração em camadas (defaults → `.env` → env → banco por tenant) com redação de `Secret`.
+  - `runtime/router/v0.10.0`: roteador ergonômico sobre `http.ServeMux` com grupos aninhados, `Resource`, rotas nomeadas e helpers JSON.
+  - `infra/jobs/v0.10.0`: `Dispatcher`, `Chain` e `Batch` (`Then`/`Catch`/`Finally`) sobre `infra/queue`.
+
 ## [0.9.0] - 2027-01-01
 
 ### Added
-- 8 módulos de domínio multi-tenant *fail-closed* estilo Spatie em biblioteca padrão pura sobre `identity/` e `tenant/` (`go 1.27`, zero dependências externas, testes 100% offline com `-race`, `README.md` com Apoio, `docs/modules/` e referências na skill `go-sdk`):
+- 8 módulos de domínio multi-tenant *fail-closed* em biblioteca padrão pura sobre `identity/` e `tenant/` (`go 1.27`, zero dependências externas, testes 100% offline com `-race`, `README.md` com Apoio, `docs/modules/` e referências na skill `go-sdk`):
   - `modules/users/v0.9.0`: gestão de usuários, status, papéis e ponte `ToActor()`.
   - `modules/teams/v0.9.0`: equipes, papéis, proteção do último `owner` e convites com expiração.
   - `modules/activitylog/v0.9.0`: trilha de auditoria imutável com builder fluente, diff `Old`/`New` e captura automática de `identity.Actor`.
@@ -104,6 +116,6 @@ e este projeto adere ao [Versionamento Semântico](https://semver.org/lang/pt-BR
 ### Added
 - Bootstrap inicial do monorepo multi-módulo `github.com/promovaweb/go-sdk` (licença MIT, `Makefile`, `go.work`, `scripts/release.mjs`, CI multi-módulo).
 - Logo oficial do mascote Go Gopher com os óculos da Promovaweb (`brand/logo/gopher-promovaweb.png`).
-- `identity` (`github.com/promovaweb/go-sdk/identity`): modelo imutável de `Actor` e helpers de `context.Context` em stdlib pura.
-- `tenant` (`github.com/promovaweb/go-sdk/tenant`): contexto multi-tenant *fail-closed*, validação de ID e middleware `net/http` em stdlib pura.
-- `vault` (`github.com/promovaweb/go-sdk/vault`): cofre cifrado AES-256-GCM, rotação de chave mestra, `Mask()` e `settings.toml` extraídos e generalizados do Termfy Go.
+- `identity` (`github.com/promovaweb/go-sdk/core/identity`): modelo imutável de `Actor` e helpers de `context.Context` em stdlib pura.
+- `tenant` (`github.com/promovaweb/go-sdk/core/tenant`): contexto multi-tenant *fail-closed*, validação de ID e middleware `net/http` em stdlib pura.
+- `vault` (`github.com/promovaweb/go-sdk/core/vault`): cofre cifrado AES-256-GCM, rotação de chave mestra, `Mask()` e `settings.toml` extraídos e generalizados do Termfy Go.

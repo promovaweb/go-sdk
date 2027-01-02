@@ -13,10 +13,10 @@ import (
 	asaasmcp "github.com/promovaweb/go-sdk/connectors/asaas/mcp"
 	"github.com/promovaweb/go-sdk/connectors/hotmart"
 	hotmartmcp "github.com/promovaweb/go-sdk/connectors/hotmart/mcp"
-	sdkmcp "github.com/promovaweb/go-sdk/mcp"
-	"github.com/promovaweb/go-sdk/mcp/auth"
-	"github.com/promovaweb/go-sdk/mcp/httpserver"
-	"github.com/promovaweb/go-sdk/server"
+	sdkmcp "github.com/promovaweb/go-sdk/runtime/mcp"
+	"github.com/promovaweb/go-sdk/runtime/mcp/auth"
+	"github.com/promovaweb/go-sdk/runtime/mcp/httpserver"
+	"github.com/promovaweb/go-sdk/runtime/server"
 )
 
 // staticTokenVerifier validates a single demo bearer token for the /mcp endpoint.

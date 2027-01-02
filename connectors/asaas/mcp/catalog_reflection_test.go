@@ -11,8 +11,8 @@ import (
 
 	"github.com/promovaweb/go-sdk/connectors/asaas"
 	asaasmcp "github.com/promovaweb/go-sdk/connectors/asaas/mcp"
-	sdkmcp "github.com/promovaweb/go-sdk/mcp"
-	"github.com/promovaweb/go-sdk/mcp/mcptest"
+	sdkmcp "github.com/promovaweb/go-sdk/runtime/mcp"
+	"github.com/promovaweb/go-sdk/runtime/mcp/mcptest"
 )
 
 // discoverAsaasOperations inspects *asaas.Client via reflection across all 26

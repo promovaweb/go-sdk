@@ -1,16 +1,16 @@
 
 # Construir servidores MCP com `go-sdk/mcp`
 
-Um servidor MCP apoia-se em `github.com/promovaweb/go-sdk/mcp` (com persistência
-SQLite opcional em `github.com/promovaweb/go-sdk/mcp/store/sqlite`) e integra-se
+Um servidor MCP apoia-se em `github.com/promovaweb/go-sdk/runtime/mcp` (com persistência
+SQLite opcional em `github.com/promovaweb/go-sdk/runtime/mcp/store/sqlite`) e integra-se
 diretamente com `identity/` e `tenant/`. Nunca reescreva o que a fundação já
 entrega e nunca acople `mcp/` a Bubble Tea (`tui/`) ou Cobra (`cli/`).
 
 ## Instalação
 
 ```bash
-go get github.com/promovaweb/go-sdk/mcp
-go get github.com/promovaweb/go-sdk/mcp/store/sqlite
+go get github.com/promovaweb/go-sdk/runtime/mcp
+go get github.com/promovaweb/go-sdk/runtime/mcp/store/sqlite
 ```
 
 ## Capacidades da fundação
@@ -42,6 +42,6 @@ go get github.com/promovaweb/go-sdk/mcp/store/sqlite
 
 ## Verificação
 
-Teste cada ferramenta com `github.com/promovaweb/go-sdk/mcp/mcptest` cobrindo
+Teste cada ferramenta com `github.com/promovaweb/go-sdk/runtime/mcp/mcptest` cobrindo
 sucesso, permissão negada, prévia alterada, limites e casos hostis, garantindo
 `go test -race ./...` e `go vet ./...` 100% offline.

@@ -15,7 +15,7 @@ este projeto adota [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 ### Adicionado
 
 - Spec: `../pkgspec/0002-mcp-server.md`.
-- **Módulo `docsmcp` (`github.com/promovaweb/go-sdk/connectors/composio/google-docs/mcp`)** construído sobre `github.com/promovaweb/go-sdk/mcp` (`v0.3.1`).
+- **Módulo `docsmcp` (`github.com/promovaweb/go-sdk/connectors/composio/google-docs/mcp`)** construído sobre `github.com/promovaweb/go-sdk/runtime/mcp` (`v0.3.1`).
 - **Perfil padrão somente leitura**: contas, busca de documentos, leitura estruturada e em texto simples, índice final, metadados e permissões do Drive e leitura de valores e gráficos de planilhas vinculadas.
 - **Grupos opcionais e isolados com confirmação humana**: `write` (criar, copiar, acrescentar, inserir, substituir texto e criar aba), `overwrite` (`WithOverwrite()` para sobrescrever o corpo inteiro em Markdown) e `delete` (`WithDelete()` para excluir intervalo, aba, cabeçalho ou rodapé).
 - **Proteções e catálogo completo**: verificação de posse da conta conectada no Composio, verificação de ID em toda leitura por ID, mascaramento de segredos, marcação `sdkmcp.Untrusted`, `uncertain_outcome` sem repetição automática, `OperationCatalog()` e testes de contrato.

@@ -1,7 +1,7 @@
 
 # Usar `vault`
 
-O módulo `github.com/promovaweb/go-sdk/vault` armazena credenciais cifradas em
+O módulo `github.com/promovaweb/go-sdk/core/vault` armazena credenciais cifradas em
 disco com AES-256-GCM, gerencia a chave mestra (arquivo com permissão `0600` ou
 variável de ambiente), oferece rotação atômica de chave e leitura/escrita de
 `settings.toml`.
@@ -9,7 +9,7 @@ variável de ambiente), oferece rotação atômica de chave e leitura/escrita de
 ## Instalação
 
 ```bash
-go get github.com/promovaweb/go-sdk/vault
+go get github.com/promovaweb/go-sdk/core/vault
 ```
 
 ## Inicialização de caminhos e cofre
@@ -25,7 +25,7 @@ package main
 import (
 	"fmt"
 
-	"github.com/promovaweb/go-sdk/vault"
+	"github.com/promovaweb/go-sdk/core/vault"
 )
 
 func main() {

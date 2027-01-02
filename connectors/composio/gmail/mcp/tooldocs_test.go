@@ -8,8 +8,8 @@ import (
 
 	"github.com/promovaweb/go-sdk/connectors/composio"
 	gmailmcp "github.com/promovaweb/go-sdk/connectors/composio/gmail/mcp"
-	"github.com/promovaweb/go-sdk/mcp/mcptest"
-	"github.com/promovaweb/go-sdk/mcp/tooldocs"
+	"github.com/promovaweb/go-sdk/runtime/mcp/mcptest"
+	"github.com/promovaweb/go-sdk/runtime/mcp/tooldocs"
 )
 
 // TestToolDocsUpToDate validates mcp/docs/tools.pt.json against the real Gmail
