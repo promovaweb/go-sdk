@@ -11,6 +11,7 @@ use (
 	./connectors/asaas
 	./connectors/asaas/mcp
 	./connectors/brevo
+	./connectors/brevo/mcp
 	./connectors/chatwoot
 	./connectors/chatwoot/mcp
 	./connectors/clickup
@@ -52,10 +53,13 @@ use (
 	./connectors/composio/zoom
 	./connectors/composio/zoom/mcp
 	./connectors/eduzz
+	./connectors/eduzz/mcp
 	./connectors/herdr
+	./connectors/herdr/mcp
 	./connectors/hotmart
 	./connectors/hotmart/mcp
 	./connectors/hubspot
+	./connectors/hubspot/mcp
 	./connectors/mautic
 	./connectors/mautic/mcp
 	./connectors/n8n
@@ -65,6 +69,7 @@ use (
 	./connectors/supabase
 	./connectors/supabase/mcp
 	./connectors/todoist
+	./connectors/todoist/mcp
 	./core/authz
 	./core/brand
 	./core/scaffold
@@ -129,6 +134,12 @@ use (
 )
 
 replace (
+	github.com/promovaweb/go-sdk/connectors/brevo v0.23.0 => ./connectors/brevo
+	github.com/promovaweb/go-sdk/connectors/hubspot v0.23.0 => ./connectors/hubspot
+	github.com/promovaweb/go-sdk/connectors/todoist v0.23.0 => ./connectors/todoist
+	github.com/promovaweb/go-sdk/connectors/eduzz v0.23.0 => ./connectors/eduzz
+	github.com/promovaweb/go-sdk/connectors/herdr v0.23.0 => ./connectors/herdr
+	github.com/promovaweb/go-sdk/runtime/mcp v0.23.0 => ./runtime/mcp
 	github.com/promovaweb/go-sdk/connectors/supabase v0.22.0 => ./connectors/supabase
 	github.com/promovaweb/go-sdk/connectors/n8n v0.22.0 => ./connectors/n8n
 	github.com/promovaweb/go-sdk/connectors/mautic v0.22.0 => ./connectors/mautic
