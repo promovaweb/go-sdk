@@ -78,6 +78,9 @@ use (
 	./infra/db/driver/supabase
 	./infra/jobs
 	./infra/mail
+	./infra/mail/driver/resend
+	./infra/mail/driver/ses
+	./infra/mail/driver/mailersend
 	./infra/media
 	./infra/notify
 	./infra/queue
@@ -120,6 +123,7 @@ use (
 )
 
 replace (
+	github.com/promovaweb/go-sdk/infra/mail v0.20.0 => ./infra/mail
 	github.com/promovaweb/go-sdk/infra/csv v0.19.0 => ./infra/csv
 	github.com/promovaweb/go-sdk/core/tenant v0.18.0 => ./core/tenant
 	github.com/promovaweb/go-sdk/core/identity v0.18.0 => ./core/identity
