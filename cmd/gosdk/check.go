@@ -117,6 +117,11 @@ func runCheck(args []string, stdout io.Writer) error {
 
 	// Permanent CI guards: when catalog.json, llms.txt, or skills/go-sdk/SKILL.md exist in root,
 	// require 100% module coverage.
+	apiCatalogFile := filepath.Join(absRoot, "api-catalog.json")
+	if fileExists(apiCatalogFile) {
+		violations = append(violations, checkAPICatalogCoverage(apiCatalogFile, absRoot, mods)...)
+	}
+
 	catalogFile := filepath.Join(absRoot, "catalog.json")
 	if fileExists(catalogFile) {
 		violations = append(violations, checkCatalogCoverage(catalogFile, mods)...)
@@ -138,6 +143,42 @@ func runCheck(args []string, stdout io.Writer) error {
 
 	fmt.Fprintf(stdout, "OK: %d go.mod file(s) validated (go %s, zero replace directives, README.md present)\n", len(mods), requiredGoVersion)
 	return nil
+}
+
+func checkAPICatalogCoverage(apiCatalogFile, absRoot string, mods []goModInfo) []string {
+	raw, err := os.ReadFile(apiCatalogFile)
+	if err != nil {
+		return []string{fmt.Sprintf("api-catalog.json: cannot read: %v", err)}
+	}
+	var report struct {
+		Modules []struct {
+			Path string `json:"path"`
+		} `json:"modules"`
+	}
+	if err := json.Unmarshal(raw, &report); err != nil {
+		return []string{fmt.Sprintf("api-catalog.json: invalid JSON: %v", err)}
+	}
+
+	present := make(map[string]bool, len(report.Modules))
+	for _, m := range report.Modules {
+		present[filepath.ToSlash(strings.TrimSpace(m.Path))] = true
+	}
+
+	var violations []string
+	for _, m := range mods {
+		if !present[m.Path] {
+			violations = append(violations, fmt.Sprintf("api-catalog.json: missing module %q (run 'gosdk apidoc --write')", m.Path))
+		}
+		apiFile := "API.md"
+		if m.Path != "." {
+			apiFile = m.Path + "/API.md"
+		}
+		apiAbs := filepath.Join(filepath.Dir(m.FileAbsPath), "API.md")
+		if !fileExists(apiAbs) {
+			violations = append(violations, fmt.Sprintf("%s: missing API.md (run 'gosdk apidoc --write')", apiFile))
+		}
+	}
+	return violations
 }
 
 func checkCatalogCoverage(catalogFile string, mods []goModInfo) []string {

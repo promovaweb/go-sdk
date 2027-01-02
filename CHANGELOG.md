@@ -7,6 +7,19 @@ e este projeto adere ao [Versionamento Semântico](https://semver.org/lang/pt-BR
 
 ## [Unreleased]
 
+## [0.40.0] - 2027-01-02
+
+### Added
+- **Gerador AST de Referência Completa de API (Spec 0122 — `cmd/gosdk/v0.40.0`):**
+  - `gosdk apidoc --write`: analisa 100% da AST Go (`go/parser`, `go/ast`, `go/doc`) e gera `API.md` em **100% dos 168 módulos** com todos os pacotes, constantes, variáveis/erros, funções, tipos, campos com struct tags, construtores e métodos com parâmetros e retornos exatos.
+  - `api-catalog.json`: catálogo JSON 100% completo na raiz com toda a assinatura AST do SDK; `catalog.json` enriquecido com `api_doc_path` e contadores; `llms.txt` atualizado; trava permanente no `gosdk check`.
+- **5 novos módulos Go (total: 168 módulos sincronizados):**
+  - `ai/traces/v0.40.0` (Spec 0086): `PricingTable` em `int64` micro-cents, `TracedProvider` (chat/stream com TTFT), `ToolCallLog`, `GetUsageSummary` (média/P95/agrupamentos), `SQLStore` e `Migrations() fs.FS`.
+  - `ai/approvals/v0.40.0` (Spec 0087): inbox HITL persistente multi-tenant, políticas com wildcards (`PolicyAutoApprove`, `PolicyRequireApproval`, `PolicyDeny`), payload editável (`EditedArguments`), `runtime/events`, `ApprovalGate`, `SQLStore` e `Migrations() fs.FS`.
+  - `core/flags/v0.40.0` (Spec 0100): feature flags multi-tenant, kill switch, regras de segmentação, rollout determinístico SHA-256, ponte `WithEntitlementChecker`, middleware `RequireFlag`, `EvaluateAll`, `SQLStore` e `Migrations() fs.FS`.
+  - `core/id/v0.40.0` (Spec 0107): ULID monotônico Crockford Base32, UUIDv7 (RFC 9562) e `PrefixID` (`<prefix>_<ulid>`) em stdlib pura com JSON + `database/sql`.
+  - `core/markdown/v0.40.0` (Spec 0118): processador Markdown em stdlib pura com Frontmatter YAML, HTML anti-XSS + tabelas GFM + task lists, `ExtractTOC`, `ExtractLinks`, `ExtractCodeBlocks`, `PlainText`, `ReadingTime` e `ChunkByHeadings` para RAG.
+
 ## [0.39.0] - 2027-01-02
 
 ### Added

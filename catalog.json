@@ -1,19 +1,19 @@
 {
   "root": ".",
   "repository": "https://github.com/promovaweb/go-sdk",
-  "total": 163,
+  "total": 168,
   "counts": {
     "cmd": 1,
     "connector": 32,
     "connector-mcp": 32,
-    "foundation": 75,
+    "foundation": 80,
     "module": 23
   },
   "family_counts": {
-    "ai": 13,
+    "ai": 15,
     "cmd": 1,
     "connectors": 64,
-    "core": 11,
+    "core": 14,
     "examples": 1,
     "infra": 38,
     "modules": 23,
@@ -32,10 +32,16 @@
       "has_mcp": false,
       "has_migrations": false,
       "readme_path": "ai/README.md",
+      "api_doc_path": "ai/API.md",
       "doc_path": "docs/modules/ai.md",
       "skill_ref_path": "skills/go-sdk/references/ai.md",
       "github_url": "https://github.com/promovaweb/go-sdk/blob/main/ai/README.md",
-      "raw_readme_url": "https://raw.githubusercontent.com/promovaweb/go-sdk/main/ai/README.md"
+      "raw_readme_url": "https://raw.githubusercontent.com/promovaweb/go-sdk/main/ai/README.md",
+      "exported_packages": 1,
+      "exported_types": 21,
+      "exported_funcs": 12,
+      "exported_methods": 39,
+      "exported_vars": 5
     },
     {
       "path": "ai/agents",
@@ -49,10 +55,41 @@
       "has_mcp": false,
       "has_migrations": true,
       "readme_path": "ai/agents/README.md",
+      "api_doc_path": "ai/agents/API.md",
       "doc_path": "docs/modules/ai-agents.md",
       "skill_ref_path": "skills/go-sdk/references/ai-agents.md",
       "github_url": "https://github.com/promovaweb/go-sdk/blob/main/ai/agents/README.md",
-      "raw_readme_url": "https://raw.githubusercontent.com/promovaweb/go-sdk/main/ai/agents/README.md"
+      "raw_readme_url": "https://raw.githubusercontent.com/promovaweb/go-sdk/main/ai/agents/README.md",
+      "exported_packages": 1,
+      "exported_types": 30,
+      "exported_funcs": 19,
+      "exported_methods": 18,
+      "exported_consts": 4,
+      "exported_vars": 11
+    },
+    {
+      "path": "ai/approvals",
+      "import_path": "github.com/promovaweb/go-sdk/ai/approvals",
+      "module": "github.com/promovaweb/go-sdk/ai/approvals",
+      "go_version": "1.27",
+      "category": "foundation",
+      "family": "ai",
+      "stdlib_only": false,
+      "summary": "O pacote `approvals` (`github.com/promovaweb/go-sdk/ai/approvals`) implementa uma fila persistente de aprovação humana (*human-in-the-loop*, HITL) para ações sensíveis executadas por agentes de IA em Go. Ele é m...",
+      "has_mcp": false,
+      "has_migrations": true,
+      "readme_path": "ai/approvals/README.md",
+      "api_doc_path": "ai/approvals/API.md",
+      "doc_path": "docs/modules/ai-approvals.md",
+      "skill_ref_path": "skills/go-sdk/references/ai-approvals.md",
+      "github_url": "https://github.com/promovaweb/go-sdk/blob/main/ai/approvals/README.md",
+      "raw_readme_url": "https://raw.githubusercontent.com/promovaweb/go-sdk/main/ai/approvals/README.md",
+      "exported_packages": 1,
+      "exported_types": 13,
+      "exported_funcs": 11,
+      "exported_methods": 29,
+      "exported_consts": 5,
+      "exported_vars": 6
     },
     {
       "path": "ai/filesearch/gemini",
@@ -66,10 +103,17 @@
       "has_mcp": false,
       "has_migrations": false,
       "readme_path": "ai/filesearch/gemini/README.md",
+      "api_doc_path": "ai/filesearch/gemini/API.md",
       "doc_path": "docs/modules/ai-filesearch-gemini.md",
       "skill_ref_path": "skills/go-sdk/references/ai-filesearch-gemini.md",
       "github_url": "https://github.com/promovaweb/go-sdk/blob/main/ai/filesearch/gemini/README.md",
-      "raw_readme_url": "https://raw.githubusercontent.com/promovaweb/go-sdk/main/ai/filesearch/gemini/README.md"
+      "raw_readme_url": "https://raw.githubusercontent.com/promovaweb/go-sdk/main/ai/filesearch/gemini/README.md",
+      "exported_packages": 1,
+      "exported_types": 17,
+      "exported_funcs": 5,
+      "exported_methods": 21,
+      "exported_consts": 3,
+      "exported_vars": 5
     },
     {
       "path": "ai/guardrails",
@@ -83,10 +127,17 @@
       "has_mcp": false,
       "has_migrations": false,
       "readme_path": "ai/guardrails/README.md",
+      "api_doc_path": "ai/guardrails/API.md",
       "doc_path": "docs/modules/ai-guardrails.md",
       "skill_ref_path": "skills/go-sdk/references/ai-guardrails.md",
       "github_url": "https://github.com/promovaweb/go-sdk/blob/main/ai/guardrails/README.md",
-      "raw_readme_url": "https://raw.githubusercontent.com/promovaweb/go-sdk/main/ai/guardrails/README.md"
+      "raw_readme_url": "https://raw.githubusercontent.com/promovaweb/go-sdk/main/ai/guardrails/README.md",
+      "exported_packages": 1,
+      "exported_types": 19,
+      "exported_funcs": 20,
+      "exported_methods": 18,
+      "exported_consts": 1,
+      "exported_vars": 3
     },
     {
       "path": "ai/media",
@@ -100,10 +151,17 @@
       "has_mcp": false,
       "has_migrations": false,
       "readme_path": "ai/media/README.md",
+      "api_doc_path": "ai/media/API.md",
       "doc_path": "docs/modules/ai-media.md",
       "skill_ref_path": "skills/go-sdk/references/ai-media.md",
       "github_url": "https://github.com/promovaweb/go-sdk/blob/main/ai/media/README.md",
-      "raw_readme_url": "https://raw.githubusercontent.com/promovaweb/go-sdk/main/ai/media/README.md"
+      "raw_readme_url": "https://raw.githubusercontent.com/promovaweb/go-sdk/main/ai/media/README.md",
+      "exported_packages": 1,
+      "exported_types": 19,
+      "exported_funcs": 3,
+      "exported_methods": 38,
+      "exported_consts": 1,
+      "exported_vars": 6
     },
     {
       "path": "ai/memory",
@@ -117,10 +175,16 @@
       "has_mcp": false,
       "has_migrations": true,
       "readme_path": "ai/memory/README.md",
+      "api_doc_path": "ai/memory/API.md",
       "doc_path": "docs/modules/ai-memory.md",
       "skill_ref_path": "skills/go-sdk/references/ai-memory.md",
       "github_url": "https://github.com/promovaweb/go-sdk/blob/main/ai/memory/README.md",
-      "raw_readme_url": "https://raw.githubusercontent.com/promovaweb/go-sdk/main/ai/memory/README.md"
+      "raw_readme_url": "https://raw.githubusercontent.com/promovaweb/go-sdk/main/ai/memory/README.md",
+      "exported_packages": 1,
+      "exported_types": 14,
+      "exported_funcs": 9,
+      "exported_methods": 35,
+      "exported_vars": 4
     },
     {
       "path": "ai/prompts",
@@ -134,10 +198,16 @@
       "has_mcp": false,
       "has_migrations": true,
       "readme_path": "ai/prompts/README.md",
+      "api_doc_path": "ai/prompts/API.md",
       "doc_path": "docs/modules/ai-prompts.md",
       "skill_ref_path": "skills/go-sdk/references/ai-prompts.md",
       "github_url": "https://github.com/promovaweb/go-sdk/blob/main/ai/prompts/README.md",
-      "raw_readme_url": "https://raw.githubusercontent.com/promovaweb/go-sdk/main/ai/prompts/README.md"
+      "raw_readme_url": "https://raw.githubusercontent.com/promovaweb/go-sdk/main/ai/prompts/README.md",
+      "exported_packages": 1,
+      "exported_types": 17,
+      "exported_funcs": 7,
+      "exported_methods": 59,
+      "exported_vars": 6
     },
     {
       "path": "ai/provider/anthropic",
@@ -151,10 +221,17 @@
       "has_mcp": false,
       "has_migrations": false,
       "readme_path": "ai/provider/anthropic/README.md",
+      "api_doc_path": "ai/provider/anthropic/API.md",
       "doc_path": "docs/modules/ai-anthropic.md",
       "skill_ref_path": "skills/go-sdk/references/ai-anthropic.md",
       "github_url": "https://github.com/promovaweb/go-sdk/blob/main/ai/provider/anthropic/README.md",
-      "raw_readme_url": "https://raw.githubusercontent.com/promovaweb/go-sdk/main/ai/provider/anthropic/README.md"
+      "raw_readme_url": "https://raw.githubusercontent.com/promovaweb/go-sdk/main/ai/provider/anthropic/README.md",
+      "exported_packages": 1,
+      "exported_types": 3,
+      "exported_funcs": 7,
+      "exported_methods": 3,
+      "exported_consts": 5,
+      "exported_vars": 2
     },
     {
       "path": "ai/provider/gemini",
@@ -168,10 +245,17 @@
       "has_mcp": false,
       "has_migrations": false,
       "readme_path": "ai/provider/gemini/README.md",
+      "api_doc_path": "ai/provider/gemini/API.md",
       "doc_path": "docs/modules/ai-gemini.md",
       "skill_ref_path": "skills/go-sdk/references/ai-gemini.md",
       "github_url": "https://github.com/promovaweb/go-sdk/blob/main/ai/provider/gemini/README.md",
-      "raw_readme_url": "https://raw.githubusercontent.com/promovaweb/go-sdk/main/ai/provider/gemini/README.md"
+      "raw_readme_url": "https://raw.githubusercontent.com/promovaweb/go-sdk/main/ai/provider/gemini/README.md",
+      "exported_packages": 1,
+      "exported_types": 3,
+      "exported_funcs": 5,
+      "exported_methods": 4,
+      "exported_consts": 3,
+      "exported_vars": 3
     },
     {
       "path": "ai/provider/ollama",
@@ -185,10 +269,17 @@
       "has_mcp": false,
       "has_migrations": false,
       "readme_path": "ai/provider/ollama/README.md",
+      "api_doc_path": "ai/provider/ollama/API.md",
       "doc_path": "docs/modules/ai-ollama.md",
       "skill_ref_path": "skills/go-sdk/references/ai-ollama.md",
       "github_url": "https://github.com/promovaweb/go-sdk/blob/main/ai/provider/ollama/README.md",
-      "raw_readme_url": "https://raw.githubusercontent.com/promovaweb/go-sdk/main/ai/provider/ollama/README.md"
+      "raw_readme_url": "https://raw.githubusercontent.com/promovaweb/go-sdk/main/ai/provider/ollama/README.md",
+      "exported_packages": 1,
+      "exported_types": 3,
+      "exported_funcs": 4,
+      "exported_methods": 4,
+      "exported_consts": 3,
+      "exported_vars": 2
     },
     {
       "path": "ai/provider/openai",
@@ -202,9 +293,16 @@
       "has_mcp": false,
       "has_migrations": false,
       "readme_path": "ai/provider/openai/README.md",
+      "api_doc_path": "ai/provider/openai/API.md",
       "doc_path": "docs/modules/ai-openai.md",
       "github_url": "https://github.com/promovaweb/go-sdk/blob/main/ai/provider/openai/README.md",
-      "raw_readme_url": "https://raw.githubusercontent.com/promovaweb/go-sdk/main/ai/provider/openai/README.md"
+      "raw_readme_url": "https://raw.githubusercontent.com/promovaweb/go-sdk/main/ai/provider/openai/README.md",
+      "exported_packages": 1,
+      "exported_types": 4,
+      "exported_funcs": 2,
+      "exported_methods": 7,
+      "exported_consts": 2,
+      "exported_vars": 3
     },
     {
       "path": "ai/provider/opencode",
@@ -218,9 +316,15 @@
       "has_mcp": false,
       "has_migrations": false,
       "readme_path": "ai/provider/opencode/README.md",
+      "api_doc_path": "ai/provider/opencode/API.md",
       "doc_path": "docs/modules/ai-opencode.md",
       "github_url": "https://github.com/promovaweb/go-sdk/blob/main/ai/provider/opencode/README.md",
-      "raw_readme_url": "https://raw.githubusercontent.com/promovaweb/go-sdk/main/ai/provider/opencode/README.md"
+      "raw_readme_url": "https://raw.githubusercontent.com/promovaweb/go-sdk/main/ai/provider/opencode/README.md",
+      "exported_packages": 1,
+      "exported_types": 7,
+      "exported_funcs": 23,
+      "exported_methods": 7,
+      "exported_consts": 4
     },
     {
       "path": "ai/provider/openrouter",
@@ -234,9 +338,39 @@
       "has_mcp": false,
       "has_migrations": false,
       "readme_path": "ai/provider/openrouter/README.md",
+      "api_doc_path": "ai/provider/openrouter/API.md",
       "doc_path": "docs/modules/ai-openrouter.md",
       "github_url": "https://github.com/promovaweb/go-sdk/blob/main/ai/provider/openrouter/README.md",
-      "raw_readme_url": "https://raw.githubusercontent.com/promovaweb/go-sdk/main/ai/provider/openrouter/README.md"
+      "raw_readme_url": "https://raw.githubusercontent.com/promovaweb/go-sdk/main/ai/provider/openrouter/README.md",
+      "exported_packages": 1,
+      "exported_types": 6,
+      "exported_funcs": 2,
+      "exported_methods": 8,
+      "exported_consts": 2,
+      "exported_vars": 2
+    },
+    {
+      "path": "ai/traces",
+      "import_path": "github.com/promovaweb/go-sdk/ai/traces",
+      "module": "github.com/promovaweb/go-sdk/ai/traces",
+      "go_version": "1.27",
+      "category": "foundation",
+      "family": "ai",
+      "stdlib_only": false,
+      "summary": "O pacote `traces` (`github.com/promovaweb/go-sdk/ai/traces`) fornece observabilidade multi-tenant *fail-closed* para chamadas de modelos de linguagem em Go. Ele combina middleware sobre `ai.Provider` e `ai.StreamProvi...",
+      "has_mcp": false,
+      "has_migrations": true,
+      "readme_path": "ai/traces/README.md",
+      "api_doc_path": "ai/traces/API.md",
+      "doc_path": "docs/modules/ai-traces.md",
+      "skill_ref_path": "skills/go-sdk/references/ai-traces.md",
+      "github_url": "https://github.com/promovaweb/go-sdk/blob/main/ai/traces/README.md",
+      "raw_readme_url": "https://raw.githubusercontent.com/promovaweb/go-sdk/main/ai/traces/README.md",
+      "exported_packages": 1,
+      "exported_types": 21,
+      "exported_funcs": 16,
+      "exported_methods": 23,
+      "exported_vars": 4
     },
     {
       "path": "core/authz",
@@ -250,10 +384,16 @@
       "has_mcp": false,
       "has_migrations": false,
       "readme_path": "core/authz/README.md",
+      "api_doc_path": "core/authz/API.md",
       "doc_path": "docs/modules/authz.md",
       "skill_ref_path": "skills/go-sdk/references/authz.md",
       "github_url": "https://github.com/promovaweb/go-sdk/blob/main/core/authz/README.md",
-      "raw_readme_url": "https://raw.githubusercontent.com/promovaweb/go-sdk/main/core/authz/README.md"
+      "raw_readme_url": "https://raw.githubusercontent.com/promovaweb/go-sdk/main/core/authz/README.md",
+      "exported_packages": 1,
+      "exported_types": 21,
+      "exported_funcs": 19,
+      "exported_methods": 29,
+      "exported_vars": 6
     },
     {
       "path": "core/brand",
@@ -267,10 +407,16 @@
       "has_mcp": false,
       "has_migrations": false,
       "readme_path": "core/brand/README.md",
+      "api_doc_path": "core/brand/API.md",
       "doc_path": "docs/modules/brand.md",
       "skill_ref_path": "skills/go-sdk/references/brand.md",
       "github_url": "https://github.com/promovaweb/go-sdk/blob/main/core/brand/README.md",
-      "raw_readme_url": "https://raw.githubusercontent.com/promovaweb/go-sdk/main/core/brand/README.md"
+      "raw_readme_url": "https://raw.githubusercontent.com/promovaweb/go-sdk/main/core/brand/README.md",
+      "exported_packages": 1,
+      "exported_types": 7,
+      "exported_funcs": 5,
+      "exported_methods": 5,
+      "exported_vars": 1
     },
     {
       "path": "core/collections",
@@ -284,10 +430,15 @@
       "has_mcp": false,
       "has_migrations": false,
       "readme_path": "core/collections/README.md",
+      "api_doc_path": "core/collections/API.md",
       "doc_path": "docs/modules/collections.md",
       "skill_ref_path": "skills/go-sdk/references/collections.md",
       "github_url": "https://github.com/promovaweb/go-sdk/blob/main/core/collections/README.md",
-      "raw_readme_url": "https://raw.githubusercontent.com/promovaweb/go-sdk/main/core/collections/README.md"
+      "raw_readme_url": "https://raw.githubusercontent.com/promovaweb/go-sdk/main/core/collections/README.md",
+      "exported_packages": 1,
+      "exported_types": 11,
+      "exported_funcs": 16,
+      "exported_methods": 88
     },
     {
       "path": "core/config",
@@ -301,10 +452,17 @@
       "has_mcp": false,
       "has_migrations": false,
       "readme_path": "core/config/README.md",
+      "api_doc_path": "core/config/API.md",
       "doc_path": "docs/modules/config.md",
       "skill_ref_path": "skills/go-sdk/references/config.md",
       "github_url": "https://github.com/promovaweb/go-sdk/blob/main/core/config/README.md",
-      "raw_readme_url": "https://raw.githubusercontent.com/promovaweb/go-sdk/main/core/config/README.md"
+      "raw_readme_url": "https://raw.githubusercontent.com/promovaweb/go-sdk/main/core/config/README.md",
+      "exported_packages": 1,
+      "exported_types": 7,
+      "exported_funcs": 11,
+      "exported_methods": 18,
+      "exported_consts": 2,
+      "exported_vars": 5
     },
     {
       "path": "core/doctor",
@@ -318,10 +476,62 @@
       "has_mcp": false,
       "has_migrations": false,
       "readme_path": "core/doctor/README.md",
+      "api_doc_path": "core/doctor/API.md",
       "doc_path": "docs/modules/doctor.md",
       "skill_ref_path": "skills/go-sdk/references/doctor.md",
       "github_url": "https://github.com/promovaweb/go-sdk/blob/main/core/doctor/README.md",
-      "raw_readme_url": "https://raw.githubusercontent.com/promovaweb/go-sdk/main/core/doctor/README.md"
+      "raw_readme_url": "https://raw.githubusercontent.com/promovaweb/go-sdk/main/core/doctor/README.md",
+      "exported_packages": 1,
+      "exported_types": 11,
+      "exported_funcs": 8,
+      "exported_methods": 16
+    },
+    {
+      "path": "core/flags",
+      "import_path": "github.com/promovaweb/go-sdk/core/flags",
+      "module": "github.com/promovaweb/go-sdk/core/flags",
+      "go_version": "1.27",
+      "category": "foundation",
+      "family": "core",
+      "stdlib_only": false,
+      "summary": "O pacote `flags` (`github.com/promovaweb/go-sdk/core/flags`) implementa feature flags, rollouts graduais e segmentação multi-tenant *fail-closed* para aplicações Go. Ele é construído sobre `core/tenant` (isolame...",
+      "has_mcp": false,
+      "has_migrations": true,
+      "readme_path": "core/flags/README.md",
+      "api_doc_path": "core/flags/API.md",
+      "doc_path": "docs/modules/flags.md",
+      "skill_ref_path": "skills/go-sdk/references/flags.md",
+      "github_url": "https://github.com/promovaweb/go-sdk/blob/main/core/flags/README.md",
+      "raw_readme_url": "https://raw.githubusercontent.com/promovaweb/go-sdk/main/core/flags/README.md",
+      "exported_packages": 1,
+      "exported_types": 16,
+      "exported_funcs": 9,
+      "exported_methods": 21,
+      "exported_consts": 1,
+      "exported_vars": 3
+    },
+    {
+      "path": "core/id",
+      "import_path": "github.com/promovaweb/go-sdk/core/id",
+      "module": "github.com/promovaweb/go-sdk/core/id",
+      "go_version": "1.27",
+      "category": "foundation",
+      "family": "core",
+      "stdlib_only": true,
+      "summary": "O pacote `id` (`github.com/promovaweb/go-sdk/core/id`) fornece geração, validação e serialização de identificadores ordenáveis por tempo para APIs e bancos de dados, escrito 100% com a biblioteca padrão do Go...",
+      "has_mcp": false,
+      "has_migrations": false,
+      "readme_path": "core/id/README.md",
+      "api_doc_path": "core/id/API.md",
+      "doc_path": "docs/modules/id.md",
+      "skill_ref_path": "skills/go-sdk/references/id.md",
+      "github_url": "https://github.com/promovaweb/go-sdk/blob/main/core/id/README.md",
+      "raw_readme_url": "https://raw.githubusercontent.com/promovaweb/go-sdk/main/core/id/README.md",
+      "exported_packages": 1,
+      "exported_types": 4,
+      "exported_funcs": 14,
+      "exported_methods": 34,
+      "exported_vars": 6
     },
     {
       "path": "core/identity",
@@ -335,9 +545,35 @@
       "has_mcp": false,
       "has_migrations": false,
       "readme_path": "core/identity/README.md",
+      "api_doc_path": "core/identity/API.md",
       "doc_path": "docs/modules/identity.md",
       "github_url": "https://github.com/promovaweb/go-sdk/blob/main/core/identity/README.md",
-      "raw_readme_url": "https://raw.githubusercontent.com/promovaweb/go-sdk/main/core/identity/README.md"
+      "raw_readme_url": "https://raw.githubusercontent.com/promovaweb/go-sdk/main/core/identity/README.md",
+      "exported_packages": 1,
+      "exported_types": 2,
+      "exported_funcs": 4,
+      "exported_methods": 5
+    },
+    {
+      "path": "core/markdown",
+      "import_path": "github.com/promovaweb/go-sdk/core/markdown",
+      "module": "github.com/promovaweb/go-sdk/core/markdown",
+      "go_version": "1.27",
+      "category": "foundation",
+      "family": "core",
+      "stdlib_only": true,
+      "summary": "O pacote `markdown` (`github.com/promovaweb/go-sdk/core/markdown`) oferece parsing de frontmatter YAML simples, renderização HTML segura (*fail-closed* contra XSS), extração estruturada (`TOC`, links, blocos de c�...",
+      "has_mcp": false,
+      "has_migrations": false,
+      "readme_path": "core/markdown/README.md",
+      "api_doc_path": "core/markdown/API.md",
+      "doc_path": "docs/modules/markdown.md",
+      "skill_ref_path": "skills/go-sdk/references/markdown.md",
+      "github_url": "https://github.com/promovaweb/go-sdk/blob/main/core/markdown/README.md",
+      "raw_readme_url": "https://raw.githubusercontent.com/promovaweb/go-sdk/main/core/markdown/README.md",
+      "exported_packages": 1,
+      "exported_types": 7,
+      "exported_funcs": 13
     },
     {
       "path": "core/scaffold",
@@ -351,10 +587,17 @@
       "has_mcp": false,
       "has_migrations": false,
       "readme_path": "core/scaffold/README.md",
+      "api_doc_path": "core/scaffold/API.md",
       "doc_path": "docs/modules/scaffold.md",
       "skill_ref_path": "skills/go-sdk/references/scaffold.md",
       "github_url": "https://github.com/promovaweb/go-sdk/blob/main/core/scaffold/README.md",
-      "raw_readme_url": "https://raw.githubusercontent.com/promovaweb/go-sdk/main/core/scaffold/README.md"
+      "raw_readme_url": "https://raw.githubusercontent.com/promovaweb/go-sdk/main/core/scaffold/README.md",
+      "exported_packages": 1,
+      "exported_types": 8,
+      "exported_funcs": 12,
+      "exported_methods": 3,
+      "exported_consts": 3,
+      "exported_vars": 4
     },
     {
       "path": "core/slug",
@@ -368,10 +611,17 @@
       "has_mcp": false,
       "has_migrations": false,
       "readme_path": "core/slug/README.md",
+      "api_doc_path": "core/slug/API.md",
       "doc_path": "docs/modules/slug.md",
       "skill_ref_path": "skills/go-sdk/references/slug.md",
       "github_url": "https://github.com/promovaweb/go-sdk/blob/main/core/slug/README.md",
-      "raw_readme_url": "https://raw.githubusercontent.com/promovaweb/go-sdk/main/core/slug/README.md"
+      "raw_readme_url": "https://raw.githubusercontent.com/promovaweb/go-sdk/main/core/slug/README.md",
+      "exported_packages": 1,
+      "exported_types": 12,
+      "exported_funcs": 24,
+      "exported_methods": 8,
+      "exported_consts": 1,
+      "exported_vars": 5
     },
     {
       "path": "core/spec",
@@ -385,10 +635,17 @@
       "has_mcp": false,
       "has_migrations": false,
       "readme_path": "core/spec/README.md",
+      "api_doc_path": "core/spec/API.md",
       "doc_path": "docs/modules/spec.md",
       "skill_ref_path": "skills/go-sdk/references/spec.md",
       "github_url": "https://github.com/promovaweb/go-sdk/blob/main/core/spec/README.md",
-      "raw_readme_url": "https://raw.githubusercontent.com/promovaweb/go-sdk/main/core/spec/README.md"
+      "raw_readme_url": "https://raw.githubusercontent.com/promovaweb/go-sdk/main/core/spec/README.md",
+      "exported_packages": 1,
+      "exported_types": 4,
+      "exported_funcs": 5,
+      "exported_methods": 1,
+      "exported_consts": 5,
+      "exported_vars": 4
     },
     {
       "path": "core/tenant",
@@ -402,9 +659,16 @@
       "has_mcp": false,
       "has_migrations": false,
       "readme_path": "core/tenant/README.md",
+      "api_doc_path": "core/tenant/API.md",
       "doc_path": "docs/modules/tenant.md",
       "github_url": "https://github.com/promovaweb/go-sdk/blob/main/core/tenant/README.md",
-      "raw_readme_url": "https://raw.githubusercontent.com/promovaweb/go-sdk/main/core/tenant/README.md"
+      "raw_readme_url": "https://raw.githubusercontent.com/promovaweb/go-sdk/main/core/tenant/README.md",
+      "exported_packages": 1,
+      "exported_types": 4,
+      "exported_funcs": 10,
+      "exported_methods": 2,
+      "exported_consts": 2,
+      "exported_vars": 2
     },
     {
       "path": "core/vault",
@@ -418,10 +682,17 @@
       "has_mcp": false,
       "has_migrations": false,
       "readme_path": "core/vault/README.md",
+      "api_doc_path": "core/vault/API.md",
       "doc_path": "docs/modules/vault.md",
       "skill_ref_path": "skills/go-sdk/references/vault.md",
       "github_url": "https://github.com/promovaweb/go-sdk/blob/main/core/vault/README.md",
-      "raw_readme_url": "https://raw.githubusercontent.com/promovaweb/go-sdk/main/core/vault/README.md"
+      "raw_readme_url": "https://raw.githubusercontent.com/promovaweb/go-sdk/main/core/vault/README.md",
+      "exported_packages": 1,
+      "exported_types": 13,
+      "exported_funcs": 22,
+      "exported_methods": 40,
+      "exported_consts": 2,
+      "exported_vars": 12
     },
     {
       "path": "examples",
@@ -435,8 +706,10 @@
       "has_mcp": false,
       "has_migrations": false,
       "readme_path": "examples/README.md",
+      "api_doc_path": "examples/API.md",
       "github_url": "https://github.com/promovaweb/go-sdk/blob/main/examples/README.md",
-      "raw_readme_url": "https://raw.githubusercontent.com/promovaweb/go-sdk/main/examples/README.md"
+      "raw_readme_url": "https://raw.githubusercontent.com/promovaweb/go-sdk/main/examples/README.md",
+      "exported_packages": 2
     },
     {
       "path": "infra/cache",
@@ -450,10 +723,16 @@
       "has_mcp": false,
       "has_migrations": false,
       "readme_path": "infra/cache/README.md",
+      "api_doc_path": "infra/cache/API.md",
       "doc_path": "docs/modules/cache.md",
       "skill_ref_path": "skills/go-sdk/references/cache.md",
       "github_url": "https://github.com/promovaweb/go-sdk/blob/main/infra/cache/README.md",
-      "raw_readme_url": "https://raw.githubusercontent.com/promovaweb/go-sdk/main/infra/cache/README.md"
+      "raw_readme_url": "https://raw.githubusercontent.com/promovaweb/go-sdk/main/infra/cache/README.md",
+      "exported_packages": 1,
+      "exported_types": 5,
+      "exported_funcs": 8,
+      "exported_methods": 13,
+      "exported_vars": 3
     },
     {
       "path": "infra/cache/store/cloudflare",
@@ -467,9 +746,16 @@
       "has_mcp": false,
       "has_migrations": false,
       "readme_path": "infra/cache/store/cloudflare/README.md",
+      "api_doc_path": "infra/cache/store/cloudflare/API.md",
       "doc_path": "docs/modules/cache-cloudflare.md",
       "github_url": "https://github.com/promovaweb/go-sdk/blob/main/infra/cache/store/cloudflare/README.md",
-      "raw_readme_url": "https://raw.githubusercontent.com/promovaweb/go-sdk/main/infra/cache/store/cloudflare/README.md"
+      "raw_readme_url": "https://raw.githubusercontent.com/promovaweb/go-sdk/main/infra/cache/store/cloudflare/README.md",
+      "exported_packages": 1,
+      "exported_types": 4,
+      "exported_funcs": 4,
+      "exported_methods": 6,
+      "exported_consts": 2,
+      "exported_vars": 3
     },
     {
       "path": "infra/csv",
@@ -483,10 +769,15 @@
       "has_mcp": false,
       "has_migrations": false,
       "readme_path": "infra/csv/README.md",
+      "api_doc_path": "infra/csv/API.md",
       "doc_path": "docs/modules/csv.md",
       "skill_ref_path": "skills/go-sdk/references/csv.md",
       "github_url": "https://github.com/promovaweb/go-sdk/blob/main/infra/csv/README.md",
-      "raw_readme_url": "https://raw.githubusercontent.com/promovaweb/go-sdk/main/infra/csv/README.md"
+      "raw_readme_url": "https://raw.githubusercontent.com/promovaweb/go-sdk/main/infra/csv/README.md",
+      "exported_packages": 1,
+      "exported_types": 5,
+      "exported_funcs": 4,
+      "exported_methods": 4
     },
     {
       "path": "infra/db",
@@ -500,10 +791,17 @@
       "has_mcp": false,
       "has_migrations": false,
       "readme_path": "infra/db/README.md",
+      "api_doc_path": "infra/db/API.md",
       "doc_path": "docs/modules/db.md",
       "skill_ref_path": "skills/go-sdk/references/db.md",
       "github_url": "https://github.com/promovaweb/go-sdk/blob/main/infra/db/README.md",
-      "raw_readme_url": "https://raw.githubusercontent.com/promovaweb/go-sdk/main/infra/db/README.md"
+      "raw_readme_url": "https://raw.githubusercontent.com/promovaweb/go-sdk/main/infra/db/README.md",
+      "exported_packages": 1,
+      "exported_types": 5,
+      "exported_funcs": 8,
+      "exported_methods": 8,
+      "exported_consts": 1,
+      "exported_vars": 11
     },
     {
       "path": "infra/db/driver/cloudflare",
@@ -517,9 +815,16 @@
       "has_mcp": false,
       "has_migrations": false,
       "readme_path": "infra/db/driver/cloudflare/README.md",
+      "api_doc_path": "infra/db/driver/cloudflare/API.md",
       "doc_path": "docs/modules/db-cloudflare.md",
       "github_url": "https://github.com/promovaweb/go-sdk/blob/main/infra/db/driver/cloudflare/README.md",
-      "raw_readme_url": "https://raw.githubusercontent.com/promovaweb/go-sdk/main/infra/db/driver/cloudflare/README.md"
+      "raw_readme_url": "https://raw.githubusercontent.com/promovaweb/go-sdk/main/infra/db/driver/cloudflare/README.md",
+      "exported_packages": 1,
+      "exported_types": 8,
+      "exported_funcs": 3,
+      "exported_methods": 17,
+      "exported_consts": 1,
+      "exported_vars": 4
     },
     {
       "path": "infra/db/driver/supabase",
@@ -533,9 +838,15 @@
       "has_mcp": false,
       "has_migrations": false,
       "readme_path": "infra/db/driver/supabase/README.md",
+      "api_doc_path": "infra/db/driver/supabase/API.md",
       "doc_path": "docs/modules/db-supabase.md",
       "github_url": "https://github.com/promovaweb/go-sdk/blob/main/infra/db/driver/supabase/README.md",
-      "raw_readme_url": "https://raw.githubusercontent.com/promovaweb/go-sdk/main/infra/db/driver/supabase/README.md"
+      "raw_readme_url": "https://raw.githubusercontent.com/promovaweb/go-sdk/main/infra/db/driver/supabase/README.md",
+      "exported_packages": 1,
+      "exported_types": 7,
+      "exported_funcs": 6,
+      "exported_methods": 20,
+      "exported_vars": 11
     },
     {
       "path": "infra/jobs",
@@ -549,10 +860,17 @@
       "has_mcp": false,
       "has_migrations": false,
       "readme_path": "infra/jobs/README.md",
+      "api_doc_path": "infra/jobs/API.md",
       "doc_path": "docs/modules/jobs.md",
       "skill_ref_path": "skills/go-sdk/references/jobs.md",
       "github_url": "https://github.com/promovaweb/go-sdk/blob/main/infra/jobs/README.md",
-      "raw_readme_url": "https://raw.githubusercontent.com/promovaweb/go-sdk/main/infra/jobs/README.md"
+      "raw_readme_url": "https://raw.githubusercontent.com/promovaweb/go-sdk/main/infra/jobs/README.md",
+      "exported_packages": 1,
+      "exported_types": 12,
+      "exported_funcs": 10,
+      "exported_methods": 46,
+      "exported_consts": 4,
+      "exported_vars": 10
     },
     {
       "path": "infra/mail",
@@ -566,10 +884,16 @@
       "has_mcp": false,
       "has_migrations": false,
       "readme_path": "infra/mail/README.md",
+      "api_doc_path": "infra/mail/API.md",
       "doc_path": "docs/modules/mail.md",
       "skill_ref_path": "skills/go-sdk/references/mail.md",
       "github_url": "https://github.com/promovaweb/go-sdk/blob/main/infra/mail/README.md",
-      "raw_readme_url": "https://raw.githubusercontent.com/promovaweb/go-sdk/main/infra/mail/README.md"
+      "raw_readme_url": "https://raw.githubusercontent.com/promovaweb/go-sdk/main/infra/mail/README.md",
+      "exported_packages": 1,
+      "exported_types": 9,
+      "exported_funcs": 4,
+      "exported_methods": 13,
+      "exported_vars": 10
     },
     {
       "path": "infra/mail/driver/mailersend",
@@ -583,9 +907,16 @@
       "has_mcp": false,
       "has_migrations": false,
       "readme_path": "infra/mail/driver/mailersend/README.md",
+      "api_doc_path": "infra/mail/driver/mailersend/API.md",
       "doc_path": "docs/modules/mail-mailersend.md",
       "github_url": "https://github.com/promovaweb/go-sdk/blob/main/infra/mail/driver/mailersend/README.md",
-      "raw_readme_url": "https://raw.githubusercontent.com/promovaweb/go-sdk/main/infra/mail/driver/mailersend/README.md"
+      "raw_readme_url": "https://raw.githubusercontent.com/promovaweb/go-sdk/main/infra/mail/driver/mailersend/README.md",
+      "exported_packages": 1,
+      "exported_types": 4,
+      "exported_funcs": 5,
+      "exported_methods": 2,
+      "exported_consts": 2,
+      "exported_vars": 3
     },
     {
       "path": "infra/mail/driver/resend",
@@ -599,9 +930,16 @@
       "has_mcp": false,
       "has_migrations": false,
       "readme_path": "infra/mail/driver/resend/README.md",
+      "api_doc_path": "infra/mail/driver/resend/API.md",
       "doc_path": "docs/modules/mail-resend.md",
       "github_url": "https://github.com/promovaweb/go-sdk/blob/main/infra/mail/driver/resend/README.md",
-      "raw_readme_url": "https://raw.githubusercontent.com/promovaweb/go-sdk/main/infra/mail/driver/resend/README.md"
+      "raw_readme_url": "https://raw.githubusercontent.com/promovaweb/go-sdk/main/infra/mail/driver/resend/README.md",
+      "exported_packages": 1,
+      "exported_types": 4,
+      "exported_funcs": 6,
+      "exported_methods": 2,
+      "exported_consts": 1,
+      "exported_vars": 2
     },
     {
       "path": "infra/mail/driver/ses",
@@ -615,9 +953,15 @@
       "has_mcp": false,
       "has_migrations": false,
       "readme_path": "infra/mail/driver/ses/README.md",
+      "api_doc_path": "infra/mail/driver/ses/API.md",
       "doc_path": "docs/modules/mail-ses.md",
       "github_url": "https://github.com/promovaweb/go-sdk/blob/main/infra/mail/driver/ses/README.md",
-      "raw_readme_url": "https://raw.githubusercontent.com/promovaweb/go-sdk/main/infra/mail/driver/ses/README.md"
+      "raw_readme_url": "https://raw.githubusercontent.com/promovaweb/go-sdk/main/infra/mail/driver/ses/README.md",
+      "exported_packages": 1,
+      "exported_types": 4,
+      "exported_funcs": 6,
+      "exported_methods": 2,
+      "exported_vars": 4
     },
     {
       "path": "infra/media",
@@ -631,10 +975,16 @@
       "has_mcp": false,
       "has_migrations": false,
       "readme_path": "infra/media/README.md",
+      "api_doc_path": "infra/media/API.md",
       "doc_path": "docs/modules/media.md",
       "skill_ref_path": "skills/go-sdk/references/media.md",
       "github_url": "https://github.com/promovaweb/go-sdk/blob/main/infra/media/README.md",
-      "raw_readme_url": "https://raw.githubusercontent.com/promovaweb/go-sdk/main/infra/media/README.md"
+      "raw_readme_url": "https://raw.githubusercontent.com/promovaweb/go-sdk/main/infra/media/README.md",
+      "exported_packages": 1,
+      "exported_types": 15,
+      "exported_funcs": 16,
+      "exported_methods": 13,
+      "exported_vars": 6
     },
     {
       "path": "infra/notify",
@@ -648,10 +998,16 @@
       "has_mcp": false,
       "has_migrations": true,
       "readme_path": "infra/notify/README.md",
+      "api_doc_path": "infra/notify/API.md",
       "doc_path": "docs/modules/notify.md",
       "skill_ref_path": "skills/go-sdk/references/notify.md",
       "github_url": "https://github.com/promovaweb/go-sdk/blob/main/infra/notify/README.md",
-      "raw_readme_url": "https://raw.githubusercontent.com/promovaweb/go-sdk/main/infra/notify/README.md"
+      "raw_readme_url": "https://raw.githubusercontent.com/promovaweb/go-sdk/main/infra/notify/README.md",
+      "exported_packages": 1,
+      "exported_types": 22,
+      "exported_funcs": 12,
+      "exported_methods": 38,
+      "exported_vars": 7
     },
     {
       "path": "infra/notify/driver/discord",
@@ -665,9 +1021,15 @@
       "has_mcp": false,
       "has_migrations": false,
       "readme_path": "infra/notify/driver/discord/README.md",
+      "api_doc_path": "infra/notify/driver/discord/API.md",
       "doc_path": "docs/modules/notify-discord.md",
       "github_url": "https://github.com/promovaweb/go-sdk/blob/main/infra/notify/driver/discord/README.md",
-      "raw_readme_url": "https://raw.githubusercontent.com/promovaweb/go-sdk/main/infra/notify/driver/discord/README.md"
+      "raw_readme_url": "https://raw.githubusercontent.com/promovaweb/go-sdk/main/infra/notify/driver/discord/README.md",
+      "exported_packages": 1,
+      "exported_types": 2,
+      "exported_funcs": 1,
+      "exported_methods": 2,
+      "exported_vars": 3
     },
     {
       "path": "infra/notify/driver/googlechat",
@@ -681,9 +1043,15 @@
       "has_mcp": false,
       "has_migrations": false,
       "readme_path": "infra/notify/driver/googlechat/README.md",
+      "api_doc_path": "infra/notify/driver/googlechat/API.md",
       "doc_path": "docs/modules/notify-googlechat.md",
       "github_url": "https://github.com/promovaweb/go-sdk/blob/main/infra/notify/driver/googlechat/README.md",
-      "raw_readme_url": "https://raw.githubusercontent.com/promovaweb/go-sdk/main/infra/notify/driver/googlechat/README.md"
+      "raw_readme_url": "https://raw.githubusercontent.com/promovaweb/go-sdk/main/infra/notify/driver/googlechat/README.md",
+      "exported_packages": 1,
+      "exported_types": 2,
+      "exported_funcs": 2,
+      "exported_methods": 2,
+      "exported_vars": 3
     },
     {
       "path": "infra/notify/driver/mail",
@@ -697,10 +1065,16 @@
       "has_mcp": false,
       "has_migrations": false,
       "readme_path": "infra/notify/driver/mail/README.md",
+      "api_doc_path": "infra/notify/driver/mail/API.md",
       "doc_path": "docs/modules/notify-mail.md",
       "skill_ref_path": "skills/go-sdk/references/mail.md",
       "github_url": "https://github.com/promovaweb/go-sdk/blob/main/infra/notify/driver/mail/README.md",
-      "raw_readme_url": "https://raw.githubusercontent.com/promovaweb/go-sdk/main/infra/notify/driver/mail/README.md"
+      "raw_readme_url": "https://raw.githubusercontent.com/promovaweb/go-sdk/main/infra/notify/driver/mail/README.md",
+      "exported_packages": 1,
+      "exported_types": 2,
+      "exported_funcs": 1,
+      "exported_methods": 2,
+      "exported_vars": 3
     },
     {
       "path": "infra/notify/driver/orkesio",
@@ -714,9 +1088,15 @@
       "has_mcp": false,
       "has_migrations": false,
       "readme_path": "infra/notify/driver/orkesio/README.md",
+      "api_doc_path": "infra/notify/driver/orkesio/API.md",
       "doc_path": "docs/modules/notify-orkesio.md",
       "github_url": "https://github.com/promovaweb/go-sdk/blob/main/infra/notify/driver/orkesio/README.md",
-      "raw_readme_url": "https://raw.githubusercontent.com/promovaweb/go-sdk/main/infra/notify/driver/orkesio/README.md"
+      "raw_readme_url": "https://raw.githubusercontent.com/promovaweb/go-sdk/main/infra/notify/driver/orkesio/README.md",
+      "exported_packages": 1,
+      "exported_types": 2,
+      "exported_funcs": 1,
+      "exported_methods": 2,
+      "exported_vars": 2
     },
     {
       "path": "infra/pdf",
@@ -730,10 +1110,17 @@
       "has_mcp": false,
       "has_migrations": false,
       "readme_path": "infra/pdf/README.md",
+      "api_doc_path": "infra/pdf/API.md",
       "doc_path": "docs/modules/pdf.md",
       "skill_ref_path": "skills/go-sdk/references/pdf.md",
       "github_url": "https://github.com/promovaweb/go-sdk/blob/main/infra/pdf/README.md",
-      "raw_readme_url": "https://raw.githubusercontent.com/promovaweb/go-sdk/main/infra/pdf/README.md"
+      "raw_readme_url": "https://raw.githubusercontent.com/promovaweb/go-sdk/main/infra/pdf/README.md",
+      "exported_packages": 1,
+      "exported_types": 13,
+      "exported_funcs": 19,
+      "exported_methods": 24,
+      "exported_consts": 6,
+      "exported_vars": 3
     },
     {
       "path": "infra/pdf/renderer/browserless",
@@ -747,8 +1134,14 @@
       "has_mcp": false,
       "has_migrations": false,
       "readme_path": "infra/pdf/renderer/browserless/README.md",
+      "api_doc_path": "infra/pdf/renderer/browserless/API.md",
       "github_url": "https://github.com/promovaweb/go-sdk/blob/main/infra/pdf/renderer/browserless/README.md",
-      "raw_readme_url": "https://raw.githubusercontent.com/promovaweb/go-sdk/main/infra/pdf/renderer/browserless/README.md"
+      "raw_readme_url": "https://raw.githubusercontent.com/promovaweb/go-sdk/main/infra/pdf/renderer/browserless/README.md",
+      "exported_packages": 1,
+      "exported_types": 3,
+      "exported_funcs": 1,
+      "exported_methods": 5,
+      "exported_consts": 1
     },
     {
       "path": "infra/pdf/renderer/chromium",
@@ -762,8 +1155,14 @@
       "has_mcp": false,
       "has_migrations": false,
       "readme_path": "infra/pdf/renderer/chromium/README.md",
+      "api_doc_path": "infra/pdf/renderer/chromium/API.md",
       "github_url": "https://github.com/promovaweb/go-sdk/blob/main/infra/pdf/renderer/chromium/README.md",
-      "raw_readme_url": "https://raw.githubusercontent.com/promovaweb/go-sdk/main/infra/pdf/renderer/chromium/README.md"
+      "raw_readme_url": "https://raw.githubusercontent.com/promovaweb/go-sdk/main/infra/pdf/renderer/chromium/README.md",
+      "exported_packages": 1,
+      "exported_types": 8,
+      "exported_funcs": 3,
+      "exported_methods": 12,
+      "exported_consts": 1
     },
     {
       "path": "infra/pdf/renderer/cloudflare",
@@ -777,8 +1176,15 @@
       "has_mcp": false,
       "has_migrations": false,
       "readme_path": "infra/pdf/renderer/cloudflare/README.md",
+      "api_doc_path": "infra/pdf/renderer/cloudflare/API.md",
       "github_url": "https://github.com/promovaweb/go-sdk/blob/main/infra/pdf/renderer/cloudflare/README.md",
-      "raw_readme_url": "https://raw.githubusercontent.com/promovaweb/go-sdk/main/infra/pdf/renderer/cloudflare/README.md"
+      "raw_readme_url": "https://raw.githubusercontent.com/promovaweb/go-sdk/main/infra/pdf/renderer/cloudflare/README.md",
+      "exported_packages": 1,
+      "exported_types": 3,
+      "exported_funcs": 1,
+      "exported_methods": 4,
+      "exported_consts": 2,
+      "exported_vars": 2
     },
     {
       "path": "infra/queue",
@@ -792,10 +1198,16 @@
       "has_mcp": false,
       "has_migrations": false,
       "readme_path": "infra/queue/README.md",
+      "api_doc_path": "infra/queue/API.md",
       "doc_path": "docs/modules/queue.md",
       "skill_ref_path": "skills/go-sdk/references/queue.md",
       "github_url": "https://github.com/promovaweb/go-sdk/blob/main/infra/queue/README.md",
-      "raw_readme_url": "https://raw.githubusercontent.com/promovaweb/go-sdk/main/infra/queue/README.md"
+      "raw_readme_url": "https://raw.githubusercontent.com/promovaweb/go-sdk/main/infra/queue/README.md",
+      "exported_packages": 1,
+      "exported_types": 7,
+      "exported_funcs": 9,
+      "exported_methods": 11,
+      "exported_vars": 7
     },
     {
       "path": "infra/queue/store/cloudflare",
@@ -809,9 +1221,16 @@
       "has_mcp": false,
       "has_migrations": false,
       "readme_path": "infra/queue/store/cloudflare/README.md",
+      "api_doc_path": "infra/queue/store/cloudflare/API.md",
       "doc_path": "docs/modules/queue-cloudflare.md",
       "github_url": "https://github.com/promovaweb/go-sdk/blob/main/infra/queue/store/cloudflare/README.md",
-      "raw_readme_url": "https://raw.githubusercontent.com/promovaweb/go-sdk/main/infra/queue/store/cloudflare/README.md"
+      "raw_readme_url": "https://raw.githubusercontent.com/promovaweb/go-sdk/main/infra/queue/store/cloudflare/README.md",
+      "exported_packages": 1,
+      "exported_types": 4,
+      "exported_funcs": 6,
+      "exported_methods": 7,
+      "exported_consts": 1,
+      "exported_vars": 1
     },
     {
       "path": "infra/queue/store/rabbitmq",
@@ -825,9 +1244,16 @@
       "has_mcp": false,
       "has_migrations": false,
       "readme_path": "infra/queue/store/rabbitmq/README.md",
+      "api_doc_path": "infra/queue/store/rabbitmq/API.md",
       "doc_path": "docs/modules/queue-rabbitmq.md",
       "github_url": "https://github.com/promovaweb/go-sdk/blob/main/infra/queue/store/rabbitmq/README.md",
-      "raw_readme_url": "https://raw.githubusercontent.com/promovaweb/go-sdk/main/infra/queue/store/rabbitmq/README.md"
+      "raw_readme_url": "https://raw.githubusercontent.com/promovaweb/go-sdk/main/infra/queue/store/rabbitmq/README.md",
+      "exported_packages": 1,
+      "exported_types": 4,
+      "exported_funcs": 9,
+      "exported_methods": 15,
+      "exported_consts": 4,
+      "exported_vars": 2
     },
     {
       "path": "infra/queue/store/redis",
@@ -841,9 +1267,16 @@
       "has_mcp": false,
       "has_migrations": false,
       "readme_path": "infra/queue/store/redis/README.md",
+      "api_doc_path": "infra/queue/store/redis/API.md",
       "doc_path": "docs/modules/queue-redis.md",
       "github_url": "https://github.com/promovaweb/go-sdk/blob/main/infra/queue/store/redis/README.md",
-      "raw_readme_url": "https://raw.githubusercontent.com/promovaweb/go-sdk/main/infra/queue/store/redis/README.md"
+      "raw_readme_url": "https://raw.githubusercontent.com/promovaweb/go-sdk/main/infra/queue/store/redis/README.md",
+      "exported_packages": 1,
+      "exported_types": 6,
+      "exported_funcs": 8,
+      "exported_methods": 9,
+      "exported_consts": 1,
+      "exported_vars": 3
     },
     {
       "path": "infra/queue/store/sql",
@@ -857,9 +1290,15 @@
       "has_mcp": false,
       "has_migrations": false,
       "readme_path": "infra/queue/store/sql/README.md",
+      "api_doc_path": "infra/queue/store/sql/API.md",
       "doc_path": "docs/modules/queue-sql.md",
       "github_url": "https://github.com/promovaweb/go-sdk/blob/main/infra/queue/store/sql/README.md",
-      "raw_readme_url": "https://raw.githubusercontent.com/promovaweb/go-sdk/main/infra/queue/store/sql/README.md"
+      "raw_readme_url": "https://raw.githubusercontent.com/promovaweb/go-sdk/main/infra/queue/store/sql/README.md",
+      "exported_packages": 1,
+      "exported_types": 4,
+      "exported_funcs": 6,
+      "exported_methods": 11,
+      "exported_vars": 3
     },
     {
       "path": "infra/queue/store/supabase",
@@ -873,9 +1312,16 @@
       "has_mcp": false,
       "has_migrations": false,
       "readme_path": "infra/queue/store/supabase/README.md",
+      "api_doc_path": "infra/queue/store/supabase/API.md",
       "doc_path": "docs/modules/queue-supabase.md",
       "github_url": "https://github.com/promovaweb/go-sdk/blob/main/infra/queue/store/supabase/README.md",
-      "raw_readme_url": "https://raw.githubusercontent.com/promovaweb/go-sdk/main/infra/queue/store/supabase/README.md"
+      "raw_readme_url": "https://raw.githubusercontent.com/promovaweb/go-sdk/main/infra/queue/store/supabase/README.md",
+      "exported_packages": 1,
+      "exported_types": 5,
+      "exported_funcs": 10,
+      "exported_methods": 12,
+      "exported_consts": 5,
+      "exported_vars": 3
     },
     {
       "path": "infra/reports",
@@ -889,10 +1335,17 @@
       "has_mcp": false,
       "has_migrations": false,
       "readme_path": "infra/reports/README.md",
+      "api_doc_path": "infra/reports/API.md",
       "doc_path": "docs/modules/reports.md",
       "skill_ref_path": "skills/go-sdk/references/reports.md",
       "github_url": "https://github.com/promovaweb/go-sdk/blob/main/infra/reports/README.md",
-      "raw_readme_url": "https://raw.githubusercontent.com/promovaweb/go-sdk/main/infra/reports/README.md"
+      "raw_readme_url": "https://raw.githubusercontent.com/promovaweb/go-sdk/main/infra/reports/README.md",
+      "exported_packages": 1,
+      "exported_types": 11,
+      "exported_funcs": 8,
+      "exported_methods": 12,
+      "exported_consts": 1,
+      "exported_vars": 4
     },
     {
       "path": "infra/reports/renderer/cloudflare",
@@ -906,8 +1359,15 @@
       "has_mcp": false,
       "has_migrations": false,
       "readme_path": "infra/reports/renderer/cloudflare/README.md",
+      "api_doc_path": "infra/reports/renderer/cloudflare/API.md",
       "github_url": "https://github.com/promovaweb/go-sdk/blob/main/infra/reports/renderer/cloudflare/README.md",
-      "raw_readme_url": "https://raw.githubusercontent.com/promovaweb/go-sdk/main/infra/reports/renderer/cloudflare/README.md"
+      "raw_readme_url": "https://raw.githubusercontent.com/promovaweb/go-sdk/main/infra/reports/renderer/cloudflare/README.md",
+      "exported_packages": 1,
+      "exported_types": 3,
+      "exported_funcs": 1,
+      "exported_methods": 3,
+      "exported_consts": 2,
+      "exported_vars": 2
     },
     {
       "path": "infra/scheduler",
@@ -921,10 +1381,16 @@
       "has_mcp": false,
       "has_migrations": true,
       "readme_path": "infra/scheduler/README.md",
+      "api_doc_path": "infra/scheduler/API.md",
       "doc_path": "docs/modules/scheduler.md",
       "skill_ref_path": "skills/go-sdk/references/scheduler.md",
       "github_url": "https://github.com/promovaweb/go-sdk/blob/main/infra/scheduler/README.md",
-      "raw_readme_url": "https://raw.githubusercontent.com/promovaweb/go-sdk/main/infra/scheduler/README.md"
+      "raw_readme_url": "https://raw.githubusercontent.com/promovaweb/go-sdk/main/infra/scheduler/README.md",
+      "exported_packages": 1,
+      "exported_types": 21,
+      "exported_funcs": 25,
+      "exported_methods": 22,
+      "exported_vars": 11
     },
     {
       "path": "infra/storage",
@@ -938,10 +1404,16 @@
       "has_mcp": false,
       "has_migrations": false,
       "readme_path": "infra/storage/README.md",
+      "api_doc_path": "infra/storage/API.md",
       "doc_path": "docs/modules/storage.md",
       "skill_ref_path": "skills/go-sdk/references/storage.md",
       "github_url": "https://github.com/promovaweb/go-sdk/blob/main/infra/storage/README.md",
-      "raw_readme_url": "https://raw.githubusercontent.com/promovaweb/go-sdk/main/infra/storage/README.md"
+      "raw_readme_url": "https://raw.githubusercontent.com/promovaweb/go-sdk/main/infra/storage/README.md",
+      "exported_packages": 1,
+      "exported_types": 6,
+      "exported_funcs": 3,
+      "exported_methods": 12,
+      "exported_vars": 4
     },
     {
       "path": "infra/storage/driver/cloudflare",
@@ -955,9 +1427,15 @@
       "has_mcp": false,
       "has_migrations": false,
       "readme_path": "infra/storage/driver/cloudflare/README.md",
+      "api_doc_path": "infra/storage/driver/cloudflare/API.md",
       "doc_path": "docs/modules/storage-cloudflare.md",
       "github_url": "https://github.com/promovaweb/go-sdk/blob/main/infra/storage/driver/cloudflare/README.md",
-      "raw_readme_url": "https://raw.githubusercontent.com/promovaweb/go-sdk/main/infra/storage/driver/cloudflare/README.md"
+      "raw_readme_url": "https://raw.githubusercontent.com/promovaweb/go-sdk/main/infra/storage/driver/cloudflare/README.md",
+      "exported_packages": 1,
+      "exported_types": 4,
+      "exported_funcs": 3,
+      "exported_methods": 11,
+      "exported_vars": 6
     },
     {
       "path": "infra/storage/driver/local",
@@ -971,9 +1449,15 @@
       "has_mcp": false,
       "has_migrations": false,
       "readme_path": "infra/storage/driver/local/README.md",
+      "api_doc_path": "infra/storage/driver/local/API.md",
       "doc_path": "docs/modules/storage-local.md",
       "github_url": "https://github.com/promovaweb/go-sdk/blob/main/infra/storage/driver/local/README.md",
-      "raw_readme_url": "https://raw.githubusercontent.com/promovaweb/go-sdk/main/infra/storage/driver/local/README.md"
+      "raw_readme_url": "https://raw.githubusercontent.com/promovaweb/go-sdk/main/infra/storage/driver/local/README.md",
+      "exported_packages": 1,
+      "exported_types": 1,
+      "exported_funcs": 1,
+      "exported_methods": 7,
+      "exported_vars": 1
     },
     {
       "path": "infra/storage/driver/supabase",
@@ -987,9 +1471,14 @@
       "has_mcp": false,
       "has_migrations": false,
       "readme_path": "infra/storage/driver/supabase/README.md",
+      "api_doc_path": "infra/storage/driver/supabase/API.md",
       "doc_path": "docs/modules/storage-supabase.md",
       "github_url": "https://github.com/promovaweb/go-sdk/blob/main/infra/storage/driver/supabase/README.md",
-      "raw_readme_url": "https://raw.githubusercontent.com/promovaweb/go-sdk/main/infra/storage/driver/supabase/README.md"
+      "raw_readme_url": "https://raw.githubusercontent.com/promovaweb/go-sdk/main/infra/storage/driver/supabase/README.md",
+      "exported_packages": 1,
+      "exported_types": 4,
+      "exported_funcs": 2,
+      "exported_methods": 8
     },
     {
       "path": "infra/tempdir",
@@ -1003,10 +1492,16 @@
       "has_mcp": false,
       "has_migrations": false,
       "readme_path": "infra/tempdir/README.md",
+      "api_doc_path": "infra/tempdir/API.md",
       "doc_path": "docs/modules/tempdir.md",
       "skill_ref_path": "skills/go-sdk/references/tempdir.md",
       "github_url": "https://github.com/promovaweb/go-sdk/blob/main/infra/tempdir/README.md",
-      "raw_readme_url": "https://raw.githubusercontent.com/promovaweb/go-sdk/main/infra/tempdir/README.md"
+      "raw_readme_url": "https://raw.githubusercontent.com/promovaweb/go-sdk/main/infra/tempdir/README.md",
+      "exported_packages": 1,
+      "exported_types": 9,
+      "exported_funcs": 12,
+      "exported_methods": 13,
+      "exported_vars": 4
     },
     {
       "path": "infra/tools",
@@ -1020,10 +1515,16 @@
       "has_mcp": false,
       "has_migrations": false,
       "readme_path": "infra/tools/README.md",
+      "api_doc_path": "infra/tools/API.md",
       "doc_path": "docs/modules/tools.md",
       "skill_ref_path": "skills/go-sdk/references/tools.md",
       "github_url": "https://github.com/promovaweb/go-sdk/blob/main/infra/tools/README.md",
-      "raw_readme_url": "https://raw.githubusercontent.com/promovaweb/go-sdk/main/infra/tools/README.md"
+      "raw_readme_url": "https://raw.githubusercontent.com/promovaweb/go-sdk/main/infra/tools/README.md",
+      "exported_packages": 1,
+      "exported_types": 15,
+      "exported_funcs": 10,
+      "exported_methods": 26,
+      "exported_vars": 6
     },
     {
       "path": "infra/workflow",
@@ -1037,10 +1538,16 @@
       "has_mcp": false,
       "has_migrations": false,
       "readme_path": "infra/workflow/README.md",
+      "api_doc_path": "infra/workflow/API.md",
       "doc_path": "docs/modules/workflow.md",
       "skill_ref_path": "skills/go-sdk/references/workflow.md",
       "github_url": "https://github.com/promovaweb/go-sdk/blob/main/infra/workflow/README.md",
-      "raw_readme_url": "https://raw.githubusercontent.com/promovaweb/go-sdk/main/infra/workflow/README.md"
+      "raw_readme_url": "https://raw.githubusercontent.com/promovaweb/go-sdk/main/infra/workflow/README.md",
+      "exported_packages": 1,
+      "exported_types": 10,
+      "exported_funcs": 8,
+      "exported_methods": 10,
+      "exported_vars": 4
     },
     {
       "path": "infra/workflow/store/cloudflare",
@@ -1054,9 +1561,16 @@
       "has_mcp": false,
       "has_migrations": false,
       "readme_path": "infra/workflow/store/cloudflare/README.md",
+      "api_doc_path": "infra/workflow/store/cloudflare/API.md",
       "doc_path": "docs/modules/workflow-cloudflare.md",
       "github_url": "https://github.com/promovaweb/go-sdk/blob/main/infra/workflow/store/cloudflare/README.md",
-      "raw_readme_url": "https://raw.githubusercontent.com/promovaweb/go-sdk/main/infra/workflow/store/cloudflare/README.md"
+      "raw_readme_url": "https://raw.githubusercontent.com/promovaweb/go-sdk/main/infra/workflow/store/cloudflare/README.md",
+      "exported_packages": 1,
+      "exported_types": 7,
+      "exported_funcs": 5,
+      "exported_methods": 6,
+      "exported_consts": 3,
+      "exported_vars": 7
     },
     {
       "path": "runtime/agentrun",
@@ -1070,10 +1584,17 @@
       "has_mcp": false,
       "has_migrations": false,
       "readme_path": "runtime/agentrun/README.md",
+      "api_doc_path": "runtime/agentrun/API.md",
       "doc_path": "docs/modules/agentrun.md",
       "skill_ref_path": "skills/go-sdk/references/agentrun.md",
       "github_url": "https://github.com/promovaweb/go-sdk/blob/main/runtime/agentrun/README.md",
-      "raw_readme_url": "https://raw.githubusercontent.com/promovaweb/go-sdk/main/runtime/agentrun/README.md"
+      "raw_readme_url": "https://raw.githubusercontent.com/promovaweb/go-sdk/main/runtime/agentrun/README.md",
+      "exported_packages": 1,
+      "exported_types": 9,
+      "exported_funcs": 5,
+      "exported_methods": 8,
+      "exported_consts": 1,
+      "exported_vars": 4
     },
     {
       "path": "runtime/api",
@@ -1087,10 +1608,16 @@
       "has_mcp": false,
       "has_migrations": false,
       "readme_path": "runtime/api/README.md",
+      "api_doc_path": "runtime/api/API.md",
       "doc_path": "docs/modules/api.md",
       "skill_ref_path": "skills/go-sdk/references/api.md",
       "github_url": "https://github.com/promovaweb/go-sdk/blob/main/runtime/api/README.md",
-      "raw_readme_url": "https://raw.githubusercontent.com/promovaweb/go-sdk/main/runtime/api/README.md"
+      "raw_readme_url": "https://raw.githubusercontent.com/promovaweb/go-sdk/main/runtime/api/README.md",
+      "exported_packages": 1,
+      "exported_types": 5,
+      "exported_funcs": 9,
+      "exported_methods": 13,
+      "exported_vars": 5
     },
     {
       "path": "runtime/cli",
@@ -1104,10 +1631,16 @@
       "has_mcp": false,
       "has_migrations": false,
       "readme_path": "runtime/cli/README.md",
+      "api_doc_path": "runtime/cli/API.md",
       "doc_path": "docs/modules/cli.md",
       "skill_ref_path": "skills/go-sdk/references/cli.md",
       "github_url": "https://github.com/promovaweb/go-sdk/blob/main/runtime/cli/README.md",
-      "raw_readme_url": "https://raw.githubusercontent.com/promovaweb/go-sdk/main/runtime/cli/README.md"
+      "raw_readme_url": "https://raw.githubusercontent.com/promovaweb/go-sdk/main/runtime/cli/README.md",
+      "exported_packages": 2,
+      "exported_types": 29,
+      "exported_funcs": 59,
+      "exported_methods": 6,
+      "exported_vars": 2
     },
     {
       "path": "runtime/events",
@@ -1121,10 +1654,16 @@
       "has_mcp": false,
       "has_migrations": false,
       "readme_path": "runtime/events/README.md",
+      "api_doc_path": "runtime/events/API.md",
       "doc_path": "docs/modules/events.md",
       "skill_ref_path": "skills/go-sdk/references/events.md",
       "github_url": "https://github.com/promovaweb/go-sdk/blob/main/runtime/events/README.md",
-      "raw_readme_url": "https://raw.githubusercontent.com/promovaweb/go-sdk/main/runtime/events/README.md"
+      "raw_readme_url": "https://raw.githubusercontent.com/promovaweb/go-sdk/main/runtime/events/README.md",
+      "exported_packages": 1,
+      "exported_types": 7,
+      "exported_funcs": 16,
+      "exported_methods": 8,
+      "exported_vars": 3
     },
     {
       "path": "runtime/mcp",
@@ -1138,10 +1677,17 @@
       "has_mcp": true,
       "has_migrations": false,
       "readme_path": "runtime/mcp/README.md",
+      "api_doc_path": "runtime/mcp/API.md",
       "doc_path": "docs/modules/mcp.md",
       "skill_ref_path": "skills/go-sdk/references/mcp.md",
       "github_url": "https://github.com/promovaweb/go-sdk/blob/main/runtime/mcp/README.md",
-      "raw_readme_url": "https://raw.githubusercontent.com/promovaweb/go-sdk/main/runtime/mcp/README.md"
+      "raw_readme_url": "https://raw.githubusercontent.com/promovaweb/go-sdk/main/runtime/mcp/README.md",
+      "exported_packages": 8,
+      "exported_types": 105,
+      "exported_funcs": 111,
+      "exported_methods": 105,
+      "exported_consts": 43,
+      "exported_vars": 4
     },
     {
       "path": "runtime/mcp/store/sqlite",
@@ -1155,9 +1701,14 @@
       "has_mcp": false,
       "has_migrations": false,
       "readme_path": "runtime/mcp/store/sqlite/README.md",
+      "api_doc_path": "runtime/mcp/store/sqlite/API.md",
       "doc_path": "docs/modules/mcp-sqlite.md",
       "github_url": "https://github.com/promovaweb/go-sdk/blob/main/runtime/mcp/store/sqlite/README.md",
-      "raw_readme_url": "https://raw.githubusercontent.com/promovaweb/go-sdk/main/runtime/mcp/store/sqlite/README.md"
+      "raw_readme_url": "https://raw.githubusercontent.com/promovaweb/go-sdk/main/runtime/mcp/store/sqlite/README.md",
+      "exported_packages": 1,
+      "exported_types": 1,
+      "exported_funcs": 1,
+      "exported_methods": 30
     },
     {
       "path": "runtime/openapi",
@@ -1171,10 +1722,17 @@
       "has_mcp": false,
       "has_migrations": false,
       "readme_path": "runtime/openapi/README.md",
+      "api_doc_path": "runtime/openapi/API.md",
       "doc_path": "docs/modules/openapi.md",
       "skill_ref_path": "skills/go-sdk/references/openapi.md",
       "github_url": "https://github.com/promovaweb/go-sdk/blob/main/runtime/openapi/README.md",
-      "raw_readme_url": "https://raw.githubusercontent.com/promovaweb/go-sdk/main/runtime/openapi/README.md"
+      "raw_readme_url": "https://raw.githubusercontent.com/promovaweb/go-sdk/main/runtime/openapi/README.md",
+      "exported_packages": 1,
+      "exported_types": 14,
+      "exported_funcs": 4,
+      "exported_methods": 6,
+      "exported_consts": 1,
+      "exported_vars": 1
     },
     {
       "path": "runtime/proxy",
@@ -1188,10 +1746,16 @@
       "has_mcp": false,
       "has_migrations": false,
       "readme_path": "runtime/proxy/README.md",
+      "api_doc_path": "runtime/proxy/API.md",
       "doc_path": "docs/modules/proxy.md",
       "skill_ref_path": "skills/go-sdk/references/proxy.md",
       "github_url": "https://github.com/promovaweb/go-sdk/blob/main/runtime/proxy/README.md",
-      "raw_readme_url": "https://raw.githubusercontent.com/promovaweb/go-sdk/main/runtime/proxy/README.md"
+      "raw_readme_url": "https://raw.githubusercontent.com/promovaweb/go-sdk/main/runtime/proxy/README.md",
+      "exported_packages": 1,
+      "exported_types": 4,
+      "exported_funcs": 2,
+      "exported_methods": 1,
+      "exported_vars": 3
     },
     {
       "path": "runtime/router",
@@ -1205,10 +1769,16 @@
       "has_mcp": false,
       "has_migrations": false,
       "readme_path": "runtime/router/README.md",
+      "api_doc_path": "runtime/router/API.md",
       "doc_path": "docs/modules/router.md",
       "skill_ref_path": "skills/go-sdk/references/router.md",
       "github_url": "https://github.com/promovaweb/go-sdk/blob/main/runtime/router/README.md",
-      "raw_readme_url": "https://raw.githubusercontent.com/promovaweb/go-sdk/main/runtime/router/README.md"
+      "raw_readme_url": "https://raw.githubusercontent.com/promovaweb/go-sdk/main/runtime/router/README.md",
+      "exported_packages": 1,
+      "exported_types": 9,
+      "exported_funcs": 11,
+      "exported_methods": 13,
+      "exported_vars": 4
     },
     {
       "path": "runtime/server",
@@ -1222,10 +1792,17 @@
       "has_mcp": false,
       "has_migrations": false,
       "readme_path": "runtime/server/README.md",
+      "api_doc_path": "runtime/server/API.md",
       "doc_path": "docs/modules/server.md",
       "skill_ref_path": "skills/go-sdk/references/server.md",
       "github_url": "https://github.com/promovaweb/go-sdk/blob/main/runtime/server/README.md",
-      "raw_readme_url": "https://raw.githubusercontent.com/promovaweb/go-sdk/main/runtime/server/README.md"
+      "raw_readme_url": "https://raw.githubusercontent.com/promovaweb/go-sdk/main/runtime/server/README.md",
+      "exported_packages": 1,
+      "exported_types": 17,
+      "exported_funcs": 12,
+      "exported_methods": 13,
+      "exported_consts": 9,
+      "exported_vars": 2
     },
     {
       "path": "runtime/tui",
@@ -1239,10 +1816,17 @@
       "has_mcp": false,
       "has_migrations": false,
       "readme_path": "runtime/tui/README.md",
+      "api_doc_path": "runtime/tui/API.md",
       "doc_path": "docs/modules/tui.md",
       "skill_ref_path": "skills/go-sdk/references/tui.md",
       "github_url": "https://github.com/promovaweb/go-sdk/blob/main/runtime/tui/README.md",
-      "raw_readme_url": "https://raw.githubusercontent.com/promovaweb/go-sdk/main/runtime/tui/README.md"
+      "raw_readme_url": "https://raw.githubusercontent.com/promovaweb/go-sdk/main/runtime/tui/README.md",
+      "exported_packages": 1,
+      "exported_types": 45,
+      "exported_funcs": 44,
+      "exported_methods": 77,
+      "exported_consts": 6,
+      "exported_vars": 5
     },
     {
       "path": "runtime/webhooks",
@@ -1256,10 +1840,17 @@
       "has_mcp": false,
       "has_migrations": false,
       "readme_path": "runtime/webhooks/README.md",
+      "api_doc_path": "runtime/webhooks/API.md",
       "doc_path": "docs/modules/webhooks.md",
       "skill_ref_path": "skills/go-sdk/references/webhooks.md",
       "github_url": "https://github.com/promovaweb/go-sdk/blob/main/runtime/webhooks/README.md",
-      "raw_readme_url": "https://raw.githubusercontent.com/promovaweb/go-sdk/main/runtime/webhooks/README.md"
+      "raw_readme_url": "https://raw.githubusercontent.com/promovaweb/go-sdk/main/runtime/webhooks/README.md",
+      "exported_packages": 1,
+      "exported_types": 8,
+      "exported_funcs": 12,
+      "exported_methods": 4,
+      "exported_consts": 7,
+      "exported_vars": 7
     },
     {
       "path": "modules/accounts",
@@ -1273,10 +1864,16 @@
       "has_mcp": false,
       "has_migrations": true,
       "readme_path": "modules/accounts/README.md",
+      "api_doc_path": "modules/accounts/API.md",
       "doc_path": "docs/modules/accounts.md",
       "skill_ref_path": "skills/go-sdk/references/modules/accounts.md",
       "github_url": "https://github.com/promovaweb/go-sdk/blob/main/modules/accounts/README.md",
-      "raw_readme_url": "https://raw.githubusercontent.com/promovaweb/go-sdk/main/modules/accounts/README.md"
+      "raw_readme_url": "https://raw.githubusercontent.com/promovaweb/go-sdk/main/modules/accounts/README.md",
+      "exported_packages": 1,
+      "exported_types": 13,
+      "exported_funcs": 8,
+      "exported_methods": 49,
+      "exported_vars": 12
     },
     {
       "path": "modules/activitylog",
@@ -1290,10 +1887,17 @@
       "has_mcp": false,
       "has_migrations": true,
       "readme_path": "modules/activitylog/README.md",
+      "api_doc_path": "modules/activitylog/API.md",
       "doc_path": "docs/modules/activitylog.md",
       "skill_ref_path": "skills/go-sdk/references/modules/activitylog.md",
       "github_url": "https://github.com/promovaweb/go-sdk/blob/main/modules/activitylog/README.md",
-      "raw_readme_url": "https://raw.githubusercontent.com/promovaweb/go-sdk/main/modules/activitylog/README.md"
+      "raw_readme_url": "https://raw.githubusercontent.com/promovaweb/go-sdk/main/modules/activitylog/README.md",
+      "exported_packages": 1,
+      "exported_types": 9,
+      "exported_funcs": 8,
+      "exported_methods": 15,
+      "exported_consts": 1,
+      "exported_vars": 3
     },
     {
       "path": "modules/billing",
@@ -1307,10 +1911,17 @@
       "has_mcp": false,
       "has_migrations": true,
       "readme_path": "modules/billing/README.md",
+      "api_doc_path": "modules/billing/API.md",
       "doc_path": "docs/modules/billing.md",
       "skill_ref_path": "skills/go-sdk/references/modules/billing.md",
       "github_url": "https://github.com/promovaweb/go-sdk/blob/main/modules/billing/README.md",
-      "raw_readme_url": "https://raw.githubusercontent.com/promovaweb/go-sdk/main/modules/billing/README.md"
+      "raw_readme_url": "https://raw.githubusercontent.com/promovaweb/go-sdk/main/modules/billing/README.md",
+      "exported_packages": 1,
+      "exported_types": 57,
+      "exported_funcs": 14,
+      "exported_methods": 120,
+      "exported_consts": 11,
+      "exported_vars": 13
     },
     {
       "path": "modules/billing/gateway/asaas",
@@ -1324,8 +1935,14 @@
       "has_mcp": false,
       "has_migrations": false,
       "readme_path": "modules/billing/gateway/asaas/README.md",
+      "api_doc_path": "modules/billing/gateway/asaas/API.md",
       "github_url": "https://github.com/promovaweb/go-sdk/blob/main/modules/billing/gateway/asaas/README.md",
-      "raw_readme_url": "https://raw.githubusercontent.com/promovaweb/go-sdk/main/modules/billing/gateway/asaas/README.md"
+      "raw_readme_url": "https://raw.githubusercontent.com/promovaweb/go-sdk/main/modules/billing/gateway/asaas/README.md",
+      "exported_packages": 1,
+      "exported_types": 4,
+      "exported_funcs": 8,
+      "exported_methods": 7,
+      "exported_vars": 2
     },
     {
       "path": "modules/billing/gateway/stripe",
@@ -1339,8 +1956,15 @@
       "has_mcp": false,
       "has_migrations": false,
       "readme_path": "modules/billing/gateway/stripe/README.md",
+      "api_doc_path": "modules/billing/gateway/stripe/API.md",
       "github_url": "https://github.com/promovaweb/go-sdk/blob/main/modules/billing/gateway/stripe/README.md",
-      "raw_readme_url": "https://raw.githubusercontent.com/promovaweb/go-sdk/main/modules/billing/gateway/stripe/README.md"
+      "raw_readme_url": "https://raw.githubusercontent.com/promovaweb/go-sdk/main/modules/billing/gateway/stripe/README.md",
+      "exported_packages": 1,
+      "exported_types": 4,
+      "exported_funcs": 11,
+      "exported_methods": 8,
+      "exported_consts": 2,
+      "exported_vars": 2
     },
     {
       "path": "modules/calendar",
@@ -1354,10 +1978,17 @@
       "has_mcp": false,
       "has_migrations": true,
       "readme_path": "modules/calendar/README.md",
+      "api_doc_path": "modules/calendar/API.md",
       "doc_path": "docs/modules/calendar.md",
       "skill_ref_path": "skills/go-sdk/references/modules/calendar.md",
       "github_url": "https://github.com/promovaweb/go-sdk/blob/main/modules/calendar/README.md",
-      "raw_readme_url": "https://raw.githubusercontent.com/promovaweb/go-sdk/main/modules/calendar/README.md"
+      "raw_readme_url": "https://raw.githubusercontent.com/promovaweb/go-sdk/main/modules/calendar/README.md",
+      "exported_packages": 1,
+      "exported_types": 37,
+      "exported_funcs": 12,
+      "exported_methods": 112,
+      "exported_consts": 4,
+      "exported_vars": 23
     },
     {
       "path": "modules/calendar/sync/google",
@@ -1371,8 +2002,15 @@
       "has_mcp": false,
       "has_migrations": false,
       "readme_path": "modules/calendar/sync/google/README.md",
+      "api_doc_path": "modules/calendar/sync/google/API.md",
       "github_url": "https://github.com/promovaweb/go-sdk/blob/main/modules/calendar/sync/google/README.md",
-      "raw_readme_url": "https://raw.githubusercontent.com/promovaweb/go-sdk/main/modules/calendar/sync/google/README.md"
+      "raw_readme_url": "https://raw.githubusercontent.com/promovaweb/go-sdk/main/modules/calendar/sync/google/README.md",
+      "exported_packages": 1,
+      "exported_types": 7,
+      "exported_funcs": 7,
+      "exported_methods": 8,
+      "exported_consts": 2,
+      "exported_vars": 5
     },
     {
       "path": "modules/chat",
@@ -1386,10 +2024,17 @@
       "has_mcp": false,
       "has_migrations": true,
       "readme_path": "modules/chat/README.md",
+      "api_doc_path": "modules/chat/API.md",
       "doc_path": "docs/modules/chat.md",
       "skill_ref_path": "skills/go-sdk/references/modules/chat.md",
       "github_url": "https://github.com/promovaweb/go-sdk/blob/main/modules/chat/README.md",
-      "raw_readme_url": "https://raw.githubusercontent.com/promovaweb/go-sdk/main/modules/chat/README.md"
+      "raw_readme_url": "https://raw.githubusercontent.com/promovaweb/go-sdk/main/modules/chat/README.md",
+      "exported_packages": 1,
+      "exported_types": 52,
+      "exported_funcs": 18,
+      "exported_methods": 139,
+      "exported_consts": 11,
+      "exported_vars": 10
     },
     {
       "path": "modules/chat/provider/orkesio",
@@ -1403,9 +2048,16 @@
       "has_mcp": false,
       "has_migrations": false,
       "readme_path": "modules/chat/provider/orkesio/README.md",
+      "api_doc_path": "modules/chat/provider/orkesio/API.md",
       "doc_path": "docs/modules/chat-orkesio.md",
       "github_url": "https://github.com/promovaweb/go-sdk/blob/main/modules/chat/provider/orkesio/README.md",
-      "raw_readme_url": "https://raw.githubusercontent.com/promovaweb/go-sdk/main/modules/chat/provider/orkesio/README.md"
+      "raw_readme_url": "https://raw.githubusercontent.com/promovaweb/go-sdk/main/modules/chat/provider/orkesio/README.md",
+      "exported_packages": 1,
+      "exported_types": 10,
+      "exported_funcs": 12,
+      "exported_methods": 12,
+      "exported_consts": 1,
+      "exported_vars": 5
     },
     {
       "path": "modules/comments",
@@ -1419,10 +2071,17 @@
       "has_mcp": false,
       "has_migrations": true,
       "readme_path": "modules/comments/README.md",
+      "api_doc_path": "modules/comments/API.md",
       "doc_path": "docs/modules/comments.md",
       "skill_ref_path": "skills/go-sdk/references/modules/comments.md",
       "github_url": "https://github.com/promovaweb/go-sdk/blob/main/modules/comments/README.md",
-      "raw_readme_url": "https://raw.githubusercontent.com/promovaweb/go-sdk/main/modules/comments/README.md"
+      "raw_readme_url": "https://raw.githubusercontent.com/promovaweb/go-sdk/main/modules/comments/README.md",
+      "exported_packages": 1,
+      "exported_types": 20,
+      "exported_funcs": 12,
+      "exported_methods": 30,
+      "exported_consts": 6,
+      "exported_vars": 10
     },
     {
       "path": "modules/contacts",
@@ -1436,10 +2095,16 @@
       "has_mcp": false,
       "has_migrations": true,
       "readme_path": "modules/contacts/README.md",
+      "api_doc_path": "modules/contacts/API.md",
       "doc_path": "docs/modules/contacts.md",
       "skill_ref_path": "skills/go-sdk/references/modules/contacts.md",
       "github_url": "https://github.com/promovaweb/go-sdk/blob/main/modules/contacts/README.md",
-      "raw_readme_url": "https://raw.githubusercontent.com/promovaweb/go-sdk/main/modules/contacts/README.md"
+      "raw_readme_url": "https://raw.githubusercontent.com/promovaweb/go-sdk/main/modules/contacts/README.md",
+      "exported_packages": 1,
+      "exported_types": 11,
+      "exported_funcs": 11,
+      "exported_methods": 30,
+      "exported_vars": 10
     },
     {
       "path": "modules/credits",
@@ -1453,10 +2118,16 @@
       "has_mcp": false,
       "has_migrations": true,
       "readme_path": "modules/credits/README.md",
+      "api_doc_path": "modules/credits/API.md",
       "doc_path": "docs/modules/credits.md",
       "skill_ref_path": "skills/go-sdk/references/modules/credits.md",
       "github_url": "https://github.com/promovaweb/go-sdk/blob/main/modules/credits/README.md",
-      "raw_readme_url": "https://raw.githubusercontent.com/promovaweb/go-sdk/main/modules/credits/README.md"
+      "raw_readme_url": "https://raw.githubusercontent.com/promovaweb/go-sdk/main/modules/credits/README.md",
+      "exported_packages": 1,
+      "exported_types": 19,
+      "exported_funcs": 9,
+      "exported_methods": 27,
+      "exported_vars": 9
     },
     {
       "path": "modules/crm",
@@ -1470,10 +2141,17 @@
       "has_mcp": false,
       "has_migrations": true,
       "readme_path": "modules/crm/README.md",
+      "api_doc_path": "modules/crm/API.md",
       "doc_path": "docs/modules/crm.md",
       "skill_ref_path": "skills/go-sdk/references/modules/crm.md",
       "github_url": "https://github.com/promovaweb/go-sdk/blob/main/modules/crm/README.md",
-      "raw_readme_url": "https://raw.githubusercontent.com/promovaweb/go-sdk/main/modules/crm/README.md"
+      "raw_readme_url": "https://raw.githubusercontent.com/promovaweb/go-sdk/main/modules/crm/README.md",
+      "exported_packages": 1,
+      "exported_types": 28,
+      "exported_funcs": 9,
+      "exported_methods": 85,
+      "exported_consts": 19,
+      "exported_vars": 4
     },
     {
       "path": "modules/kanban",
@@ -1487,10 +2165,17 @@
       "has_mcp": false,
       "has_migrations": true,
       "readme_path": "modules/kanban/README.md",
+      "api_doc_path": "modules/kanban/API.md",
       "doc_path": "docs/modules/kanban.md",
       "skill_ref_path": "skills/go-sdk/references/modules/kanban.md",
       "github_url": "https://github.com/promovaweb/go-sdk/blob/main/modules/kanban/README.md",
-      "raw_readme_url": "https://raw.githubusercontent.com/promovaweb/go-sdk/main/modules/kanban/README.md"
+      "raw_readme_url": "https://raw.githubusercontent.com/promovaweb/go-sdk/main/modules/kanban/README.md",
+      "exported_packages": 1,
+      "exported_types": 19,
+      "exported_funcs": 8,
+      "exported_methods": 36,
+      "exported_consts": 2,
+      "exported_vars": 5
     },
     {
       "path": "modules/knowledge",
@@ -1504,10 +2189,17 @@
       "has_mcp": false,
       "has_migrations": true,
       "readme_path": "modules/knowledge/README.md",
+      "api_doc_path": "modules/knowledge/API.md",
       "doc_path": "docs/modules/knowledge.md",
       "skill_ref_path": "skills/go-sdk/references/modules/knowledge.md",
       "github_url": "https://github.com/promovaweb/go-sdk/blob/main/modules/knowledge/README.md",
-      "raw_readme_url": "https://raw.githubusercontent.com/promovaweb/go-sdk/main/modules/knowledge/README.md"
+      "raw_readme_url": "https://raw.githubusercontent.com/promovaweb/go-sdk/main/modules/knowledge/README.md",
+      "exported_packages": 1,
+      "exported_types": 29,
+      "exported_funcs": 13,
+      "exported_methods": 51,
+      "exported_consts": 6,
+      "exported_vars": 7
     },
     {
       "path": "modules/licensing",
@@ -1521,10 +2213,16 @@
       "has_mcp": false,
       "has_migrations": true,
       "readme_path": "modules/licensing/README.md",
+      "api_doc_path": "modules/licensing/API.md",
       "doc_path": "docs/modules/licensing.md",
       "skill_ref_path": "skills/go-sdk/references/modules/licensing.md",
       "github_url": "https://github.com/promovaweb/go-sdk/blob/main/modules/licensing/README.md",
-      "raw_readme_url": "https://raw.githubusercontent.com/promovaweb/go-sdk/main/modules/licensing/README.md"
+      "raw_readme_url": "https://raw.githubusercontent.com/promovaweb/go-sdk/main/modules/licensing/README.md",
+      "exported_packages": 1,
+      "exported_types": 12,
+      "exported_funcs": 14,
+      "exported_methods": 32,
+      "exported_vars": 15
     },
     {
       "path": "modules/medialibrary",
@@ -1538,10 +2236,17 @@
       "has_mcp": false,
       "has_migrations": true,
       "readme_path": "modules/medialibrary/README.md",
+      "api_doc_path": "modules/medialibrary/API.md",
       "doc_path": "docs/modules/medialibrary.md",
       "skill_ref_path": "skills/go-sdk/references/modules/medialibrary.md",
       "github_url": "https://github.com/promovaweb/go-sdk/blob/main/modules/medialibrary/README.md",
-      "raw_readme_url": "https://raw.githubusercontent.com/promovaweb/go-sdk/main/modules/medialibrary/README.md"
+      "raw_readme_url": "https://raw.githubusercontent.com/promovaweb/go-sdk/main/modules/medialibrary/README.md",
+      "exported_packages": 1,
+      "exported_types": 17,
+      "exported_funcs": 10,
+      "exported_methods": 41,
+      "exported_consts": 4,
+      "exported_vars": 6
     },
     {
       "path": "modules/pipeline",
@@ -1555,10 +2260,16 @@
       "has_mcp": false,
       "has_migrations": true,
       "readme_path": "modules/pipeline/README.md",
+      "api_doc_path": "modules/pipeline/API.md",
       "doc_path": "docs/modules/pipeline.md",
       "skill_ref_path": "skills/go-sdk/references/modules/pipeline.md",
       "github_url": "https://github.com/promovaweb/go-sdk/blob/main/modules/pipeline/README.md",
-      "raw_readme_url": "https://raw.githubusercontent.com/promovaweb/go-sdk/main/modules/pipeline/README.md"
+      "raw_readme_url": "https://raw.githubusercontent.com/promovaweb/go-sdk/main/modules/pipeline/README.md",
+      "exported_packages": 1,
+      "exported_types": 16,
+      "exported_funcs": 7,
+      "exported_methods": 27,
+      "exported_vars": 11
     },
     {
       "path": "modules/tags",
@@ -1572,10 +2283,16 @@
       "has_mcp": false,
       "has_migrations": true,
       "readme_path": "modules/tags/README.md",
+      "api_doc_path": "modules/tags/API.md",
       "doc_path": "docs/modules/tags.md",
       "skill_ref_path": "skills/go-sdk/references/modules/tags.md",
       "github_url": "https://github.com/promovaweb/go-sdk/blob/main/modules/tags/README.md",
-      "raw_readme_url": "https://raw.githubusercontent.com/promovaweb/go-sdk/main/modules/tags/README.md"
+      "raw_readme_url": "https://raw.githubusercontent.com/promovaweb/go-sdk/main/modules/tags/README.md",
+      "exported_packages": 1,
+      "exported_types": 8,
+      "exported_funcs": 8,
+      "exported_methods": 29,
+      "exported_vars": 5
     },
     {
       "path": "modules/tickets",
@@ -1589,10 +2306,17 @@
       "has_mcp": false,
       "has_migrations": true,
       "readme_path": "modules/tickets/README.md",
+      "api_doc_path": "modules/tickets/API.md",
       "doc_path": "docs/modules/tickets.md",
       "skill_ref_path": "skills/go-sdk/references/modules/tickets.md",
       "github_url": "https://github.com/promovaweb/go-sdk/blob/main/modules/tickets/README.md",
-      "raw_readme_url": "https://raw.githubusercontent.com/promovaweb/go-sdk/main/modules/tickets/README.md"
+      "raw_readme_url": "https://raw.githubusercontent.com/promovaweb/go-sdk/main/modules/tickets/README.md",
+      "exported_packages": 1,
+      "exported_types": 24,
+      "exported_funcs": 10,
+      "exported_methods": 35,
+      "exported_consts": 11,
+      "exported_vars": 6
     },
     {
       "path": "modules/timeline",
@@ -1606,10 +2330,16 @@
       "has_mcp": false,
       "has_migrations": true,
       "readme_path": "modules/timeline/README.md",
+      "api_doc_path": "modules/timeline/API.md",
       "doc_path": "docs/modules/timeline.md",
       "skill_ref_path": "skills/go-sdk/references/modules/timeline.md",
       "github_url": "https://github.com/promovaweb/go-sdk/blob/main/modules/timeline/README.md",
-      "raw_readme_url": "https://raw.githubusercontent.com/promovaweb/go-sdk/main/modules/timeline/README.md"
+      "raw_readme_url": "https://raw.githubusercontent.com/promovaweb/go-sdk/main/modules/timeline/README.md",
+      "exported_packages": 1,
+      "exported_types": 8,
+      "exported_funcs": 7,
+      "exported_methods": 18,
+      "exported_vars": 8
     },
     {
       "path": "modules/users",
@@ -1623,10 +2353,16 @@
       "has_mcp": false,
       "has_migrations": true,
       "readme_path": "modules/users/README.md",
+      "api_doc_path": "modules/users/API.md",
       "doc_path": "docs/modules/users.md",
       "skill_ref_path": "skills/go-sdk/references/modules/users.md",
       "github_url": "https://github.com/promovaweb/go-sdk/blob/main/modules/users/README.md",
-      "raw_readme_url": "https://raw.githubusercontent.com/promovaweb/go-sdk/main/modules/users/README.md"
+      "raw_readme_url": "https://raw.githubusercontent.com/promovaweb/go-sdk/main/modules/users/README.md",
+      "exported_packages": 1,
+      "exported_types": 9,
+      "exported_funcs": 8,
+      "exported_methods": 25,
+      "exported_vars": 7
     },
     {
       "path": "modules/webinars",
@@ -1640,10 +2376,17 @@
       "has_mcp": false,
       "has_migrations": true,
       "readme_path": "modules/webinars/README.md",
+      "api_doc_path": "modules/webinars/API.md",
       "doc_path": "docs/modules/webinars.md",
       "skill_ref_path": "skills/go-sdk/references/modules/webinars.md",
       "github_url": "https://github.com/promovaweb/go-sdk/blob/main/modules/webinars/README.md",
-      "raw_readme_url": "https://raw.githubusercontent.com/promovaweb/go-sdk/main/modules/webinars/README.md"
+      "raw_readme_url": "https://raw.githubusercontent.com/promovaweb/go-sdk/main/modules/webinars/README.md",
+      "exported_packages": 1,
+      "exported_types": 27,
+      "exported_funcs": 14,
+      "exported_methods": 59,
+      "exported_consts": 13,
+      "exported_vars": 8
     },
     {
       "path": "connectors/asaas",
@@ -1657,9 +2400,16 @@
       "has_mcp": true,
       "has_migrations": false,
       "readme_path": "connectors/asaas/README.md",
+      "api_doc_path": "connectors/asaas/API.md",
       "skill_ref_path": "skills/go-sdk/references/connectors/asaas.md",
       "github_url": "https://github.com/promovaweb/go-sdk/blob/main/connectors/asaas/README.md",
-      "raw_readme_url": "https://raw.githubusercontent.com/promovaweb/go-sdk/main/connectors/asaas/README.md"
+      "raw_readme_url": "https://raw.githubusercontent.com/promovaweb/go-sdk/main/connectors/asaas/README.md",
+      "exported_packages": 4,
+      "exported_types": 358,
+      "exported_funcs": 46,
+      "exported_methods": 471,
+      "exported_consts": 8,
+      "exported_vars": 38
     },
     {
       "path": "connectors/brevo",
@@ -1673,9 +2423,16 @@
       "has_mcp": true,
       "has_migrations": false,
       "readme_path": "connectors/brevo/README.md",
+      "api_doc_path": "connectors/brevo/API.md",
       "skill_ref_path": "skills/go-sdk/references/connectors/brevo.md",
       "github_url": "https://github.com/promovaweb/go-sdk/blob/main/connectors/brevo/README.md",
-      "raw_readme_url": "https://raw.githubusercontent.com/promovaweb/go-sdk/main/connectors/brevo/README.md"
+      "raw_readme_url": "https://raw.githubusercontent.com/promovaweb/go-sdk/main/connectors/brevo/README.md",
+      "exported_packages": 4,
+      "exported_types": 727,
+      "exported_funcs": 43,
+      "exported_methods": 1099,
+      "exported_consts": 3,
+      "exported_vars": 15
     },
     {
       "path": "connectors/chatwoot",
@@ -1689,9 +2446,16 @@
       "has_mcp": true,
       "has_migrations": false,
       "readme_path": "connectors/chatwoot/README.md",
+      "api_doc_path": "connectors/chatwoot/API.md",
       "skill_ref_path": "skills/go-sdk/references/connectors/chatwoot.md",
       "github_url": "https://github.com/promovaweb/go-sdk/blob/main/connectors/chatwoot/README.md",
-      "raw_readme_url": "https://raw.githubusercontent.com/promovaweb/go-sdk/main/connectors/chatwoot/README.md"
+      "raw_readme_url": "https://raw.githubusercontent.com/promovaweb/go-sdk/main/connectors/chatwoot/README.md",
+      "exported_packages": 4,
+      "exported_types": 213,
+      "exported_funcs": 38,
+      "exported_methods": 259,
+      "exported_consts": 11,
+      "exported_vars": 15
     },
     {
       "path": "connectors/clickup",
@@ -1705,9 +2469,16 @@
       "has_mcp": true,
       "has_migrations": false,
       "readme_path": "connectors/clickup/README.md",
+      "api_doc_path": "connectors/clickup/API.md",
       "skill_ref_path": "skills/go-sdk/references/connectors/clickup.md",
       "github_url": "https://github.com/promovaweb/go-sdk/blob/main/connectors/clickup/README.md",
-      "raw_readme_url": "https://raw.githubusercontent.com/promovaweb/go-sdk/main/connectors/clickup/README.md"
+      "raw_readme_url": "https://raw.githubusercontent.com/promovaweb/go-sdk/main/connectors/clickup/README.md",
+      "exported_packages": 5,
+      "exported_types": 443,
+      "exported_funcs": 30,
+      "exported_methods": 327,
+      "exported_consts": 8,
+      "exported_vars": 13
     },
     {
       "path": "connectors/composio",
@@ -1721,9 +2492,16 @@
       "has_mcp": true,
       "has_migrations": false,
       "readme_path": "connectors/composio/README.md",
+      "api_doc_path": "connectors/composio/API.md",
       "skill_ref_path": "skills/go-sdk/references/connectors/composio.md",
       "github_url": "https://github.com/promovaweb/go-sdk/blob/main/connectors/composio/README.md",
-      "raw_readme_url": "https://raw.githubusercontent.com/promovaweb/go-sdk/main/connectors/composio/README.md"
+      "raw_readme_url": "https://raw.githubusercontent.com/promovaweb/go-sdk/main/connectors/composio/README.md",
+      "exported_packages": 4,
+      "exported_types": 382,
+      "exported_funcs": 33,
+      "exported_methods": 387,
+      "exported_consts": 8,
+      "exported_vars": 13
     },
     {
       "path": "connectors/composio/discord",
@@ -1737,8 +2515,15 @@
       "has_mcp": true,
       "has_migrations": false,
       "readme_path": "connectors/composio/discord/README.md",
+      "api_doc_path": "connectors/composio/discord/API.md",
       "github_url": "https://github.com/promovaweb/go-sdk/blob/main/connectors/composio/discord/README.md",
-      "raw_readme_url": "https://raw.githubusercontent.com/promovaweb/go-sdk/main/connectors/composio/discord/README.md"
+      "raw_readme_url": "https://raw.githubusercontent.com/promovaweb/go-sdk/main/connectors/composio/discord/README.md",
+      "exported_packages": 6,
+      "exported_types": 239,
+      "exported_funcs": 11,
+      "exported_methods": 247,
+      "exported_consts": 219,
+      "exported_vars": 8
     },
     {
       "path": "connectors/composio/facebook",
@@ -1752,8 +2537,15 @@
       "has_mcp": true,
       "has_migrations": false,
       "readme_path": "connectors/composio/facebook/README.md",
+      "api_doc_path": "connectors/composio/facebook/API.md",
       "github_url": "https://github.com/promovaweb/go-sdk/blob/main/connectors/composio/facebook/README.md",
-      "raw_readme_url": "https://raw.githubusercontent.com/promovaweb/go-sdk/main/connectors/composio/facebook/README.md"
+      "raw_readme_url": "https://raw.githubusercontent.com/promovaweb/go-sdk/main/connectors/composio/facebook/README.md",
+      "exported_packages": 6,
+      "exported_types": 165,
+      "exported_funcs": 5,
+      "exported_methods": 161,
+      "exported_consts": 148,
+      "exported_vars": 7
     },
     {
       "path": "connectors/composio/gmail",
@@ -1767,8 +2559,15 @@
       "has_mcp": true,
       "has_migrations": false,
       "readme_path": "connectors/composio/gmail/README.md",
+      "api_doc_path": "connectors/composio/gmail/API.md",
       "github_url": "https://github.com/promovaweb/go-sdk/blob/main/connectors/composio/gmail/README.md",
-      "raw_readme_url": "https://raw.githubusercontent.com/promovaweb/go-sdk/main/connectors/composio/gmail/README.md"
+      "raw_readme_url": "https://raw.githubusercontent.com/promovaweb/go-sdk/main/connectors/composio/gmail/README.md",
+      "exported_packages": 6,
+      "exported_types": 79,
+      "exported_funcs": 5,
+      "exported_methods": 74,
+      "exported_consts": 66,
+      "exported_vars": 6
     },
     {
       "path": "connectors/composio/google-calendar",
@@ -1782,8 +2581,15 @@
       "has_mcp": true,
       "has_migrations": false,
       "readme_path": "connectors/composio/google-calendar/README.md",
+      "api_doc_path": "connectors/composio/google-calendar/API.md",
       "github_url": "https://github.com/promovaweb/go-sdk/blob/main/connectors/composio/google-calendar/README.md",
-      "raw_readme_url": "https://raw.githubusercontent.com/promovaweb/go-sdk/main/connectors/composio/google-calendar/README.md"
+      "raw_readme_url": "https://raw.githubusercontent.com/promovaweb/go-sdk/main/connectors/composio/google-calendar/README.md",
+      "exported_packages": 6,
+      "exported_types": 63,
+      "exported_funcs": 5,
+      "exported_methods": 59,
+      "exported_consts": 52,
+      "exported_vars": 4
     },
     {
       "path": "connectors/composio/google-docs",
@@ -1797,8 +2603,15 @@
       "has_mcp": true,
       "has_migrations": false,
       "readme_path": "connectors/composio/google-docs/README.md",
+      "api_doc_path": "connectors/composio/google-docs/API.md",
       "github_url": "https://github.com/promovaweb/go-sdk/blob/main/connectors/composio/google-docs/README.md",
-      "raw_readme_url": "https://raw.githubusercontent.com/promovaweb/go-sdk/main/connectors/composio/google-docs/README.md"
+      "raw_readme_url": "https://raw.githubusercontent.com/promovaweb/go-sdk/main/connectors/composio/google-docs/README.md",
+      "exported_packages": 6,
+      "exported_types": 62,
+      "exported_funcs": 5,
+      "exported_methods": 60,
+      "exported_consts": 52,
+      "exported_vars": 11
     },
     {
       "path": "connectors/composio/google-drive",
@@ -1812,8 +2625,15 @@
       "has_mcp": true,
       "has_migrations": false,
       "readme_path": "connectors/composio/google-drive/README.md",
+      "api_doc_path": "connectors/composio/google-drive/API.md",
       "github_url": "https://github.com/promovaweb/go-sdk/blob/main/connectors/composio/google-drive/README.md",
-      "raw_readme_url": "https://raw.githubusercontent.com/promovaweb/go-sdk/main/connectors/composio/google-drive/README.md"
+      "raw_readme_url": "https://raw.githubusercontent.com/promovaweb/go-sdk/main/connectors/composio/google-drive/README.md",
+      "exported_packages": 6,
+      "exported_types": 120,
+      "exported_funcs": 5,
+      "exported_methods": 117,
+      "exported_consts": 109,
+      "exported_vars": 6
     },
     {
       "path": "connectors/composio/google-meet",
@@ -1827,8 +2647,15 @@
       "has_mcp": true,
       "has_migrations": false,
       "readme_path": "connectors/composio/google-meet/README.md",
+      "api_doc_path": "connectors/composio/google-meet/API.md",
       "github_url": "https://github.com/promovaweb/go-sdk/blob/main/connectors/composio/google-meet/README.md",
-      "raw_readme_url": "https://raw.githubusercontent.com/promovaweb/go-sdk/main/connectors/composio/google-meet/README.md"
+      "raw_readme_url": "https://raw.githubusercontent.com/promovaweb/go-sdk/main/connectors/composio/google-meet/README.md",
+      "exported_packages": 6,
+      "exported_types": 47,
+      "exported_funcs": 5,
+      "exported_methods": 36,
+      "exported_consts": 27,
+      "exported_vars": 7
     },
     {
       "path": "connectors/composio/google-sheets",
@@ -1842,8 +2669,15 @@
       "has_mcp": true,
       "has_migrations": false,
       "readme_path": "connectors/composio/google-sheets/README.md",
+      "api_doc_path": "connectors/composio/google-sheets/API.md",
       "github_url": "https://github.com/promovaweb/go-sdk/blob/main/connectors/composio/google-sheets/README.md",
-      "raw_readme_url": "https://raw.githubusercontent.com/promovaweb/go-sdk/main/connectors/composio/google-sheets/README.md"
+      "raw_readme_url": "https://raw.githubusercontent.com/promovaweb/go-sdk/main/connectors/composio/google-sheets/README.md",
+      "exported_packages": 6,
+      "exported_types": 70,
+      "exported_funcs": 5,
+      "exported_methods": 67,
+      "exported_consts": 67,
+      "exported_vars": 4
     },
     {
       "path": "connectors/composio/google-tasks",
@@ -1857,8 +2691,15 @@
       "has_mcp": true,
       "has_migrations": false,
       "readme_path": "connectors/composio/google-tasks/README.md",
+      "api_doc_path": "connectors/composio/google-tasks/API.md",
       "github_url": "https://github.com/promovaweb/go-sdk/blob/main/connectors/composio/google-tasks/README.md",
-      "raw_readme_url": "https://raw.githubusercontent.com/promovaweb/go-sdk/main/connectors/composio/google-tasks/README.md"
+      "raw_readme_url": "https://raw.githubusercontent.com/promovaweb/go-sdk/main/connectors/composio/google-tasks/README.md",
+      "exported_packages": 6,
+      "exported_types": 37,
+      "exported_funcs": 8,
+      "exported_methods": 37,
+      "exported_consts": 21,
+      "exported_vars": 6
     },
     {
       "path": "connectors/composio/instagram",
@@ -1872,8 +2713,15 @@
       "has_mcp": true,
       "has_migrations": false,
       "readme_path": "connectors/composio/instagram/README.md",
+      "api_doc_path": "connectors/composio/instagram/API.md",
       "github_url": "https://github.com/promovaweb/go-sdk/blob/main/connectors/composio/instagram/README.md",
-      "raw_readme_url": "https://raw.githubusercontent.com/promovaweb/go-sdk/main/connectors/composio/instagram/README.md"
+      "raw_readme_url": "https://raw.githubusercontent.com/promovaweb/go-sdk/main/connectors/composio/instagram/README.md",
+      "exported_packages": 7,
+      "exported_types": 72,
+      "exported_funcs": 7,
+      "exported_methods": 69,
+      "exported_consts": 70,
+      "exported_vars": 6
     },
     {
       "path": "connectors/composio/linkedin",
@@ -1887,8 +2735,15 @@
       "has_mcp": true,
       "has_migrations": false,
       "readme_path": "connectors/composio/linkedin/README.md",
+      "api_doc_path": "connectors/composio/linkedin/API.md",
       "github_url": "https://github.com/promovaweb/go-sdk/blob/main/connectors/composio/linkedin/README.md",
-      "raw_readme_url": "https://raw.githubusercontent.com/promovaweb/go-sdk/main/connectors/composio/linkedin/README.md"
+      "raw_readme_url": "https://raw.githubusercontent.com/promovaweb/go-sdk/main/connectors/composio/linkedin/README.md",
+      "exported_packages": 8,
+      "exported_types": 43,
+      "exported_funcs": 10,
+      "exported_methods": 41,
+      "exported_consts": 39,
+      "exported_vars": 3
     },
     {
       "path": "connectors/composio/meta-ads",
@@ -1902,8 +2757,15 @@
       "has_mcp": true,
       "has_migrations": false,
       "readme_path": "connectors/composio/meta-ads/README.md",
+      "api_doc_path": "connectors/composio/meta-ads/API.md",
       "github_url": "https://github.com/promovaweb/go-sdk/blob/main/connectors/composio/meta-ads/README.md",
-      "raw_readme_url": "https://raw.githubusercontent.com/promovaweb/go-sdk/main/connectors/composio/meta-ads/README.md"
+      "raw_readme_url": "https://raw.githubusercontent.com/promovaweb/go-sdk/main/connectors/composio/meta-ads/README.md",
+      "exported_packages": 6,
+      "exported_types": 343,
+      "exported_funcs": 11,
+      "exported_methods": 335,
+      "exported_consts": 315,
+      "exported_vars": 15
     },
     {
       "path": "connectors/composio/notion",
@@ -1917,8 +2779,15 @@
       "has_mcp": true,
       "has_migrations": false,
       "readme_path": "connectors/composio/notion/README.md",
+      "api_doc_path": "connectors/composio/notion/API.md",
       "github_url": "https://github.com/promovaweb/go-sdk/blob/main/connectors/composio/notion/README.md",
-      "raw_readme_url": "https://raw.githubusercontent.com/promovaweb/go-sdk/main/connectors/composio/notion/README.md"
+      "raw_readme_url": "https://raw.githubusercontent.com/promovaweb/go-sdk/main/connectors/composio/notion/README.md",
+      "exported_packages": 6,
+      "exported_types": 80,
+      "exported_funcs": 5,
+      "exported_methods": 72,
+      "exported_consts": 65,
+      "exported_vars": 6
     },
     {
       "path": "connectors/composio/slack",
@@ -1932,8 +2801,15 @@
       "has_mcp": true,
       "has_migrations": false,
       "readme_path": "connectors/composio/slack/README.md",
+      "api_doc_path": "connectors/composio/slack/API.md",
       "github_url": "https://github.com/promovaweb/go-sdk/blob/main/connectors/composio/slack/README.md",
-      "raw_readme_url": "https://raw.githubusercontent.com/promovaweb/go-sdk/main/connectors/composio/slack/README.md"
+      "raw_readme_url": "https://raw.githubusercontent.com/promovaweb/go-sdk/main/connectors/composio/slack/README.md",
+      "exported_packages": 6,
+      "exported_types": 195,
+      "exported_funcs": 5,
+      "exported_methods": 204,
+      "exported_consts": 179,
+      "exported_vars": 8
     },
     {
       "path": "connectors/composio/tiktok",
@@ -1947,8 +2823,15 @@
       "has_mcp": true,
       "has_migrations": false,
       "readme_path": "connectors/composio/tiktok/README.md",
+      "api_doc_path": "connectors/composio/tiktok/API.md",
       "github_url": "https://github.com/promovaweb/go-sdk/blob/main/connectors/composio/tiktok/README.md",
-      "raw_readme_url": "https://raw.githubusercontent.com/promovaweb/go-sdk/main/connectors/composio/tiktok/README.md"
+      "raw_readme_url": "https://raw.githubusercontent.com/promovaweb/go-sdk/main/connectors/composio/tiktok/README.md",
+      "exported_packages": 6,
+      "exported_types": 37,
+      "exported_funcs": 5,
+      "exported_methods": 44,
+      "exported_consts": 46,
+      "exported_vars": 11
     },
     {
       "path": "connectors/composio/youtube",
@@ -1962,8 +2845,15 @@
       "has_mcp": true,
       "has_migrations": false,
       "readme_path": "connectors/composio/youtube/README.md",
+      "api_doc_path": "connectors/composio/youtube/API.md",
       "github_url": "https://github.com/promovaweb/go-sdk/blob/main/connectors/composio/youtube/README.md",
-      "raw_readme_url": "https://raw.githubusercontent.com/promovaweb/go-sdk/main/connectors/composio/youtube/README.md"
+      "raw_readme_url": "https://raw.githubusercontent.com/promovaweb/go-sdk/main/connectors/composio/youtube/README.md",
+      "exported_packages": 6,
+      "exported_types": 131,
+      "exported_funcs": 5,
+      "exported_methods": 130,
+      "exported_consts": 120,
+      "exported_vars": 7
     },
     {
       "path": "connectors/composio/zoom",
@@ -1977,8 +2867,15 @@
       "has_mcp": true,
       "has_migrations": false,
       "readme_path": "connectors/composio/zoom/README.md",
+      "api_doc_path": "connectors/composio/zoom/API.md",
       "github_url": "https://github.com/promovaweb/go-sdk/blob/main/connectors/composio/zoom/README.md",
-      "raw_readme_url": "https://raw.githubusercontent.com/promovaweb/go-sdk/main/connectors/composio/zoom/README.md"
+      "raw_readme_url": "https://raw.githubusercontent.com/promovaweb/go-sdk/main/connectors/composio/zoom/README.md",
+      "exported_packages": 6,
+      "exported_types": 137,
+      "exported_funcs": 7,
+      "exported_methods": 141,
+      "exported_consts": 115,
+      "exported_vars": 6
     },
     {
       "path": "connectors/eduzz",
@@ -1992,9 +2889,16 @@
       "has_mcp": true,
       "has_migrations": false,
       "readme_path": "connectors/eduzz/README.md",
+      "api_doc_path": "connectors/eduzz/API.md",
       "skill_ref_path": "skills/go-sdk/references/connectors/eduzz.md",
       "github_url": "https://github.com/promovaweb/go-sdk/blob/main/connectors/eduzz/README.md",
-      "raw_readme_url": "https://raw.githubusercontent.com/promovaweb/go-sdk/main/connectors/eduzz/README.md"
+      "raw_readme_url": "https://raw.githubusercontent.com/promovaweb/go-sdk/main/connectors/eduzz/README.md",
+      "exported_packages": 5,
+      "exported_types": 211,
+      "exported_funcs": 39,
+      "exported_methods": 254,
+      "exported_consts": 5,
+      "exported_vars": 14
     },
     {
       "path": "connectors/herdr",
@@ -2008,9 +2912,16 @@
       "has_mcp": true,
       "has_migrations": false,
       "readme_path": "connectors/herdr/README.md",
+      "api_doc_path": "connectors/herdr/API.md",
       "skill_ref_path": "skills/go-sdk/references/connectors/herdr.md",
       "github_url": "https://github.com/promovaweb/go-sdk/blob/main/connectors/herdr/README.md",
-      "raw_readme_url": "https://raw.githubusercontent.com/promovaweb/go-sdk/main/connectors/herdr/README.md"
+      "raw_readme_url": "https://raw.githubusercontent.com/promovaweb/go-sdk/main/connectors/herdr/README.md",
+      "exported_packages": 5,
+      "exported_types": 109,
+      "exported_funcs": 43,
+      "exported_methods": 113,
+      "exported_consts": 19,
+      "exported_vars": 37
     },
     {
       "path": "connectors/hotmart",
@@ -2024,9 +2935,16 @@
       "has_mcp": true,
       "has_migrations": false,
       "readme_path": "connectors/hotmart/README.md",
+      "api_doc_path": "connectors/hotmart/API.md",
       "skill_ref_path": "skills/go-sdk/references/connectors/hotmart.md",
       "github_url": "https://github.com/promovaweb/go-sdk/blob/main/connectors/hotmart/README.md",
-      "raw_readme_url": "https://raw.githubusercontent.com/promovaweb/go-sdk/main/connectors/hotmart/README.md"
+      "raw_readme_url": "https://raw.githubusercontent.com/promovaweb/go-sdk/main/connectors/hotmart/README.md",
+      "exported_packages": 5,
+      "exported_types": 175,
+      "exported_funcs": 37,
+      "exported_methods": 150,
+      "exported_consts": 7,
+      "exported_vars": 13
     },
     {
       "path": "connectors/hubspot",
@@ -2040,9 +2958,16 @@
       "has_mcp": true,
       "has_migrations": false,
       "readme_path": "connectors/hubspot/README.md",
+      "api_doc_path": "connectors/hubspot/API.md",
       "skill_ref_path": "skills/go-sdk/references/connectors/hubspot.md",
       "github_url": "https://github.com/promovaweb/go-sdk/blob/main/connectors/hubspot/README.md",
-      "raw_readme_url": "https://raw.githubusercontent.com/promovaweb/go-sdk/main/connectors/hubspot/README.md"
+      "raw_readme_url": "https://raw.githubusercontent.com/promovaweb/go-sdk/main/connectors/hubspot/README.md",
+      "exported_packages": 5,
+      "exported_types": 117,
+      "exported_funcs": 42,
+      "exported_methods": 153,
+      "exported_consts": 6,
+      "exported_vars": 14
     },
     {
       "path": "connectors/mautic",
@@ -2056,9 +2981,16 @@
       "has_mcp": true,
       "has_migrations": false,
       "readme_path": "connectors/mautic/README.md",
+      "api_doc_path": "connectors/mautic/API.md",
       "skill_ref_path": "skills/go-sdk/references/connectors/mautic.md",
       "github_url": "https://github.com/promovaweb/go-sdk/blob/main/connectors/mautic/README.md",
-      "raw_readme_url": "https://raw.githubusercontent.com/promovaweb/go-sdk/main/connectors/mautic/README.md"
+      "raw_readme_url": "https://raw.githubusercontent.com/promovaweb/go-sdk/main/connectors/mautic/README.md",
+      "exported_packages": 6,
+      "exported_types": 195,
+      "exported_funcs": 48,
+      "exported_methods": 533,
+      "exported_consts": 19,
+      "exported_vars": 13
     },
     {
       "path": "connectors/n8n",
@@ -2072,9 +3004,16 @@
       "has_mcp": true,
       "has_migrations": false,
       "readme_path": "connectors/n8n/README.md",
+      "api_doc_path": "connectors/n8n/API.md",
       "skill_ref_path": "skills/go-sdk/references/connectors/n8n.md",
       "github_url": "https://github.com/promovaweb/go-sdk/blob/main/connectors/n8n/README.md",
-      "raw_readme_url": "https://raw.githubusercontent.com/promovaweb/go-sdk/main/connectors/n8n/README.md"
+      "raw_readme_url": "https://raw.githubusercontent.com/promovaweb/go-sdk/main/connectors/n8n/README.md",
+      "exported_packages": 4,
+      "exported_types": 317,
+      "exported_funcs": 44,
+      "exported_methods": 342,
+      "exported_consts": 1,
+      "exported_vars": 14
     },
     {
       "path": "connectors/orkesio",
@@ -2088,9 +3027,16 @@
       "has_mcp": true,
       "has_migrations": false,
       "readme_path": "connectors/orkesio/README.md",
+      "api_doc_path": "connectors/orkesio/API.md",
       "skill_ref_path": "skills/go-sdk/references/connectors/orkesio.md",
       "github_url": "https://github.com/promovaweb/go-sdk/blob/main/connectors/orkesio/README.md",
-      "raw_readme_url": "https://raw.githubusercontent.com/promovaweb/go-sdk/main/connectors/orkesio/README.md"
+      "raw_readme_url": "https://raw.githubusercontent.com/promovaweb/go-sdk/main/connectors/orkesio/README.md",
+      "exported_packages": 4,
+      "exported_types": 306,
+      "exported_funcs": 31,
+      "exported_methods": 264,
+      "exported_consts": 9,
+      "exported_vars": 23
     },
     {
       "path": "connectors/stripe",
@@ -2104,9 +3050,16 @@
       "has_mcp": true,
       "has_migrations": false,
       "readme_path": "connectors/stripe/README.md",
+      "api_doc_path": "connectors/stripe/API.md",
       "skill_ref_path": "skills/go-sdk/references/connectors/stripe.md",
       "github_url": "https://github.com/promovaweb/go-sdk/blob/main/connectors/stripe/README.md",
-      "raw_readme_url": "https://raw.githubusercontent.com/promovaweb/go-sdk/main/connectors/stripe/README.md"
+      "raw_readme_url": "https://raw.githubusercontent.com/promovaweb/go-sdk/main/connectors/stripe/README.md",
+      "exported_packages": 1,
+      "exported_types": 39,
+      "exported_funcs": 4,
+      "exported_methods": 32,
+      "exported_consts": 3,
+      "exported_vars": 5
     },
     {
       "path": "connectors/supabase",
@@ -2120,9 +3073,16 @@
       "has_mcp": true,
       "has_migrations": false,
       "readme_path": "connectors/supabase/README.md",
+      "api_doc_path": "connectors/supabase/API.md",
       "skill_ref_path": "skills/go-sdk/references/connectors/supabase.md",
       "github_url": "https://github.com/promovaweb/go-sdk/blob/main/connectors/supabase/README.md",
-      "raw_readme_url": "https://raw.githubusercontent.com/promovaweb/go-sdk/main/connectors/supabase/README.md"
+      "raw_readme_url": "https://raw.githubusercontent.com/promovaweb/go-sdk/main/connectors/supabase/README.md",
+      "exported_packages": 4,
+      "exported_types": 364,
+      "exported_funcs": 39,
+      "exported_methods": 401,
+      "exported_consts": 1,
+      "exported_vars": 10
     },
     {
       "path": "connectors/todoist",
@@ -2136,9 +3096,16 @@
       "has_mcp": true,
       "has_migrations": false,
       "readme_path": "connectors/todoist/README.md",
+      "api_doc_path": "connectors/todoist/API.md",
       "skill_ref_path": "skills/go-sdk/references/connectors/todoist.md",
       "github_url": "https://github.com/promovaweb/go-sdk/blob/main/connectors/todoist/README.md",
-      "raw_readme_url": "https://raw.githubusercontent.com/promovaweb/go-sdk/main/connectors/todoist/README.md"
+      "raw_readme_url": "https://raw.githubusercontent.com/promovaweb/go-sdk/main/connectors/todoist/README.md",
+      "exported_packages": 5,
+      "exported_types": 258,
+      "exported_funcs": 53,
+      "exported_methods": 383,
+      "exported_consts": 11,
+      "exported_vars": 14
     },
     {
       "path": "connectors/asaas/mcp",
@@ -2152,10 +3119,15 @@
       "has_mcp": true,
       "has_migrations": false,
       "readme_path": "connectors/asaas/mcp/README.md",
+      "api_doc_path": "connectors/asaas/mcp/API.md",
       "doc_path": "docs/modules/mcp.md",
       "skill_ref_path": "skills/go-sdk/references/connectors/asaas.md",
       "github_url": "https://github.com/promovaweb/go-sdk/blob/main/connectors/asaas/mcp/README.md",
-      "raw_readme_url": "https://raw.githubusercontent.com/promovaweb/go-sdk/main/connectors/asaas/mcp/README.md"
+      "raw_readme_url": "https://raw.githubusercontent.com/promovaweb/go-sdk/main/connectors/asaas/mcp/README.md",
+      "exported_packages": 3,
+      "exported_types": 5,
+      "exported_funcs": 9,
+      "exported_methods": 4
     },
     {
       "path": "connectors/brevo/mcp",
@@ -2169,10 +3141,14 @@
       "has_mcp": true,
       "has_migrations": false,
       "readme_path": "connectors/brevo/mcp/README.md",
+      "api_doc_path": "connectors/brevo/mcp/API.md",
       "doc_path": "docs/modules/mcp.md",
       "skill_ref_path": "skills/go-sdk/references/connectors/brevo.md",
       "github_url": "https://github.com/promovaweb/go-sdk/blob/main/connectors/brevo/mcp/README.md",
-      "raw_readme_url": "https://raw.githubusercontent.com/promovaweb/go-sdk/main/connectors/brevo/mcp/README.md"
+      "raw_readme_url": "https://raw.githubusercontent.com/promovaweb/go-sdk/main/connectors/brevo/mcp/README.md",
+      "exported_packages": 1,
+      "exported_types": 1,
+      "exported_funcs": 4
     },
     {
       "path": "connectors/chatwoot/mcp",
@@ -2186,10 +3162,14 @@
       "has_mcp": true,
       "has_migrations": false,
       "readme_path": "connectors/chatwoot/mcp/README.md",
+      "api_doc_path": "connectors/chatwoot/mcp/API.md",
       "doc_path": "docs/modules/mcp.md",
       "skill_ref_path": "skills/go-sdk/references/connectors/chatwoot.md",
       "github_url": "https://github.com/promovaweb/go-sdk/blob/main/connectors/chatwoot/mcp/README.md",
-      "raw_readme_url": "https://raw.githubusercontent.com/promovaweb/go-sdk/main/connectors/chatwoot/mcp/README.md"
+      "raw_readme_url": "https://raw.githubusercontent.com/promovaweb/go-sdk/main/connectors/chatwoot/mcp/README.md",
+      "exported_packages": 1,
+      "exported_types": 1,
+      "exported_funcs": 4
     },
     {
       "path": "connectors/clickup/mcp",
@@ -2203,10 +3183,14 @@
       "has_mcp": true,
       "has_migrations": false,
       "readme_path": "connectors/clickup/mcp/README.md",
+      "api_doc_path": "connectors/clickup/mcp/API.md",
       "doc_path": "docs/modules/mcp.md",
       "skill_ref_path": "skills/go-sdk/references/connectors/clickup.md",
       "github_url": "https://github.com/promovaweb/go-sdk/blob/main/connectors/clickup/mcp/README.md",
-      "raw_readme_url": "https://raw.githubusercontent.com/promovaweb/go-sdk/main/connectors/clickup/mcp/README.md"
+      "raw_readme_url": "https://raw.githubusercontent.com/promovaweb/go-sdk/main/connectors/clickup/mcp/README.md",
+      "exported_packages": 1,
+      "exported_types": 1,
+      "exported_funcs": 4
     },
     {
       "path": "connectors/composio/discord/mcp",
@@ -2220,10 +3204,16 @@
       "has_mcp": true,
       "has_migrations": false,
       "readme_path": "connectors/composio/discord/mcp/README.md",
+      "api_doc_path": "connectors/composio/discord/mcp/API.md",
       "doc_path": "docs/modules/mcp.md",
       "skill_ref_path": "skills/go-sdk/references/mcp.md",
       "github_url": "https://github.com/promovaweb/go-sdk/blob/main/connectors/composio/discord/mcp/README.md",
-      "raw_readme_url": "https://raw.githubusercontent.com/promovaweb/go-sdk/main/connectors/composio/discord/mcp/README.md"
+      "raw_readme_url": "https://raw.githubusercontent.com/promovaweb/go-sdk/main/connectors/composio/discord/mcp/README.md",
+      "exported_packages": 3,
+      "exported_types": 4,
+      "exported_funcs": 9,
+      "exported_methods": 4,
+      "exported_consts": 1
     },
     {
       "path": "connectors/composio/facebook/mcp",
@@ -2237,10 +3227,16 @@
       "has_mcp": true,
       "has_migrations": false,
       "readme_path": "connectors/composio/facebook/mcp/README.md",
+      "api_doc_path": "connectors/composio/facebook/mcp/API.md",
       "doc_path": "docs/modules/mcp.md",
       "skill_ref_path": "skills/go-sdk/references/mcp.md",
       "github_url": "https://github.com/promovaweb/go-sdk/blob/main/connectors/composio/facebook/mcp/README.md",
-      "raw_readme_url": "https://raw.githubusercontent.com/promovaweb/go-sdk/main/connectors/composio/facebook/mcp/README.md"
+      "raw_readme_url": "https://raw.githubusercontent.com/promovaweb/go-sdk/main/connectors/composio/facebook/mcp/README.md",
+      "exported_packages": 3,
+      "exported_types": 5,
+      "exported_funcs": 10,
+      "exported_methods": 4,
+      "exported_consts": 6
     },
     {
       "path": "connectors/composio/gmail/mcp",
@@ -2254,10 +3250,15 @@
       "has_mcp": true,
       "has_migrations": false,
       "readme_path": "connectors/composio/gmail/mcp/README.md",
+      "api_doc_path": "connectors/composio/gmail/mcp/API.md",
       "doc_path": "docs/modules/mcp.md",
       "skill_ref_path": "skills/go-sdk/references/mcp.md",
       "github_url": "https://github.com/promovaweb/go-sdk/blob/main/connectors/composio/gmail/mcp/README.md",
-      "raw_readme_url": "https://raw.githubusercontent.com/promovaweb/go-sdk/main/connectors/composio/gmail/mcp/README.md"
+      "raw_readme_url": "https://raw.githubusercontent.com/promovaweb/go-sdk/main/connectors/composio/gmail/mcp/README.md",
+      "exported_packages": 3,
+      "exported_types": 5,
+      "exported_funcs": 9,
+      "exported_methods": 4
     },
     {
       "path": "connectors/composio/google-calendar/mcp",
@@ -2271,10 +3272,16 @@
       "has_mcp": true,
       "has_migrations": false,
       "readme_path": "connectors/composio/google-calendar/mcp/README.md",
+      "api_doc_path": "connectors/composio/google-calendar/mcp/API.md",
       "doc_path": "docs/modules/mcp.md",
       "skill_ref_path": "skills/go-sdk/references/mcp.md",
       "github_url": "https://github.com/promovaweb/go-sdk/blob/main/connectors/composio/google-calendar/mcp/README.md",
-      "raw_readme_url": "https://raw.githubusercontent.com/promovaweb/go-sdk/main/connectors/composio/google-calendar/mcp/README.md"
+      "raw_readme_url": "https://raw.githubusercontent.com/promovaweb/go-sdk/main/connectors/composio/google-calendar/mcp/README.md",
+      "exported_packages": 3,
+      "exported_types": 4,
+      "exported_funcs": 8,
+      "exported_methods": 4,
+      "exported_consts": 1
     },
     {
       "path": "connectors/composio/google-docs/mcp",
@@ -2288,10 +3295,16 @@
       "has_mcp": true,
       "has_migrations": false,
       "readme_path": "connectors/composio/google-docs/mcp/README.md",
+      "api_doc_path": "connectors/composio/google-docs/mcp/API.md",
       "doc_path": "docs/modules/mcp.md",
       "skill_ref_path": "skills/go-sdk/references/mcp.md",
       "github_url": "https://github.com/promovaweb/go-sdk/blob/main/connectors/composio/google-docs/mcp/README.md",
-      "raw_readme_url": "https://raw.githubusercontent.com/promovaweb/go-sdk/main/connectors/composio/google-docs/mcp/README.md"
+      "raw_readme_url": "https://raw.githubusercontent.com/promovaweb/go-sdk/main/connectors/composio/google-docs/mcp/README.md",
+      "exported_packages": 3,
+      "exported_types": 5,
+      "exported_funcs": 8,
+      "exported_methods": 4,
+      "exported_consts": 1
     },
     {
       "path": "connectors/composio/google-drive/mcp",
@@ -2305,10 +3318,16 @@
       "has_mcp": true,
       "has_migrations": false,
       "readme_path": "connectors/composio/google-drive/mcp/README.md",
+      "api_doc_path": "connectors/composio/google-drive/mcp/API.md",
       "doc_path": "docs/modules/mcp.md",
       "skill_ref_path": "skills/go-sdk/references/mcp.md",
       "github_url": "https://github.com/promovaweb/go-sdk/blob/main/connectors/composio/google-drive/mcp/README.md",
-      "raw_readme_url": "https://raw.githubusercontent.com/promovaweb/go-sdk/main/connectors/composio/google-drive/mcp/README.md"
+      "raw_readme_url": "https://raw.githubusercontent.com/promovaweb/go-sdk/main/connectors/composio/google-drive/mcp/README.md",
+      "exported_packages": 3,
+      "exported_types": 4,
+      "exported_funcs": 9,
+      "exported_methods": 4,
+      "exported_consts": 1
     },
     {
       "path": "connectors/composio/google-meet/mcp",
@@ -2322,10 +3341,16 @@
       "has_mcp": true,
       "has_migrations": false,
       "readme_path": "connectors/composio/google-meet/mcp/README.md",
+      "api_doc_path": "connectors/composio/google-meet/mcp/API.md",
       "doc_path": "docs/modules/mcp.md",
       "skill_ref_path": "skills/go-sdk/references/mcp.md",
       "github_url": "https://github.com/promovaweb/go-sdk/blob/main/connectors/composio/google-meet/mcp/README.md",
-      "raw_readme_url": "https://raw.githubusercontent.com/promovaweb/go-sdk/main/connectors/composio/google-meet/mcp/README.md"
+      "raw_readme_url": "https://raw.githubusercontent.com/promovaweb/go-sdk/main/connectors/composio/google-meet/mcp/README.md",
+      "exported_packages": 3,
+      "exported_types": 5,
+      "exported_funcs": 8,
+      "exported_methods": 4,
+      "exported_consts": 4
     },
     {
       "path": "connectors/composio/google-sheets/mcp",
@@ -2339,10 +3364,16 @@
       "has_mcp": true,
       "has_migrations": false,
       "readme_path": "connectors/composio/google-sheets/mcp/README.md",
+      "api_doc_path": "connectors/composio/google-sheets/mcp/API.md",
       "doc_path": "docs/modules/mcp.md",
       "skill_ref_path": "skills/go-sdk/references/mcp.md",
       "github_url": "https://github.com/promovaweb/go-sdk/blob/main/connectors/composio/google-sheets/mcp/README.md",
-      "raw_readme_url": "https://raw.githubusercontent.com/promovaweb/go-sdk/main/connectors/composio/google-sheets/mcp/README.md"
+      "raw_readme_url": "https://raw.githubusercontent.com/promovaweb/go-sdk/main/connectors/composio/google-sheets/mcp/README.md",
+      "exported_packages": 3,
+      "exported_types": 4,
+      "exported_funcs": 8,
+      "exported_methods": 4,
+      "exported_consts": 1
     },
     {
       "path": "connectors/composio/google-tasks/mcp",
@@ -2356,10 +3387,16 @@
       "has_mcp": true,
       "has_migrations": false,
       "readme_path": "connectors/composio/google-tasks/mcp/README.md",
+      "api_doc_path": "connectors/composio/google-tasks/mcp/API.md",
       "doc_path": "docs/modules/mcp.md",
       "skill_ref_path": "skills/go-sdk/references/mcp.md",
       "github_url": "https://github.com/promovaweb/go-sdk/blob/main/connectors/composio/google-tasks/mcp/README.md",
-      "raw_readme_url": "https://raw.githubusercontent.com/promovaweb/go-sdk/main/connectors/composio/google-tasks/mcp/README.md"
+      "raw_readme_url": "https://raw.githubusercontent.com/promovaweb/go-sdk/main/connectors/composio/google-tasks/mcp/README.md",
+      "exported_packages": 3,
+      "exported_types": 5,
+      "exported_funcs": 9,
+      "exported_methods": 4,
+      "exported_consts": 1
     },
     {
       "path": "connectors/composio/instagram/mcp",
@@ -2373,10 +3410,16 @@
       "has_mcp": true,
       "has_migrations": false,
       "readme_path": "connectors/composio/instagram/mcp/README.md",
+      "api_doc_path": "connectors/composio/instagram/mcp/API.md",
       "doc_path": "docs/modules/mcp.md",
       "skill_ref_path": "skills/go-sdk/references/mcp.md",
       "github_url": "https://github.com/promovaweb/go-sdk/blob/main/connectors/composio/instagram/mcp/README.md",
-      "raw_readme_url": "https://raw.githubusercontent.com/promovaweb/go-sdk/main/connectors/composio/instagram/mcp/README.md"
+      "raw_readme_url": "https://raw.githubusercontent.com/promovaweb/go-sdk/main/connectors/composio/instagram/mcp/README.md",
+      "exported_packages": 3,
+      "exported_types": 5,
+      "exported_funcs": 10,
+      "exported_methods": 4,
+      "exported_consts": 4
     },
     {
       "path": "connectors/composio/linkedin/mcp",
@@ -2390,10 +3433,16 @@
       "has_mcp": true,
       "has_migrations": false,
       "readme_path": "connectors/composio/linkedin/mcp/README.md",
+      "api_doc_path": "connectors/composio/linkedin/mcp/API.md",
       "doc_path": "docs/modules/mcp.md",
       "skill_ref_path": "skills/go-sdk/references/mcp.md",
       "github_url": "https://github.com/promovaweb/go-sdk/blob/main/connectors/composio/linkedin/mcp/README.md",
-      "raw_readme_url": "https://raw.githubusercontent.com/promovaweb/go-sdk/main/connectors/composio/linkedin/mcp/README.md"
+      "raw_readme_url": "https://raw.githubusercontent.com/promovaweb/go-sdk/main/connectors/composio/linkedin/mcp/README.md",
+      "exported_packages": 3,
+      "exported_types": 5,
+      "exported_funcs": 8,
+      "exported_methods": 4,
+      "exported_consts": 3
     },
     {
       "path": "connectors/composio/mcp",
@@ -2407,10 +3456,15 @@
       "has_mcp": true,
       "has_migrations": false,
       "readme_path": "connectors/composio/mcp/README.md",
+      "api_doc_path": "connectors/composio/mcp/API.md",
       "doc_path": "docs/modules/mcp.md",
       "skill_ref_path": "skills/go-sdk/references/connectors/composio.md",
       "github_url": "https://github.com/promovaweb/go-sdk/blob/main/connectors/composio/mcp/README.md",
-      "raw_readme_url": "https://raw.githubusercontent.com/promovaweb/go-sdk/main/connectors/composio/mcp/README.md"
+      "raw_readme_url": "https://raw.githubusercontent.com/promovaweb/go-sdk/main/connectors/composio/mcp/README.md",
+      "exported_packages": 3,
+      "exported_types": 4,
+      "exported_funcs": 10,
+      "exported_methods": 4
     },
     {
       "path": "connectors/composio/meta-ads/mcp",
@@ -2424,10 +3478,15 @@
       "has_mcp": true,
       "has_migrations": false,
       "readme_path": "connectors/composio/meta-ads/mcp/README.md",
+      "api_doc_path": "connectors/composio/meta-ads/mcp/API.md",
       "doc_path": "docs/modules/mcp.md",
       "skill_ref_path": "skills/go-sdk/references/mcp.md",
       "github_url": "https://github.com/promovaweb/go-sdk/blob/main/connectors/composio/meta-ads/mcp/README.md",
-      "raw_readme_url": "https://raw.githubusercontent.com/promovaweb/go-sdk/main/connectors/composio/meta-ads/mcp/README.md"
+      "raw_readme_url": "https://raw.githubusercontent.com/promovaweb/go-sdk/main/connectors/composio/meta-ads/mcp/README.md",
+      "exported_packages": 3,
+      "exported_types": 4,
+      "exported_funcs": 8,
+      "exported_methods": 4
     },
     {
       "path": "connectors/composio/notion/mcp",
@@ -2441,10 +3500,15 @@
       "has_mcp": true,
       "has_migrations": false,
       "readme_path": "connectors/composio/notion/mcp/README.md",
+      "api_doc_path": "connectors/composio/notion/mcp/API.md",
       "doc_path": "docs/modules/mcp.md",
       "skill_ref_path": "skills/go-sdk/references/mcp.md",
       "github_url": "https://github.com/promovaweb/go-sdk/blob/main/connectors/composio/notion/mcp/README.md",
-      "raw_readme_url": "https://raw.githubusercontent.com/promovaweb/go-sdk/main/connectors/composio/notion/mcp/README.md"
+      "raw_readme_url": "https://raw.githubusercontent.com/promovaweb/go-sdk/main/connectors/composio/notion/mcp/README.md",
+      "exported_packages": 3,
+      "exported_types": 5,
+      "exported_funcs": 7,
+      "exported_methods": 4
     },
     {
       "path": "connectors/composio/slack/mcp",
@@ -2458,10 +3522,16 @@
       "has_mcp": true,
       "has_migrations": false,
       "readme_path": "connectors/composio/slack/mcp/README.md",
+      "api_doc_path": "connectors/composio/slack/mcp/API.md",
       "doc_path": "docs/modules/mcp.md",
       "skill_ref_path": "skills/go-sdk/references/mcp.md",
       "github_url": "https://github.com/promovaweb/go-sdk/blob/main/connectors/composio/slack/mcp/README.md",
-      "raw_readme_url": "https://raw.githubusercontent.com/promovaweb/go-sdk/main/connectors/composio/slack/mcp/README.md"
+      "raw_readme_url": "https://raw.githubusercontent.com/promovaweb/go-sdk/main/connectors/composio/slack/mcp/README.md",
+      "exported_packages": 3,
+      "exported_types": 5,
+      "exported_funcs": 9,
+      "exported_methods": 4,
+      "exported_consts": 6
     },
     {
       "path": "connectors/composio/tiktok/mcp",
@@ -2475,10 +3545,16 @@
       "has_mcp": true,
       "has_migrations": false,
       "readme_path": "connectors/composio/tiktok/mcp/README.md",
+      "api_doc_path": "connectors/composio/tiktok/mcp/API.md",
       "doc_path": "docs/modules/mcp.md",
       "skill_ref_path": "skills/go-sdk/references/mcp.md",
       "github_url": "https://github.com/promovaweb/go-sdk/blob/main/connectors/composio/tiktok/mcp/README.md",
-      "raw_readme_url": "https://raw.githubusercontent.com/promovaweb/go-sdk/main/connectors/composio/tiktok/mcp/README.md"
+      "raw_readme_url": "https://raw.githubusercontent.com/promovaweb/go-sdk/main/connectors/composio/tiktok/mcp/README.md",
+      "exported_packages": 3,
+      "exported_types": 5,
+      "exported_funcs": 10,
+      "exported_methods": 4,
+      "exported_consts": 1
     },
     {
       "path": "connectors/composio/youtube/mcp",
@@ -2492,10 +3568,16 @@
       "has_mcp": true,
       "has_migrations": false,
       "readme_path": "connectors/composio/youtube/mcp/README.md",
+      "api_doc_path": "connectors/composio/youtube/mcp/API.md",
       "doc_path": "docs/modules/mcp.md",
       "skill_ref_path": "skills/go-sdk/references/mcp.md",
       "github_url": "https://github.com/promovaweb/go-sdk/blob/main/connectors/composio/youtube/mcp/README.md",
-      "raw_readme_url": "https://raw.githubusercontent.com/promovaweb/go-sdk/main/connectors/composio/youtube/mcp/README.md"
+      "raw_readme_url": "https://raw.githubusercontent.com/promovaweb/go-sdk/main/connectors/composio/youtube/mcp/README.md",
+      "exported_packages": 3,
+      "exported_types": 5,
+      "exported_funcs": 9,
+      "exported_methods": 4,
+      "exported_consts": 6
     },
     {
       "path": "connectors/composio/zoom/mcp",
@@ -2509,10 +3591,16 @@
       "has_mcp": true,
       "has_migrations": false,
       "readme_path": "connectors/composio/zoom/mcp/README.md",
+      "api_doc_path": "connectors/composio/zoom/mcp/API.md",
       "doc_path": "docs/modules/mcp.md",
       "skill_ref_path": "skills/go-sdk/references/mcp.md",
       "github_url": "https://github.com/promovaweb/go-sdk/blob/main/connectors/composio/zoom/mcp/README.md",
-      "raw_readme_url": "https://raw.githubusercontent.com/promovaweb/go-sdk/main/connectors/composio/zoom/mcp/README.md"
+      "raw_readme_url": "https://raw.githubusercontent.com/promovaweb/go-sdk/main/connectors/composio/zoom/mcp/README.md",
+      "exported_packages": 3,
+      "exported_types": 5,
+      "exported_funcs": 9,
+      "exported_methods": 4,
+      "exported_consts": 6
     },
     {
       "path": "connectors/eduzz/mcp",
@@ -2526,10 +3614,14 @@
       "has_mcp": true,
       "has_migrations": false,
       "readme_path": "connectors/eduzz/mcp/README.md",
+      "api_doc_path": "connectors/eduzz/mcp/API.md",
       "doc_path": "docs/modules/mcp.md",
       "skill_ref_path": "skills/go-sdk/references/connectors/eduzz.md",
       "github_url": "https://github.com/promovaweb/go-sdk/blob/main/connectors/eduzz/mcp/README.md",
-      "raw_readme_url": "https://raw.githubusercontent.com/promovaweb/go-sdk/main/connectors/eduzz/mcp/README.md"
+      "raw_readme_url": "https://raw.githubusercontent.com/promovaweb/go-sdk/main/connectors/eduzz/mcp/README.md",
+      "exported_packages": 1,
+      "exported_types": 1,
+      "exported_funcs": 4
     },
     {
       "path": "connectors/herdr/mcp",
@@ -2543,10 +3635,14 @@
       "has_mcp": true,
       "has_migrations": false,
       "readme_path": "connectors/herdr/mcp/README.md",
+      "api_doc_path": "connectors/herdr/mcp/API.md",
       "doc_path": "docs/modules/mcp.md",
       "skill_ref_path": "skills/go-sdk/references/connectors/herdr.md",
       "github_url": "https://github.com/promovaweb/go-sdk/blob/main/connectors/herdr/mcp/README.md",
-      "raw_readme_url": "https://raw.githubusercontent.com/promovaweb/go-sdk/main/connectors/herdr/mcp/README.md"
+      "raw_readme_url": "https://raw.githubusercontent.com/promovaweb/go-sdk/main/connectors/herdr/mcp/README.md",
+      "exported_packages": 1,
+      "exported_types": 1,
+      "exported_funcs": 4
     },
     {
       "path": "connectors/hotmart/mcp",
@@ -2560,10 +3656,15 @@
       "has_mcp": true,
       "has_migrations": false,
       "readme_path": "connectors/hotmart/mcp/README.md",
+      "api_doc_path": "connectors/hotmart/mcp/API.md",
       "doc_path": "docs/modules/mcp.md",
       "skill_ref_path": "skills/go-sdk/references/connectors/hotmart.md",
       "github_url": "https://github.com/promovaweb/go-sdk/blob/main/connectors/hotmart/mcp/README.md",
-      "raw_readme_url": "https://raw.githubusercontent.com/promovaweb/go-sdk/main/connectors/hotmart/mcp/README.md"
+      "raw_readme_url": "https://raw.githubusercontent.com/promovaweb/go-sdk/main/connectors/hotmart/mcp/README.md",
+      "exported_packages": 3,
+      "exported_types": 4,
+      "exported_funcs": 10,
+      "exported_methods": 5
     },
     {
       "path": "connectors/hubspot/mcp",
@@ -2577,10 +3678,14 @@
       "has_mcp": true,
       "has_migrations": false,
       "readme_path": "connectors/hubspot/mcp/README.md",
+      "api_doc_path": "connectors/hubspot/mcp/API.md",
       "doc_path": "docs/modules/mcp.md",
       "skill_ref_path": "skills/go-sdk/references/connectors/hubspot.md",
       "github_url": "https://github.com/promovaweb/go-sdk/blob/main/connectors/hubspot/mcp/README.md",
-      "raw_readme_url": "https://raw.githubusercontent.com/promovaweb/go-sdk/main/connectors/hubspot/mcp/README.md"
+      "raw_readme_url": "https://raw.githubusercontent.com/promovaweb/go-sdk/main/connectors/hubspot/mcp/README.md",
+      "exported_packages": 1,
+      "exported_types": 1,
+      "exported_funcs": 4
     },
     {
       "path": "connectors/mautic/mcp",
@@ -2594,10 +3699,14 @@
       "has_mcp": true,
       "has_migrations": false,
       "readme_path": "connectors/mautic/mcp/README.md",
+      "api_doc_path": "connectors/mautic/mcp/API.md",
       "doc_path": "docs/modules/mcp.md",
       "skill_ref_path": "skills/go-sdk/references/connectors/mautic.md",
       "github_url": "https://github.com/promovaweb/go-sdk/blob/main/connectors/mautic/mcp/README.md",
-      "raw_readme_url": "https://raw.githubusercontent.com/promovaweb/go-sdk/main/connectors/mautic/mcp/README.md"
+      "raw_readme_url": "https://raw.githubusercontent.com/promovaweb/go-sdk/main/connectors/mautic/mcp/README.md",
+      "exported_packages": 1,
+      "exported_types": 1,
+      "exported_funcs": 4
     },
     {
       "path": "connectors/n8n/mcp",
@@ -2611,10 +3720,14 @@
       "has_mcp": true,
       "has_migrations": false,
       "readme_path": "connectors/n8n/mcp/README.md",
+      "api_doc_path": "connectors/n8n/mcp/API.md",
       "doc_path": "docs/modules/mcp.md",
       "skill_ref_path": "skills/go-sdk/references/connectors/n8n.md",
       "github_url": "https://github.com/promovaweb/go-sdk/blob/main/connectors/n8n/mcp/README.md",
-      "raw_readme_url": "https://raw.githubusercontent.com/promovaweb/go-sdk/main/connectors/n8n/mcp/README.md"
+      "raw_readme_url": "https://raw.githubusercontent.com/promovaweb/go-sdk/main/connectors/n8n/mcp/README.md",
+      "exported_packages": 1,
+      "exported_types": 1,
+      "exported_funcs": 4
     },
     {
       "path": "connectors/orkesio/mcp",
@@ -2628,10 +3741,15 @@
       "has_mcp": true,
       "has_migrations": false,
       "readme_path": "connectors/orkesio/mcp/README.md",
+      "api_doc_path": "connectors/orkesio/mcp/API.md",
       "doc_path": "docs/modules/mcp.md",
       "skill_ref_path": "skills/go-sdk/references/connectors/orkesio.md",
       "github_url": "https://github.com/promovaweb/go-sdk/blob/main/connectors/orkesio/mcp/README.md",
-      "raw_readme_url": "https://raw.githubusercontent.com/promovaweb/go-sdk/main/connectors/orkesio/mcp/README.md"
+      "raw_readme_url": "https://raw.githubusercontent.com/promovaweb/go-sdk/main/connectors/orkesio/mcp/README.md",
+      "exported_packages": 3,
+      "exported_types": 5,
+      "exported_funcs": 9,
+      "exported_methods": 3
     },
     {
       "path": "connectors/stripe/mcp",
@@ -2645,10 +3763,15 @@
       "has_mcp": true,
       "has_migrations": false,
       "readme_path": "connectors/stripe/mcp/README.md",
+      "api_doc_path": "connectors/stripe/mcp/API.md",
       "doc_path": "docs/modules/mcp.md",
       "skill_ref_path": "skills/go-sdk/references/connectors/stripe.md",
       "github_url": "https://github.com/promovaweb/go-sdk/blob/main/connectors/stripe/mcp/README.md",
-      "raw_readme_url": "https://raw.githubusercontent.com/promovaweb/go-sdk/main/connectors/stripe/mcp/README.md"
+      "raw_readme_url": "https://raw.githubusercontent.com/promovaweb/go-sdk/main/connectors/stripe/mcp/README.md",
+      "exported_packages": 1,
+      "exported_types": 1,
+      "exported_funcs": 4,
+      "exported_consts": 1
     },
     {
       "path": "connectors/supabase/mcp",
@@ -2662,10 +3785,14 @@
       "has_mcp": true,
       "has_migrations": false,
       "readme_path": "connectors/supabase/mcp/README.md",
+      "api_doc_path": "connectors/supabase/mcp/API.md",
       "doc_path": "docs/modules/mcp.md",
       "skill_ref_path": "skills/go-sdk/references/connectors/supabase.md",
       "github_url": "https://github.com/promovaweb/go-sdk/blob/main/connectors/supabase/mcp/README.md",
-      "raw_readme_url": "https://raw.githubusercontent.com/promovaweb/go-sdk/main/connectors/supabase/mcp/README.md"
+      "raw_readme_url": "https://raw.githubusercontent.com/promovaweb/go-sdk/main/connectors/supabase/mcp/README.md",
+      "exported_packages": 1,
+      "exported_types": 1,
+      "exported_funcs": 4
     },
     {
       "path": "connectors/todoist/mcp",
@@ -2679,10 +3806,14 @@
       "has_mcp": true,
       "has_migrations": false,
       "readme_path": "connectors/todoist/mcp/README.md",
+      "api_doc_path": "connectors/todoist/mcp/API.md",
       "doc_path": "docs/modules/mcp.md",
       "skill_ref_path": "skills/go-sdk/references/connectors/todoist.md",
       "github_url": "https://github.com/promovaweb/go-sdk/blob/main/connectors/todoist/mcp/README.md",
-      "raw_readme_url": "https://raw.githubusercontent.com/promovaweb/go-sdk/main/connectors/todoist/mcp/README.md"
+      "raw_readme_url": "https://raw.githubusercontent.com/promovaweb/go-sdk/main/connectors/todoist/mcp/README.md",
+      "exported_packages": 1,
+      "exported_types": 1,
+      "exported_funcs": 4
     },
     {
       "path": "cmd/gosdk",
@@ -2696,10 +3827,14 @@
       "has_mcp": false,
       "has_migrations": false,
       "readme_path": "cmd/gosdk/README.md",
+      "api_doc_path": "cmd/gosdk/API.md",
       "doc_path": "docs/modules/gosdk.md",
       "skill_ref_path": "skills/go-sdk/references/gosdk.md",
       "github_url": "https://github.com/promovaweb/go-sdk/blob/main/cmd/gosdk/README.md",
-      "raw_readme_url": "https://raw.githubusercontent.com/promovaweb/go-sdk/main/cmd/gosdk/README.md"
+      "raw_readme_url": "https://raw.githubusercontent.com/promovaweb/go-sdk/main/cmd/gosdk/README.md",
+      "exported_packages": 1,
+      "exported_types": 9,
+      "exported_consts": 1
     }
   ]
 }

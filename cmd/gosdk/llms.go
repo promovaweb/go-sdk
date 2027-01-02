@@ -59,6 +59,7 @@ func renderLLMsTxt(report catalogReport) string {
 	b.WriteString("- GitHub: https://github.com/promovaweb/go-sdk\n")
 	b.WriteString("- Skill oficial para agentes de IA: `npx skills add promovaweb/go-sdk`\n")
 	b.WriteString("- Catálogo estruturado em JSON: https://raw.githubusercontent.com/promovaweb/go-sdk/main/catalog.json\n")
+	b.WriteString("- Catálogo AST completo de API (tipos, campos, métodos, parâmetros e retornos): https://raw.githubusercontent.com/promovaweb/go-sdk/main/api-catalog.json\n")
 	b.WriteString(fmt.Sprintf("- Total de módulos Go catalogados: %d\n\n", report.Total))
 
 	b.WriteString("## Mapa de Intenções Rápido\n\n")
@@ -150,6 +151,9 @@ func writeLLMsEntry(b *strings.Builder, e catalogEntry) {
 		)
 	} else {
 		links = append(links, fmt.Sprintf("[GitHub](%s/tree/main/%s)", githubRepoBase, e.Path))
+	}
+	if e.APIDocPath != "" {
+		links = append(links, fmt.Sprintf("[API](%s/blob/main/%s)", githubRepoBase, e.APIDocPath))
 	}
 	if e.DocPath != "" {
 		links = append(links, fmt.Sprintf("[Doc](%s/blob/main/%s)", githubRepoBase, e.DocPath))
