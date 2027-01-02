@@ -11,6 +11,8 @@ Módulos de fundação leve e utilitários puros do **Promovaweb Go SDK**, com i
 - **[`core/config`](config/README.md)** — Configuração em camadas (defaults → `.env` → variáveis de ambiente → banco por tenant) com redação de `Secret`.
 - **[`core/spec`](spec/README.md)** — Parser, validador e renderizador de especificações Markdown + frontmatter YAML com cálculo de progresso de checklists. *(stdlib pura)*
 - **[`core/doctor`](doctor/README.md)** — Motor de diagnóstico de ambiente com checks embutidos (`EnvCheck`, `BinaryCheck`, `DirWritableCheck`, `HTTPCheck`) e saída JSON/Texto. *(stdlib pura)*
+- **[`core/brand`](brand/README.md)** — Tokens de marca, cálculo de contraste WCAG AA/AAA e exportação determinística para CSS `:root` e JSON. *(stdlib pura)*
+- **[`core/scaffold`](scaffold/README.md)** — Motor de geração de arquivos/projetos sobre `fs.FS` + `text/template` com `DryRun`, helpers de casing e gravação atômica. *(stdlib pura)*
 
 <!-- apoio:inicio -->
 <!-- markdownlint-capture -->

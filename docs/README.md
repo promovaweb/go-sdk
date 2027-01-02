@@ -21,6 +21,8 @@ Os módulos são organizados em **6 famílias oficiais**: `core/`, `runtime/`, `
 - `core/config` — [README](../core/config/README.md) · [Referência](modules/config.md)
 - `core/spec` — [README](../core/spec/README.md) · [Referência](modules/spec.md)
 - `core/doctor` — [README](../core/doctor/README.md) · [Referência](modules/doctor.md)
+- `core/brand` — [README](../core/brand/README.md) · [Referência](modules/brand.md)
+- `core/scaffold` — [README](../core/scaffold/README.md) · [Referência](modules/scaffold.md)
 
 ### `runtime/` — Superfícies de execução e transporte
 
@@ -52,6 +54,7 @@ Os módulos são organizados em **6 famílias oficiais**: `core/`, `runtime/`, `
 - `infra/queue/store/supabase` — [README](../infra/queue/store/supabase/README.md) · [Referência](modules/queue-supabase.md)
 - `infra/jobs` — [README](../infra/jobs/README.md) · [Referência](modules/jobs.md)
 - `infra/mail` — [README](../infra/mail/README.md) · [Referência](modules/mail.md)
+- `infra/media` — [README](../infra/media/README.md) · [Referência](modules/media.md)
 - `infra/notify` — [README](../infra/notify/README.md) · [Referência](modules/notify.md)
 - `infra/scheduler` — [README](../infra/scheduler/README.md) · [Referência](modules/scheduler.md)
 - `infra/storage` — [README](../infra/storage/README.md) · [Referência](modules/storage.md)

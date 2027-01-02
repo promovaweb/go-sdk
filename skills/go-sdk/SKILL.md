@@ -16,6 +16,8 @@ Skill única do monorepo multi-módulo `github.com/promovaweb/go-sdk`. Carregue 
 - `core/config` (`.env`, variáveis de ambiente, `Store` por tenant, redação de segredos): [references/config.md](references/config.md)
 - `core/spec` (parser/validador de specs Markdown + frontmatter YAML e checklists): [references/spec.md](references/spec.md)
 - `core/doctor` (motor de diagnóstico de ambiente com checks embutidos e relatório JSON/Texto): [references/doctor.md](references/doctor.md)
+- `core/brand` (tokens de marca, contraste WCAG AA/AAA, CSS `:root` e JSON): [references/brand.md](references/brand.md)
+- `core/scaffold` (motor de templates `fs.FS` com `DryRun` e gravação atômica): [references/scaffold.md](references/scaffold.md)
 
 ### `runtime/`
 - `runtime/mcp` e `runtime/mcp/store/sqlite` (servidor MCP stdio/HTTP, OAuth 2.1, permissões, confirmação): [references/mcp.md](references/mcp.md)
@@ -36,6 +38,7 @@ Skill única do monorepo multi-módulo `github.com/promovaweb/go-sdk`. Carregue 
 - `infra/queue` (+ `store/sql`, `store/redis`, `store/rabbitmq`, `store/cloudflare`, `store/supabase`): [references/queue.md](references/queue.md)
 - `infra/jobs` (dispatcher tipado, `Chain`, `Batch` sobre `infra/queue`): [references/jobs.md](references/jobs.md)
 - `infra/mail` (mensagens, MIME, templates, `SMTPMailer`, `MemoryMailer`): [references/mail.md](references/mail.md)
+- `infra/media` (magic bytes, edição nativa de imagens em Go + `ffmpeg`/`ffprobe`/`magick` com `CheckDependencies()`): [references/media.md](references/media.md)
 - `infra/notify` (roteamento multi-canal: `Router`, `Channel`, `WebhookChannel`): [references/notify.md](references/notify.md)
 - `infra/scheduler` (cron de 5 campos, fuso horário, locks distribuídos, integração `infra/queue`): [references/scheduler.md](references/scheduler.md)
 - `infra/storage` (+ drivers `local`, `cloudflare` R2, `supabase`): [references/storage.md](references/storage.md)

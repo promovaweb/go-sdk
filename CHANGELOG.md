@@ -7,6 +7,14 @@ e este projeto adere ao [Versionamento Semântico](https://semver.org/lang/pt-BR
 
 ## [Unreleased]
 
+## [0.17.0] - 2027-01-01
+
+### Added
+- 3 novos módulos independentes em biblioteca padrão pura (`go 1.27`, zero `replace`, testes 100% offline com `-race`, `README.md` com Apoio, `docs/modules/` e referências na skill `go-sdk`):
+  - `core/brand/v0.17.0`: tokens de marca, luminância e contraste WCAG AA/AAA (`ContrastRatio`, `MeetsAA`, `MeetsAAA`) e exportação CSS `:root` e JSON.
+  - `infra/media/v0.17.0`: validação por magic bytes, edição nativa de imagens em Go (`Resize`, `Fit`, `Thumbnail`, `Crop`, `Rotate90`, `FlipHorizontal`, `Overlay`, PNG/JPEG) + wrappers para vídeo/áudio/imagem (`ffmpeg`, `ffprobe`, `magick`) com `CommandRunner` injetável, `CheckDependencies()` e documentação explícita das dependências do servidor (`apt`, `apk`, `brew`).
+  - `core/scaffold/v0.17.0`: motor de templates sobre `fs.FS` + `text/template` com `DryRun`, helpers de casing e gravação atômica protegida contra path traversal.
+
 ## [0.16.0] - 2027-01-01
 
 ### Added
