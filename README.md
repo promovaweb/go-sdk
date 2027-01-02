@@ -117,6 +117,7 @@ O repositório é organizado em **famílias claras de módulos independentes** (
 ### [`ai/`](ai/README.md) — Inteligência Artificial e Provedores
 
 - **[AI Core (`ai`)](ai/README.md)** — Contratos unificados `Provider`, `StreamProvider`, `Embedder`, `StructuredOutput[T]`, `Router` com fallback e `MockProvider` *(stdlib pura)*.
+- **[AI Agents (`ai/agents`)](ai/agents/README.md)** — Runtime de agentes de IA com prompt, tools customizadas, servidores MCP (`runtime/mcp`), busca em base de conhecimento (`search_knowledge` + citações), permissões *fail-closed*, `UsageHook`, `MaxSteps` e memória de sessão.
 - **Provedores:** [OpenAI (`ai/provider/openai`)](ai/provider/openai/README.md) · [OpenRouter (`ai/provider/openrouter`)](ai/provider/openrouter/README.md) · [OpenCode (`ai/provider/opencode`)](ai/provider/opencode/README.md).
 - **[Gemini File Search (`ai/filesearch/gemini`)](ai/filesearch/gemini/README.md)** — RAG/busca vetorial gerenciada no Gemini com persistência local de metadados em banco (`SQLMetadataStore`/`MemoryMetadataStore`), isolamento multi-tenant *fail-closed* e deduplicação SHA-256.
 - **[AI Media (`ai/media`)](ai/media/README.md)** — Geração/edição/visão de imagens, transcrição de áudio com segmentos e síntese de voz (TTS) com `OpenAIClient` e `MockClient`.
@@ -133,13 +134,17 @@ Blocos multi-tenant *fail-closed* em biblioteca padrão pura sobre `core/identit
 - **[Tags (`modules/tags`)](modules/tags/README.md)** — Taxonomia com `Slugify` e associação polimórfica (`Attach`/`Detach`/`Sync`).
 - **[Timeline (`modules/timeline`)](modules/timeline/README.md)** — Feed cronológico por entidade com pin, arquivamento e filtros.
 - **[Calendar (`modules/calendar`)](modules/calendar/README.md)** — Múltiplas agendas, participantes, preço em centavos, link de reunião, blocos livres/ocupados, cálculo de slots disponíveis, recorrência e sync bidirecional com Google Agenda ([`modules/calendar/sync/google`](modules/calendar/sync/google/README.md)).
-- **[Chat (`modules/chat`)](modules/chat/README.md)** — Motor headless de chat omnichannel multi-tenant (WhatsApp, Instagram, Web) com multi-inbox, conversas, mensagens (`story_reply`, mídia, notas), `ContactSyncFunc`, tempo real via `runtime/events` (SSE) e sync completo com a Orkesio ([`modules/chat/provider/orkesio`](modules/chat/provider/orkesio/README.md)).
+- **[Chat (`modules/chat`)](modules/chat/README.md)** — Suíte headless de chat e atendimento multi-tenant (WhatsApp, Instagram, Web standalone via `LocalProvider`) com handoff humano ↔ IA, reações, sentimento, resumos/compactação de histórico, SLA, CSAT, `Migrations() fs.FS`, `SQLStore` e sync com a Orkesio ([`modules/chat/provider/orkesio`](modules/chat/provider/orkesio/README.md)).
 - **[Comments (`modules/comments`)](modules/comments/README.md)** — Comentários polimórficos com Markdown seguro anti-XSS, threads, menções, reações, anexos de mídia, `Migrations() fs.FS` e `SQLStore`.
+- **[CRM (`modules/crm`)](modules/crm/README.md)** — CRM comercial completo com empresas, múltiplos pipelines (`RottenDays`), deals com conversas do chat, propostas HTML/PDF, atividades, timeline 360° customizável, forecast/analytics em `int64`, `Migrations() fs.FS` e `SQLStore`.
+- **[Knowledge (`modules/knowledge`)](modules/knowledge/README.md)** — Bases de conhecimento multi-tenant sobre `ai/filesearch/gemini` com visibilidade/permissões, deduplicação SHA-256, citações, `QueryLog` + `UsageRecorder`, `Migrations() fs.FS` e `SQLStore`.
 - **[Kanban (`modules/kanban`)](modules/kanban/README.md)** — Quadros e Kanban de Deals multi-tenant com múltiplos pipelines, dono, usuários associados, valor em centavos, contato associado, limite WIP, `FilterCards`, `GetBoardSummary` e `MarkWon`/`MarkLost`.
 - **[Pipeline (`modules/pipeline`)](modules/pipeline/README.md)** — Funis com estágios, probabilidades, histórico de transições e resumo ponderado em centavos.
 - **[Credits (`modules/credits`)](modules/credits/README.md)** — Ledger de créditos e consumo por tenant com lotes FIFO, `Reserve`/`Commit`/`Release`, `RateTable` e `MeteredDebit`.
 - **[Licensing (`modules/licensing`)](modules/licensing/README.md)** — Chaves seriais com checksum SHA-256, ativação de assentos e verificação offline com Ed25519.
 - **[Media Library (`modules/medialibrary`)](modules/medialibrary/README.md)** — Biblioteca de mídias sobre `infra/storage` (Local/R2/Supabase) com `Owner` (`account`/`user`), exclusão em cadeia, cota de bytes (`modules/billing`), `Migrations() fs.FS` e `SQLStore`.
+- **[Tickets (`modules/tickets`)](modules/tickets/README.md)** — Helpdesk e suporte (`TKT-00001`) com SLA dinâmico por plano (`modules/billing`), pausa em `waiting_customer`, visão pública vs notas internas, primeira resposta via IA, CSAT, métricas, `Migrations() fs.FS` e `SQLStore`.
+- **[Webinars (`modules/webinars`)](modules/webinars/README.md)** — Eventos online e séries de webinars com redirecionamento por fase (`pre`/`live`/`replay`/`expired`), inscrições + waitlist automática, CSV, `.ics`, lembretes, feedback, `Migrations() fs.FS` e `SQLStore`.
 
 ### [`connectors/`](connectors/README.md) — Integrações Externas e Servidores MCP (32/32 com `/mcp`)
 

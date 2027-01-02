@@ -85,6 +85,7 @@ Os módulos são organizados em **6 famílias oficiais**: `core/`, `runtime/`, `
 ### `ai/` — Inteligência artificial e provedores
 
 - `ai` — [README](../ai/README.md) · [Referência](modules/ai.md)
+- `ai/agents` — [README](../ai/agents/README.md) · [Referência](modules/ai-agents.md)
 - `ai/provider/openai` — [README](../ai/provider/openai/README.md) · [Referência](modules/ai-openai.md)
 - `ai/provider/openrouter` — [README](../ai/provider/openrouter/README.md) · [Referência](modules/ai-openrouter.md)
 - `ai/provider/opencode` — [README](../ai/provider/opencode/README.md) · [Referência](modules/ai-opencode.md)
@@ -107,11 +108,15 @@ Os módulos são organizados em **6 famílias oficiais**: `core/`, `runtime/`, `
 - `modules/chat` — [README](../modules/chat/README.md) · [Referência](modules/chat.md)
 - `modules/chat/provider/orkesio` — [README](../modules/chat/provider/orkesio/README.md) · [Referência](modules/chat-orkesio.md)
 - `modules/comments` — [README](../modules/comments/README.md) · [Referência](modules/comments.md)
+- `modules/crm` — [README](../modules/crm/README.md) · [Referência](modules/crm.md)
+- `modules/knowledge` — [README](../modules/knowledge/README.md) · [Referência](modules/knowledge.md)
 - `modules/kanban` — [README](../modules/kanban/README.md) · [Referência](modules/kanban.md)
 - `modules/pipeline` — [README](../modules/pipeline/README.md) · [Referência](modules/pipeline.md)
 - `modules/credits` — [README](../modules/credits/README.md) · [Referência](modules/credits.md)
 - `modules/licensing` — [README](../modules/licensing/README.md) · [Referência](modules/licensing.md)
 - `modules/medialibrary` — [README](../modules/medialibrary/README.md) · [Referência](modules/medialibrary.md)
+- `modules/tickets` — [README](../modules/tickets/README.md) · [Referência](modules/tickets.md)
+- `modules/webinars` — [README](../modules/webinars/README.md) · [Referência](modules/webinars.md)
 
 ### Ferramentas e exemplos
 

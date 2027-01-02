@@ -1,6 +1,6 @@
 # Módulo `modules/chat`
 
-O módulo `github.com/promovaweb/go-sdk/modules/chat` implementa um motor headless de chat e atendimento omnichannel multi-tenant (WhatsApp, Instagram, Web e canais customizados). O SDK gerencia inboxes, conversas, mensagens, notas internas, vínculo com contatos, eventos em tempo real via SSE (`runtime/events`) e o contrato plugável `Provider`.
+O módulo `github.com/promovaweb/go-sdk/modules/chat` implementa um motor headless de chat e atendimento omnichannel multi-tenant (WhatsApp, Instagram, Web standalone e canais customizados). O SDK gerencia inboxes, conversas, mensagens, notas internas, persistência SQL/memória, handoff humano <-> IA, observadores, reações, edição, soft delete, busca, ganchos de IA (sentimento, resumo e compactação de histórico), SLA, roteamento automático, macros (`/atalho`), expediente, CSAT, métricas e eventos em tempo real via SSE (`runtime/events`).
 
 ## Instalação
 
@@ -11,59 +11,16 @@ go get github.com/promovaweb/go-sdk/modules/chat
 ## Garantias de Isolamento e Segurança
 
 - **Fail-closed por tenant**: todas as operações de `Service` validam o tenant ativo via `tenant.Require(ctx)`. Sem tenant válido, retornam `tenant.ErrMissingTenant`.
-- **Idempotência por `ExternalID`**: `UpsertConversation` e `ReceiveMessage` evitam duplicidades em entregas repetidas de webhooks.
-- **Notas internas isoladas**: `AddInternalNote` grava mensagens com `KindNote` e `Internal: true` sem acionar o `Provider` externo.
-- **Cópias defensivas**: `MemoryStore` é thread-safe (`sync.RWMutex`) e clona entidades em leituras e escritas.
-
-## Exemplo de Uso
-
-```go
-bus := events.NewBus()
-defer bus.Close()
-
-svc := chat.NewService(
-	chat.NewMemoryStore(),
-	chat.WithEventBus(bus),
-)
-
-ctx, err := tenant.WithTenant(context.Background(), "acme")
-if err != nil {
-	log.Fatal(err)
-}
-
-inbox, err := svc.CreateInbox(ctx, chat.Inbox{
-	Name:    "Instagram Oficial",
-	Channel: chat.ChannelInstagram,
-})
-if err != nil {
-	log.Fatal(err)
-}
-
-conv, _, err := svc.UpsertConversation(ctx, chat.Conversation{
-	InboxID:    inbox.ID,
-	ExternalID: "ig-user-42",
-	Participant: chat.Participant{
-		ExternalID: "ig-user-42",
-		Name:       "João",
-		Handle:     "@joaodev",
-	},
-})
-if err != nil {
-	log.Fatal(err)
-}
-
-_, _, err = svc.ReceiveMessage(ctx, chat.Message{
-	ConversationID: conv.ID,
-	ExternalID:     "ig-msg-1",
-	Kind:           chat.KindStoryReply,
-	Body:           "Qual o valor?",
-})
-```
+- **Idempotência**: `UpsertConversation`, `ReceiveMessage`, `AddReaction`, `RemoveReaction`, `AddWatcher` e `RemoveWatcher` são idempotentes.
+- **Persistência flexível**: `MemoryStore` thread-safe para testes offline e `SQLStore` sobre `*sql.DB` (PostgreSQL e SQLite, zero CGO) com `Migrations() fs.FS`.
+- **Chat web standalone**: `LocalProvider` implementa `Provider` sem gateway externo.
 
 ## Operações Principais
 
-- **Inboxes**: `CreateInbox`, `GetInbox`, `ListInboxes`, `RegisterProvider`.
-- **Conversas**: `UpsertConversation`, `GetConversation`, `ListConversations` (filtros por canal, inbox, status, responsável, não lidas, busca textual e cursor).
-- **Mensagens**: `ReceiveMessage`, `SendMessage`, `UpdateMessageStatus`, `AddInternalNote`, `ListMessages` (paginação por `BeforeID` e `Limit`).
-- **Atendimento**: `MarkRead`, `Assign`, `UpdateStatus`, `EmitPresence`.
-- **Tempo real**: eventos `chat.message.received`, `chat.message.sent`, `chat.message.status`, `chat.conversation.updated` e `chat.presence.changed` via `runtime/events.Bus` e `events.SSEHandler`.
+- **Inboxes e Providers**: `CreateInbox`, `GetInbox`, `ListInboxes`, `RegisterProvider`, `NewLocalProvider`.
+- **Conversas**: `UpsertConversation`, `GetConversation`, `ListConversations`, `MarkRead`, `Assign`, `UpdateStatus`, `EmitPresence`.
+- **Transferência e Handoff**: `Transfer`, `HandoffToHuman`, `HandoffToAI`, `ListAssignments`, `AddWatcher`, `RemoveWatcher`.
+- **Mensagens**: `ReceiveMessage`, `SendMessage`, `UpdateMessageStatus`, `AddInternalNote`, `ListMessages`, `EditMessage`, `DeleteMessage`, `SearchMessages`.
+- **Reações**: `AddReaction`, `RemoveReaction`, `ListReactions`.
+- **Ganchos de IA**: `WithAnalyzer`, `FuncAnalyzer`, `AnalyzeConversationSentiment`, `SummarizeConversation`, `ListSummaries`, `CompactHistory`.
+- **Operação e Qualidade**: `WithSLAPolicy`, `CheckSLAs`, `AutoAssign`, CRUD de `CannedResponse`, `WithBusinessHours`, `IsWithinBusinessHours`, `SubmitRating`, `GetRating`, `GetMetrics`.

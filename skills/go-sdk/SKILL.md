@@ -53,6 +53,7 @@ Skill única do monorepo multi-módulo `github.com/promovaweb/go-sdk`. Carregue 
 
 ### `ai/`
 - `ai` (+ provedores `openai`, `openrouter`, `opencode`, `StructuredOutput[T]` e `Router` com fallback): [references/ai.md](references/ai.md)
+- `ai/agents` (runtime de agentes de IA com prompt, tools customizadas, servidores MCP via `runtime/mcp`, `search_knowledge` + citações, permissões, `UsageHook` e memória de sessão): [references/ai-agents.md](references/ai-agents.md)
 - `ai/filesearch/gemini` (Gemini File Search RAG + metadados em banco SQL/memória e SHA-256): [references/ai-filesearch-gemini.md](references/ai-filesearch-gemini.md)
 - `ai/media` (imagens, visão, transcrição de áudio e TTS): [references/ai-media.md](references/ai-media.md)
 
@@ -65,13 +66,17 @@ Skill única do monorepo multi-módulo `github.com/promovaweb/go-sdk`. Carregue 
 - `modules/tags`: [references/modules/tags.md](references/modules/tags.md)
 - `modules/timeline`: [references/modules/timeline.md](references/modules/timeline.md)
 - `modules/calendar` (+ `sync/google` via `connectors/composio/google-calendar`, múltiplas agendas, slots e blocos livres/ocupados): [references/modules/calendar.md](references/modules/calendar.md)
-- `modules/chat` (+ `provider/orkesio`, chat omnichannel headless WhatsApp/Instagram/Web, SSE em tempo real, sync, webhooks e contatos): [references/modules/chat.md](references/modules/chat.md)
+- `modules/chat` (+ `provider/orkesio` + `LocalProvider`, suíte completa de chat/atendimento com handoff humano ↔ IA, reações, sentimento, resumos/compactação, SLA, CSAT, `Migrations() fs.FS` e `SQLStore`): [references/modules/chat.md](references/modules/chat.md)
 - `modules/comments` (comentários polimórficos com Markdown seguro anti-XSS, threads, menções, reações, anexos de mídia, `Migrations() fs.FS` e `SQLStore`): [references/modules/comments.md](references/modules/comments.md)
+- `modules/crm` (empresas, pipelines/estágios com `RottenDays`, deals + `ConversationIDs` + passagem/clonagem entre pipelines, propostas HTML/PDF, atividades, timeline 360°, forecast/analytics, `Migrations() fs.FS` e `SQLStore`): [references/modules/crm.md](references/modules/crm.md)
+- `modules/knowledge` (bases de conhecimento multi-tenant sobre `ai/filesearch/gemini` com permissões, SHA-256, citações, `QueryLog` + `UsageRecorder`, `Migrations() fs.FS` e `SQLStore`): [references/modules/knowledge.md](references/modules/knowledge.md)
 - `modules/kanban` (quadros, Kanban de Deals com múltiplos pipelines, dono, valor, contato, `GetBoardSummary`): [references/modules/kanban.md](references/modules/kanban.md)
 - `modules/pipeline`: [references/modules/pipeline.md](references/modules/pipeline.md)
 - `modules/credits` (ledger de créditos, lotes FIFO, reservas e `MeteredDebit`): [references/modules/credits.md](references/modules/credits.md)
 - `modules/licensing` (chaves seriais SHA-256, assentos e verificação offline Ed25519): [references/modules/licensing.md](references/modules/licensing.md)
 - `modules/medialibrary` (biblioteca de mídias sobre `infra/storage`, `Owner` conta/usuário, *cascade delete*, cota de bytes, `Migrations() fs.FS` e `SQLStore`): [references/modules/medialibrary.md](references/modules/medialibrary.md)
+- `modules/tickets` (helpdesk `TKT-00001`, SLA dinâmico por plano com pausa/escalonamento, visão pública vs notas internas, `AIResponder`, CSAT, métricas, `Migrations() fs.FS` e `SQLStore`): [references/modules/tickets.md](references/modules/tickets.md)
+- `modules/webinars` (eventos online e séries, redirecionamento por fase `pre`/`live`/`replay`/`expired`, inscrições + waitlist automática, CSV, `.ics`, lembretes, feedback, `Migrations() fs.FS` e `SQLStore`): [references/modules/webinars.md](references/modules/webinars.md)
 
 ### `connectors/` e ferramentas
 - Connector Asaas (API v3 + MCP): [references/connectors/asaas.md](references/connectors/asaas.md)
