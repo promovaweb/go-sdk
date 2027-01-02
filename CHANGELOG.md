@@ -7,6 +7,11 @@ e este projeto adere ao [Versionamento Semântico](https://semver.org/lang/pt-BR
 
 ## [Unreleased]
 
+## [0.34.1] - 2027-01-02
+
+### Documentation
+- Passada final de documentação em todos os módulos restantes de `infra/`, `ai/`, `runtime/`, `core/`, `examples/` e `modules/billing/gateway/`: **100% dos 157 módulos Go** do SDK agora possuem `README.md` completo com 200+ linhas em PT-BR, bloco de Apoio preservado após a primeira seção, exemplos reais de código, referência da API e comandos de teste offline.
+
 ## [0.34.0] - 2027-01-02
 
 ### Added

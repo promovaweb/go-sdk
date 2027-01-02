@@ -1,20 +1,16 @@
-# `pdf/renderer/cloudflare`: Driver Cloudflare Browser Rendering
+# `infra/pdf/renderer/cloudflare`: Renderer de PDF e Screenshot via Cloudflare Browser Rendering
 
 [![Go Reference](https://pkg.go.dev/badge/github.com/promovaweb/go-sdk/infra/pdf/renderer/cloudflare.svg)](https://pkg.go.dev/github.com/promovaweb/go-sdk/infra/pdf/renderer/cloudflare)
 
-O pacote `cloudflare` implementa a interface `pdf.Renderer` sobre a **Cloudflare Browser Rendering REST API**, permitindo gerar PDFs e capturas de tela a partir de HTML, URLs ou documentos construídos com `infra/pdf` usando apenas a biblioteca padrão do Go (`go 1.27`, zero dependências externas).
+O pacote `cloudflare` implementa a interface `pdf.Renderer` usando a API REST do **Cloudflare Browser Rendering**, permitindo renderizar documentos PDF e screenshots em produção sem gerenciar instâncias locais de Chromium.
 
----
+## Visão Geral e Casos de Uso
 
-## Instalação
+Manter navegadores headless em servidores de aplicação exige memória, CPU e manutenção de bibliotecas gráficas. Este renderer delega a renderização para a infraestrutura gerenciada do Cloudflare:
 
-```bash
-go get github.com/promovaweb/go-sdk/infra/pdf/renderer/cloudflare
-```
-
-- **Módulo:** `github.com/promovaweb/go-sdk/infra/pdf/renderer/cloudflare`
-- **Versão mínima do Go:** `go 1.27`
-- **Dependências Go:** `github.com/promovaweb/go-sdk/infra/pdf` e biblioteca padrão pura.
+- **Drop-in para `infra/pdf`:** basta passar `*cloudflare.Renderer` para `doc.Render(ctx, renderer, opts)`.
+- **Suporte a PDF e Screenshot:** implementa `RenderPDF` e `RenderScreenshot`.
+- **Zero dependências externas além de `infra/pdf`:** utiliza `net/http` padrão da biblioteca do Go.
 
 ---
 
@@ -45,17 +41,32 @@ Este projeto é aberto e gratuito. Obrigado às empresas que apoiam o trabalho d
 <!-- markdownlint-restore -->
 <!-- apoio:fim -->
 
-## Principais Componentes
+---
 
-- **`Config`**: `AccountID`, `APIToken`, `BaseURL` (padrão `https://api.cloudflare.com/client/v4`), `HTTPClient` opcional e `Timeout` (padrão `60s`).
-- **`New(cfg Config) (*Renderer, error)`**: valida `AccountID` (`ErrMissingAccountID`) e `APIToken` (`ErrMissingAPIToken`).
-- **`Renderer.RenderPDF`**: envia `POST /accounts/{AccountID}/browser-rendering/pdf` com suporte a `html`/`url`, `addStyleTag`, `gotoOptions` e `pdfOptions`.
-- **`Renderer.RenderScreenshot`**: envia `POST /accounts/{AccountID}/browser-rendering/screenshot` com suporte a `html`/`url`, `addStyleTag`, `gotoOptions`, `viewport` e `screenshotOptions`.
-- **`APIError`**: encapsula `StatusCode`, `Code` e `Message` com redação automática do `APIToken` (`[REDACTED]`) e `Unwrap()` retornando `pdf.ErrRenderFailed`.
+## Instalação e Dependências
+
+```bash
+go get github.com/promovaweb/go-sdk/infra/pdf/renderer/cloudflare
+```
+
+- **Módulo:** `github.com/promovaweb/go-sdk/infra/pdf/renderer/cloudflare`
+- **Versão mínima do Go:** `go 1.27`
+- **Dependência principal:** `github.com/promovaweb/go-sdk/infra/pdf`
 
 ---
 
-## Exemplo Rápido
+## Arquitetura e Segurança
+
+- **Validação antecipada:** `New(cfg Config)` valida campos obrigatórios (`AccountID`, `APIToken`) antes de realizar requisições.
+- **Erros estruturados:** falhas HTTP da API retornam `*APIError` com `Error()` e `Unwrap()`, preservando status e contexto sem vazar credenciais.
+- **Client HTTP customizável:** permite injetar `*http.Client` próprio com timeouts e transportes de teste (`httptest`).
+- **Contexto respeitado:** cancelamentos e deadlines do `context.Context` são propagados diretamente à requisição HTTP.
+
+---
+
+## Exemplos de Uso
+
+### 1. Setup Básico: Inicialização e Renderização de PDF
 
 ```go
 package main
@@ -80,44 +91,100 @@ func main() {
 
 	doc := pdf.NewDocument("Fatura Mensal").
 		AddHeading(1, "Fatura Mensal").
-		AddParagraph("Total a pagar: R$ 159,90.")
+		AddParagraph("Pagamento confirmado.")
 
 	data, err := doc.Render(context.Background(), renderer, pdf.DefaultPDFOptions())
 	if err != nil {
 		panic(err)
 	}
-
 	fmt.Printf("PDF gerado: %d bytes\n", len(data))
+}
+```
+
+### 2. Uso Avançado: Screenshot com Tratamento de `*APIError`
+
+```go
+package main
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"os"
+
+	"github.com/promovaweb/go-sdk/infra/pdf"
+	"github.com/promovaweb/go-sdk/infra/pdf/renderer/cloudflare"
+)
+
+func main() {
+	renderer, err := cloudflare.New(cloudflare.Config{
+		AccountID: os.Getenv("CLOUDFLARE_ACCOUNT_ID"),
+		APIToken:  os.Getenv("CLOUDFLARE_API_TOKEN"),
+	})
+	if err != nil {
+		panic(err)
+	}
+
+	input := pdf.HTMLInput{HTML: "<h1>Prévia</h1>"}
+	img, err := renderer.RenderScreenshot(context.Background(), input, pdf.DefaultScreenshotOptions())
+	if err != nil {
+		var apiErr *cloudflare.APIError
+		if errors.As(err, &apiErr) {
+			fmt.Printf("Falha na API Cloudflare: %v\n", apiErr)
+			return
+		}
+		panic(err)
+	}
+	fmt.Printf("Screenshot gerado: %d bytes\n", len(img))
+}
+```
+
+### 3. Integração com `infra/storage` para Persistir o PDF
+
+```go
+package main
+
+import (
+	"bytes"
+	"context"
+
+	"github.com/promovaweb/go-sdk/infra/pdf"
+	"github.com/promovaweb/go-sdk/infra/pdf/renderer/cloudflare"
+	"github.com/promovaweb/go-sdk/infra/storage"
+)
+
+func gerarEArquivar(ctx context.Context, r *cloudflare.Renderer, store storage.Driver, doc *pdf.Document) error {
+	data, err := doc.Render(ctx, r, pdf.DefaultPDFOptions())
+	if err != nil {
+		return err
+	}
+	return store.Put(ctx, "pdfs/relatorio.pdf", bytes.NewReader(data), storage.PutOptions{
+		ContentType: "application/pdf",
+	})
 }
 ```
 
 ---
 
-## Arquitetura e Segurança
+## Referência Completa da API
 
-- **Isolamento de `go.mod`:** `infra/pdf/renderer/cloudflare` possui dependências isoladas para que o módulo principal permaneça enxuto.
-- **Credenciais e transporte:** segredos e tokens devem ser fornecidos via variáveis de ambiente ou `core/vault`, nunca versionados em código.
-- **Erros e timeouts:** chamadas externas respeitam `context.Context` e clientes HTTP injetáveis para timeouts previsíveis e testes offline com `httptest.NewServer`.
-- **Conformidade de contrato:** Renderer Cloudflare Browser Rendering para `infra/pdf`, intercambiável com implementações em memória nos testes unitários.
+### Configuração e Tipos
 
----
+- `Config`: credenciais (`AccountID`, `APIToken`), endpoint base e `*http.Client` opcional.
+- `APIError`: erro retornado em falhas HTTP com `Error() string` e `Unwrap() error`.
+- `Renderer`: implementação de `pdf.Renderer`.
 
-## Símbolos Exportados (Extraídos do Código)
+### Funções e Métodos
 
-- `type Config struct`
-- `type APIError struct`
-- `func (e *APIError) Error() string`
-- `func (e *APIError) Unwrap() error`
-- `type Renderer struct`
-- `func New(cfg Config) (*Renderer, error)`
-- `func (r *Renderer) RenderPDF(ctx context.Context, input pdf.HTMLInput, opts pdf.PDFOptions) ([]byte, error)`
-- `func (r *Renderer) RenderScreenshot(ctx context.Context, input pdf.HTMLInput, opts pdf.ScreenshotOptions) ([]byte, error)`
+- `New(cfg Config) (*Renderer, error)`
+- `(*Renderer).RenderPDF(ctx context.Context, input pdf.HTMLInput, opts pdf.PDFOptions) ([]byte, error)`
+- `(*Renderer).RenderScreenshot(ctx context.Context, input pdf.HTMLInput, opts pdf.ScreenshotOptions) ([]byte, error)`
 
 ---
 
 ## Migrations SQL
 
-Este submódulo não possui `Migrations() fs.FS`.
+Este módulo não possui `Migrations() fs.FS`.
 
 ---
 
@@ -131,4 +198,4 @@ cd infra/pdf/renderer/cloudflare && GOWORK=off go vet ./... && GOWORK=off go tes
 
 ## Licença
 
-Distribuído sob a licença MIT. Consulte o arquivo `LICENSE` na raiz do repositório.
+Licença MIT. Consulte o arquivo `LICENSE` na raiz do repositório.

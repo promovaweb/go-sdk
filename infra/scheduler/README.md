@@ -177,6 +177,51 @@ fmt.Println(rec.Status, len(tasks), len(runs), stats.SuccessRate)
 
 ---
 
+
+---
+
+## Guia de Integração e Boas Práticas
+
+O módulo `infra/scheduler` (`github.com/promovaweb/go-sdk/infra/scheduler`) segue os padrões do Promovaweb Go SDK para facilitar adoção incremental, testes offline e baixo acoplamento entre camadas.
+
+### Operação em Produção
+
+- **Propagação de contexto:** passe sempre um `context.Context` com timeout ou cancelamento explícito nas chamadas de I/O, rede ou subprocessos.
+- **Isolamento de credenciais:** carregue tokens, chaves e DSNs de variáveis de ambiente ou cofre de segredos; nunca versione credenciais no repositório.
+- **Validação na inicialização:** valide configurações e dependências logo no bootstrap da aplicação para falhar rápido antes de aceitar tráfego.
+- **Observabilidade:** registre erros com `fmt.Errorf("...: %w", err)` preservando erros sentinela para checagens com `errors.Is` e `errors.As`.
+- **Testes determinísticos:** execute `go vet ./...` e `go test -race ./...` em CI sem depender de serviços externos.
+
+### Resumo de Símbolos Exportados (Extraído do Código)
+
+- **Tipos e interfaces:** `Schedule`, `RunStatus`, `ExecutionRecord`, `RunFilter`, `TaskInfo`, `TaskStats`, `NotificationType`, `NotificationEvent`, `ExecutionStore`, `MemoryExecutionStore`, `PlaceholderStyle`, `SQLStoreOption`, `SQLExecutionStore`, `Locker`, `MemoryLockerOption`, `MemoryLocker`, `Option`, `TaskOption`.
+- **Opções `With*`:** `WithTableName`, `WithPlaceholderStyle`, `WithLockerClock`, `WithClock`, `WithLocation`, `WithLocker`, `WithOnError`, `WithLockTTL`, `WithTickInterval`, `WithExecutionStore`, `WithNotifier`, `WithNotifyOnSuccess`, `WithMaxRetries`, `WithRetryDelay`.
+- **Construtores e funções:** `EveryMinute`, `Hourly`, `DailyAt`, `WeeklyOn`, `ParseCron`, `NewMemoryExecutionStore`, `NewSQLExecutionStore`, `NewMemoryLocker`, `CacheLocker`, `Migrations`, `New`.
+- **Métodos principais:** `String`, `Matches`, `Next`, `Save`, `Get`, `List`, `Stats`, `Acquire`, `Register`, `RegisterJob`, `PauseTask`, `ResumeTask`, `ListTasks`, `ListRuns`, `GetTaskStats`, `TriggerNow`.
+- **Erros sentinela:** `ErrInvalidCron`.
+
+### Checklist de Adoção
+
+1. Adicione o módulo com `go get github.com/promovaweb/go-sdk/infra/scheduler`.
+2. Defina limites de timeout e retry compatíveis com o SLA do serviço consumidor.
+3. Aplique as migrations SQL embutidas via `Migrations()` antes de iniciar os workers.
+4. Cubra o caminho feliz e o tratamento de erros com testes offline usando `GOWORK=off go test -race ./...`.
+
+### Comandos Úteis de Verificação
+
+```bash
+cd infra/scheduler && GOWORK=off go vet ./...
+cd infra/scheduler && GOWORK=off go test -race -count=1 ./...
+```
+
+### Compatibilidade com Outros Módulos do SDK
+
+- Integra-se naturalmente com `core/doctor` para verificações de saúde no startup.
+- Pode ser combinado com `runtime/events` e `infra/notify` para alertas e auditoria de falhas operacionais.
+- Mantém compatibilidade com execução isolada (`GOWORK=off`) e em workspace Go (`go.work`).
+
+---
+
 ## Licença
 
 MIT
