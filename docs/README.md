@@ -25,9 +25,12 @@ Os módulos são organizados em **6 famílias oficiais**: `core/`, `runtime/`, `
 - `core/scaffold` — [README](../core/scaffold/README.md) · [Referência](modules/scaffold.md)
 - `core/collections` — [README](../core/collections/README.md) · [Referência](modules/collections.md)
 - `core/flags` — [README](../core/flags/README.md) · [Referência](modules/flags.md)
+- `core/i18n` — [README](../core/i18n/README.md) · [Referência](modules/i18n.md)
 - `core/id` — [README](../core/id/README.md) · [Referência](modules/id.md)
 - `core/markdown` — [README](../core/markdown/README.md) · [Referência](modules/markdown.md)
+- `core/sharelinks` — [README](../core/sharelinks/README.md) · [Referência](modules/sharelinks.md)
 - `core/slug` — [README](../core/slug/README.md) · [Referência](modules/slug.md)
+- `core/template` — [README](../core/template/README.md) · [Referência](modules/template.md)
 
 ### `runtime/` — Superfícies de execução e transporte
 
@@ -43,15 +46,20 @@ Os módulos são organizados em **6 famílias oficiais**: `core/`, `runtime/`, `
 - `runtime/agentrun` — [README](../runtime/agentrun/README.md) · [Referência](modules/agentrun.md)
 - `runtime/openapi` — [README](../runtime/openapi/README.md) · [Referência](modules/openapi.md)
 - `runtime/proxy` — [README](../runtime/proxy/README.md) · [Referência](modules/proxy.md)
+- `runtime/ratelimit` — [README](../runtime/ratelimit/README.md) · [Referência](modules/ratelimit.md)
+- `runtime/supervisor` — [README](../runtime/supervisor/README.md) · [Referência](modules/supervisor.md)
 
 ### `infra/` — Persistência, mensageria e drivers
 
+- `infra/backup` — [README](../infra/backup/README.md) · [Referência](modules/backup.md)
 - `infra/db` — [README](../infra/db/README.md) · [Referência](modules/db.md)
 - `infra/db/driver/cloudflare` — [README](../infra/db/driver/cloudflare/README.md) · [Referência](modules/db-cloudflare.md)
 - `infra/db/driver/supabase` — [README](../infra/db/driver/supabase/README.md) · [Referência](modules/db-supabase.md)
 - `infra/cache` — [README](../infra/cache/README.md) · [Referência](modules/cache.md)
 - `infra/cache/store/cloudflare` — [README](../infra/cache/store/cloudflare/README.md) · [Referência](modules/cache-cloudflare.md)
 - `infra/csv` — [README](../infra/csv/README.md) · [Referência](modules/csv.md)
+- `infra/docker` — [README](../infra/docker/README.md) · [Referência](modules/docker.md)
+- `infra/git` — [README](../infra/git/README.md) · [Referência](modules/git.md)
 - `infra/queue` — [README](../infra/queue/README.md) · [Referência](modules/queue.md)
 - `infra/queue/store/sql` — [README](../infra/queue/store/sql/README.md) · [Referência](modules/queue-sql.md)
 - `infra/queue/store/redis` — [README](../infra/queue/store/redis/README.md) · [Referência](modules/queue-redis.md)
@@ -73,6 +81,7 @@ Os módulos são organizados em **6 famílias oficiais**: `core/`, `runtime/`, `
 - `infra/pdf/renderer/browserless` — [README](../infra/pdf/renderer/browserless/README.md) · [Referência](modules/pdf-browserless.md)
 - `infra/pdf/renderer/chromium` — [README](../infra/pdf/renderer/chromium/README.md) · [Referência](modules/pdf-chromium.md)
 - `infra/pdf/renderer/cloudflare` — [README](../infra/pdf/renderer/cloudflare/README.md) · [Referência](modules/pdf-cloudflare.md)
+- `infra/proxmox` — [README](../infra/proxmox/README.md) · [Referência](modules/proxmox.md)
 - `infra/reports` — [README](../infra/reports/README.md) · [Referência](modules/reports.md)
 - `infra/reports/renderer/cloudflare` — [README](../infra/reports/renderer/cloudflare/README.md) · [Referência](modules/reports-cloudflare.md)
 - `infra/scheduler` — [README](../infra/scheduler/README.md) · [Referência](modules/scheduler.md)
@@ -80,8 +89,10 @@ Os módulos são organizados em **6 famílias oficiais**: `core/`, `runtime/`, `
 - `infra/storage/driver/local` — [README](../infra/storage/driver/local/README.md) · [Referência](modules/storage-local.md)
 - `infra/storage/driver/cloudflare` — [README](../infra/storage/driver/cloudflare/README.md) · [Referência](modules/storage-cloudflare.md)
 - `infra/storage/driver/supabase` — [README](../infra/storage/driver/supabase/README.md) · [Referência](modules/storage-supabase.md)
+- `infra/sysservice` — [README](../infra/sysservice/README.md) · [Referência](modules/sysservice.md)
 - `infra/tempdir` — [README](../infra/tempdir/README.md) · [Referência](modules/tempdir.md)
 - `infra/tools` — [README](../infra/tools/README.md) · [Referência](modules/tools.md)
+- `infra/updater` — [README](../infra/updater/README.md) · [Referência](modules/updater.md)
 - `infra/workflow` — [README](../infra/workflow/README.md) · [Referência](modules/workflow.md)
 - `infra/workflow/store/cloudflare` — [README](../infra/workflow/store/cloudflare/README.md) · [Referência](modules/workflow-cloudflare.md)
 
@@ -119,6 +130,7 @@ Os módulos são organizados em **6 famílias oficiais**: `core/`, `runtime/`, `
 - `modules/chat` — [README](../modules/chat/README.md) · [Referência](modules/chat.md)
 - `modules/chat/provider/orkesio` — [README](../modules/chat/provider/orkesio/README.md) · [Referência](modules/chat-orkesio.md)
 - `modules/comments` — [README](../modules/comments/README.md) · [Referência](modules/comments.md)
+- `modules/companycontext` — [README](../modules/companycontext/README.md) · [Referência](modules/companycontext.md)
 - `modules/crm` — [README](../modules/crm/README.md) · [Referência](modules/crm.md)
 - `modules/knowledge` — [README](../modules/knowledge/README.md) · [Referência](modules/knowledge.md)
 - `modules/kanban` — [README](../modules/kanban/README.md) · [Referência](modules/kanban.md)
@@ -126,7 +138,9 @@ Os módulos são organizados em **6 famílias oficiais**: `core/`, `runtime/`, `
 - `modules/credits` — [README](../modules/credits/README.md) · [Referência](modules/credits.md)
 - `modules/licensing` — [README](../modules/licensing/README.md) · [Referência](modules/licensing.md)
 - `modules/medialibrary` — [README](../modules/medialibrary/README.md) · [Referência](modules/medialibrary.md)
+- `modules/shortlinks` — [README](../modules/shortlinks/README.md) · [Referência](modules/shortlinks.md)
 - `modules/tickets` — [README](../modules/tickets/README.md) · [Referência](modules/tickets.md)
+- `modules/trash` — [README](../modules/trash/README.md) · [Referência](modules/trash.md)
 - `modules/webinars` — [README](../modules/webinars/README.md) · [Referência](modules/webinars.md)
 
 ### Ferramentas e exemplos

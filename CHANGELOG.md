@@ -7,6 +7,25 @@ e este projeto adere ao [Versionamento Semântico](https://semver.org/lang/pt-BR
 
 ## [Unreleased]
 
+## [0.41.0] - 2027-01-02
+
+### Added
+- **14 novos módulos Go (total: 182 módulos sincronizados, 100% com `API.md` AST e `api-catalog.json` atualizado):**
+  - `core/i18n/v0.41.0` (Spec 0114): catálogos JSON via `embed.FS`, fallback de locale, pluralização `zero`/`one`/`other`, middleware HTTP `Accept-Language` e `FormatMoneyCents` em `int64`.
+  - `core/sharelinks/v0.41.0` (Spec 0111): links públicos assinados com escopo, senha, `MaxViews`, expiração, revogação, `AccessLog`, middleware `RequireShareLink`, `SQLStore` e `Migrations() fs.FS`.
+  - `core/template/v0.41.0` (Spec 0119): motor Mustache em stdlib pura com *dot-notation*, seções/loops/invertidas, partials com guarda de ciclo, filtros (`money_brl`, `date_br`, `truncate`, `upper`, `lower`, `default`), `ExtractVariables` e anti-XSS.
+  - `runtime/ratelimit/v0.41.0` (Spec 0099): Token Bucket, Sliding Window, `PolicyResolver` dinâmico por plano, headers RFC + 429, `IdempotencyMiddleware` e `TurnstileVerifier`.
+  - `runtime/supervisor/v0.41.0` (Spec 0109): supervisor de serviços/workers com backoff exponencial, *circuit breaker*, recuperação de `panic`, *graceful shutdown* reverso e `FileLock` cross-process.
+  - `infra/backup/v0.41.0` (Spec 0104): snapshots `.tar.gz` com manifesto SHA-256, criptografia AES-256-GCM, retenção GFS sobre `infra/storage`, `Verify` e `Restore` anti *path traversal*.
+  - `infra/docker/v0.41.0` (Spec 0116): cliente Docker Engine e Docker Swarm em stdlib pura via Unix Socket/HTTP, logs streaming demux 8-bytes, imagens, redes, volumes e `ScaleService`.
+  - `infra/git/v0.41.0` (Spec 0115): automação Git segura via `os/exec` direto, redação de tokens em URLs, validação anti *flag injection*, worktrees e `FakeRunner`.
+  - `infra/proxmox/v0.41.0` (Spec 0117): cliente REST da API do Proxmox VE em stdlib pura com `PVEAPIToken` redigido, nós, `WaitTask`, VMs QEMU, LXC, snapshots, `vzdump`, storages e firewall.
+  - `infra/sysservice/v0.41.0` (Spec 0106): instalador e gestor de serviço `systemd` (Linux) e `launchd` (macOS) com `DryRun` e `FakeRunner`.
+  - `infra/updater/v0.41.0` (Spec 0105): auto-update assinado de binários Go via GitHub Releases / Manifest com verificação SHA-256 + Ed25519 e troca atômica com rollback.
+  - `modules/companycontext/v0.41.0` (Spec 0112): perfil institucional, políticas, matriz "quem cuida de quê" (`ResolveOwner`), respostas padrão, `BuildAgentContext`, `SQLStore` e `Migrations() fs.FS`.
+  - `modules/shortlinks/v0.41.0` (Spec 0120): links curtos via `core/slug`, domínios, UTMs, `StartsAt`/`ExpiresAt` (`410 Gone`)/`MaxClicks`/senha, A/B + device targeting, QR Code SVG/PNG em stdlib pura, Link Tracking por contato vs anônimo (`IssueContactLink`/`ListContactClicks`), `SQLStore` e `Migrations() fs.FS`.
+  - `modules/trash/v0.41.0` (Spec 0108): lixeira universal polimórfica multi-tenant com snapshot JSON, retenção, `Restore`/`PurgeExpired` com callbacks, `runtime/events`, `SQLStore` e `Migrations() fs.FS`.
+
 ## [0.40.0] - 2027-01-02
 
 ### Added

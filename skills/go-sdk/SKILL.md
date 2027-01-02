@@ -68,9 +68,12 @@ Se o usuário pedir...
 - `core/scaffold` (motor de templates `fs.FS` com `DryRun` e gravação atômica): [references/scaffold.md](references/scaffold.md)
 - `core/collections` (filas, listas, pilhas, deque, priority queue, ring buffer e set genéricos): [references/collections.md](references/collections.md)
 - `core/flags` (feature flags multi-tenant, kill switch, regras, rollout SHA-256, ponte `modules/billing`, `RequireFlag`, `Migrations() fs.FS` e `SQLStore`): [references/flags.md](references/flags.md)
+- `core/i18n` (catálogos JSON via `embed.FS`, fallback de locale, pluralização `zero`/`one`/`other`, middleware HTTP e `FormatMoneyCents` em `int64`): [references/i18n.md](references/i18n.md)
 - `core/id` (ULID monotônico, UUIDv7 RFC 9562 e `PrefixID` em stdlib pura com JSON e `database/sql`): [references/id.md](references/id.md)
 - `core/markdown` (Frontmatter YAML, HTML anti-XSS + GFM, TOC, `PlainText`, `ReadingTime` e `ChunkByHeadings` para RAG): [references/markdown.md](references/markdown.md)
+- `core/sharelinks` (links públicos assinados com escopo, senha, `MaxViews`, expiração, revogação, `AccessLog`, `RequireShareLink`, `Migrations() fs.FS` e `SQLStore`): [references/sharelinks.md](references/sharelinks.md)
 - `core/slug` (slugs PT-BR/Unicode, ShortID, palavras reservadas, `SQLChecker` anti-SQLi e histórico 301): [references/slug.md](references/slug.md)
+- `core/template` (motor Mustache em stdlib pura com dot-notation, seções/loops, partials, filtros, `ExtractVariables` e anti-XSS): [references/template.md](references/template.md)
 
 ### `runtime/`
 - `runtime/mcp` e `runtime/mcp/store/sqlite` (servidor MCP stdio/HTTP, OAuth 2.1, permissões, confirmação): [references/mcp.md](references/mcp.md)
@@ -84,22 +87,30 @@ Se o usuário pedir...
 - `runtime/agentrun` (executor CLI/agentes com streaming, timeouts e `RunParallel`): [references/agentrun.md](references/agentrun.md)
 - `runtime/openapi` (OpenAPI 3.1 builder/parser/validator e handler `/openapi.json`): [references/openapi.md](references/openapi.md)
 - `runtime/proxy` (gateway HTTP anti-SSRF com injeção de credenciais e auditoria): [references/proxy.md](references/proxy.md)
+- `runtime/ratelimit` (Token Bucket, Sliding Window, `PolicyResolver` por plano, headers RFC + 429, `IdempotencyMiddleware` e `TurnstileVerifier`): [references/ratelimit.md](references/ratelimit.md)
+- `runtime/supervisor` (supervisor de serviços/workers com backoff, circuit breaker, panic recovery, shutdown reverso e `FileLock` cross-process): [references/supervisor.md](references/supervisor.md)
 
 ### `infra/`
+- `infra/backup` (snapshots `.tar.gz`, SHA-256, AES-256-GCM, retenção GFS sobre `infra/storage`, `Verify` e `Restore` anti path traversal): [references/backup.md](references/backup.md)
 - `infra/db` (+ `driver/cloudflare`, `driver/supabase`): [references/db.md](references/db.md)
 - `infra/cache` (+ `store/cloudflare`): [references/cache.md](references/cache.md)
 - `infra/csv` (`Import[T]`/`Export[T]` streaming, BOM UTF-8 e anti Formula Injection): [references/csv.md](references/csv.md)
+- `infra/docker` (cliente Docker Engine + Swarm em stdlib pura via Unix Socket/HTTP, logs demux 8-bytes e `ScaleService`): [references/docker.md](references/docker.md)
+- `infra/git` (automação Git segura, redação de tokens em URLs, worktrees e `FakeRunner`): [references/git.md](references/git.md)
 - `infra/queue` (+ `store/sql`, `store/redis`, `store/rabbitmq`, `store/cloudflare`, `store/supabase`): [references/queue.md](references/queue.md)
 - `infra/jobs` (dispatcher tipado, `Chain`, `Batch` sobre `infra/queue`): [references/jobs.md](references/jobs.md)
 - `infra/mail` (+ drivers `resend`, `mailersend`, `ses` AWS SES v2): [references/mail.md](references/mail.md)
 - `infra/media` (magic bytes, edição nativa de imagens em Go + `ffmpeg`/`ffprobe`/`magick` com `CheckDependencies()`): [references/media.md](references/media.md)
 - `infra/notify` (+ `Store` SQL/in-app e drivers `mail`, `orkesio`, `discord`, `googlechat`): [references/notify.md](references/notify.md)
 - `infra/pdf` (+ renderers `browserless`, `chromium`/Playwright/Puppeteer, `cloudflare`): [references/pdf.md](references/pdf.md)
+- `infra/proxmox` (cliente REST Proxmox VE em stdlib pura: `PVEAPIToken` redigido, nós, `WaitTask`, QEMU/LXC, snapshots, `vzdump`, storages e firewall): [references/proxmox.md](references/proxmox.md)
 - `infra/reports` (+ driver `renderer/cloudflare` para PDF/PNG via Cloudflare Browser Rendering): [references/reports.md](references/reports.md)
 - `infra/scheduler` (cron de 5 campos, locks distribuídos, histórico SQL, `GetTaskStats`, `Pause`/`TriggerNow` e alertas): [references/scheduler.md](references/scheduler.md)
 - `infra/storage` (+ drivers `local`, `cloudflare` R2, `supabase`): [references/storage.md](references/storage.md)
+- `infra/sysservice` (instalador/gestor `systemd` Linux e `launchd` macOS com `DryRun` e `FakeRunner`): [references/sysservice.md](references/sysservice.md)
 - `infra/tempdir` (diretórios temporários com limpeza em 4 camadas, `runtime.AddCleanup` no GC e Reaper pós-crash): [references/tempdir.md](references/tempdir.md)
 - `infra/tools` (ferramentas CLI de servidor Linux: Whisper, LibreOffice, Pandoc, Ghostscript, Poppler, WebP/AVIF): [references/tools.md](references/tools.md)
+- `infra/updater` (auto-update assinado de binários Go via GitHub Releases / Manifest, SHA-256 + Ed25519 e troca atômica com rollback): [references/updater.md](references/updater.md)
 - `infra/workflow` (+ `store/cloudflare`, execução sequencial/paralela e compensação Saga): [references/workflow.md](references/workflow.md)
 
 ### `ai/`
@@ -124,6 +135,7 @@ Se o usuário pedir...
 - `modules/calendar` (+ `sync/google` via `connectors/composio/google-calendar`, múltiplas agendas, slots e blocos livres/ocupados): [references/modules/calendar.md](references/modules/calendar.md)
 - `modules/chat` (+ `provider/orkesio` + `LocalProvider`, suíte completa de chat/atendimento com handoff humano ↔ IA, reações, sentimento, resumos/compactação, SLA, CSAT, `Migrations() fs.FS` e `SQLStore`): [references/modules/chat.md](references/modules/chat.md)
 - `modules/comments` (comentários polimórficos com Markdown seguro anti-XSS, threads, menções, reações, anexos de mídia, `Migrations() fs.FS` e `SQLStore`): [references/modules/comments.md](references/modules/comments.md)
+- `modules/companycontext` (perfil institucional, políticas, matriz "quem cuida de quê" `ResolveOwner`, respostas padrão, `BuildAgentContext`, `Migrations() fs.FS` e `SQLStore`): [references/modules/companycontext.md](references/modules/companycontext.md)
 - `modules/crm` (empresas, pipelines/estágios com `RottenDays`, deals + `ConversationIDs` + passagem/clonagem entre pipelines, propostas HTML/PDF, atividades, timeline 360°, forecast/analytics, `Migrations() fs.FS` e `SQLStore`): [references/modules/crm.md](references/modules/crm.md)
 - `modules/knowledge` (bases de conhecimento multi-tenant sobre `ai/filesearch/gemini` com permissões, SHA-256, citações, `QueryLog` + `UsageRecorder`, `Migrations() fs.FS` e `SQLStore`): [references/modules/knowledge.md](references/modules/knowledge.md)
 - `modules/kanban` (quadros, Kanban de Deals com múltiplos pipelines, dono, valor, contato, `GetBoardSummary`): [references/modules/kanban.md](references/modules/kanban.md)
@@ -131,7 +143,9 @@ Se o usuário pedir...
 - `modules/credits` (ledger de créditos, lotes FIFO, reservas e `MeteredDebit`): [references/modules/credits.md](references/modules/credits.md)
 - `modules/licensing` (chaves seriais SHA-256, assentos e verificação offline Ed25519): [references/modules/licensing.md](references/modules/licensing.md)
 - `modules/medialibrary` (biblioteca de mídias sobre `infra/storage`, `Owner` conta/usuário, *cascade delete*, cota de bytes, `Migrations() fs.FS` e `SQLStore`): [references/modules/medialibrary.md](references/modules/medialibrary.md)
+- `modules/shortlinks` (links curtos via `core/slug`, UTMs, expiração `410 Gone`, A/B + device targeting, QR Code SVG/PNG em stdlib pura, Link Tracking por contato vs anônimo, `Migrations() fs.FS` e `SQLStore`): [references/modules/shortlinks.md](references/modules/shortlinks.md)
 - `modules/tickets` (helpdesk `TKT-00001`, SLA dinâmico por plano com pausa/escalonamento, visão pública vs notas internas, `AIResponder`, CSAT, métricas, `Migrations() fs.FS` e `SQLStore`): [references/modules/tickets.md](references/modules/tickets.md)
+- `modules/trash` (lixeira universal polimórfica multi-tenant com snapshot JSON, retenção, `Restore`/`PurgeExpired` com callbacks, `Migrations() fs.FS` e `SQLStore`): [references/modules/trash.md](references/modules/trash.md)
 - `modules/webinars` (eventos online e séries, redirecionamento por fase `pre`/`live`/`replay`/`expired`, inscrições + waitlist automática, CSV, `.ics`, lembretes, feedback, `Migrations() fs.FS` e `SQLStore`): [references/modules/webinars.md](references/modules/webinars.md)
 
 ### `connectors/` e ferramentas (32 conectores com `/mcp`)
@@ -156,11 +170,11 @@ Se o usuário pedir...
 
 Cada pacote possui seu próprio `go.mod` com versionamento sincronizado (`<família>/<módulo>/vX.Y.Z`):
 
-- `core/`: fundações sem acoplamento de transporte (`identity`, `tenant`, `vault`, `authz`, `config`, `spec`, `doctor`, `brand`, `scaffold`, `collections`, `flags`, `id`, `markdown`, `slug`).
-- `runtime/`: superfícies de execução e rede (`mcp`, `cli`, `tui`, `server`, `router`, `api`, `webhooks`, `events`, `agentrun`, `openapi`, `proxy`).
-- `infra/`: persistência, filas, jobs, e-mail, notificações, mídia, PDF e workflows (`db`, `cache`, `csv`, `queue`, `jobs`, `mail`, `media`, `notify`, `pdf`, `reports`, `scheduler`, `storage`, `tempdir`, `tools`, `workflow` e seus drivers).
+- `core/`: fundações sem acoplamento de transporte (`identity`, `tenant`, `vault`, `authz`, `config`, `spec`, `doctor`, `brand`, `scaffold`, `collections`, `flags`, `i18n`, `id`, `markdown`, `sharelinks`, `slug`, `template`).
+- `runtime/`: superfícies de execução e rede (`mcp`, `cli`, `tui`, `server`, `router`, `api`, `webhooks`, `events`, `agentrun`, `openapi`, `proxy`, `ratelimit`, `supervisor`).
+- `infra/`: persistência, filas, jobs, e-mail, notificações, mídia, PDF, backup, automação e workflows (`backup`, `db`, `cache`, `csv`, `docker`, `git`, `queue`, `jobs`, `mail`, `media`, `notify`, `pdf`, `proxmox`, `reports`, `scheduler`, `storage`, `sysservice`, `tempdir`, `tools`, `updater`, `workflow` e seus drivers).
 - `ai/`: camada de inteligência artificial, agentes, aprovações HITL, guardrails, memória, prompts, traces, RAG e provedores (`ai`, `agents`, `approvals`, `guardrails`, `memory`, `prompts`, `traces`, `filesearch/gemini`, `media` e `provider/*`).
-- `modules/`: blocos de domínio multi-tenant (`users`, `contacts`, `accounts`, `activitylog`, `billing`, `tags`, `timeline`, `calendar`, `chat`, `comments`, `crm`, `knowledge`, `kanban`, `pipeline`, `credits`, `licensing`, `medialibrary`, `tickets`, `webinars`).
+- `modules/`: blocos de domínio multi-tenant (`users`, `contacts`, `accounts`, `activitylog`, `billing`, `tags`, `timeline`, `calendar`, `chat`, `comments`, `companycontext`, `crm`, `knowledge`, `kanban`, `pipeline`, `credits`, `licensing`, `medialibrary`, `shortlinks`, `tickets`, `trash`, `webinars`).
 - `connectors/`: integrações externas com clients em biblioteca padrão pura e submódulo `/mcp` separado.
 
 ## Uso nos alvos oficiais
