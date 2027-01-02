@@ -2,6 +2,7 @@ go 1.27
 
 use (
 	./ai
+	./ai/agents
 	./ai/media
 	./ai/filesearch/gemini
 	./ai/provider/openrouter
@@ -131,6 +132,8 @@ use (
 	./modules/chat
 	./modules/chat/provider/orkesio
 	./modules/comments
+	./modules/crm
+	./modules/knowledge
 	./modules/licensing
 	./modules/medialibrary
 	./modules/contacts
@@ -138,9 +141,11 @@ use (
 	./modules/kanban
 	./modules/pipeline
 	./modules/tags
+	./modules/tickets
 	./modules/accounts
 	./modules/timeline
 	./modules/users
+	./modules/webinars
 	./runtime/agentrun
 	./runtime/events
 	./runtime/api
@@ -156,6 +161,13 @@ use (
 )
 
 replace (
+	github.com/promovaweb/go-sdk/ai v0.31.0 => ./ai
+	github.com/promovaweb/go-sdk/ai/filesearch/gemini v0.31.0 => ./ai/filesearch/gemini
+	github.com/promovaweb/go-sdk/core/identity v0.31.0 => ./core/identity
+	github.com/promovaweb/go-sdk/core/tenant v0.31.0 => ./core/tenant
+	github.com/promovaweb/go-sdk/infra/csv v0.31.0 => ./infra/csv
+	github.com/promovaweb/go-sdk/runtime/events v0.31.0 => ./runtime/events
+	github.com/promovaweb/go-sdk/runtime/mcp v0.31.0 => ./runtime/mcp
 	github.com/promovaweb/go-sdk/infra/pdf v0.31.0 => ./infra/pdf
 	github.com/promovaweb/go-sdk/infra/notify v0.31.0 => ./infra/notify
 	github.com/promovaweb/go-sdk/infra/mail v0.30.0 => ./infra/mail
