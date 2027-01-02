@@ -162,13 +162,35 @@ Blocos multi-tenant *fail-closed* em biblioteca padrão pura sobre `core/identit
 
 ## Comece em 1 minuto com seu agente de IA
 
-Você não precisa decorar pacotes nem configurar boilerplate na mão. Instale a skill oficial no seu agente (**Antigravity**, **Claude Code** ou **Codex**):
+Você não precisa decorar pacotes nem configurar boilerplate na mão. O repositório foi projetado para descoberta agêntica nativa com três pontos de entrada complementares:
+
+1. **Instale a skill oficial** no seu agente (**Antigravity**, **Claude Code**, **Codex**, **OpenCode** ou **Muse**):
 
 ```bash
 npx skills add promovaweb/go-sdk
 ```
 
-Depois, abra o guia passo a passo com tudo o que seu agente consegue fazer por você e prompts prontos para copiar e colar:
+2. **Índice para agentes (`llms.txt`) e catálogo estruturado (`catalog.json`)** — legíveis localmente ou direto do GitHub:
+   - **[`llms.txt`](llms.txt)** ([raw GitHub](https://raw.githubusercontent.com/promovaweb/go-sdk/main/llms.txt)) — mapa de intenções rápido (*"o que usar para cada problema"*) e índice completo dos **157 módulos Go** nas 6 famílias.
+   - **[`catalog.json`](catalog.json)** ([raw GitHub](https://raw.githubusercontent.com/promovaweb/go-sdk/main/catalog.json)) — catálogo JSON com `import_path`, família, resumo, `has_mcp`, `has_migrations` e caminhos de `README.md`, `docs/modules/` e `skills/go-sdk/references/`.
+
+3. **Prompt pronto para copiar e colar no seu agente** (ensina o agente a explorar o repositório e o SDK inteiro antes de escrever código):
+
+```text
+Vamos usar o Promovaweb Go SDK (https://github.com/promovaweb/go-sdk) neste projeto.
+
+Antes de propor arquitetura ou escrever qualquer código:
+1. Leia o mapa completo em https://raw.githubusercontent.com/promovaweb/go-sdk/main/llms.txt e consulte o catálogo estruturado em https://raw.githubusercontent.com/promovaweb/go-sdk/main/catalog.json para descobrir todos os módulos disponíveis nas 6 famílias (core, runtime, infra, ai, modules e connectors).
+2. Identifique quais módulos do SDK resolvem o meu objetivo (evitando reinventar multi-tenancy, autenticação/authz, billing, chat, CRM, tickets, webhooks, PDF, filas, storage, conectores ou servidores MCP).
+3. Para cada módulo escolhido, leia o README.md da pasta do módulo e o guia em docs/modules/<modulo>.md (ou a referência em skills/go-sdk/references/) para usar as assinaturas exatas.
+4. Instale apenas os módulos necessários via `go get github.com/promovaweb/go-sdk/<familia>/<modulo>`. Se algum módulo tiver `has_migrations: true`, reutilize `Migrations() fs.FS` com `infra/db.Migrator` ou exporte as migrations com `gosdk migrations export --modules <lista> --format <sql|laravel>`.
+5. Mantenha multi-tenancy fail-closed (`core/tenant`), valores monetários em `int64` centavos e valide com testes offline (`go test -race ./...`).
+
+Agora me mostre quais módulos do Promovaweb Go SDK fazem sentido para o seguinte objetivo e proponha o plano de implementação:
+[DESCREVA AQUI O QUE VOCÊ QUER CONSTRUIR]
+```
+
+Quer mais exemplos de prompts prontos (Billing, Chat + Orkesio, CRM, Tickets + SLA + IA, Webinars, PDF e Super-MCP)?
 
 👉 **[Leia o Guia Completo: Comece com seu Agente (`COMECE-COM-AGENTE.md`)](COMECE-COM-AGENTE.md)**
 
@@ -187,8 +209,6 @@ go get github.com/promovaweb/go-sdk/runtime/cli
 go get github.com/promovaweb/go-sdk/runtime/tui
 go get github.com/promovaweb/go-sdk/runtime/server
 ```
-
----
 
 ---
 
