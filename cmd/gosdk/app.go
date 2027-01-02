@@ -34,6 +34,8 @@ func run(args []string, stdout, stderr io.Writer) int {
 		err = runScaffold(rest, stdout)
 	case "check":
 		err = runCheck(rest, stdout)
+	case "migrations":
+		err = runMigrations(rest, stdout)
 	default:
 		err = fmt.Errorf("unknown command %q (run 'gosdk help' for usage)", cmd)
 	}
@@ -57,6 +59,7 @@ Commands:
   spec <list|new|status|check> [flags]            Manage SDKSPEC.md and sdkspec/ files
   scaffold <connector|module> <name> [--root dir] Generate a new stdlib-only skeleton
   check [--root <dir>]                            Validate go.mod isolation, Go version, and README.md
+  migrations <list|export> [flags]                List and export module SQL/Laravel migrations
   help                                            Show this help message
 `, Version)
 }
