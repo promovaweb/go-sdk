@@ -1,0 +1,4 @@
+github.com/promovaweb/go-sdk/infra/cache v0.10.1 h1:6vpwHBJ0fATaBAYMkoppUt1w+aHKqmGwBGjU4gXv3LY=
+github.com/promovaweb/go-sdk/infra/cache v0.10.1/go.mod h1:wVqJcIuBP8AuA4MoxRAbZaVjbDbfQfbJbHBk3cYUjnk=
+github.com/promovaweb/go-sdk/infra/queue v0.10.1 h1:9+aMUxwkNZ7TlGy1s6rS5yqfPc3gs/oGaDJJawzXfSk=
+github.com/promovaweb/go-sdk/infra/queue v0.10.1/go.mod h1:G6aBeXCg2QuqsJG/OmpP+BzL2d1oNj2QvASJGM/AJ10=
