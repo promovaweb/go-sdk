@@ -1,10 +1,10 @@
-# `authz`: Permissões, Papéis, Policies e Gates
+# `core/authz`: Permissões, Papéis com Escopo, Policies e Gates
 
-[![Go Reference](https://pkg.go.dev/badge/github.com/promovaweb/go-sdk/authz.svg)](https://pkg.go.dev/github.com/promovaweb/go-sdk/core/authz)
+[![Go Reference](https://pkg.go.dev/badge/github.com/promovaweb/go-sdk/core/authz.svg)](https://pkg.go.dev/github.com/promovaweb/go-sdk/core/authz)
 
-O módulo `authz` fornece primitivas de autorização *fail-closed* para Go: correspondência de permissões com wildcards, RBAC isolado por tenant, avaliação centralizada com `Gate` e `Policy` e middlewares `net/http`.
+O módulo `core/authz` fornece primitivas de autorização *fail-closed* para Go: correspondência de permissões com wildcards, RBAC isolado por tenant com escopos polimórficos (`global`, `account`, `resource`, `custom`), herança de papéis com detecção de ciclos, proteção de `SystemRole`, permissões diretas com `Allow` e `Deny` explícito (onde `Deny` sempre vence qualquer `Allow`, inclusive `*`), expiração temporal, catálogo de permissões, `Gate` explicável com auditoria e middlewares `net/http`.
 
-Ele é construído apenas com a biblioteca padrão do Go além dos módulos `identity` e `tenant` do `go-sdk`, sem dependências externas adicionais.
+Ele é construído apenas com a biblioteca padrão do Go além dos módulos `core/identity` e `core/tenant` do `go-sdk`, sem dependências externas adicionais.
 
 ---
 
@@ -47,7 +47,11 @@ Este projeto é aberto e gratuito. Obrigado às empresas que apoiam o trabalho d
 <!-- markdownlint-restore -->
 <!-- apoio:fim -->
 
-## Uso Básico: RBAC com Wildcards e Isolamento por Tenant
+## Escopo Polimórfico, Herança, Expiração e Deny Explícito
+
+O `MemoryRoleStore` implementa tanto `RoleStore` quanto `ScopedStore`, permitindo definir papéis com herança (`RoleDefinition`), atribuir papéis ou permissões diretas em escopos específicos (`ScopeGlobal`, `ScopeAccount`, `ScopeResource`, `ScopeCustom`) com expiração opcional (`ExpiresAt`) e aplicar negações explícitas.
+
+**Regra de ouro:** um `DenyPermission` aplicável ao escopo sempre vence qualquer `Allow`, inclusive `*`.
 
 ```go
 package main
@@ -56,6 +60,7 @@ import (
 	"context"
 	"fmt"
 	"log"
+	"time"
 
 	"github.com/promovaweb/go-sdk/core/authz"
 	"github.com/promovaweb/go-sdk/core/identity"
@@ -64,97 +69,86 @@ import (
 
 func main() {
 	store := authz.NewMemoryRoleStore()
-	store.DefineRole("acme", "billing", "invoices.*", "reports.read")
-	store.DefineRole("beta", "billing", "invoices.read")
+
+	_ = store.DefineRoleDef("acme", authz.RoleDefinition{
+		Name:        "viewer",
+		Description: "Leitura de faturas e relatórios",
+		Permissions: []string{"invoices.read", "reports.read"},
+	})
+	_ = store.DefineRoleDef("acme", authz.RoleDefinition{
+		Name:        "editor",
+		Description: "Edição de faturas herdando viewer",
+		Permissions: []string{"invoices.write"},
+		Inherits:    []string{"viewer"},
+	})
+
+	exp := time.Now().Add(24 * time.Hour)
+	_ = store.AssignRole("acme", "usr_01", "editor", authz.AccountScope("acc_1"), &exp)
+	_ = store.DenyPermission("acme", "usr_01", "reports.read", authz.AccountScope("acc_1"), nil)
 
 	ctx, err := tenant.WithTenant(context.Background(), "acme")
 	if err != nil {
 		log.Fatal(err)
 	}
+	ctx = authz.WithScope(ctx, authz.AccountScope("acc_1"))
 
-	actor := identity.Actor{
-		ID:     "usr_01",
-		Type:   identity.TypeUser,
-		Roles:  []string{"billing"},
-		Scopes: []string{"profile.read"},
-	}
-
-	allowed, err := store.HasPermission(ctx, actor, "invoices.create")
+	actor := identity.Actor{ID: "usr_01", Type: identity.TypeUser}
+	snap, err := store.EffectivePermissions(ctx, actor, authz.AccountScope("acc_1"))
 	if err != nil {
 		log.Fatal(err)
 	}
-	fmt.Println("Pode criar faturas na acme:", allowed)
+	fmt.Println("Papéis:", snap.Roles)
+	fmt.Println("Permitidas:", snap.Allowed)
+	fmt.Println("Negadas:", snap.Denied)
 }
 ```
 
 ---
 
-## Gate, Policies e Hooks `Before` / `After`
+## Gate Explicável, Auditoria e Integração com Contas e Billing
 
-O `Gate` centraliza decisões de autorização usando o ator presente em `context.Context` via `identity.FromContext`. A ordem de avaliação segue quatro etapas:
+O `Gate` centraliza decisões de autorização e oferece `Decide`, que devolve uma struct `Decision` explicável (`Allowed`, `MatchedBy`, `Scope`, `Ability`, `Reason`, `ActorID`, `TenantID`, `EvaluatedAt`).
 
-1. Hooks `Before`: o primeiro hook que retornar `decided = true` encerra a avaliação normal (útil para bypass de super-administradores).
-2. Ability explícita registrada com `Define`.
-3. `Policy` registrada com `RegisterPolicy` (resolvida por interface `Resource`, `string`, nome de struct ou prefixo da ability).
-4. Fallback para o `RoleStore` configurado via `WithRoleStore`.
+Opções disponíveis em `NewGate`:
 
-Ao final, todos os hooks `After` são executados para auditoria ou ajuste da decisão final. Sem ator autenticado no contexto, `Authorize` retorna `ErrUnauthenticated`.
+- `WithRoleStore(store)`: fallback RBAC (com suporte automático a `ScopedStore` e `Deny` explícito).
+- `WithAuditHook(fn)`: recebe toda `Decision` avaliada para trilha de auditoria.
+- `WithRoleResolver(fn)`: resolve papéis dinâmicos por ator e escopo (ex.: membros em `modules/accounts`).
+- `WithFeatureChecker(fn)`: verifica entitlements/features do plano (ex.: integração com `modules/billing`).
 
 ```go
-package main
-
-import (
-	"context"
-	"errors"
-	"fmt"
-
-	"github.com/promovaweb/go-sdk/core/authz"
-	"github.com/promovaweb/go-sdk/core/identity"
-	"github.com/promovaweb/go-sdk/core/tenant"
+gate := authz.NewGate(
+	authz.WithRoleStore(store),
+	authz.WithAuditHook(func(_ context.Context, d authz.Decision) {
+		fmt.Printf("[audit] actor=%s ability=%s allowed=%v by=%s reason=%s\n",
+			d.ActorID, d.Ability, d.Allowed, d.MatchedBy, d.Reason)
+	}),
+	authz.WithRoleResolver(func(_ context.Context, actor identity.Actor, scope authz.Scope) ([]string, error) {
+		return []string{"editor"}, nil
+	}),
+	authz.WithFeatureChecker(func(_ context.Context, feature string) (bool, error) {
+		return feature == "invoicing", nil
+	}),
 )
 
-type Invoice struct {
-	ID      string
-	OwnerID string
-}
+decision := gate.Decide(ctx, "invoices.write", nil)
+fmt.Println("Permitido:", decision.Allowed, "Motivo:", decision.Reason)
+```
 
-func (Invoice) ResourceType() string { return "invoice" }
+---
 
-func main() {
-	store := authz.NewMemoryRoleStore()
-	store.DefineRole("acme", "viewer", "reports.*")
+## Catálogo de Permissões
 
-	gate := authz.NewGate(authz.WithRoleStore(store))
+Use `PermissionCatalog` para registrar metadados de permissões, agrupar por categoria para interfaces administrativas e validar conjuntos de permissões (incluindo wildcards).
 
-	gate.Before(func(_ context.Context, actor identity.Actor, _ string, _ any) (bool, bool) {
-		if actor.HasRole("superadmin") {
-			return true, true
-		}
-		return false, false
-	})
-
-	gate.Define("deploy", func(_ context.Context, actor identity.Actor, _ any) bool {
-		return actor.HasRole("devops")
-	})
-
-	gate.RegisterPolicy("invoice", authz.PolicyFunc(func(_ context.Context, actor identity.Actor, ability string, resource any) bool {
-		inv, ok := resource.(Invoice)
-		return ok && ability == "update" && inv.OwnerID == actor.ID
-	}))
-
-	ctx := tenant.MustWithTenant(context.Background(), "acme")
-	ctx = identity.WithActor(ctx, identity.Actor{
-		ID:    "usr_42",
-		Type:  identity.TypeUser,
-		Roles: []string{"viewer"},
-	})
-
-	fmt.Println("Editar própria fatura:", gate.Allows(ctx, "update", Invoice{ID: "inv_1", OwnerID: "usr_42"}))
-	fmt.Println("Exportar relatório:", gate.Allows(ctx, "reports.export", nil))
-
-	if err := gate.Authorize(ctx, "deploy", nil); errors.Is(err, authz.ErrForbidden) {
-		fmt.Println("Deploy negado para viewer")
-	}
+```go
+cat := authz.NewPermissionCatalog()
+_ = cat.Register(
+	authz.PermissionMeta{Key: "invoices.read", Group: "billing", Label: "Ler faturas"},
+	authz.PermissionMeta{Key: "invoices.write", Group: "billing", Label: "Editar faturas"},
+)
+if err := cat.Validate("invoices.*"); err != nil {
+	log.Fatal(err)
 }
 ```
 
@@ -162,77 +156,16 @@ func main() {
 
 ## Middlewares `net/http`
 
-Os middlewares inspecionam o ator em `r.Context()` e respondem `401 Unauthorized` quando o chamador é anônimo ou ausente, e `403 Forbidden` quando a autorização falha.
+Os middlewares inspecionam o ator em `r.Context()` e respondem `401 Unauthorized` quando o chamador é anônimo ou ausente, e `403 Forbidden` quando a autorização ou feature falha.
 
-```go
-package main
-
-import (
-	"net/http"
-
-	"github.com/promovaweb/go-sdk/core/authz"
-)
-
-func buildRoutes(gate *authz.Gate, store authz.RoleStore) http.Handler {
-	mux := http.NewServeMux()
-
-	ok := http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
-		w.WriteHeader(http.StatusOK)
-	})
-
-	mux.Handle("POST /deploy", authz.RequireAbility(gate, "deploy")(ok))
-	mux.Handle("POST /invoices", authz.RequirePermission(store, "invoices.create")(ok))
-	mux.Handle("GET /admin", authz.RequireRole("admin", "owner")(ok))
-
-	return mux
-}
-```
-
----
-
-## Referência da API
-
-### Erros Sentinela
-
-- **`ErrUnauthenticated`**: retornado quando não existe ator autenticado no `context.Context`.
-- **`ErrForbidden`**: retornado quando o ator está autenticado, mas não tem autorização para a operação.
-
-### Permissões e Wildcards
-
-- **`MatchPermission(granted, required string) bool`**: verifica se `granted` cobre `required`. Suporta `*`, prefixo com ponto (`invoices.*`) e prefixo com dois-pontos (`invoices:*`). Entradas vazias retornam `false`.
-
-### RBAC (`RoleStore` e `MemoryRoleStore`)
-
-- **`RoleStore`**: interface com `PermissionsForActor(ctx, actor) ([]string, error)` e `HasPermission(ctx, actor, perm) (bool, error)`.
-- **`NewMemoryRoleStore() *MemoryRoleStore`**: cria um store em memória seguro para uso concorrente e particionado por tenant.
-- **`(*MemoryRoleStore).DefineRole(tenantID, role string, permissions ...string)`**: define ou substitui as permissões de um papel dentro de `tenantID`.
-- **`(*MemoryRoleStore).PermissionsForActor(ctx, actor) ([]string, error)`**: exige tenant ativo no contexto (`tenant.ErrMissingTenant` se ausente) e combina `actor.Scopes` com as permissões dos papéis do ator no tenant atual.
-- **`(*MemoryRoleStore).HasPermission(ctx, actor, perm) (bool, error)`**: avalia se alguma permissão efetiva do ator satisfaz `perm` via `MatchPermission`.
-
-### Gate e Policies
-
-- **`Policy`**: interface com `Can(ctx, actor, ability string, resource any) bool`.
-- **`PolicyFunc`**: adaptador de função que implementa `Policy`.
-- **`Resource`**: interface opcional (`ResourceType() string`) para declarar explicitamente o tipo de recurso de uma struct.
-- **`NewGate(opts ...GateOption) *Gate`**: cria um `Gate` thread-safe.
-- **`WithRoleStore(store RoleStore) GateOption`**: conecta um `RoleStore` como fallback do `Gate`.
-- **`(*Gate).Before(fn)`**: registra hook pré-avaliação com retorno `(allowed, decided)`.
-- **`(*Gate).After(fn)`**: registra hook pós-avaliação para auditoria ou ajuste da decisão.
-- **`(*Gate).Define(ability string, fn)`**: registra callback para uma ability específica.
-- **`(*Gate).RegisterPolicy(resourceType string, policy Policy)`**: associa uma `Policy` a um tipo de recurso.
-- **`(*Gate).Allows(ctx, ability, resource) bool`**: retorna `true` quando `Authorize` retorna `nil`.
-- **`(*Gate).Denies(ctx, ability, resource) bool`**: retorna o inverso de `Allows`.
-- **`(*Gate).Authorize(ctx, ability, resource) error`**: retorna `nil`, `ErrUnauthenticated` ou `ErrForbidden`.
-
-### Middlewares `net/http`
-
-- **`RequireAbility(gate *Gate, ability string) func(http.Handler) http.Handler`**: exige aprovação do `Gate` para `ability`.
-- **`RequirePermission(store RoleStore, perm string) func(http.Handler) http.Handler`**: exige que o ator possua `perm` no `RoleStore` para o tenant ativo.
-- **`RequireRole(roles ...string) func(http.Handler) http.Handler`**: exige que o ator possua ao menos um dos papéis informados.
+- `WithScopeResolver(resolver)`: resolve o `Scope` da requisição HTTP e injeta no contexto via `WithScope`.
+- `RequireAbility(gate, ability)`: autoriza usando `gate.Authorize`.
+- `RequireFeatureAndAbility(gate, feature, ability)`: exige feature ativa (`gate.HasFeature`) e ability autorizada (`gate.Authorize`).
+- `RequirePermission(store, perm)`: verifica permissão no `RoleStore` para o tenant e escopo ativos.
+- `RequireRole(roles...)`: exige ao menos um dos papéis informados em `actor.Roles`.
 
 ---
 
 ## Licença
 
-Consulte o arquivo `LICENSE` na raiz do repositório.
-
+MIT.

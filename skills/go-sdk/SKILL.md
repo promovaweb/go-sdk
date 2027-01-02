@@ -19,6 +19,7 @@ Skill única do monorepo multi-módulo `github.com/promovaweb/go-sdk`. Carregue 
 - `core/brand` (tokens de marca, contraste WCAG AA/AAA, CSS `:root` e JSON): [references/brand.md](references/brand.md)
 - `core/scaffold` (motor de templates `fs.FS` com `DryRun` e gravação atômica): [references/scaffold.md](references/scaffold.md)
 - `core/collections` (filas, listas, pilhas, deque, priority queue, ring buffer e set genéricos): [references/collections.md](references/collections.md)
+- `core/slug` (slugs PT-BR/Unicode, ShortID, palavras reservadas, `SQLChecker` anti-SQLi e histórico 301): [references/slug.md](references/slug.md)
 
 ### `runtime/`
 - `runtime/mcp` e `runtime/mcp/store/sqlite` (servidor MCP stdio/HTTP, OAuth 2.1, permissões, confirmação): [references/mcp.md](references/mcp.md)
@@ -45,6 +46,8 @@ Skill única do monorepo multi-módulo `github.com/promovaweb/go-sdk`. Carregue 
 - `infra/reports` (+ driver `renderer/cloudflare` para PDF/PNG via Cloudflare Browser Rendering): [references/reports.md](references/reports.md)
 - `infra/scheduler` (cron de 5 campos, fuso horário, locks distribuídos, integração `infra/queue`): [references/scheduler.md](references/scheduler.md)
 - `infra/storage` (+ drivers `local`, `cloudflare` R2, `supabase`): [references/storage.md](references/storage.md)
+- `infra/tempdir` (diretórios temporários com limpeza em 4 camadas, `runtime.AddCleanup` no GC e Reaper pós-crash): [references/tempdir.md](references/tempdir.md)
+- `infra/tools` (ferramentas CLI de servidor Linux: Whisper, LibreOffice, Pandoc, Ghostscript, Poppler, WebP/AVIF): [references/tools.md](references/tools.md)
 - `infra/workflow` (+ `store/cloudflare`, execução sequencial/paralela e compensação Saga): [references/workflow.md](references/workflow.md)
 
 ### `ai/`
@@ -62,6 +65,7 @@ Skill única do monorepo multi-módulo `github.com/promovaweb/go-sdk`. Carregue 
 - `modules/timeline`: [references/modules/timeline.md](references/modules/timeline.md)
 - `modules/calendar` (+ `sync/google` via `connectors/composio/google-calendar`, múltiplas agendas, slots e blocos livres/ocupados): [references/modules/calendar.md](references/modules/calendar.md)
 - `modules/chat` (+ `provider/orkesio`, chat omnichannel headless WhatsApp/Instagram/Web, SSE em tempo real, sync, webhooks e contatos): [references/modules/chat.md](references/modules/chat.md)
+- `modules/comments` (comentários polimórficos com Markdown seguro anti-XSS, threads, menções, reações, anexos de mídia, `Migrations() fs.FS` e `SQLStore`): [references/modules/comments.md](references/modules/comments.md)
 - `modules/kanban` (quadros, Kanban de Deals com múltiplos pipelines, dono, valor, contato, `GetBoardSummary`): [references/modules/kanban.md](references/modules/kanban.md)
 - `modules/pipeline`: [references/modules/pipeline.md](references/modules/pipeline.md)
 - `modules/credits` (ledger de créditos, lotes FIFO, reservas e `MeteredDebit`): [references/modules/credits.md](references/modules/credits.md)
