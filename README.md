@@ -75,6 +75,8 @@ O repositório é organizado em **famílias claras de módulos independentes** (
 
 - **[AI Core (`ai`)](ai/README.md)** — Contratos unificados `Provider`, `StreamProvider`, `Embedder`, `StructuredOutput[T]`, `Router` com fallback e `MockProvider` *(stdlib pura)*.
 - **Provedores:** [OpenAI (`ai/provider/openai`)](ai/provider/openai/README.md) · [OpenRouter (`ai/provider/openrouter`)](ai/provider/openrouter/README.md) · [OpenCode (`ai/provider/opencode`)](ai/provider/opencode/README.md).
+- **[Gemini File Search (`ai/filesearch/gemini`)](ai/filesearch/gemini/README.md)** — RAG/busca vetorial gerenciada no Gemini com persistência local de metadados em banco (`SQLMetadataStore`/`MemoryMetadataStore`), isolamento multi-tenant *fail-closed* e deduplicação SHA-256.
+- **[AI Media (`ai/media`)](ai/media/README.md)** — Geração/edição/visão de imagens, transcrição de áudio com segmentos e síntese de voz (TTS) com `OpenAIClient` e `MockClient`.
 
 ### [`modules/`](modules/README.md) — Módulos de Domínio Multi-Tenant
 

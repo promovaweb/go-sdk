@@ -7,6 +7,13 @@ e este projeto adere ao [Versionamento Semântico](https://semver.org/lang/pt-BR
 
 ## [Unreleased]
 
+## [0.14.0] - 2027-01-01
+
+### Added
+- 2 novos módulos na família **`ai/`** em biblioteca padrão pura (`go 1.27`, zero `replace`, testes 100% offline com `-race`, `README.md` com Apoio, `docs/modules/` e referências na skill `go-sdk`):
+  - `ai/filesearch/gemini/v0.14.0`: integração com Gemini File Search (RAG/vetor) + persistência local de metadados em banco (`SQLMetadataStore` e `MemoryMetadataStore`), isolamento multi-tenant *fail-closed*, deduplicação SHA-256 e `Query` com citações.
+  - `ai/media/v0.14.0`: geração/edição/visão de imagens, transcrição de áudio com segmentos e síntese de voz (TTS), com `OpenAIClient` em stdlib pura e `MockClient`.
+
 ## [0.13.0] - 2027-01-01
 
 ### Added

@@ -61,6 +61,8 @@ Os módulos são organizados em **6 famílias oficiais**: `core/`, `runtime/`, `
 - `ai/provider/openai` — [README](../ai/provider/openai/README.md) · [Referência](modules/ai-openai.md)
 - `ai/provider/openrouter` — [README](../ai/provider/openrouter/README.md) · [Referência](modules/ai-openrouter.md)
 - `ai/provider/opencode` — [README](../ai/provider/opencode/README.md) · [Referência](modules/ai-opencode.md)
+- `ai/filesearch/gemini` — [README](../ai/filesearch/gemini/README.md) · [Referência](modules/ai-filesearch-gemini.md)
+- `ai/media` — [README](../ai/media/README.md) · [Referência](modules/ai-media.md)
 
 ### `modules/` — Módulos de domínio multi-tenant
 
