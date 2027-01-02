@@ -2,6 +2,8 @@ go 1.27
 
 use (
 	./ai
+	./ai/media
+	./ai/filesearch/gemini
 	./ai/provider/openrouter
 	./ai/provider/opencode
 	./ai/provider/openai
@@ -106,6 +108,7 @@ use (
 )
 
 replace (
+	github.com/promovaweb/go-sdk/core/tenant v0.13.0 => ./core/tenant
 	github.com/promovaweb/go-sdk/ai v0.13.0 => ./ai
 	github.com/promovaweb/go-sdk/infra/storage v0.11.0 => ./infra/storage
 	github.com/promovaweb/go-sdk/infra/scheduler v0.11.0 => ./infra/scheduler

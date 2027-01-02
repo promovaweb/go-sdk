@@ -37,6 +37,8 @@ Skill única do monorepo multi-módulo `github.com/promovaweb/go-sdk`. Carregue 
 
 ### `ai/`
 - `ai` (+ provedores `openai`, `openrouter`, `opencode`, `StructuredOutput[T]` e `Router` com fallback): [references/ai.md](references/ai.md)
+- `ai/filesearch/gemini` (Gemini File Search RAG + metadados em banco SQL/memória e SHA-256): [references/ai-filesearch-gemini.md](references/ai-filesearch-gemini.md)
+- `ai/media` (imagens, visão, transcrição de áudio e TTS): [references/ai-media.md](references/ai-media.md)
 
 ### `modules/`
 - `modules/users`: [references/modules/users.md](references/modules/users.md)
