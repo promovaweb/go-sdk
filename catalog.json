@@ -1,16 +1,16 @@
 {
   "root": ".",
   "repository": "https://github.com/promovaweb/go-sdk",
-  "total": 160,
+  "total": 161,
   "counts": {
     "cmd": 1,
     "connector": 32,
     "connector-mcp": 32,
-    "foundation": 72,
+    "foundation": 73,
     "module": 23
   },
   "family_counts": {
-    "ai": 10,
+    "ai": 11,
     "cmd": 1,
     "connectors": 64,
     "core": 11,
@@ -87,6 +87,23 @@
       "skill_ref_path": "skills/go-sdk/references/ai-media.md",
       "github_url": "https://github.com/promovaweb/go-sdk/blob/main/ai/media/README.md",
       "raw_readme_url": "https://raw.githubusercontent.com/promovaweb/go-sdk/main/ai/media/README.md"
+    },
+    {
+      "path": "ai/memory",
+      "import_path": "github.com/promovaweb/go-sdk/ai/memory",
+      "module": "github.com/promovaweb/go-sdk/ai/memory",
+      "go_version": "1.27",
+      "category": "foundation",
+      "family": "ai",
+      "stdlib_only": false,
+      "summary": "O pacote `memory` (`github.com/promovaweb/go-sdk/ai/memory`) implementa memória persistente em 3 camadas para agentes de IA e assistentes multi-tenant em Go, construído sobre `core/tenant` (isolamento *fail-closed*)...",
+      "has_mcp": false,
+      "has_migrations": true,
+      "readme_path": "ai/memory/README.md",
+      "doc_path": "docs/modules/ai-memory.md",
+      "skill_ref_path": "skills/go-sdk/references/ai-memory.md",
+      "github_url": "https://github.com/promovaweb/go-sdk/blob/main/ai/memory/README.md",
+      "raw_readme_url": "https://raw.githubusercontent.com/promovaweb/go-sdk/main/ai/memory/README.md"
     },
     {
       "path": "ai/provider/anthropic",
