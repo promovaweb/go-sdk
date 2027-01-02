@@ -7,8 +7,8 @@ on:
     branches: [staging, main]
 
 jobs:
-  test:
-    name: Vet & Test Go Modules
+  check:
+    name: gosdk check
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
@@ -20,19 +20,45 @@ jobs:
           go-version: "1.27"
           cache: true
 
-      - name: Vet and test all modules (parallel)
+      - name: Run gosdk check
+        run: |
+          cd cmd/gosdk
+          go vet ./...
+          go test -race ./...
+          go run . check --root ../..
+
+  test:
+    name: Vet & Test (shard ${{ matrix.shard }}/4)
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3]
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: "1.27"
+          cache: true
+
+      - name: Vet and test shard modules
+        env:
+          SHARD: ${{ matrix.shard }}
         run: |
           set -euo pipefail
-          modules=$(find . -name 'go.mod' -not -path './.git/*' -exec dirname {} \; | sort)
-          if [ -z "$modules" ]; then
-            echo "No Go modules found."
-            exit 0
-          fi
-          printf '%s\n' "$modules" | xargs -P 4 -I {} bash -c '
+          mapfile -t all_mods < <(find . -name 'go.mod' -not -path './.git/*' -exec dirname {} \; | sort)
+          shard_mods=()
+          for i in "${!all_mods[@]}"; do
+            if (( i % 4 == SHARD )); then
+              shard_mods+=("${all_mods[$i]}")
+            fi
+          done
+          printf '%s\n' "${shard_mods[@]}" | xargs -P 2 -I {} bash -c '
             set -euo pipefail
             mod="$1"
             echo "==> Checking $mod"
             (cd "$mod" && go vet ./... && go test -race ./...)
           ' _ {}
-          echo "==> Running gosdk check"
-          (cd cmd/gosdk && go run . check --root ../..)

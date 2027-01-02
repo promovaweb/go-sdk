@@ -74,6 +74,11 @@ use (
 	./infra/queue/store/redis
 	./infra/queue/store/sql
 	./infra/queue/store/supabase
+	./infra/scheduler
+	./infra/storage
+	./infra/storage/driver/supabase
+	./infra/storage/driver/local
+	./infra/storage/driver/cloudflare
 	./infra/workflow
 	./infra/workflow/store/cloudflare
 	./modules/activitylog
@@ -95,6 +100,8 @@ use (
 )
 
 replace (
+	github.com/promovaweb/go-sdk/infra/storage v0.11.0 => ./infra/storage
+	github.com/promovaweb/go-sdk/infra/scheduler v0.11.0 => ./infra/scheduler
 	github.com/promovaweb/go-sdk/connectors/asaas v0.10.0 => ./connectors/asaas
 	github.com/promovaweb/go-sdk/connectors/asaas/mcp v0.10.0 => ./connectors/asaas/mcp
 	github.com/promovaweb/go-sdk/connectors/brevo v0.10.0 => ./connectors/brevo

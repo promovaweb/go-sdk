@@ -67,6 +67,8 @@ O repositório é organizado em **famílias claras de módulos independentes** (
 - **[Jobs (`infra/jobs`)](infra/jobs/README.md)** — `Dispatcher`, `Chain` e `Batch` (`Then`/`Catch`/`Finally`) sobre `infra/queue`.
 - **[Mail (`infra/mail`)](infra/mail/README.md)** — E-mails transacionais com `Message`, `BuildMIME`, `TemplateRenderer`, `MemoryMailer` e `SMTPMailer`. *(stdlib pura)*
 - **[Notify (`infra/notify`)](infra/notify/README.md)** — Roteador multi-canal (`Router`, `Channel`, `WebhookChannel`, `FuncChannel`, `MemoryChannel`). *(stdlib pura)*
+- **[Scheduler (`infra/scheduler`)](infra/scheduler/README.md)** — Agendador cron com parser de 5 campos, fuso horário, locks distribuídos (`MemoryLocker`, `CacheLocker`) e disparo para `infra/queue`. *(stdlib pura)*
+- **[Storage (`infra/storage`)](infra/storage/README.md)** — Armazenamento multi-tenant (`Store`, `MemoryStore`, `TenantStore`). Drivers: [Local FS](infra/storage/driver/local/README.md) · [Cloudflare R2 (SigV4)](infra/storage/driver/cloudflare/README.md) · [Supabase Storage](infra/storage/driver/supabase/README.md).
 - **[Workflow (`infra/workflow`)](infra/workflow/README.md)** — Workflows sequenciais e paralelos com compensação Saga (`Compensate`) e `StateStore` *(stdlib pura)*. Driver: [Cloudflare Workflows + KV](infra/workflow/store/cloudflare/README.md).
 
 ### [`modules/`](modules/README.md) — Módulos de Domínio Multi-Tenant
