@@ -13,6 +13,8 @@ Superfícies de execução e rede do **Promovaweb Go SDK** para construir servid
 - **[`runtime/webhooks`](webhooks/README.md)** — Assinatura/verificação HMAC-SHA256 em tempo constante, proteção contra replay, deduplicação e `Dispatcher` outbound. *(stdlib pura)*
 - **[`runtime/events`](events/README.md)** — Barramento de eventos multi-tenant *fail-closed* com wildcards, ring buffer de replay e `SSEHandler` (`Last-Event-ID` + keepalive). *(stdlib pura)*
 - **[`runtime/agentrun`](agentrun/README.md)** — Executor headless de processos e agentes CLI com streaming linha a linha, `Timeout`/`IdleTimeout`, `RunParallel` e `FakeBackend`. *(stdlib pura)*
+- **[`runtime/openapi`](openapi/README.md)** — Builder, parser e validador OpenAPI 3.1 com catálogo de operações e handler HTTP `/openapi.json` com ETag. *(stdlib pura)*
+- **[`runtime/proxy`](proxy/README.md)** — Reverse proxy / gateway HTTP com bloqueio anti-SSRF, injeção de credenciais sem vazamento e hook de auditoria. *(stdlib pura)*
 
 <!-- apoio:inicio -->
 <!-- markdownlint-capture -->

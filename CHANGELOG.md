@@ -7,6 +7,14 @@ e este projeto adere ao [Versionamento Semântico](https://semver.org/lang/pt-BR
 
 ## [Unreleased]
 
+## [0.16.0] - 2027-01-01
+
+### Added
+- 3 novos módulos independentes em biblioteca padrão pura (`go 1.27`, zero `replace`, testes 100% offline com `-race`, `README.md` com Apoio, `docs/modules/` e referências na skill `go-sdk`):
+  - `runtime/openapi/v0.16.0`: builder, parser e validador OpenAPI 3.1 com catálogo de operações e handler HTTP `/openapi.json` com ETag.
+  - `runtime/proxy/v0.16.0`: reverse proxy / gateway HTTP com bloqueio anti-SSRF, injeção de credenciais sem vazamento e hook de auditoria.
+  - `core/doctor/v0.16.0`: motor de diagnóstico de ambiente com execução paralela/sequencial, recuperação de panic, checks embutidos (`EnvCheck`, `BinaryCheck`, `DirWritableCheck`, `HTTPCheck`) e saída JSON/Texto.
+
 ## [0.15.0] - 2027-01-01
 
 ### Added

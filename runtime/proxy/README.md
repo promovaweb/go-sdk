@@ -1,0 +1,115 @@
+# `proxy`: Gateway e Reverse Proxy HTTP Seguro
+
+[![Go Reference](https://pkg.go.dev/badge/github.com/promovaweb/go-sdk/runtime/proxy.svg)](https://pkg.go.dev/github.com/promovaweb/go-sdk/runtime/proxy)
+
+O pacote `proxy` implementa um gateway e *reverse proxy* HTTP seguro para pontes de API, construído **exclusivamente com a biblioteca padrão do Go** (zero dependências externas).
+
+Ele protege a aplicação contra SSRF bloqueando destinos privados, *loopback*, *link-local* e endereços de metadados em nuvem por padrão, injeta credenciais sem vazar segredos em logs ou erros, remove cabeçalhos *hop-by-hop* e emite eventos de auditoria estruturados.
+
+---
+
+## Instalação e Dependências
+
+```bash
+go get github.com/promovaweb/go-sdk/runtime/proxy
+```
+
+- **Módulo:** `github.com/promovaweb/go-sdk/runtime/proxy`
+- **Versão mínima do Go:** `go 1.27`
+- **Dependências externas:** nenhuma (apenas biblioteca padrão do Go).
+
+---
+
+## Uso Básico
+
+```go
+package main
+
+import (
+	"log"
+	"net/http"
+	"os"
+	"time"
+
+	"github.com/promovaweb/go-sdk/runtime/proxy"
+)
+
+func main() {
+	gw, err := proxy.New(proxy.Config{
+		TargetURL:      "https://api.exemplo.com/v1",
+		StripPrefix:    "/bridge",
+		AuthType:       proxy.AuthBearer,
+		AuthSecret:     os.Getenv("UPSTREAM_API_TOKEN"),
+		AllowedMethods: []string{http.MethodGet, http.MethodPost},
+		Timeout:        15 * time.Second,
+		MaxBodyBytes:   1 << 20, // 1 MiB
+		OnAudit: func(ev proxy.AuditEvent) {
+			log.Printf("proxy %s %s -> %s (%d em %s)",
+				ev.Method, ev.Path, ev.RedactedTarget, ev.StatusCode, ev.Duration)
+		},
+	})
+	if err != nil {
+		log.Fatal(err)
+	}
+
+	mux := http.NewServeMux()
+	mux.Handle("/bridge/", gw)
+
+	log.Fatal(http.ListenAndServe(":8080", mux))
+}
+```
+
+---
+
+## Segurança Anti-SSRF
+
+Por padrão (`AllowPrivateHosts: false`), o pacote bloqueia:
+
+- Esquemas fora de `http` e `https` (como `file://`, `ftp://`, `gopher://`);
+- Hosts locais e internos (`localhost`, `*.localhost`, `*.local`, `*.internal`, `metadata.google.internal`);
+- Endereços IP de *loopback* (`127.0.0.0/8`, `::1`), redes privadas RFC 1918 (`10.0.0.0/8`, `172.16.0.0/12`, `192.168.0.0/16`, `fc00::/7`), *link-local* e metadados (`169.254.0.0/16`, incluindo `169.254.169.254`, e `fe80::/10`), CGNAT (`100.64.0.0/10`), *multicast* e não especificados (`0.0.0.0`, `::`).
+
+A verificação acontece tanto na criação (`ValidateTargetURL`) quanto na resolução DNS antes da discagem (`DialContext`), mitigando ataques de *DNS rebinding*. Use `AllowPrivateHosts: true` apenas em ambientes controlados ou testes locais com `httptest.NewServer`.
+
+---
+
+## Referência da API
+
+- **`ValidateTargetURL(raw string, allowPrivate bool) error`**: valida esquema HTTP(S), host e política anti-SSRF.
+- **`New(cfg Config) (*Proxy, error)`**: valida configuração e retorna um `*Proxy` pronto para uso como `http.Handler`.
+- **`Config`**: `TargetURL`, `StripPrefix`, `AuthType` (`AuthNone`, `AuthBearer`, `AuthHeader`, `AuthQuery`), `AuthName`, `AuthSecret`, `AllowedMethods`, `Timeout`, `MaxBodyBytes`, `AllowPrivateHosts` e `OnAudit`.
+- **`AuditEvent`**: `Method`, `Path`, `StatusCode`, `Duration` e `RedactedTarget` (sempre sem `AuthSecret` ou query string sensível).
+- **Erros sentinela**: `ErrInvalidTargetURL`, `ErrPrivateHostBlocked` e `ErrInvalidAuthConfig`.
+
+---
+
+<!-- apoio:inicio -->
+<!-- markdownlint-capture -->
+<!-- markdownlint-disable MD013 MD033 -->
+
+## Apoio
+
+Este projeto é aberto e gratuito. Obrigado às empresas que apoiam o trabalho da Promovaweb e ajudam a manter este repositório.
+
+<table>
+  <tr>
+    <td width="50%" align="center" valign="top">
+      <a href="https://cart.staycloud.com/aff?aff=343&amp;to=vps-cloud&amp;utm_source=afiliado&amp;utm_campaign=promovaweb&amp;utm_medium=readme&amp;utm_content=go-sdk" rel="sponsored noopener"><img src="https://media.promovaweb.com/apoiadores/staycloud.png" alt="StayCloud: feche o notebook, seus agentes continuam no servidor. VPS em São Paulo, com acesso root e NVMe."></a><br><br>
+      <a href="https://cart.staycloud.com/aff?aff=343&amp;to=vps-cloud&amp;utm_source=afiliado&amp;utm_campaign=promovaweb&amp;utm_medium=readme&amp;utm_content=go-sdk" rel="sponsored noopener"><strong>StayCloud</strong></a><br>
+      VPS no Brasil para aplicações e agentes de código.<br>
+      <sub>Link de afiliado: a Promovaweb recebe comissão pelas contratações.</sub>
+    </td>
+    <td width="50%" align="center" valign="top">
+      <a href="https://orkesio.com/?utm_source=github&amp;utm_medium=readme&amp;utm_campaign=promovaweb&amp;utm_content=go-sdk"><img src="https://media.promovaweb.com/apoiadores/orkesio.png" alt="Orkesio: uma chamada de API, mensagem entregue no WhatsApp. API de WhatsApp com suporte humano."></a><br><br>
+      <a href="https://orkesio.com/?utm_source=github&amp;utm_medium=readme&amp;utm_campaign=promovaweb&amp;utm_content=go-sdk"><strong>Orkesio</strong></a><br>
+      API para integrar o seu sistema ao WhatsApp.
+    </td>
+  </tr>
+</table>
+
+<!-- markdownlint-restore -->
+<!-- apoio:fim -->
+
+## Licença
+
+MIT — consulte o arquivo `LICENSE` na raiz do repositório.

@@ -49,6 +49,7 @@ O repositório é organizado em **famílias claras de módulos independentes** (
 - **[Authz (`core/authz`)](core/authz/README.md)** — Permissões com wildcards, papéis multi-tenant, `Gate`, `Policy` e middlewares `net/http`.
 - **[Config (`core/config`)](core/config/README.md)** — Configuração em camadas (defaults → `.env` → env → banco por tenant) com redação automática de `Secret`.
 - **[Spec (`core/spec`)](core/spec/README.md)** — Parser, validador e gerador de índice para especificações Markdown + frontmatter YAML com progresso de checklists. *(stdlib pura)*
+- **[Doctor (`core/doctor`)](core/doctor/README.md)** — Motor de diagnóstico de ambiente com checks paralelos (`EnvCheck`, `BinaryCheck`, `DirWritableCheck`, `HTTPCheck`) e relatórios JSON/Texto. *(stdlib pura)*
 
 ### [`runtime/`](runtime/README.md) — Superfícies de Entrada e Saída
 
@@ -61,6 +62,8 @@ O repositório é organizado em **famílias claras de módulos independentes** (
 - **[Webhooks (`runtime/webhooks`)](runtime/webhooks/README.md)** — Assinatura/verificação HMAC-SHA256 em tempo constante, proteção contra replay, deduplicação e `Dispatcher` outbound. *(stdlib pura)*
 - **[Events (`runtime/events`)](runtime/events/README.md)** — Event Bus multi-tenant *fail-closed* com wildcards, replay e `SSEHandler` (`Last-Event-ID` + keepalive). *(stdlib pura)*
 - **[AgentRun (`runtime/agentrun`)](runtime/agentrun/README.md)** — Executor de processos e agentes CLI com streaming stdout/stderr, `Timeout`/`IdleTimeout`, `RunParallel` e `FakeBackend`. *(stdlib pura)*
+- **[OpenAPI (`runtime/openapi`)](runtime/openapi/README.md)** — Builder, parser e validador OpenAPI 3.1 com catálogo de operações e handler `/openapi.json` com ETag. *(stdlib pura)*
+- **[Proxy (`runtime/proxy`)](runtime/proxy/README.md)** — Gateway/reverse proxy HTTP com bloqueio anti-SSRF, injeção de credenciais sem vazamento e auditoria. *(stdlib pura)*
 
 ### [`infra/`](infra/README.md) — Infraestrutura e Drivers Plugáveis
 

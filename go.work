@@ -62,6 +62,7 @@ use (
 	./connectors/todoist
 	./core/authz
 	./core/config
+	./core/doctor
 	./core/identity
 	./core/spec
 	./core/tenant
@@ -104,6 +105,8 @@ use (
 	./runtime/cli
 	./runtime/mcp
 	./runtime/mcp/store/sqlite
+	./runtime/openapi
+	./runtime/proxy
 	./runtime/router
 	./runtime/server
 	./runtime/tui
