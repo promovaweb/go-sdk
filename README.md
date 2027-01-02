@@ -48,10 +48,10 @@ O **Promovaweb Go SDK** reúne blocos independentes, testados 100% offline e pro
 - **[Webhooks (`webhooks`)](webhooks/README.md)** — Assinatura/verificação HMAC-SHA256 em tempo constante, proteção contra replay, deduplicação e `Dispatcher` outbound. *(stdlib pura)*
 - **[Mail (`mail`)](mail/README.md)** — E-mails transacionais com `Message`, `BuildMIME`, `TemplateRenderer`, `MemoryMailer` e `SMTPMailer`. *(stdlib pura)*
 - **[Notify (`notify`)](notify/README.md)** — Roteador multi-canal (`Router`, `Channel`, `WebhookChannel`, `FuncChannel`, `MemoryChannel`) com agregação de falhas parciais. *(stdlib pura)*
-- **[DB (`db`)](db/README.md)** — Migrador SQL sobre `database/sql` (`Up`/`Down`/`Pending`), `WithTx`, `HealthCheck` e `TenantScope` *fail-closed*. *(stdlib pura, zero CGO)*
-- **[Cache (`cache`)](cache/README.md)** — `Store`, `MemoryStore` thread-safe com TTL/LRU, `NamespacedStore` por tenant e `Remember[T]`. *(stdlib pura)*
-- **[Queue (`queue`)](queue/README.md)** — Fila de jobs com agendamento (`RunAt`), dead-letter queue e `WorkerPool` com backoff exponencial e shutdown gracioso. *(stdlib pura)*
-- **[Workflow (`workflow`)](workflow/README.md)** — Motor de workflows sequenciais e paralelos com compensação automática (Saga rollback), timeout por etapa e `StateStore`. *(stdlib pura)*
+- **[DB (`db`)](db/README.md)** — Migrador SQL sobre `database/sql` (`Up`/`Down`/`Pending`), `WithTx`, `HealthCheck` e `TenantScope` *fail-closed* *(stdlib pura, zero CGO)*. Drivers: [Cloudflare D1](db/driver/cloudflare/README.md) · [Supabase (Postgres + PostgREST API)](db/driver/supabase/README.md).
+- **[Cache (`cache`)](cache/README.md)** — `Store`, `MemoryStore` thread-safe com TTL/LRU, `NamespacedStore` por tenant e `Remember[T]` *(stdlib pura)*. Driver: [Cloudflare Workers KV](cache/store/cloudflare/README.md).
+- **[Queue (`queue`)](queue/README.md)** — Fila de jobs com agendamento (`RunAt`), dead-letter queue e `WorkerPool` com backoff exponencial e shutdown gracioso *(stdlib pura)*. Drivers: [SQL (Postgres/SQLite/MySQL)](queue/store/sql/README.md) · [Redis](queue/store/redis/README.md) · [RabbitMQ](queue/store/rabbitmq/README.md) · [Cloudflare Queues](queue/store/cloudflare/README.md) · [Supabase Queues (pgmq API + Postgres)](queue/store/supabase/README.md).
+- **[Workflow (`workflow`)](workflow/README.md)** — Motor de workflows sequenciais e paralelos com compensação automática (Saga rollback), timeout por etapa e `StateStore` *(stdlib pura)*. Driver: [Cloudflare Workflows + KV](workflow/store/cloudflare/README.md).
 
 ### Superfícies de entrega
 

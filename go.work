@@ -3,6 +3,7 @@ go 1.27
 use (
 	./api
 	./cache
+	./cache/store/cloudflare
 	./cli
 	./cmd/gosdk
 	./connectors/asaas
@@ -65,15 +66,26 @@ use (
 	./tenant
 	./tui
 	./db
+	./db/driver/cloudflare
+	./db/driver/supabase
 	./mail
 	./notify
 	./queue
+	./queue/store/cloudflare
+	./queue/store/rabbitmq
+	./queue/store/redis
+	./queue/store/sql
+	./queue/store/supabase
 	./webhooks
 	./workflow
+	./workflow/store/cloudflare
 	./vault
 )
 
 replace (
+	github.com/promovaweb/go-sdk/workflow v0.8.0 => ./workflow
+	github.com/promovaweb/go-sdk/cache v0.8.0 => ./cache
+	github.com/promovaweb/go-sdk/queue v0.8.0 => ./queue
 	github.com/promovaweb/go-sdk/identity v0.1.0 => ./identity
 	github.com/promovaweb/go-sdk/mcp v0.2.0 => ./mcp
 	github.com/promovaweb/go-sdk/tenant v0.1.0 => ./tenant
