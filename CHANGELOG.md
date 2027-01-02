@@ -7,6 +7,12 @@ e este projeto adere ao [Versionamento Semântico](https://semver.org/lang/pt-BR
 
 ## [Unreleased]
 
+## [0.25.0] - 2027-01-02
+
+### Added
+- `infra/reports/v0.25.0`: motor de composição de relatórios HTML em biblioteca padrão pura (`go 1.27`, zero dependências, zero `replace`, testes 100% offline com `-race`, `README.md` com Apoio, `docs/modules/reports.md` e referência na skill `go-sdk`) com `Composer` (`html/template` + `fs.FS`, `DefaultFuncMap` com `formatBRL`/`formatMoney`/`formatDateBR`, `@page` CSS), `HTMLInput`, `PDFOptions`, `ScreenshotOptions`, `Renderer`, `Service` e `MemoryRenderer`.
+- `infra/reports/renderer/cloudflare/v0.25.0`: driver oficial em stdlib pura para a **Cloudflare Browser Rendering REST API** (`/accounts/{account_id}/browser-rendering/pdf` e `/screenshot`) com redação automática de `APIToken` em `*APIError` e testes 100% offline via `httptest`.
+
 ## [0.24.0] - 2027-01-02
 
 ### Added
