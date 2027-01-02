@@ -6,8 +6,8 @@ Veja o catálogo completo em [`docs/connectors.md`](../docs/connectors.md).
 
 ## Conectores diretos
 
-- **Com servidor MCP:** [Asaas](asaas/README.md) ([MCP](asaas/mcp/README.md)) · [Orkesio](orkesio/README.md) ([MCP](orkesio/mcp/README.md)) · [Hotmart](hotmart/README.md) ([MCP](hotmart/mcp/README.md))
-- **Clientes diretos:** [ClickUp](clickup/README.md) · [Chatwoot](chatwoot/README.md) · [Mautic](mautic/README.md) · [n8n](n8n/README.md) · [Supabase](supabase/README.md) · [Brevo](brevo/README.md) · [HubSpot](hubspot/README.md) · [Todoist](todoist/README.md) · [Eduzz](eduzz/README.md) · [Herdr Core](herdr/README.md)
+- **Com servidor MCP:** [Asaas](asaas/README.md) ([MCP](asaas/mcp/README.md)) · [Orkesio](orkesio/README.md) ([MCP](orkesio/mcp/README.md)) · [Hotmart](hotmart/README.md) ([MCP](hotmart/mcp/README.md)) · [ClickUp](clickup/README.md) ([MCP](clickup/mcp/README.md)) · [Chatwoot](chatwoot/README.md) ([MCP](chatwoot/mcp/README.md)) · [Mautic](mautic/README.md) ([MCP](mautic/mcp/README.md)) · [n8n](n8n/README.md) ([MCP](n8n/mcp/README.md)) · [Supabase](supabase/README.md) ([MCP](supabase/mcp/README.md))
+- **Clientes diretos:** [Brevo](brevo/README.md) · [HubSpot](hubspot/README.md) · [Todoist](todoist/README.md) · [Eduzz](eduzz/README.md) · [Herdr Core](herdr/README.md)
 
 ## Suíte Composio (base + 17 serviços + `/mcp`)
 

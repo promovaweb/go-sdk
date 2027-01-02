@@ -12,7 +12,9 @@ use (
 	./connectors/asaas/mcp
 	./connectors/brevo
 	./connectors/chatwoot
+	./connectors/chatwoot/mcp
 	./connectors/clickup
+	./connectors/clickup/mcp
 	./connectors/composio
 	./connectors/composio/discord
 	./connectors/composio/discord/mcp
@@ -55,10 +57,13 @@ use (
 	./connectors/hotmart/mcp
 	./connectors/hubspot
 	./connectors/mautic
+	./connectors/mautic/mcp
 	./connectors/n8n
+	./connectors/n8n/mcp
 	./connectors/orkesio
 	./connectors/orkesio/mcp
 	./connectors/supabase
+	./connectors/supabase/mcp
 	./connectors/todoist
 	./core/authz
 	./core/brand
@@ -124,6 +129,12 @@ use (
 )
 
 replace (
+	github.com/promovaweb/go-sdk/connectors/supabase v0.22.0 => ./connectors/supabase
+	github.com/promovaweb/go-sdk/connectors/n8n v0.22.0 => ./connectors/n8n
+	github.com/promovaweb/go-sdk/connectors/mautic v0.22.0 => ./connectors/mautic
+	github.com/promovaweb/go-sdk/connectors/chatwoot v0.22.0 => ./connectors/chatwoot
+	github.com/promovaweb/go-sdk/connectors/clickup v0.22.0 => ./connectors/clickup
+	github.com/promovaweb/go-sdk/runtime/mcp v0.22.0 => ./runtime/mcp
 	github.com/promovaweb/go-sdk/infra/mail v0.20.0 => ./infra/mail
 	github.com/promovaweb/go-sdk/infra/csv v0.19.0 => ./infra/csv
 	github.com/promovaweb/go-sdk/core/tenant v0.18.0 => ./core/tenant
