@@ -86,6 +86,8 @@ Os módulos são organizados em **6 famílias oficiais**: `core/`, `runtime/`, `
 - `modules/contacts` — [README](../modules/contacts/README.md) · [Referência](modules/contacts.md)
 - `modules/accounts` — [README](../modules/accounts/README.md) · [Referência](modules/accounts.md)
 - `modules/activitylog` — [README](../modules/activitylog/README.md) · [Referência](modules/activitylog.md)
+- `modules/billing` — [README](../modules/billing/README.md) · [Referência](modules/billing.md)
+- `modules/billing/gateway/asaas` — [README](../modules/billing/gateway/asaas/README.md) · [Referência](modules/billing-asaas.md)
 - `modules/tags` — [README](../modules/tags/README.md) · [Referência](modules/tags.md)
 - `modules/timeline` — [README](../modules/timeline/README.md) · [Referência](modules/timeline.md)
 - `modules/calendar` — [README](../modules/calendar/README.md) · [Referência](modules/calendar.md)
