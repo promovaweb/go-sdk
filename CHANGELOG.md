@@ -7,6 +7,13 @@ e este projeto adere ao [Versionamento Semântico](https://semver.org/lang/pt-BR
 
 ## [Unreleased]
 
+## [0.12.0] - 2027-01-01
+
+### Added
+- 2 novos módulos de monetização e licenciamento multi-tenant *fail-closed* em biblioteca padrão pura (`go 1.27`, zero `replace`, testes 100% offline com `-race`, `README.md` com Apoio, `docs/modules/` e referências na skill `go-sdk`):
+  - `modules/credits/v0.12.0`: ledger de créditos por tenant com lotes FIFO por expiração, idempotência, `Reserve`/`Commit`/`Release`, `RateTable` e `MeteredDebit` em `int64`.
+  - `modules/licensing/v0.12.0`: chaves seriais (`PREFIX-XXXX-XXXX-XXXX-CCCC`) com checksum SHA-256 em tempo constante, controle de assentos/ativações e verificação offline assinada com `crypto/ed25519`.
+
 ## [0.11.0] - 2027-01-01
 
 ### Added

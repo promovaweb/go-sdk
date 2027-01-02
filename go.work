@@ -83,6 +83,8 @@ use (
 	./infra/workflow/store/cloudflare
 	./modules/activitylog
 	./modules/calendar
+	./modules/licensing
+	./modules/credits
 	./modules/kanban
 	./modules/pipeline
 	./modules/tags
