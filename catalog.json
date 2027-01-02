@@ -1,16 +1,16 @@
 {
   "root": ".",
   "repository": "https://github.com/promovaweb/go-sdk",
-  "total": 161,
+  "total": 162,
   "counts": {
     "cmd": 1,
     "connector": 32,
     "connector-mcp": 32,
-    "foundation": 73,
+    "foundation": 74,
     "module": 23
   },
   "family_counts": {
-    "ai": 11,
+    "ai": 12,
     "cmd": 1,
     "connectors": 64,
     "core": 11,
@@ -70,6 +70,23 @@
       "skill_ref_path": "skills/go-sdk/references/ai-filesearch-gemini.md",
       "github_url": "https://github.com/promovaweb/go-sdk/blob/main/ai/filesearch/gemini/README.md",
       "raw_readme_url": "https://raw.githubusercontent.com/promovaweb/go-sdk/main/ai/filesearch/gemini/README.md"
+    },
+    {
+      "path": "ai/guardrails",
+      "import_path": "github.com/promovaweb/go-sdk/ai/guardrails",
+      "module": "github.com/promovaweb/go-sdk/ai/guardrails",
+      "go_version": "1.27",
+      "category": "foundation",
+      "family": "ai",
+      "stdlib_only": false,
+      "summary": "O pacote `guardrails` (`github.com/promovaweb/go-sdk/ai/guardrails`) fornece um middleware *fail-closed* de segurança e governança para qualquer `ai.Provider` em Go. Ele protege entradas e saídas de modelos de ling...",
+      "has_mcp": false,
+      "has_migrations": false,
+      "readme_path": "ai/guardrails/README.md",
+      "doc_path": "docs/modules/ai-guardrails.md",
+      "skill_ref_path": "skills/go-sdk/references/ai-guardrails.md",
+      "github_url": "https://github.com/promovaweb/go-sdk/blob/main/ai/guardrails/README.md",
+      "raw_readme_url": "https://raw.githubusercontent.com/promovaweb/go-sdk/main/ai/guardrails/README.md"
     },
     {
       "path": "ai/media",
