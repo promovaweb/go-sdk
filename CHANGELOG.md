@@ -7,6 +7,16 @@ e este projeto adere ao [Versionamento Semântico](https://semver.org/lang/pt-BR
 
 ## [Unreleased]
 
+## [0.24.0] - 2027-01-02
+
+### Added
+- 5 novos servidores MCP isolados para conectores diretos (Lote 2 — fechando **100% dos 31 conectores do SDK com servidor MCP dedicado**, todos *fail-closed* com escrita desligada por padrão, `go 1.27`, zero `replace`, testes 100% offline com `-race` e `README.md` com Apoio):
+  - `connectors/brevo/mcp/v0.24.0`
+  - `connectors/hubspot/mcp/v0.24.0`
+  - `connectors/todoist/mcp/v0.24.0`
+  - `connectors/eduzz/mcp/v0.24.0`
+  - `connectors/herdr/mcp/v0.24.0`
+
 ## [0.23.0] - 2027-01-01
 
 ### Added
