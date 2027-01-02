@@ -1,12 +1,15 @@
-# `ai/agents` — Runtime de Agentes de IA com MCP, RAG e Permissões
+# `ai/agents` — Runtime de Agentes de IA v2 (Streaming, SQL, Compactação, Budget e Multimídia)
 
 ## Visão Geral e Casos de Uso
 
-O pacote `ai/agents` orquestra agentes de IA sobre qualquer `ai.Provider`, integrando ferramentas customizadas, servidores MCP em memória (`runtime/mcp`), busca em bases de conhecimento (`KnowledgeSearcher` / RAG), verificação de permissões *fail-closed* (`PermissionChecker`), histórico por sessão (`SessionStore`) e hook de consumo (`UsageHook`).
+O pacote `ai/agents` orquestra agentes de IA sobre qualquer `ai.Provider`, evoluído na v2 (100% retrocompatível) com 6 pilares de produção:
 
-- **Termfy Go**: executa agentes locais com ferramentas registradas e limite de passos (`MaxSteps`).
-- **Full-Stack Go**: isola definições de agentes por tenant (`tenant.Require`) e contabiliza uso por execução.
-- **Laravel Go**: mantém memória de sessão plugável (`MemorySessionStore` ou banco) e auditoria completa de chamadas de ferramentas.
+1. **Streaming em Tempo Real (`RunStream`) + `runtime/events`:** eventos estruturados (`thinking`, `tool_call`, `tool_result`, `delta`, `handoff`, `done`, `error`) com bridge opcional para `events.Bus` / `SSEHandler`.
+2. **Persistência SQL + `Migrations() fs.FS`:** `SQLSessionStore` sobre `*sql.DB` (zero CGO, `WithPostgresPlaceholders()`) e migrations embutidas (`agent_definitions`, `agent_sessions`, `agent_messages`).
+3. **Compactação Automática de Contexto:** `ContextCompactor` + `SummaryCompactor` + `WithContextCompaction(maxTokens, keepRecent, compactor)`.
+4. **Budget Guard:** `MaxCostMicroCents`, `MaxTokens`, `ErrBudgetExceeded` e `WithBudgetChecker(fn)`.
+5. **Pré-processamento Multimodal:** `RunRequest.Attachments` (`InputAttachment`) + `WithAttachmentProcessor(AttachmentProcessor)`.
+6. **Lifecycle Hooks:** `RunHooks` (`BeforeModel`, `AfterModel`, `BeforeTool`, `AfterTool`, `OnError`) via `WithRunHooks`.
 
 ## Instalação
 
@@ -19,18 +22,10 @@ Dependências internas:
 - `github.com/promovaweb/go-sdk/ai`
 - `github.com/promovaweb/go-sdk/core/identity`
 - `github.com/promovaweb/go-sdk/core/tenant`
+- `github.com/promovaweb/go-sdk/runtime/events`
 - `github.com/promovaweb/go-sdk/runtime/mcp`
 
-## Arquitetura e Segurança
-
-- **Multi-tenancy *fail-closed***: `RegisterAgent`, `GetAgent` e `ListAgents` exigem `tenant.Require(ctx)` e impedem registrar um agente cujo `TenantID` divirja do contexto.
-- **Permissões antes de executar**: `WithPermissionChecker` permite bloquear ferramentas sensíveis antes de qualquer execução.
-- **Limite de passos**: `MaxSteps` assume `DefaultMaxSteps` quando não informado, evitando loops infinitos de tool calling.
-- **RAG automático**: quando `WithKnowledgeSearcher` está configurado e `AgentDefinition.KnowledgeBaseIDs` não é vazio, a ferramenta `search_knowledge` é exposta automaticamente ao modelo.
-
-## Exemplos Completos de Código em Go
-
-### Exemplo 1: Registrar agente isolado por tenant com `ai.MockProvider`
+## Exemplo Completo (v2)
 
 ```go
 package main
@@ -42,34 +37,52 @@ import (
 	"github.com/promovaweb/go-sdk/ai"
 	"github.com/promovaweb/go-sdk/ai/agents"
 	"github.com/promovaweb/go-sdk/core/tenant"
+	"github.com/promovaweb/go-sdk/runtime/events"
 )
 
 func main() {
-	mock := ai.NewMockProvider("mock")
-	runner := agents.NewRunner(
-		mock,
-		agents.WithSessionStore(agents.NewMemorySessionStore(agents.DefaultMaxSessionMessages)),
+	bus := events.NewBus()
+	defer bus.Close()
+
+	mock := ai.NewMockProvider("mock").WithResponses(
+		ai.ChatResponse{
+			Message: ai.AssistantMessage("Pronto!"),
+			Usage:   ai.Usage{TotalTokens: 20, CostMicroCents: 40},
+		},
 	)
 
-	ctx := tenant.WithContext(context.Background(), "acme")
-	err := runner.RegisterAgent(ctx, agents.AgentDefinition{
-		ID:           "support-bot",
-		SystemPrompt: "Você ajuda clientes da ACME.",
-		MaxSteps:     5,
+	runner := agents.NewRunner(
+		mock,
+		agents.WithEventBus(bus),
+		agents.WithSessionStore(agents.NewMemorySessionStore(agents.DefaultMaxSessionMessages)),
+		agents.WithContextCompaction(4096, 6, agents.NewSummaryCompactor(mock, "")),
+		agents.WithAttachmentProcessor(agents.DefaultAttachmentProcessor{}),
+	)
+
+	ctx := tenant.MustWithTenant(context.Background(), "acme")
+	_ = runner.RegisterAgent(ctx, agents.AgentDefinition{
+		ID:                "support-bot",
+		SystemPrompt:      "Você ajuda clientes da ACME.",
+		MaxSteps:          5,
+		MaxCostMicroCents: 1000,
+		Active:            true,
+	})
+
+	ch, err := runner.RunStream(ctx, agents.RunRequest{
+		AgentID:   "support-bot",
+		SessionID: "sess-1",
+		Input:     "Olá!",
 	})
 	if err != nil {
 		panic(err)
 	}
-
-	list, err := runner.ListAgents(ctx)
-	if err != nil {
-		panic(err)
+	for ev := range ch {
+		fmt.Println(ev.Kind, ev.Delta)
 	}
-	fmt.Println("agentes registrados:", len(list))
 }
 ```
 
-## Referência Completa da API
+## Referência da API
 
 ### Opções de `Runner`
 
@@ -78,22 +91,20 @@ func main() {
 - `WithUsageHook(fn UsageHook)`
 - `WithSessionStore(store SessionStore)`
 - `WithClock(clock func() time.Time)`
+- `WithEventBus(bus *events.Bus)`
+- `WithContextCompaction(maxTokens int64, keepRecent int, compactor ContextCompactor)`
+- `WithBudgetChecker(fn BudgetChecker)`
+- `WithAttachmentProcessor(p AttachmentProcessor)`
+- `WithRunHooks(hooks RunHooks)`
 
-### Métodos principais de `Runner`
+### Persistência e Migrations
 
-- `NewRunner(provider ai.Provider, opts ...RunnerOption) *Runner`
-- `RegisterAgent(ctx context.Context, def AgentDefinition) error`
-- `GetAgent(ctx context.Context, id string) (AgentDefinition, error)`
-- `ListAgents(ctx context.Context) ([]AgentDefinition, error)`
-
-### Memória
-
-- `NewMemorySessionStore(maxMessages int)` — armazenamento thread-safe em memória com limite `DefaultMaxSessionMessages`.
+- `Migrations() fs.FS` — retorna `0001_create_agents_tables.sql`.
+- `NewSQLSessionStore(db *sql.DB, opts ...SQLStoreOption) *SQLSessionStore` — com `WithPostgresPlaceholders()` e `WithSQLClock(...)`.
+- `NewMemorySessionStore(maxMessages int) *MemorySessionStore`.
 
 ## Testes Offline
 
 ```bash
-cd ai && go test -race ./agents/...
+cd ai/agents && GOWORK=off go vet ./... && GOWORK=off go test -race -v ./...
 ```
-
-- Combine `ai.NewMockProvider`, `agents.NewMemorySessionStore` e `agents.WithClock` para testes 100% determinísticos e offline.

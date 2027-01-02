@@ -1,8 +1,8 @@
-# `ai/agents`: Motor de Agentes de IA para Go
+# `ai/agents`: Motor de Agentes de IA v2 para Go
 
 [![Go Reference](https://pkg.go.dev/badge/github.com/promovaweb/go-sdk/ai/agents.svg)](https://pkg.go.dev/github.com/promovaweb/go-sdk/ai/agents)
 
-O pacote `agents` (`github.com/promovaweb/go-sdk/ai/agents`) implementa o motor de agentes de IA do `go-sdk`, combinando prompts de sistema, ferramentas customizadas, servidores MCP em memória (`runtime/mcp` via `Catalog()` e `CallTool()`), busca em bases de conhecimento (RAG com citações), controle de permissões *fail-closed*, auditoria de consumo e memória de sessão isolada por tenant.
+O pacote `agents` (`github.com/promovaweb/go-sdk/ai/agents`) implementa o motor de agentes de IA de produção do `go-sdk` (v2, 100% retrocompatível), combinando prompts de sistema, ferramentas customizadas, servidores MCP em memória (`runtime/mcp`), busca em bases de conhecimento (RAG com citações), streaming em tempo real com bridge para `runtime/events` (SSE/WebSocket), persistência SQL (`SQLSessionStore` + `Migrations() fs.FS`), compactação automática de janela de contexto, Budget Guard por execução e por tenant, pré-processamento multimodal (`InputAttachment`) e Lifecycle Hooks (`RunHooks`).
 
 ---
 
@@ -43,94 +43,112 @@ go get github.com/promovaweb/go-sdk/ai/agents
 
 - **Módulo:** `github.com/promovaweb/go-sdk/ai/agents`
 - **Versão mínima do Go:** `go 1.27`
-- **Dependências diretas:** apenas módulos internos do `go-sdk` (`ai`, `core/identity`, `core/tenant`, `runtime/mcp`).
+- **Dependências diretas:** apenas módulos internos do `go-sdk` (`ai`, `core/identity`, `core/tenant`, `runtime/events`, `runtime/mcp`). Zero dependências externas e zero CGO.
 
 ---
 
-## Arquitetura e Segurança
+## Arquitetura e Os 6 Pilares v2
 
-- **Isolamento Multi-Tenant *Fail-Closed*:** `RegisterAgent`, `GetAgent`, `ListAgents` e `Run` exigem `tenant.Require(ctx)` e isolam definições e sessões por `TenantID`.
-- **Permissões de Ferramentas *Fail-Closed*:** `AllowedTools` restringe explicitamente as ferramentas disponíveis; quando vazio, ferramentas MCP de escrita ou exclusão são bloqueadas automaticamente.
-- **PermissionChecker:** hook opcional que valida cada chamada de ferramenta contra o `identity.Actor` presente no contexto.
-- **Proteção contra loops infinitos:** `MaxSteps` (padrão `8`) interrompe o ciclo de *tool calling* retornando `ErrMaxStepsExceeded`.
-- **Auditoria de consumo:** `WithUsageHook` recebe `RunUsageRecord` com `TenantID`, `AgentID`, tokens e custo em micro-centavos ao final de cada execução.
-- **Sessões isoladas:** `MemorySessionStore` é *thread-safe* e mantém o histórico separado por `(TenantID, SessionID)` com limite configurável de mensagens.
+1. **Streaming em Tempo Real (`RunStream`) + `runtime/events`:**
+   - `Runner.RunStream(ctx, RunRequest) (<-chan StreamEvent, error)` emite eventos estruturados (`thinking`, `tool_call`, `tool_result`, `delta`, `handoff`, `done`, `error`).
+   - Usa `ai.StreamProvider` nativo quando o provider implementa streaming e faz fallback limpo para `ai.Provider.Chat` quando não implementa.
+   - `WithEventBus(bus)` publica automaticamente em `agent.stream.<kind>` no `runtime/events.Bus`, pronto para `events.SSEHandler` ou WebSocket.
+2. **Persistência SQL + `Migrations() fs.FS`:**
+   - `migrations/0001_create_agents_tables.sql` define `agent_definitions`, `agent_sessions` e `agent_messages` com `tenant_id NOT NULL` e índices compostos (compatível com PostgreSQL, SQLite, MySQL e Cloudflare D1).
+   - `SQLSessionStore` implementa `SessionStore` sobre `*sql.DB` puro (`database/sql`, zero CGO) com `WithPostgresPlaceholders()` (`$1`, `$2`, ...) e isolamento estrito por `TenantID`.
+3. **Compactação Automática de Janela de Contexto:**
+   - `ContextCompactor` e `SummaryCompactor` (usando `ai.Provider` ou `SummaryFunc`) + `WithContextCompaction(maxTokens, keepRecent, compactor)`.
+   - Quando `EstimateTokens(history...)` excede `maxTokens`, resume as mensagens antigas em uma mensagem consolidada e preserva as `keepRecent` mais recentes.
+4. **Budget Guard por Execução e por Tenant:**
+   - `MaxCostMicroCents` e `MaxTokens` em `AgentDefinition` e `RunRequest`, erro sentinela `ErrBudgetExceeded` e hook externo `WithBudgetChecker(fn)` (plugável em `modules/billing` e `modules/credits`), verificado antes do loop e a cada passo.
+5. **Pré-processamento Multimodal na Entrada (`InputAttachment`):**
+   - `RunRequest.Attachments` (`image`, `audio`, `pdf`, `file`) + `WithAttachmentProcessor(AttachmentProcessor)` para transcrever áudio, extrair texto de PDF ou encaminhar imagens como `ai.ImageURLPart` antes de chamar o modelo.
+6. **Lifecycle Hooks (`RunHooks`):**
+   - `WithRunHooks(RunHooks{BeforeModel, AfterModel, BeforeTool, AfterTool, OnError})` permite plugar `ai/guardrails`, `ai/traces`, `ai/approvals` e `ai/memory` sem acoplamento circular.
 
 ---
 
 ## Exemplos de Uso
 
-### 1. Agente com Ferramenta Customizada e Auditoria de Consumo
+### 1. Streaming em Tempo Real + Bridge para `runtime/events.Bus` (SSE)
 
 ```go
 package main
 
 import (
 	"context"
-	"encoding/json"
 	"fmt"
 
 	"github.com/promovaweb/go-sdk/ai"
 	"github.com/promovaweb/go-sdk/ai/agents"
-	"github.com/promovaweb/go-sdk/core/identity"
 	"github.com/promovaweb/go-sdk/core/tenant"
+	"github.com/promovaweb/go-sdk/runtime/events"
 )
 
 func main() {
+	bus := events.NewBus()
+	defer bus.Close()
+
 	provider := ai.NewMockProvider("local").WithResponses(
 		ai.ChatResponse{
 			ID:      "resp_1",
 			Model:   "fast-v1",
-			Message: ai.AssistantMessage("Olá! Como posso ajudar hoje?"),
+			Message: ai.AssistantMessage("Olá! Pedido #42 está a caminho."),
 			Usage:   ai.Usage{InputTokens: 25, OutputTokens: 12, TotalTokens: 37, CostMicroCents: 120},
 		},
 	)
 
 	runner := agents.NewRunner(
 		provider,
-		agents.WithUsageHook(func(_ context.Context, rec agents.RunUsageRecord) {
-			fmt.Printf("uso: tenant=%s agent=%s tokens=%d micro_cents=%d\n",
-				rec.TenantID, rec.AgentID, rec.Usage.TotalTokens, rec.Usage.CostMicroCents)
+		agents.WithEventBus(bus),
+		agents.WithBudgetChecker(func(_ context.Context, req agents.BudgetCheckRequest) error {
+			return nil
 		}),
 	)
 
-	_ = runner.RegisterTool(ai.ToolDefinition{
-		Name:        "ping",
-		Description: "Verifica conectividade",
-		Parameters:  json.RawMessage(`{"type":"object"}`),
-	}, func(_ context.Context, _ json.RawMessage) (any, error) {
-		return map[string]string{"status": "ok"}, nil
-	})
-
 	ctx := tenant.MustWithTenant(context.Background(), "acme")
-	ctx = identity.WithActor(ctx, identity.Actor{ID: "u_1", Type: identity.TypeUser, TenantID: "acme"})
-
 	_ = runner.RegisterAgent(ctx, agents.AgentDefinition{
-		ID:           "support",
-		Name:         "Assistente de Suporte",
-		SystemPrompt: "Responda de forma clara e objetiva em português.",
-		Model:        "fast-v1",
-		AllowedTools: []string{"ping"},
-		Active:       true,
+		ID:                "support",
+		Name:              "Assistente de Suporte",
+		SystemPrompt:      "Responda de forma clara e objetiva em português.",
+		Model:             "fast-v1",
+		MaxCostMicroCents: 10_000,
+		MaxTokens:         8_000,
+		Active:            true,
 	})
 
-	res, err := runner.Run(ctx, agents.RunRequest{
+	stream, err := runner.RunStream(ctx, agents.RunRequest{
 		AgentID:   "support",
 		SessionID: "sess-01",
-		Input:     "Olá!",
+		Input:     "Qual o status do pedido 42?",
 	})
 	if err != nil {
 		panic(err)
 	}
-	fmt.Println(res.Content)
+	for ev := range stream {
+		fmt.Printf("[%s] delta=%q\n", ev.Kind, ev.Delta)
+	}
 }
 ```
 
-### 2. Integrando Servidor MCP em Memória
+### 2. Persistência SQL, Compactação, Multimodal e Lifecycle Hooks
 
 ```go
-// Qualquer servidor criado com runtime/mcp expõe Catalog() e CallTool(...)
-_ = runner.RegisterMCPServer("docs", docsMCPServer)
+store := agents.NewSQLSessionStore(db, agents.WithPostgresPlaceholders())
+compactor := agents.NewSummaryCompactor(provider, "fast-v1")
+
+runner := agents.NewRunner(
+	provider,
+	agents.WithSessionStore(store),
+	agents.WithContextCompaction(4096, 6, compactor),
+	agents.WithAttachmentProcessor(agents.DefaultAttachmentProcessor{}),
+	agents.WithRunHooks(agents.RunHooks{
+		BeforeTool: func(ctx context.Context, tc *ai.ToolCall) error {
+			// Guardrail ou aprovacao humana antes de executar a ferramenta.
+			return nil
+		},
+	}),
+)
 ```
 
 ---
@@ -140,23 +158,29 @@ _ = runner.RegisterMCPServer("docs", docsMCPServer)
 | Símbolo | Descrição |
 | --- | --- |
 | `NewRunner(provider, opts...) *Runner` | Cria o motor de agentes |
-| `WithUsageHook(fn)` | Hook de auditoria (`RunUsageRecord`) |
-| `WithKnowledgeSearcher(fn)` | Ativa ferramenta `search_knowledge` e coleta citações em `RunResult.Citations` |
-| `AgentDefinition` | `ID`, `Name`, `SystemPrompt`, `Model`, `AllowedTools`, `KnowledgeBaseIDs`, `MaxSteps`, `Active` |
-| `RunRequest` | `AgentID`, `SessionID`, `Input` |
-| `RunResult` | `Content`, `Citations`, `Usage`, `Steps` |
-| `RegisterTool(def, fn)` | Registra ferramenta local |
-| `RegisterMCPServer(name, srv)` | Conecta servidor `runtime/mcp` em memória |
-| `RegisterAgent(ctx, def)` / `GetAgent` / `ListAgents` | CRUD isolado por tenant |
-| `Run(ctx, req)` | Executa turno do agente com loop de ferramentas |
-| `SessionStore` / `MemorySessionStore` | Persistência de histórico multi-turno |
-| `ErrMaxStepsExceeded` | Limite `MaxSteps` atingido |
+| `Run(ctx, req) (RunResult, error)` | Executa turno do agente com loop de ferramentas |
+| `RunStream(ctx, req) (<-chan StreamEvent, error)` | Executa em streaming (`thinking`, `tool_call`, `tool_result`, `delta`, `handoff`, `done`, `error`) |
+| `WithEventBus(bus *events.Bus)` | Publica eventos `agent.stream.*` no `runtime/events` |
+| `Migrations() fs.FS` | Migrations SQL embutidas (`0001_create_agents_tables.sql`) |
+| `NewSQLSessionStore(db, opts...)` | `SessionStore` sobre `*sql.DB` com `WithPostgresPlaceholders()` |
+| `WithContextCompaction(maxTokens, keepRecent, compactor)` | Compactação automática de histórico |
+| `SummaryCompactor` / `EstimateTokens` | Sumarizador de histórico e estimador de tokens |
+| `WithBudgetChecker(fn)` / `ErrBudgetExceeded` | Controle de orçamento por execução e por tenant |
+| `InputAttachment` / `WithAttachmentProcessor(p)` | Pré-processamento multimodal (áudio, PDF, imagem) |
+| `RunHooks` / `WithRunHooks(hooks)` | Hooks `BeforeModel`, `AfterModel`, `BeforeTool`, `AfterTool`, `OnError` |
+| `WithKnowledgeSearcher(fn)` / `WithPermissionChecker(fn)` / `WithUsageHook(fn)` | RAG, permissões *fail-closed* e auditoria |
 
 ---
 
 ## Migrations SQL
 
-Este módulo não possui `Migrations() fs.FS`. O estado padrão de sessões e agentes é mantido em memória via interfaces extensíveis.
+O módulo expõe `Migrations() fs.FS` contendo `0001_create_agents_tables.sql` com as tabelas:
+
+- `agent_definitions` (`PRIMARY KEY (tenant_id, id)`)
+- `agent_sessions` (`PRIMARY KEY (tenant_id, session_id)`)
+- `agent_messages` (`PRIMARY KEY (tenant_id, session_id, seq)`)
+
+Todas as tabelas possuem `tenant_id TEXT NOT NULL` e índices compostos para isolamento multi-tenant.
 
 ---
 
@@ -168,9 +192,6 @@ cd ai/agents && GOWORK=off go vet ./... && GOWORK=off go test -race -v ./...
 
 ---
 
-
----
-
 ## Guia de Integração e Boas Práticas
 
 O módulo `ai/agents` (`github.com/promovaweb/go-sdk/ai/agents`) segue os padrões do Promovaweb Go SDK para facilitar adoção incremental, testes offline e baixo acoplamento entre camadas.
@@ -179,36 +200,21 @@ O módulo `ai/agents` (`github.com/promovaweb/go-sdk/ai/agents`) segue os padrõ
 
 - **Propagação de contexto:** passe sempre um `context.Context` com timeout ou cancelamento explícito nas chamadas de I/O, rede ou subprocessos.
 - **Isolamento de credenciais:** carregue tokens, chaves e DSNs de variáveis de ambiente ou cofre de segredos; nunca versione credenciais no repositório.
-- **Validação na inicialização:** valide configurações e dependências logo no bootstrap da aplicação para falhar rápido antes de aceitar tráfego.
-- **Observabilidade:** registre erros com `fmt.Errorf("...: %w", err)` preservando erros sentinela para checagens com `errors.Is` e `errors.As`.
+- **Budget Guard ativo:** configure `MaxCostMicroCents` e `MaxTokens` por agente e integre `WithBudgetChecker` ao ledger de créditos do tenant.
+- **Observabilidade:** combine `WithRunHooks`, `WithUsageHook` e `WithEventBus` para rastrear latência, uso de tokens e eventos em tempo real.
 - **Testes determinísticos:** execute `go vet ./...` e `go test -race ./...` em CI sem depender de serviços externos.
 
-### Resumo de Símbolos Exportados (Extraído do Código)
+### Resumo de Símbolos Exportados
 
-- **Tipos e interfaces:** `SessionStore`, `MemorySessionStore`, `RunnerOption`, `Runner`, `AgentDefinition`, `ToolHandler`, `KnowledgeHit`, `KnowledgeResult`, `KnowledgeSearcher`, `PermissionChecker`, `RunUsageRecord`, `UsageHook`, `ToolTrace`, `RunRequest`, `RunResult`.
-- **Opções `With*`:** `WithKnowledgeSearcher`, `WithPermissionChecker`, `WithUsageHook`, `WithSessionStore`, `WithClock`.
-- **Construtores e funções:** `NewMemorySessionStore`, `NewRunner`.
-- **Métodos principais:** `Append`, `History`, `Clear`, `RegisterAgent`, `GetAgent`, `ListAgents`, `RegisterTool`, `RegisterMCPServer`, `Run`, `Clone`.
-
-### Checklist de Adoção
-
-1. Adicione o módulo com `go get github.com/promovaweb/go-sdk/ai/agents`.
-2. Defina limites de timeout e retry compatíveis com o SLA do serviço consumidor.
-3. Confirme que não há migrations SQL pendentes para este módulo.
-4. Cubra o caminho feliz e o tratamento de erros com testes offline usando `GOWORK=off go test -race ./...`.
-
-### Comandos Úteis de Verificação
-
-```bash
-cd ai/agents && GOWORK=off go vet ./...
-cd ai/agents && GOWORK=off go test -race -count=1 ./...
-```
+- **Tipos e interfaces:** `SessionStore`, `MemorySessionStore`, `SQLSessionStore`, `SQLStoreOption`, `ContextCompactor`, `SummaryCompactor`, `SummaryFunc`, `AttachmentKind`, `InputAttachment`, `AttachmentProcessor`, `AttachmentProcessorFunc`, `DefaultAttachmentProcessor`, `StreamEventKind`, `StreamEvent`, `BudgetCheckRequest`, `BudgetChecker`, `RunHooks`, `RunnerOption`, `Runner`, `AgentDefinition`, `ToolHandler`, `KnowledgeHit`, `KnowledgeResult`, `KnowledgeSearcher`, `PermissionChecker`, `RunUsageRecord`, `UsageHook`, `ToolTrace`, `RunRequest`, `RunResult`.
+- **Opções `With*`:** `WithKnowledgeSearcher`, `WithPermissionChecker`, `WithUsageHook`, `WithSessionStore`, `WithClock`, `WithEventBus`, `WithContextCompaction`, `WithBudgetChecker`, `WithAttachmentProcessor`, `WithRunHooks`, `WithPostgresPlaceholders`, `WithSQLClock`.
+- **Construtores e funções:** `NewMemorySessionStore`, `NewSQLSessionStore`, `NewSummaryCompactor`, `NewSummaryFuncCompactor`, `EstimateTokens`, `Migrations`, `NewRunner`.
 
 ### Compatibilidade com Outros Módulos do SDK
 
-- Integra-se naturalmente com `core/doctor` para verificações de saúde no startup.
-- Pode ser combinado com `runtime/events` e `infra/notify` para alertas e auditoria de falhas operacionais.
-- Mantém compatibilidade com execução isolada (`GOWORK=off`) e em workspace Go (`go.work`).
+- Integra-se diretamente com `runtime/events` (`SSEHandler`) para streaming de agentes em tempo real.
+- Integra-se com `modules/billing` e `modules/credits` via `WithBudgetChecker` e `WithUsageHook`.
+- Integra-se com `ai/guardrails`, `ai/traces`, `ai/approvals` e `ai/memory` via `WithRunHooks` sem acoplamento circular.
 
 ---
 

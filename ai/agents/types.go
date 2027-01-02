@@ -40,6 +40,7 @@ var (
 	ErrToolNotAllowed   = errors.New("agents: tool not allowed for agent")
 	ErrPermissionDenied = errors.New("agents: permission denied for tool")
 	ErrMaxStepsExceeded = errors.New("agents: max steps exceeded")
+	ErrBudgetExceeded   = errors.New("agents: budget exceeded")
 )
 
 // AgentDefinition descreve a configuracao de um agente de IA isolado por tenant.
@@ -52,8 +53,10 @@ type AgentDefinition struct {
 	Model            string            `json:"model,omitempty"`
 	ProviderName     string            `json:"provider_name,omitempty"`
 	Temperature      *float64          `json:"temperature,omitempty"`
-	MaxSteps         int               `json:"max_steps,omitempty"`
-	KnowledgeBaseIDs []string          `json:"knowledge_base_ids,omitempty"`
+	MaxSteps          int               `json:"max_steps,omitempty"`
+	MaxCostMicroCents int64             `json:"max_cost_micro_cents,omitempty"`
+	MaxTokens         int64             `json:"max_tokens,omitempty"`
+	KnowledgeBaseIDs  []string          `json:"knowledge_base_ids,omitempty"`
 	AllowedTools     []string          `json:"allowed_tools,omitempty"`
 	FallbackToHuman  bool              `json:"fallback_to_human,omitempty"`
 	Metadata         map[string]string `json:"metadata,omitempty"`
@@ -127,12 +130,43 @@ type ToolTrace struct {
 	Duration   time.Duration `json:"duration"`
 }
 
+// BudgetCheckRequest contem o estado atual de consumo para validacao de orcamento
+// por execucao ou por tenant antes e durante o loop do agente.
+type BudgetCheckRequest struct {
+	TenantID          string   `json:"tenant_id"`
+	AgentID           string   `json:"agent_id"`
+	SessionID         string   `json:"session_id,omitempty"`
+	ActorID           string   `json:"actor_id,omitempty"`
+	Step              int      `json:"step"`
+	Usage             ai.Usage `json:"usage"`
+	MaxCostMicroCents int64    `json:"max_cost_micro_cents,omitempty"`
+	MaxTokens         int64    `json:"max_tokens,omitempty"`
+}
+
+// BudgetChecker valida limites de orcamento externos (ex.: modules/billing ou
+// modules/credits) antes e durante os passos do agente. Retornar erro bloqueia
+// a execucao imediatamente.
+type BudgetChecker func(ctx context.Context, req BudgetCheckRequest) error
+
+// RunHooks define pontos de extensao de ciclo de vida do Runner, permitindo
+// plugar guardrails, traces, approvals e memory sem acoplamento circular.
+type RunHooks struct {
+	BeforeModel func(ctx context.Context, req *ai.ChatRequest) error
+	AfterModel  func(ctx context.Context, resp *ai.ChatResponse) error
+	BeforeTool  func(ctx context.Context, tc *ai.ToolCall) error
+	AfterTool   func(ctx context.Context, tc ai.ToolCall, result string, err error)
+	OnError     func(ctx context.Context, err error)
+}
+
 // RunRequest contem os parametros de entrada para executar um agente.
 type RunRequest struct {
-	AgentID      string            `json:"agent_id"`
-	SessionID    string            `json:"session_id,omitempty"`
-	Input        string            `json:"input"`
-	ExtraContext map[string]string `json:"extra_context,omitempty"`
+	AgentID           string            `json:"agent_id"`
+	SessionID         string            `json:"session_id,omitempty"`
+	Input             string            `json:"input"`
+	Attachments       []InputAttachment `json:"attachments,omitempty"`
+	ExtraContext      map[string]string `json:"extra_context,omitempty"`
+	MaxCostMicroCents int64             `json:"max_cost_micro_cents,omitempty"`
+	MaxTokens         int64             `json:"max_tokens,omitempty"`
 }
 
 // RunResult consolida a resposta final, citacoes, trilha de ferramentas e uso.
