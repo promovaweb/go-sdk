@@ -83,6 +83,8 @@ Blocos multi-tenant *fail-closed* em biblioteca padrão pura sobre `core/identit
 - **[Calendar (`modules/calendar`)](modules/calendar/README.md)** — Agenda multi-tenant com recorrência (`daily`/`weekly`/`monthly`), expansão por intervalo e detecção de conflitos.
 - **[Kanban (`modules/kanban`)](modules/kanban/README.md)** — Quadros, colunas com limite WIP e movimentação atômica de cartões.
 - **[Pipeline (`modules/pipeline`)](modules/pipeline/README.md)** — Funis com estágios, probabilidades, histórico de transições e resumo ponderado em centavos.
+- **[Credits (`modules/credits`)](modules/credits/README.md)** — Ledger de créditos e consumo por tenant com lotes FIFO, `Reserve`/`Commit`/`Release`, `RateTable` e `MeteredDebit`.
+- **[Licensing (`modules/licensing`)](modules/licensing/README.md)** — Chaves seriais com checksum SHA-256, ativação de assentos e verificação offline com Ed25519.
 
 ### [`connectors/`](connectors/README.md) — Integrações Externas e Servidores MCP
 

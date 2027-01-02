@@ -65,6 +65,8 @@ Os módulos são organizados em **6 famílias oficiais**: `core/`, `runtime/`, `
 - `modules/calendar` — [README](../modules/calendar/README.md) · [Referência](modules/calendar.md)
 - `modules/kanban` — [README](../modules/kanban/README.md) · [Referência](modules/kanban.md)
 - `modules/pipeline` — [README](../modules/pipeline/README.md) · [Referência](modules/pipeline.md)
+- `modules/credits` — [README](../modules/credits/README.md) · [Referência](modules/credits.md)
+- `modules/licensing` — [README](../modules/licensing/README.md) · [Referência](modules/licensing.md)
 
 ### Ferramentas e exemplos
 
