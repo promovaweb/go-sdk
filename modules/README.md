@@ -18,6 +18,7 @@ Módulos de domínio independentes e *fail-closed* do **Promovaweb Go SDK**, con
 - **[`modules/pipeline`](pipeline/README.md)** — Funis comerciais e operacionais com estágios, probabilidades, histórico e resumo em centavos (`int64`).
 - **[`modules/credits`](credits/README.md)** — Ledger de créditos e consumo por tenant com expiração FIFO, `Reserve`/`Commit`/`Release`, `RateTable` e `MeteredDebit` em `int64`.
 - **[`modules/licensing`](licensing/README.md)** — Chaves seriais com checksum SHA-256, ativação de assentos e verificação offline assinada com Ed25519.
+- **[`modules/medialibrary`](medialibrary/README.md)** — Biblioteca de mídias e gestão de cota de armazenamento (`int64` bytes) sobre `infra/storage` (Local/R2/Supabase), `Owner` polimórfico (`account`/`user`), associações em cadeia (`DeleteByTarget`), variantes, `QuotaChecker`, `Migrations() fs.FS` e `SQLStore`.
 
 <!-- apoio:inicio -->
 <!-- markdownlint-capture -->

@@ -42,9 +42,10 @@ Skill única do monorepo multi-módulo `github.com/promovaweb/go-sdk`. Carregue 
 - `infra/jobs` (dispatcher tipado, `Chain`, `Batch` sobre `infra/queue`): [references/jobs.md](references/jobs.md)
 - `infra/mail` (+ drivers `resend`, `mailersend`, `ses` AWS SES v2): [references/mail.md](references/mail.md)
 - `infra/media` (magic bytes, edição nativa de imagens em Go + `ffmpeg`/`ffprobe`/`magick` com `CheckDependencies()`): [references/media.md](references/media.md)
-- `infra/notify` (roteamento multi-canal: `Router`, `Channel`, `WebhookChannel`): [references/notify.md](references/notify.md)
+- `infra/notify` (+ `Store` SQL/in-app e drivers `mail`, `orkesio`, `discord`, `googlechat`): [references/notify.md](references/notify.md)
+- `infra/pdf` (+ renderers `browserless`, `chromium`/Playwright/Puppeteer, `cloudflare`): [references/pdf.md](references/pdf.md)
 - `infra/reports` (+ driver `renderer/cloudflare` para PDF/PNG via Cloudflare Browser Rendering): [references/reports.md](references/reports.md)
-- `infra/scheduler` (cron de 5 campos, fuso horário, locks distribuídos, integração `infra/queue`): [references/scheduler.md](references/scheduler.md)
+- `infra/scheduler` (cron de 5 campos, locks distribuídos, histórico SQL, `GetTaskStats`, `Pause`/`TriggerNow` e alertas): [references/scheduler.md](references/scheduler.md)
 - `infra/storage` (+ drivers `local`, `cloudflare` R2, `supabase`): [references/storage.md](references/storage.md)
 - `infra/tempdir` (diretórios temporários com limpeza em 4 camadas, `runtime.AddCleanup` no GC e Reaper pós-crash): [references/tempdir.md](references/tempdir.md)
 - `infra/tools` (ferramentas CLI de servidor Linux: Whisper, LibreOffice, Pandoc, Ghostscript, Poppler, WebP/AVIF): [references/tools.md](references/tools.md)
@@ -70,6 +71,7 @@ Skill única do monorepo multi-módulo `github.com/promovaweb/go-sdk`. Carregue 
 - `modules/pipeline`: [references/modules/pipeline.md](references/modules/pipeline.md)
 - `modules/credits` (ledger de créditos, lotes FIFO, reservas e `MeteredDebit`): [references/modules/credits.md](references/modules/credits.md)
 - `modules/licensing` (chaves seriais SHA-256, assentos e verificação offline Ed25519): [references/modules/licensing.md](references/modules/licensing.md)
+- `modules/medialibrary` (biblioteca de mídias sobre `infra/storage`, `Owner` conta/usuário, *cascade delete*, cota de bytes, `Migrations() fs.FS` e `SQLStore`): [references/modules/medialibrary.md](references/modules/medialibrary.md)
 
 ### `connectors/` e ferramentas
 - Connector Asaas (API v3 + MCP): [references/connectors/asaas.md](references/connectors/asaas.md)
