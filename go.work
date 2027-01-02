@@ -5,6 +5,9 @@ use (
 	./ai/agents
 	./ai/media
 	./ai/filesearch/gemini
+	./ai/provider/anthropic
+	./ai/provider/gemini
+	./ai/provider/ollama
 	./ai/provider/openrouter
 	./ai/provider/opencode
 	./ai/provider/openai
@@ -161,6 +164,7 @@ use (
 )
 
 replace (
+	github.com/promovaweb/go-sdk/ai v0.34.1 => ./ai
 	github.com/promovaweb/go-sdk/ai v0.31.0 => ./ai
 	github.com/promovaweb/go-sdk/ai/filesearch/gemini v0.31.0 => ./ai/filesearch/gemini
 	github.com/promovaweb/go-sdk/core/identity v0.31.0 => ./core/identity
