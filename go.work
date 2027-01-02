@@ -1,6 +1,8 @@
 go 1.27
 
 use (
+	./api
+	./cache
 	./cli
 	./cmd/gosdk
 	./connectors/asaas
@@ -62,6 +64,12 @@ use (
 	./server
 	./tenant
 	./tui
+	./db
+	./mail
+	./notify
+	./queue
+	./webhooks
+	./workflow
 	./vault
 )
 

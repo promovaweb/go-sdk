@@ -44,6 +44,14 @@ O **Promovaweb Go SDK** reúne blocos independentes, testados 100% offline e pro
 - **[Identity (`identity`)](identity/README.md)** — Usuários, serviços e agentes com papéis, escopos e propagação segura em `context.Context`. *(stdlib pura, zero deps)*
 - **[Tenant (`tenant`)](tenant/README.md)** — Isolamento multi-tenant *fail-closed* com validação estrita de ID e middleware `net/http`. *(stdlib pura, zero deps)*
 - **[Vault (`vault`)](vault/README.md)** — Cofre cifrado AES-256-GCM multiconta, rotação de chave mestra, redação em logs e `settings.toml`.
+- **[API (`api`)](api/README.md)** — Cliente HTTP REST reutilizável com `Secret` redigido, `APIError`, `Page[T]` e retry seguro apenas em `GET`/`HEAD`. *(stdlib pura)*
+- **[Webhooks (`webhooks`)](webhooks/README.md)** — Assinatura/verificação HMAC-SHA256 em tempo constante, proteção contra replay, deduplicação e `Dispatcher` outbound. *(stdlib pura)*
+- **[Mail (`mail`)](mail/README.md)** — E-mails transacionais com `Message`, `BuildMIME`, `TemplateRenderer`, `MemoryMailer` e `SMTPMailer`. *(stdlib pura)*
+- **[Notify (`notify`)](notify/README.md)** — Roteador multi-canal (`Router`, `Channel`, `WebhookChannel`, `FuncChannel`, `MemoryChannel`) com agregação de falhas parciais. *(stdlib pura)*
+- **[DB (`db`)](db/README.md)** — Migrador SQL sobre `database/sql` (`Up`/`Down`/`Pending`), `WithTx`, `HealthCheck` e `TenantScope` *fail-closed*. *(stdlib pura, zero CGO)*
+- **[Cache (`cache`)](cache/README.md)** — `Store`, `MemoryStore` thread-safe com TTL/LRU, `NamespacedStore` por tenant e `Remember[T]`. *(stdlib pura)*
+- **[Queue (`queue`)](queue/README.md)** — Fila de jobs com agendamento (`RunAt`), dead-letter queue e `WorkerPool` com backoff exponencial e shutdown gracioso. *(stdlib pura)*
+- **[Workflow (`workflow`)](workflow/README.md)** — Motor de workflows sequenciais e paralelos com compensação automática (Saga rollback), timeout por etapa e `StateStore`. *(stdlib pura)*
 
 ### Superfícies de entrega
 

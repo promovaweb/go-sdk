@@ -16,6 +16,14 @@ Cada módulo do SDK possui seu próprio `README.md` na pasta do pacote e uma pá
 | `identity` | [`identity/README.md`](../identity/README.md) | [`docs/modules/identity.md`](modules/identity.md) |
 | `tenant` | [`tenant/README.md`](../tenant/README.md) | [`docs/modules/tenant.md`](modules/tenant.md) |
 | `vault` | [`vault/README.md`](../vault/README.md) | [`docs/modules/vault.md`](modules/vault.md) |
+| `api` | [`api/README.md`](../api/README.md) | [`docs/modules/api.md`](modules/api.md) |
+| `webhooks` | [`webhooks/README.md`](../webhooks/README.md) | [`docs/modules/webhooks.md`](modules/webhooks.md) |
+| `mail` | [`mail/README.md`](../mail/README.md) | [`docs/modules/mail.md`](modules/mail.md) |
+| `notify` | [`notify/README.md`](../notify/README.md) | [`docs/modules/notify.md`](modules/notify.md) |
+| `db` | [`db/README.md`](../db/README.md) | [`docs/modules/db.md`](modules/db.md) |
+| `cache` | [`cache/README.md`](../cache/README.md) | [`docs/modules/cache.md`](modules/cache.md) |
+| `queue` | [`queue/README.md`](../queue/README.md) | [`docs/modules/queue.md`](modules/queue.md) |
+| `workflow` | [`workflow/README.md`](../workflow/README.md) | [`docs/modules/workflow.md`](modules/workflow.md) |
 | `mcp` | [`mcp/README.md`](../mcp/README.md) | [`docs/modules/mcp.md`](modules/mcp.md) |
 | `mcp/store/sqlite` | [`mcp/store/sqlite/README.md`](../mcp/store/sqlite/README.md) | [`docs/modules/mcp-sqlite.md`](modules/mcp-sqlite.md) |
 | `cli` | [`cli/README.md`](../cli/README.md) | [`docs/modules/cli.md`](modules/cli.md) |
