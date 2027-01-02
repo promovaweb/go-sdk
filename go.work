@@ -4,6 +4,7 @@ use (
 	./ai
 	./ai/agents
 	./ai/approvals
+	./ai/assistants
 	./ai/guardrails
 	./ai/memory
 	./ai/prompts
@@ -133,6 +134,7 @@ use (
 	./infra/reports
 	./infra/reports/renderer/cloudflare
 	./infra/scheduler
+	./infra/search
 	./infra/storage
 	./infra/storage/driver/supabase
 	./infra/storage/driver/local
@@ -154,9 +156,13 @@ use (
 	./modules/comments
 	./modules/companycontext
 	./modules/crm
+	./modules/customfields
+	./modules/datatables
+	./modules/forms
 	./modules/knowledge
 	./modules/licensing
 	./modules/medialibrary
+	./modules/onboarding
 	./modules/contacts
 	./modules/credits
 	./modules/kanban
@@ -186,6 +192,14 @@ use (
 )
 
 replace (
+	github.com/promovaweb/go-sdk/ai v0.40.0 => ./ai
+	github.com/promovaweb/go-sdk/ai/agents v0.40.0 => ./ai/agents
+	github.com/promovaweb/go-sdk/core/identity v0.40.0 => ./core/identity
+	github.com/promovaweb/go-sdk/core/tenant v0.40.0 => ./core/tenant
+	github.com/promovaweb/go-sdk/infra/csv v0.40.0 => ./infra/csv
+	github.com/promovaweb/go-sdk/infra/notify v0.40.0 => ./infra/notify
+	github.com/promovaweb/go-sdk/infra/scheduler v0.40.0 => ./infra/scheduler
+	github.com/promovaweb/go-sdk/runtime/events v0.40.0 => ./runtime/events
 	github.com/promovaweb/go-sdk/core/identity v0.39.0 => ./core/identity
 	github.com/promovaweb/go-sdk/core/slug v0.39.0 => ./core/slug
 	github.com/promovaweb/go-sdk/core/tenant v0.39.0 => ./core/tenant
