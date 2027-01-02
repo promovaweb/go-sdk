@@ -7,6 +7,14 @@ e este projeto adere ao [Versionamento Semântico](https://semver.org/lang/pt-BR
 
 ## [Unreleased]
 
+## [0.35.0] - 2027-01-02
+
+### Added
+- **Novos Provedores Diretos de IA (Spec 0081 — 160 módulos Go, stdlib pura, retry exponencial com `Retry-After` e redação automática de chaves):**
+  - `ai/provider/anthropic/v0.35.0`: Anthropic Messages API (Claude), `Chat`, `Stream` SSE, tool calling, `WithPromptCaching` (`cache_control: ephemeral`) e `WithThinkingBudget` (*extended thinking*).
+  - `ai/provider/gemini/v0.35.0`: Google Gemini API, `Chat`, `Stream` SSE, `Embed` (`ai.Embedder`), entrada multimodal (texto, imagem, áudio), `JSONSchema`/`StructuredOutput[T]` e `WithCachedContent`.
+  - `ai/provider/ollama/v0.35.0`: Ollama API (`/api/chat`, `/api/embed`, streaming NDJSON, tool calling e `BaseURL`/`APIKey` configuráveis para modelos self-hosted na VPS StayCloud).
+
 ## [0.34.1] - 2027-01-02
 
 ### Documentation
