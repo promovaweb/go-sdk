@@ -7,6 +7,13 @@ e este projeto adere ao [Versionamento Semântico](https://semver.org/lang/pt-BR
 
 ## [Unreleased]
 
+## [0.19.0] - 2027-01-01
+
+### Added
+- 2 novos módulos independentes em biblioteca padrão pura (`go 1.27`, zero `replace`, testes 100% offline com `-race`, `README.md` com Apoio, `docs/modules/` e referências na skill `go-sdk`):
+  - `infra/csv/v0.19.0`: processamento CSV em streaming (`Import[T]`, `Export[T]`) com `DetectDelimiter`, suporte a BOM UTF-8, `MaxRows`, `StopOnError` e `SanitizeCell` contra CSV Formula Injection.
+  - `modules/contacts/v0.19.0`: gestão de contatos multi-tenant *fail-closed* com normalização de e-mail/telefone, `@usuario`, deduplicação (`UpsertByEmail`, `UpsertByPhone`), `Merge` e importação/exportação CSV integrada com `infra/csv`.
+
 ## [0.18.0] - 2027-01-01
 
 ### Added

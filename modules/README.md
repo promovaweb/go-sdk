@@ -5,6 +5,7 @@ Módulos de domínio independentes e *fail-closed* do **Promovaweb Go SDK**, con
 ## Módulos disponíveis
 
 - **[`modules/users`](users/README.md)** — Gestão de usuários, status, papéis e ponte direta para `identity.Actor`.
+- **[`modules/contacts`](contacts/README.md)** — Gestão de contatos multi-tenant com normalização de e-mail/telefone, `@usuario`, deduplicação, `Merge` e importação/exportação CSV sobre `infra/csv`.
 - **[`modules/accounts`](accounts/README.md)** — Contas multi-tenant, membros, papéis, proteção do último `owner` e convites com expiração.
 - **[`modules/activitylog`](activitylog/README.md)** — Trilha de auditoria imutável com builder fluente, diff `Old`/`New` e captura automática de ator.
 - **[`modules/tags`](tags/README.md)** — Taxonomia com `Slugify` e associação polimórfica (`Attach`/`Detach`/`Sync`).

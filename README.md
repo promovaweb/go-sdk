@@ -71,6 +71,7 @@ O repositório é organizado em **famílias claras de módulos independentes** (
 
 - **[DB (`infra/db`)](infra/db/README.md)** — Migrador SQL (`Migrator`), `WithTx`, `HealthCheck` e `TenantScope` *fail-closed* *(stdlib pura, zero CGO)*. Drivers: [Cloudflare D1](infra/db/driver/cloudflare/README.md) · [Supabase (Postgres + PostgREST API)](infra/db/driver/supabase/README.md).
 - **[Cache (`infra/cache`)](infra/cache/README.md)** — `Store`, `MemoryStore` com TTL/LRU, `NamespacedStore` e `Remember[T]` *(stdlib pura)*. Driver: [Cloudflare Workers KV](infra/cache/store/cloudflare/README.md).
+- **[CSV (`infra/csv`)](infra/csv/README.md)** — Streaming `Import[T]` e `Export[T]` com detecção de delimitador, BOM UTF-8 e proteção contra CSV Formula Injection. *(stdlib pura)*
 - **[Queue (`infra/queue`)](infra/queue/README.md)** — Fila de jobs com agendamento (`RunAt`), dead-letter queue e `WorkerPool` *(stdlib pura)*. Drivers: [SQL (Postgres/SQLite/MySQL)](infra/queue/store/sql/README.md) · [Redis](infra/queue/store/redis/README.md) · [RabbitMQ](infra/queue/store/rabbitmq/README.md) · [Cloudflare Queues](infra/queue/store/cloudflare/README.md) · [Supabase Queues (`pgmq`)](infra/queue/store/supabase/README.md).
 - **[Jobs (`infra/jobs`)](infra/jobs/README.md)** — `Dispatcher`, `Chain` e `Batch` (`Then`/`Catch`/`Finally`) sobre `infra/queue`.
 - **[Mail (`infra/mail`)](infra/mail/README.md)** — E-mails transacionais com `Message`, `BuildMIME`, `TemplateRenderer`, `MemoryMailer` e `SMTPMailer`. *(stdlib pura)*
@@ -92,6 +93,7 @@ O repositório é organizado em **famílias claras de módulos independentes** (
 Blocos multi-tenant *fail-closed* em biblioteca padrão pura sobre `core/identity` e `core/tenant`:
 
 - **[Users (`modules/users`)](modules/users/README.md)** — Gestão de usuários, status, papéis e ponte direta para `identity.Actor`.
+- **[Contacts (`modules/contacts`)](modules/contacts/README.md)** — Contatos multi-tenant com normalização, deduplicação por e-mail/telefone, `Merge` e import/export CSV nativo.
 - **[Accounts (`modules/accounts`)](modules/accounts/README.md)** — Contas multi-tenant, membros, papéis por conta, proteção do último `owner` e convites com expiração.
 - **[Activity Log (`modules/activitylog`)](modules/activitylog/README.md)** — Trilha de auditoria imutável com builder fluente, diff `Old`/`New` e captura automática de ator.
 - **[Tags (`modules/tags`)](modules/tags/README.md)** — Taxonomia com `Slugify` e associação polimórfica (`Attach`/`Detach`/`Sync`).

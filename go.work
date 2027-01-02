@@ -72,6 +72,7 @@ use (
 	./examples
 	./infra/cache
 	./infra/cache/store/cloudflare
+	./infra/csv
 	./infra/db
 	./infra/db/driver/cloudflare
 	./infra/db/driver/supabase
@@ -96,6 +97,7 @@ use (
 	./modules/calendar
 	./modules/calendar/sync/google
 	./modules/licensing
+	./modules/contacts
 	./modules/credits
 	./modules/kanban
 	./modules/pipeline
@@ -118,6 +120,9 @@ use (
 )
 
 replace (
+	github.com/promovaweb/go-sdk/infra/csv v0.19.0 => ./infra/csv
+	github.com/promovaweb/go-sdk/core/tenant v0.18.0 => ./core/tenant
+	github.com/promovaweb/go-sdk/core/identity v0.18.0 => ./core/identity
 	github.com/promovaweb/go-sdk/core/tenant v0.17.0 => ./core/tenant
 	github.com/promovaweb/go-sdk/connectors/composio/google-calendar v0.17.0 => ./connectors/composio/google-calendar
 	github.com/promovaweb/go-sdk/modules/calendar v0.18.0 => ./modules/calendar
