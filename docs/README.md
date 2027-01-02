@@ -47,6 +47,11 @@ Os módulos são organizados em **6 famílias oficiais**: `core/`, `runtime/`, `
 - `infra/jobs` — [README](../infra/jobs/README.md) · [Referência](modules/jobs.md)
 - `infra/mail` — [README](../infra/mail/README.md) · [Referência](modules/mail.md)
 - `infra/notify` — [README](../infra/notify/README.md) · [Referência](modules/notify.md)
+- `infra/scheduler` — [README](../infra/scheduler/README.md) · [Referência](modules/scheduler.md)
+- `infra/storage` — [README](../infra/storage/README.md) · [Referência](modules/storage.md)
+- `infra/storage/driver/local` — [README](../infra/storage/driver/local/README.md) · [Referência](modules/storage-local.md)
+- `infra/storage/driver/cloudflare` — [README](../infra/storage/driver/cloudflare/README.md) · [Referência](modules/storage-cloudflare.md)
+- `infra/storage/driver/supabase` — [README](../infra/storage/driver/supabase/README.md) · [Referência](modules/storage-supabase.md)
 - `infra/workflow` — [README](../infra/workflow/README.md) · [Referência](modules/workflow.md)
 - `infra/workflow/store/cloudflare` — [README](../infra/workflow/store/cloudflare/README.md) · [Referência](modules/workflow-cloudflare.md)
 
