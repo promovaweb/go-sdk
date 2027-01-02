@@ -7,6 +7,11 @@ e este projeto adere ao [Versionamento Semântico](https://semver.org/lang/pt-BR
 
 ## [Unreleased]
 
+## [0.22.0] - 2027-01-01
+
+### Added
+- `core/collections/v0.22.0`: biblioteca genérica de estruturas de dados em biblioteca padrão pura (`go 1.27`, zero dependências, zero `replace`, testes 100% offline com `-race`, `README.md` com Apoio, `docs/modules/collections.md` e referência na skill `go-sdk`) com `Queue[T]`, `Stack[T]`, `List[T]`, `Deque[T]`, `PriorityQueue[T]`, `RingBuffer[T]` e `Set[T]`.
+
 ## [0.21.0] - 2027-01-01
 
 ### Added
