@@ -94,6 +94,7 @@ use (
 	./infra/workflow/store/cloudflare
 	./modules/activitylog
 	./modules/calendar
+	./modules/calendar/sync/google
 	./modules/licensing
 	./modules/credits
 	./modules/kanban
@@ -117,6 +118,9 @@ use (
 )
 
 replace (
+	github.com/promovaweb/go-sdk/core/tenant v0.17.0 => ./core/tenant
+	github.com/promovaweb/go-sdk/connectors/composio/google-calendar v0.17.0 => ./connectors/composio/google-calendar
+	github.com/promovaweb/go-sdk/modules/calendar v0.18.0 => ./modules/calendar
 	github.com/promovaweb/go-sdk/core/tenant v0.14.0 => ./core/tenant
 	github.com/promovaweb/go-sdk/core/tenant v0.13.0 => ./core/tenant
 	github.com/promovaweb/go-sdk/ai v0.13.0 => ./ai

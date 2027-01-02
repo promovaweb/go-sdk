@@ -6,34 +6,35 @@
 
 ## Quando usar
 
-Use `modules/calendar` quando o domínio precisar de agenda multi-tenant com cadastro de eventos, recorrência simples (diária, semanal ou mensal), expansão de ocorrências por intervalo e detecção de conflitos de horário.
+Use `modules/calendar` quando o domínio precisar de múltiplas agendas multi-tenant, eventos ricos (participantes, preço, link de reunião, sincronização externa), blocos de disponibilidade livres/ocupados, cálculo de slots disponíveis com buffers e fuso horário, recorrência simples e detecção de conflitos.
 
 ## Contrato principal
 
+- `Calendar`: `ID`, `TenantID`, `Name`, `Timezone`, `OwnerID`, `Color`, `DefaultSlotMinutes`, `BufferBefore`, `BufferAfter`, `WorkingHours map[time.Weekday][]TimeWindow`.
+- `TimeWindow`: `Start`, `End` (`"HH:MM"`).
+- `Event` / `NewEvent(...)`: `ID`, `TenantID`, `CalendarID`, `Title`, `Description`, `Location`, `MeetingURL`, `StartsAt`, `EndsAt`, `AllDay`, `Recurrence`, `Attendees`, `Participants`, `PriceCents`, `Currency`, `ExternalID`, `ExternalSource`, `Busy`, `Status`, `CreatedBy`, `Metadata`.
+- `Participant`: `Name`, `Email`, `Role`, `Status` (`ParticipantPending`, `ParticipantAccepted`, `ParticipantDeclined`).
+- `EventStatus`: `EventConfirmed`, `EventTentative`, `EventCancelled`.
+- `AvailabilityBlock`: `ID`, `TenantID`, `CalendarID`, `Kind` (`BlockFree`, `BlockBusy`), `Start`, `End`, `Reason`.
+- `Slot`: `Start`, `End`.
 - `Frequency`: `FreqNone`, `FreqDaily`, `FreqWeekly`, `FreqMonthly`.
 - `Recurrence`: `Frequency`, `Interval`, `Until`, `Count`.
-- `Event`: `ID`, `TenantID`, `CalendarID`, `Title`, `Description`, `Location`, `StartsAt`, `EndsAt`, `AllDay`, `Recurrence`, `Attendees`, `CreatedBy`, `Metadata`.
 - `Occurrence`: `EventID`, `CalendarID`, `Title`, `StartsAt`, `EndsAt`.
-- `Store`: interface de persistência isolada por `tenantID`.
-- `NewMemoryStore() *MemoryStore`: implementação thread-safe em memória.
+- `Store`, `CalendarStore`, `BlockStore` e `NewMemoryStore() *MemoryStore`.
 - `NewService(store Store, opts ...Option) *Service`: aceita `WithClock` e `WithIDGenerator`.
 
 ## Métodos de `Service`
 
 Todos exigem tenant válido no `ctx` via `tenant.FromContext(ctx)` (fail-closed, retornando `tenant.ErrMissingTenant` na ausência):
 
-- `Create(ctx, event) (Event, error)`: valida `EndsAt.After(StartsAt)` e recorrência, preenche `CreatedBy` via `identity.FromContext` quando vazio e persiste no tenant atual.
-- `Get(ctx, eventID) (Event, error)`: retorna o evento do tenant atual.
-- `Update(ctx, event) (Event, error)`: valida e atualiza um evento existente no tenant atual.
-- `Delete(ctx, eventID) error`: remove o evento do tenant atual.
-- `Range(ctx, calendarID, from, to) ([]Occurrence, error)`: expande eventos únicos e recorrentes que sobrepõem `[from, to)` ordenados por `StartsAt`.
-- `Conflicts(ctx, calendarID, startsAt, endsAt, excludeEventID) ([]Occurrence, error)`: retorna ocorrências sobrepostas no calendário, podendo excluir `excludeEventID`.
+- **Agendas:** `CreateCalendar`, `GetCalendar`, `ListCalendars`, `UpdateCalendar`, `DeleteCalendar`.
+- **Blocos:** `AddBlock`, `ListBlocks(ctx, calendarID, from, to)`, `DeleteBlock`.
+- **Slots:** `AvailableSlots(ctx, calendarID, from, to, slotDuration) ([]Slot, error)` — respeita `WorkingHours` no `Timezone` da agenda, `BlockFree`, `BlockBusy`, eventos `Busy` não cancelados (incluindo recorrências) e `BufferBefore`/`BufferAfter`.
+- **Eventos:** `Create`, `Get`, `Update`, `Delete`, `FindByExternalID(ctx, calendarID, source, externalID)`, `Range`, `Conflicts`.
 
 ## Erros sentinelas
 
 - `tenant.ErrMissingTenant`
-- `calendar.ErrNotFound`
-- `calendar.ErrAlreadyExists`
-- `calendar.ErrInvalidEvent`
-- `calendar.ErrInvalidTimeRange`
-- `calendar.ErrInvalidRecurrence`
+- `calendar.ErrNotFound`, `calendar.ErrCalendarNotFound`, `calendar.ErrAlreadyExists`
+- `calendar.ErrInvalidEvent`, `calendar.ErrInvalidCalendar`, `calendar.ErrInvalidBlock`
+- `calendar.ErrInvalidTimeRange`, `calendar.ErrInvalidRecurrence`, `calendar.ErrNotSupported`

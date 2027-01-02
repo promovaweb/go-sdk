@@ -7,6 +7,12 @@ e este projeto adere ao [Versionamento Semântico](https://semver.org/lang/pt-BR
 
 ## [Unreleased]
 
+## [0.18.0] - 2027-01-01
+
+### Added
+- `modules/calendar/v0.18.0`: evolução completa para motor de agendamento multi-tenant com múltiplas agendas (`Calendar`, `WorkingHours`, `BufferBefore`/`BufferAfter`), eventos com participantes, preço em centavos (`PriceCents`/`Currency`), link de reunião (`MeetingURL`), blocos livres e ocupados (`AvailabilityBlock`), cálculo de `AvailableSlots` e busca idempotente `FindByExternalID`.
+- `modules/calendar/sync/google/v0.18.0`: módulo isolado de sincronização bidirecional (`PushEvent`, `PullRange`, `Sync`) com Google Calendar através do connector oficial `connectors/composio/google-calendar`.
+
 ## [0.17.0] - 2027-01-01
 
 ### Added
