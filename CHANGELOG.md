@@ -7,6 +7,16 @@ e este projeto adere ao [Versionamento Semântico](https://semver.org/lang/pt-BR
 
 ## [Unreleased]
 
+## [0.23.0] - 2027-01-01
+
+### Added
+- 5 novos servidores MCP isolados para conectores diretos (Lote 1 — todos *fail-closed* com escrita desligada por padrão, `go 1.27`, zero `replace`, testes 100% offline com `-race` e `README.md` com Apoio):
+  - `connectors/clickup/mcp/v0.23.0`
+  - `connectors/chatwoot/mcp/v0.23.0`
+  - `connectors/mautic/mcp/v0.23.0`
+  - `connectors/n8n/mcp/v0.23.0`
+  - `connectors/supabase/mcp/v0.23.0`
+
 ## [0.22.0] - 2027-01-01
 
 ### Added
