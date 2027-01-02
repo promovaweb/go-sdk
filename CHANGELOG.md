@@ -7,6 +7,16 @@ e este projeto adere ao [Versionamento Semântico](https://semver.org/lang/pt-BR
 
 ## [Unreleased]
 
+## [0.6.1] - 2027-01-01
+
+### Added
+- Documentação completa por módulo (`README.md` com exemplos, métodos, descrições, parâmetros e tipos + referência em `docs/modules/*.md`) para `identity`, `tenant`, `vault`, `mcp`, `mcp/store/sqlite`, `cli`, `tui`, `server`, `cmd/gosdk` e `examples`.
+- Seção oficial **Apoio** (StayCloud e Orkesio) incluída em todos os 63 `README.md` do repositório (raiz + todos os 62 módulos Go).
+- `gosdk check` agora exige `README.md` não vazio em todo diretório com `go.mod` e `gosdk scaffold` gera `README.md` automaticamente.
+
+### Fixed
+- Corrigidos todos os 129 `README.md` de conectores e `/mcp`: logos quebrados (`brand/logo/icon.svg`), badges, links de issues/documentação, referências residuais a `*-sdk-go` e versão mínima `Go 1.27`.
+
 ## [0.6.0] - 2027-01-01
 
 ### Added
