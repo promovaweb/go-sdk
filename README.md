@@ -105,9 +105,10 @@ O repositório é organizado em **famílias claras de módulos independentes** (
 - **[Jobs (`infra/jobs`)](infra/jobs/README.md)** — `Dispatcher`, `Chain` e `Batch` (`Then`/`Catch`/`Finally`) sobre `infra/queue`.
 - **[Mail (`infra/mail`)](infra/mail/README.md)** — E-mails transacionais com `Message`, `BuildMIME`, `TemplateRenderer`, `MemoryMailer` e `SMTPMailer` *(stdlib pura)*. Drivers: [Resend](infra/mail/driver/resend/README.md) · [MailerSend](infra/mail/driver/mailersend/README.md) · [AWS SES v2 (SigV4)](infra/mail/driver/ses/README.md).
 - **[Media (`infra/media`)](infra/media/README.md)** — Validação por magic bytes, edição nativa de imagens em Go + corte de vídeo/áudio via `ffmpeg`/`ffprobe`/`magick` com `CheckDependencies()`. *(stdlib pura)*
-- **[Notify (`infra/notify`)](infra/notify/README.md)** — Roteador multi-canal (`Router`, `Channel`, `WebhookChannel`, `FuncChannel`, `MemoryChannel`). *(stdlib pura)*
+- **[Notify (`infra/notify`)](infra/notify/README.md)** — Central de notificações multi-canal com `Store` SQL (`Migrations() fs.FS`) e sino in-app. Drivers: [Mail](infra/notify/driver/mail/README.md) · [Orkesio](infra/notify/driver/orkesio/README.md) · [Discord](infra/notify/driver/discord/README.md) · [Google Chat](infra/notify/driver/googlechat/README.md).
+- **[PDF (`infra/pdf`)](infra/pdf/README.md)** — Motor programático de PDF (`Cover`, `Header`/`Footer`, `Columns`, `Table`, `Callout`) + layouts HTML/CSS *(stdlib pura)*. Renderers: [Browserless](infra/pdf/renderer/browserless/README.md) · [Chromium/Playwright/Puppeteer](infra/pdf/renderer/chromium/README.md) · [Cloudflare](infra/pdf/renderer/cloudflare/README.md).
 - **[Reports (`infra/reports`)](infra/reports/README.md)** — Composição de relatórios HTML (`Composer`, `@page`, `Service`, `MemoryRenderer`) e renderização PDF/PNG *(stdlib pura)*. Driver: [Cloudflare Browser Rendering](infra/reports/renderer/cloudflare/README.md).
-- **[Scheduler (`infra/scheduler`)](infra/scheduler/README.md)** — Agendador cron com parser de 5 campos, fuso horário, locks distribuídos (`MemoryLocker`, `CacheLocker`) e disparo para `infra/queue`. *(stdlib pura)*
+- **[Scheduler (`infra/scheduler`)](infra/scheduler/README.md)** — Agendador cron com locks distribuídos, histórico de execuções em banco (`SQLStore` + `Migrations() fs.FS`), `GetTaskStats`, `Pause`/`TriggerNow` e alertas `OnFailure`/`OnRecovery`. *(stdlib pura)*
 - **[Storage (`infra/storage`)](infra/storage/README.md)** — Armazenamento multi-tenant (`Store`, `MemoryStore`, `TenantStore`). Drivers: [Local FS](infra/storage/driver/local/README.md) · [Cloudflare R2 (SigV4)](infra/storage/driver/cloudflare/README.md) · [Supabase Storage](infra/storage/driver/supabase/README.md).
 - **[TempDir (`infra/tempdir`)](infra/tempdir/README.md)** — Diretórios temporários em disco com limpeza automática em 4 camadas (`Close`, contexto, `runtime.AddCleanup` no GC e `Sweep`/Reaper pós-crash). *(stdlib pura)*
 - **[Tools (`infra/tools`)](infra/tools/README.md)** — Camada segura de ferramentas CLI de servidor Linux (`Whisper`, `LibreOffice`, `Pandoc`, `Ghostscript`, `Poppler`, `WebP`/`AVIF`) com `CheckAll` e `FakeRunner`. *(stdlib pura)*
@@ -138,6 +139,7 @@ Blocos multi-tenant *fail-closed* em biblioteca padrão pura sobre `core/identit
 - **[Pipeline (`modules/pipeline`)](modules/pipeline/README.md)** — Funis com estágios, probabilidades, histórico de transições e resumo ponderado em centavos.
 - **[Credits (`modules/credits`)](modules/credits/README.md)** — Ledger de créditos e consumo por tenant com lotes FIFO, `Reserve`/`Commit`/`Release`, `RateTable` e `MeteredDebit`.
 - **[Licensing (`modules/licensing`)](modules/licensing/README.md)** — Chaves seriais com checksum SHA-256, ativação de assentos e verificação offline com Ed25519.
+- **[Media Library (`modules/medialibrary`)](modules/medialibrary/README.md)** — Biblioteca de mídias sobre `infra/storage` (Local/R2/Supabase) com `Owner` (`account`/`user`), exclusão em cadeia, cota de bytes (`modules/billing`), `Migrations() fs.FS` e `SQLStore`.
 
 ### [`connectors/`](connectors/README.md) — Integrações Externas e Servidores MCP (32/32 com `/mcp`)
 

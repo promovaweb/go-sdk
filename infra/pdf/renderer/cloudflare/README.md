@@ -1,0 +1,98 @@
+# `pdf/renderer/cloudflare`: Driver Cloudflare Browser Rendering
+
+[![Go Reference](https://pkg.go.dev/badge/github.com/promovaweb/go-sdk/infra/pdf/renderer/cloudflare.svg)](https://pkg.go.dev/github.com/promovaweb/go-sdk/infra/pdf/renderer/cloudflare)
+
+O pacote `cloudflare` implementa a interface `pdf.Renderer` sobre a **Cloudflare Browser Rendering REST API**, permitindo gerar PDFs e capturas de tela a partir de HTML, URLs ou documentos construídos com `infra/pdf` usando apenas a biblioteca padrão do Go (`go 1.27`, zero dependências externas).
+
+---
+
+## Instalação
+
+```bash
+go get github.com/promovaweb/go-sdk/infra/pdf/renderer/cloudflare
+```
+
+- **Módulo:** `github.com/promovaweb/go-sdk/infra/pdf/renderer/cloudflare`
+- **Versão mínima do Go:** `go 1.27`
+- **Dependências Go:** `github.com/promovaweb/go-sdk/infra/pdf` e biblioteca padrão pura.
+
+---
+
+<!-- apoio:inicio -->
+<!-- markdownlint-capture -->
+<!-- markdownlint-disable MD013 MD033 -->
+
+## Apoio
+
+Este projeto é aberto e gratuito. Obrigado às empresas que apoiam o trabalho da Promovaweb e ajudam a manter este repositório.
+
+<table>
+  <tr>
+    <td width="50%" align="center" valign="top">
+      <a href="https://cart.staycloud.com/aff?aff=343&amp;to=vps-cloud&amp;utm_source=afiliado&amp;utm_campaign=promovaweb&amp;utm_medium=readme&amp;utm_content=go-sdk" rel="sponsored noopener"><img src="https://media.promovaweb.com/apoiadores/staycloud.png" alt="StayCloud: feche o notebook, seus agentes continuam no servidor. VPS em São Paulo, com acesso root e NVMe."></a><br><br>
+      <a href="https://cart.staycloud.com/aff?aff=343&amp;to=vps-cloud&amp;utm_source=afiliado&amp;utm_campaign=promovaweb&amp;utm_medium=readme&amp;utm_content=go-sdk" rel="sponsored noopener"><strong>StayCloud</strong></a><br>
+      VPS no Brasil para aplicações e agentes de código.<br>
+      <sub>Link de afiliado: a Promovaweb recebe comissão pelas contratações.</sub>
+    </td>
+    <td width="50%" align="center" valign="top">
+      <a href="https://orkesio.com/?utm_source=github&amp;utm_medium=readme&amp;utm_campaign=promovaweb&amp;utm_content=go-sdk"><img src="https://media.promovaweb.com/apoiadores/orkesio.png" alt="Orkesio: uma chamada de API, mensagem entregue no WhatsApp. API de WhatsApp com suporte humano."></a><br><br>
+      <a href="https://orkesio.com/?utm_source=github&amp;utm_medium=readme&amp;utm_campaign=promovaweb&amp;utm_content=go-sdk"><strong>Orkesio</strong></a><br>
+      API para integrar o seu sistema ao WhatsApp.
+    </td>
+  </tr>
+</table>
+
+<!-- markdownlint-restore -->
+<!-- apoio:fim -->
+
+## Principais Componentes
+
+- **`Config`**: `AccountID`, `APIToken`, `BaseURL` (padrão `https://api.cloudflare.com/client/v4`), `HTTPClient` opcional e `Timeout` (padrão `60s`).
+- **`New(cfg Config) (*Renderer, error)`**: valida `AccountID` (`ErrMissingAccountID`) e `APIToken` (`ErrMissingAPIToken`).
+- **`Renderer.RenderPDF`**: envia `POST /accounts/{AccountID}/browser-rendering/pdf` com suporte a `html`/`url`, `addStyleTag`, `gotoOptions` e `pdfOptions`.
+- **`Renderer.RenderScreenshot`**: envia `POST /accounts/{AccountID}/browser-rendering/screenshot` com suporte a `html`/`url`, `addStyleTag`, `gotoOptions`, `viewport` e `screenshotOptions`.
+- **`APIError`**: encapsula `StatusCode`, `Code` e `Message` com redação automática do `APIToken` (`[REDACTED]`) e `Unwrap()` retornando `pdf.ErrRenderFailed`.
+
+---
+
+## Exemplo Rápido
+
+```go
+package main
+
+import (
+	"context"
+	"fmt"
+	"os"
+
+	"github.com/promovaweb/go-sdk/infra/pdf"
+	"github.com/promovaweb/go-sdk/infra/pdf/renderer/cloudflare"
+)
+
+func main() {
+	renderer, err := cloudflare.New(cloudflare.Config{
+		AccountID: os.Getenv("CLOUDFLARE_ACCOUNT_ID"),
+		APIToken:  os.Getenv("CLOUDFLARE_API_TOKEN"),
+	})
+	if err != nil {
+		panic(err)
+	}
+
+	doc := pdf.NewDocument("Fatura Mensal").
+		AddHeading(1, "Fatura Mensal").
+		AddParagraph("Total a pagar: R$ 159,90.")
+
+	data, err := doc.Render(context.Background(), renderer, pdf.DefaultPDFOptions())
+	if err != nil {
+		panic(err)
+	}
+
+	fmt.Printf("PDF gerado: %d bytes\n", len(data))
+}
+```
+
+---
+
+## Licença
+
+Licenciado sob a Licença MIT. Consulte o arquivo `LICENSE` na raiz do repositório.

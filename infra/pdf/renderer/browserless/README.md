@@ -1,0 +1,107 @@
+# `browserless`: Driver `pdf.Renderer` para a Browserless REST API
+
+[![Go Reference](https://pkg.go.dev/badge/github.com/promovaweb/go-sdk/infra/pdf/renderer/browserless.svg)](https://pkg.go.dev/github.com/promovaweb/go-sdk/infra/pdf/renderer/browserless)
+
+O pacote `browserless` implementa a interface `pdf.Renderer` (`github.com/promovaweb/go-sdk/infra/pdf`) sobre a **Browserless REST API** (`/pdf`, `/screenshot` e `/content`), usando **apenas a biblioteca padrão do Go** (zero dependências externas além de `infra/pdf`).
+
+---
+
+<!-- apoio:inicio -->
+<!-- markdownlint-capture -->
+<!-- markdownlint-disable MD013 MD033 -->
+
+## Apoio
+
+Este projeto é aberto e gratuito. Obrigado às empresas que apoiam o trabalho da Promovaweb e ajudam a manter este repositório.
+
+<table>
+  <tr>
+    <td width="50%" align="center" valign="top">
+      <a href="https://cart.staycloud.com/aff?aff=343&amp;to=vps-cloud&amp;utm_source=afiliado&amp;utm_campaign=promovaweb&amp;utm_medium=readme&amp;utm_content=go-sdk" rel="sponsored noopener"><img src="https://media.promovaweb.com/apoiadores/staycloud.png" alt="StayCloud: feche o notebook, seus agentes continuam no servidor. VPS em São Paulo, com acesso root e NVMe."></a><br><br>
+      <a href="https://cart.staycloud.com/aff?aff=343&amp;to=vps-cloud&amp;utm_source=afiliado&amp;utm_campaign=promovaweb&amp;utm_medium=readme&amp;utm_content=go-sdk" rel="sponsored noopener"><strong>StayCloud</strong></a><br>
+      VPS no Brasil para aplicações e agentes de código.<br>
+      <sub>Link de afiliado: a Promovaweb recebe comissão pelas contratações.</sub>
+    </td>
+    <td width="50%" align="center" valign="top">
+      <a href="https://orkesio.com/?utm_source=github&amp;utm_medium=readme&amp;utm_campaign=promovaweb&amp;utm_content=go-sdk"><img src="https://media.promovaweb.com/apoiadores/orkesio.png" alt="Orkesio: uma chamada de API, mensagem entregue no WhatsApp. API de WhatsApp com suporte humano."></a><br><br>
+      <a href="https://orkesio.com/?utm_source=github&amp;utm_medium=readme&amp;utm_campaign=promovaweb&amp;utm_content=go-sdk"><strong>Orkesio</strong></a><br>
+      API para integrar o seu sistema ao WhatsApp.
+    </td>
+  </tr>
+</table>
+
+<!-- markdownlint-restore -->
+<!-- apoio:fim -->
+
+## Instalação e Dependências
+
+```bash
+go get github.com/promovaweb/go-sdk/infra/pdf/renderer/browserless
+```
+
+- **Módulo:** `github.com/promovaweb/go-sdk/infra/pdf/renderer/browserless`
+- **Versão mínima do Go:** `go 1.27`
+- **Dependências:** `github.com/promovaweb/go-sdk/infra/pdf` e biblioteca padrão do Go (sem dependências externas).
+
+---
+
+## Recursos Principais
+
+- **`RenderPDF(ctx, input, opts)`:** envia `POST {Endpoint}/pdf?token={Token}` com `html`/`url`, `addStyleTag`, `gotoOptions` e `options` (`format`, `landscape`, `printBackground`, `scale`, `margin`, `headerTemplate`, `footerTemplate`, `displayHeaderFooter`, `pageRanges`, `preferCSSPageSize`).
+- **`RenderScreenshot(ctx, input, opts)`:** envia `POST {Endpoint}/screenshot?token={Token}` com `html`/`url`, `viewport` e `options` (`fullPage`, `type`, `quality`, `omitBackground`).
+- **`FetchContent(ctx, url, waitUntil)`:** envia `POST {Endpoint}/content?token={Token}` para capturar o HTML renderizado de páginas SPA.
+- **Redação Automática de Token (`APIError`):** qualquer ocorrência do `Token` configurado na URL (`?token=`), no corpo de resposta ou em erros de transporte é substituída por `[REDACTED]`.
+- **Thread-safe:** seguro para uso concorrente por múltiplas goroutines.
+
+---
+
+## Exemplo de Uso
+
+```go
+package main
+
+import (
+	"context"
+	"fmt"
+	"time"
+
+	"github.com/promovaweb/go-sdk/infra/pdf"
+	"github.com/promovaweb/go-sdk/infra/pdf/renderer/browserless"
+)
+
+func main() {
+	renderer, err := browserless.New(browserless.Config{
+		Endpoint: "http://localhost:3000", // ou https://chrome.browserless.io
+		Token:    "seu-token-browserless",
+		Timeout:  60 * time.Second,
+	})
+	if err != nil {
+		panic(err)
+	}
+
+	doc := pdf.NewDocument("Fatura #1024").
+		AddSection("Resumo", pdf.ParagraphBlock("Documento gerado via Browserless."))
+
+	bytes, err := doc.Render(context.Background(), renderer, pdf.DefaultPDFOptions())
+	if err != nil {
+		panic(err)
+	}
+	fmt.Printf("PDF gerado (%d bytes)\n", len(bytes))
+}
+```
+
+---
+
+## Testes Offline
+
+Os testes são 100% offline com `httptest.NewServer`:
+
+```bash
+cd infra/pdf/renderer/browserless && go vet ./... && go test -race -v ./...
+```
+
+---
+
+## Licença
+
+MIT. Consulte o arquivo de licença na raiz do repositório.

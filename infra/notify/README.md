@@ -1,10 +1,10 @@
-# `notify` — Roteamento Multi-Canal de Notificações
+# `notify` — Roteamento Multi-Canal e Persistência In-App de Notificações
 
-[![Go Reference](https://pkg.go.dev/badge/github.com/promovaweb/go-sdk/notify.svg)](https://pkg.go.dev/github.com/promovaweb/go-sdk/infra/notify)
+[![Go Reference](https://pkg.go.dev/badge/github.com/promovaweb/go-sdk/infra/notify.svg)](https://pkg.go.dev/github.com/promovaweb/go-sdk/infra/notify)
 
-O pacote `notify` oferece um roteador de notificações multi-canal desacoplado, escrito **exclusivamente com a biblioteca padrão do Go** (zero dependências externas).
+O pacote `notify` oferece um roteador de notificações multi-canal desacoplado com persistência in-app pronta para sino de notificações, escrito **exclusivamente com a biblioteca padrão do Go** (zero dependências externas e zero CGO).
 
-Ele padroniza o envio de mensagens para múltiplos canais (e-mail, WhatsApp/Orkesio, Discord, Slack, webhooks HTTP ou canais em memória para testes) sem acoplar o domínio da aplicação a provedores específicos, isolando falhas parciais por canal e retornando um relatório completo de entrega (`DispatchReport`).
+Ele padroniza o envio de mensagens para múltiplos canais (e-mail, WhatsApp/Orkesio, webhooks HTTP ou canais em memória para testes), isola falhas parciais por canal e persiste automaticamente cada envio em `MemoryStore` ou `SQLStore` (`*sql.DB`) com controle de leitura por tenant e destinatário.
 
 ---
 
@@ -47,7 +47,7 @@ Este projeto é aberto e gratuito. Obrigado às empresas que apoiam o trabalho d
 <!-- markdownlint-restore -->
 <!-- apoio:fim -->
 
-## Uso Básico
+## Uso Básico com Persistência In-App
 
 ```go
 package main
@@ -61,155 +61,114 @@ import (
 )
 
 func main() {
+	ctx := context.Background()
 	email := notify.NewFuncChannel("email", func(ctx context.Context, r notify.Recipient, n notify.Notification) error {
 		fmt.Printf("[email] para %s: %s - %s\n", r.Email, n.Subject, n.Body)
 		return nil
 	})
 
-	whatsapp := notify.NewFuncChannel("whatsapp", func(ctx context.Context, r notify.Recipient, n notify.Notification) error {
-		fmt.Printf("[whatsapp] para %s: %s\n", r.Phone, n.Body)
-		return nil
-	})
-
-	router, err := notify.NewRouter(email, whatsapp)
+	store := notify.NewMemoryStore()
+	router, err := notify.NewRouter(email)
 	if err != nil {
 		log.Fatal(err)
 	}
+	router.WithStore(store)
 
 	report, err := router.Dispatch(
-		context.Background(),
+		ctx,
 		notify.Recipient{
 			ID:       "usr_01",
 			TenantID: "acme",
 			Name:     "Ana Silva",
 			Email:    "ana@acme.com",
-			Phone:    "+5511999990000",
 		},
 		notify.Notification{
-			ID:      "ntf_01",
-			Subject: "Fatura confirmada",
-			Body:    "Recebemos o pagamento da fatura #1042.",
-			Level:   notify.LevelSuccess,
+			ID:       "ntf_01",
+			Category: "billing",
+			Subject:  "Fatura confirmada",
+			Body:     "Recebemos o pagamento da fatura #1042.",
+			Severity: notify.SeveritySuccess,
 		},
 	)
 	if err != nil {
 		log.Printf("falha parcial: %v", err)
 	}
 
-	fmt.Printf("sucesso=%d falhas=%d\n", report.Succeeded(), report.Failed())
+	unread, _ := router.UnreadCount(ctx, "acme", "usr_01")
+	fmt.Printf("sucesso=%d falhas=%d nao_lidas=%d\n", report.Succeeded(), report.Failed(), unread)
+
+	_ = router.MarkRead(ctx, "acme", "usr_01", "ntf_01")
 }
 ```
 
 ---
 
-## Exemplo com `WebhookChannel` e `MemoryChannel` em Testes
+## Persistência SQL (`SQLStore`) e Migrations Embarcadas
+
+O pacote expõe `SQLStore` sobre `*sql.DB` (zero CGO) e `Migrations() fs.FS` com o schema SQL em `migrations/0001_create_notifications_tables.sql`:
 
 ```go
-package alerts_test
-
-import (
-	"net/http"
-	"net/http/httptest"
-	"testing"
-
-	"github.com/promovaweb/go-sdk/infra/notify"
+store, err := notify.NewSQLStore(
+	db,
+	notify.WithPlaceholderStyle(notify.PlaceholderDollar), // ou PlaceholderQuestion (padrão)
 )
-
-func TestAlertDispatch(t *testing.T) {
-	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		w.WriteHeader(http.StatusAccepted)
-	}))
-	defer srv.Close()
-
-	webhook, err := notify.NewWebhookChannel(
-		"ops-webhook",
-		srv.URL,
-		notify.WithHTTPClient(srv.Client()),
-		notify.WithHeader("X-Token", "local-test"),
-	)
-	if err != nil {
-		t.Fatal(err)
-	}
-
-	mem := notify.NewMemoryChannel("audit")
-	router, err := notify.NewRouter(webhook, mem)
-	if err != nil {
-		t.Fatal(err)
-	}
-
-	report, err := router.Dispatch(
-		t.Context(),
-		notify.Recipient{ID: "ops", TenantID: "acme"},
-		notify.Notification{
-			Subject: "Deploy concluído",
-			Body:    "Versão v0.8.0 publicada com sucesso.",
-			Level:   notify.LevelInfo,
-		},
-	)
-	if err != nil {
-		t.Fatalf("erro inesperado: %v", err)
-	}
-	if !report.AllSucceeded() || len(mem.Deliveries()) != 1 {
-		t.Fatalf("relatório inesperado: %+v", report)
-	}
+if err != nil {
+	return err
 }
+
+router, err := notify.NewRouter(emailChannel)
+if err != nil {
+	return err
+}
+router.WithStore(store)
+
+items, err := router.ListNotifications(ctx, notify.Filter{
+	TenantID:    "acme",
+	RecipientID: "usr_01",
+	UnreadOnly:  true,
+	Limit:       20,
+})
 ```
 
 ---
 
 ## Referência da API
 
-### Tipos Exportados
+### Severidade e Níveis
 
-- **`Level` (`type Level string`)**
-  - `LevelInfo` (`"info"`): notificação informativa (padrão quando omitido).
-  - `LevelSuccess` (`"success"`): confirmação de operação concluída.
-  - `LevelWarning` (`"warning"`): alerta não crítico.
-  - `LevelError` (`"error"`): erro ou incidente crítico.
-  - `(l Level) Valid() bool`: valida se o nível pertence aos valores suportados.
-- **`Recipient`**
-  - Campos: `ID`, `TenantID`, `Name`, `Email`, `Phone`, `Address map[string]string`.
-  - `(r Recipient) Clone() Recipient`: retorna cópia defensiva isolando o mapa `Address`.
-- **`Notification`**
-  - Campos: `ID`, `TenantID`, `Subject`, `Body`, `Level`, `Channels []string`, `Metadata map[string]string`, `CreatedAt time.Time`.
-  - `(n Notification) Validate() error`: exige `Subject` ou `Body` preenchido, nível válido (quando informado) e nomes de canais não vazios.
-  - `(n Notification) Clone() Notification`: retorna cópia defensiva isolando `Channels` e `Metadata`.
-- **`Channel` (interface)**
-  - `Name() string`: identificador único do canal.
-  - `Send(ctx context.Context, recipient Recipient, n Notification) error`: executa a entrega no transporte.
+- **`Severity`**: `SeverityInfo` (`"info"`), `SeveritySuccess` (`"success"`), `SeverityWarning` (`"warning"`), `SeverityError` (`"error"`) + `(s Severity) Valid() bool`.
+- **`Level`**: `LevelInfo`, `LevelSuccess`, `LevelWarning`, `LevelError` (mantido para total retrocompatibilidade).
 
-### Canais Prontos
+### Modelos e Canais
 
-- **`FuncChannel`**
-  - `NewFuncChannel(name string, fn func(ctx context.Context, recipient Recipient, n Notification) error) *FuncChannel`: adaptador funcional para integrar provedores externos sem criar structs adicionais.
-- **`MemoryChannel`**
-  - `NewMemoryChannel(name string) *MemoryChannel`: canal thread-safe em memória (padrão `"memory"` se `name` vazio).
-  - `Deliveries() []Delivery`: retorna cópia defensiva das entregas registradas.
-  - `Reset()`: limpa todas as entregas armazenadas.
-  - `SetError(err error)`: injeta erro controlado para simular falhas em testes.
-- **`WebhookChannel`**
-  - `NewWebhookChannel(name, endpoint string, opts ...WebhookOption) (*WebhookChannel, error)`: envia JSON (`WebhookPayload`) via HTTP `POST`.
-  - Opções: `WithHTTPClient(*http.Client)`, `WithHeader(key, value string)`, `WithHeaders(map[string]string)`.
+- **`Recipient`**: `ID`, `TenantID`, `Name`, `Email`, `Phone`, `Address map[string]string` + `Clone()`.
+- **`Notification`**: `ID`, `TenantID`, `Category`, `Subject`, `Body`, `Level`, `Severity`, `Channels`, `Metadata`, `CreatedAt` + `Validate()` e `Clone()`.
+- **`DeliveryResult`**: `Channel`, `Sent`, `Error`, `SentAt`.
+- **`NotificationRecord`**: `ID`, `TenantID`, `RecipientID`, `Category`, `Title`, `Body`, `Severity`, `Channels`, `Deliveries map[string]DeliveryResult`, `Metadata`, `ReadAt *time.Time`, `CreatedAt` + `Clone()`.
+- **`Channel`**: `FuncChannel`, `MemoryChannel` e `WebhookChannel` (`WithHTTPClient`, `WithHeader`, `WithHeaders`).
 
-### Roteamento (`Router`)
+### Store e Métodos In-App no `Router`
 
-- **`NewRouter(channels ...Channel) (*Router, error)`**: cria o roteador e registra os canais iniciais.
-- **`(r *Router) Register(ch Channel) error`**: registra um novo canal; rejeita canal `nil`, nome vazio ou duplicado.
-- **`(r *Router) Channels() []string`**: retorna os nomes registrados na ordem de cadastro.
-- **`(r *Router) Dispatch(ctx context.Context, recipient Recipient, n Notification) (DispatchReport, error)`**: valida e envia para `n.Channels` (ou todos os canais registrados quando vazio), agrega falhas parciais com `errors.Join` sem abortar os demais canais e devolve `DispatchReport` com `ChannelResult` por canal.
-- **Métodos de `DispatchReport`**: `Succeeded() int`, `Failed() int`, `AllSucceeded() bool`.
+- **`Store`** (interface): `Save`, `Get`, `List`, `MarkRead`, `MarkAllRead`, `UnreadCount`.
+- **`MemoryStore`**: `NewMemoryStore()` thread-safe em memória.
+- **`SQLStore`**: `NewSQLStore(db, opts...)` com `WithTableName` e `WithPlaceholderStyle`.
+- **`Migrations() fs.FS`**: retorna os arquivos SQL embarcados em `migrations/*.sql`.
+- **`Router`**: `NewRouter(channels...)`, `Register(ch)`, `Channels()`, `WithStore(store)`, `Dispatch(ctx, recipient, n)`, `ListNotifications(ctx, filter)`, `MarkRead(ctx, tenantID, recipientID, id)`, `MarkAllRead(ctx, tenantID, recipientID)` e `UnreadCount(ctx, tenantID, recipientID)`.
 
 ### Erros Sentinela
 
-- `ErrInvalidNotification`: notificação inválida em `Validate()`.
-- `ErrInvalidChannel`: canal `nil`, nome vazio, função `nil` ou endpoint inválido.
-- `ErrDuplicateChannel`: tentativa de registrar canal com nome já existente.
-- `ErrUnknownChannel`: canal solicitado em `n.Channels` não está registrado no roteador.
-- `ErrNoChannels`: `Dispatch` chamado sem canais registrados.
+- `ErrInvalidNotification`, `ErrInvalidChannel`, `ErrDuplicateChannel`, `ErrUnknownChannel`, `ErrNoChannels`, `ErrNotFound`, `ErrStoreNotConfigured`.
+
+---
+
+## Testes
+
+```bash
+cd infra/notify && GOWORK=off go vet ./... && GOWORK=off go test -race -v ./...
+```
 
 ---
 
 ## Licença
 
-Licença MIT. Consulte o arquivo `LICENSE` na raiz do repositório.
-
+MIT

@@ -1,8 +1,9 @@
 # Usar `scheduler`
 
 O módulo `github.com/promovaweb/go-sdk/infra/scheduler` fornece um agendador cron
-distribuído em Go puro sobre `cache.Store` e `queue.Queue`, com parser cron de
-5 campos, fuso horário, lock anti-duplicidade por minuto e shutdown gracioso.
+distribuído em Go puro sobre `cache.Store`, `queue.Queue` e `database/sql`, com
+parser cron de 5 campos, fuso horário, lock anti-duplicidade, histórico de
+execuções, retries, controle operacional e notificações.
 
 ## Instalação
 
@@ -13,59 +14,31 @@ go get github.com/promovaweb/go-sdk/infra/scheduler
 ## Parser cron e helpers
 
 - `scheduler.ParseCron(expr)`: suporta 5 campos (`minuto hora dia mes dia-da-semana`), `*`, `*/n`, listas (`1,15`), intervalos (`1-5`) e atalhos `@hourly`, `@daily`, `@weekly` e `@monthly`.
-- `Schedule.Matches(t)` verifica correspondência no fuso horário de `t`.
-- `Schedule.Next(after)` retorna a próxima ocorrência estritamente após `after`, preservando `after.Location()`.
-- Helpers de expressão: `EveryMinute()`, `Hourly()`, `DailyAt(hour, minute)`, `WeeklyOn(weekday, hour, minute)`.
+- `Schedule.Matches(t)` e `Schedule.Next(after)`.
+- Helpers: `EveryMinute()`, `Hourly()`, `DailyAt(hour, minute)`, `WeeklyOn(weekday, hour, minute)`.
 
 ## Lock anti-duplicidade
 
 - Interface `scheduler.Locker`: `Acquire(ctx, key, ttl) (bool, error)`.
-- `scheduler.NewMemoryLocker(opts...)`: lock thread-safe em memória (com `WithLockerClock` para testes).
-- `scheduler.CacheLocker(store)`: adapta qualquer `cache.Store` para coordenar múltiplas réplicas.
+- `scheduler.NewMemoryLocker(opts...)` e `scheduler.CacheLocker(store)`.
 - Em `Tick`, cada tarefa devida usa a chave `<name>:<YYYYMMDDHHMM>` no fuso configurado.
 
-## Agendador e integração com `queue.Queue`
+## Histórico de execuções e migrations
 
-```go
-package main
+- `scheduler.ExecutionStore` (`Save`, `Get`, `List`, `Stats`).
+- `scheduler.NewMemoryExecutionStore()` (padrão interno do `Scheduler`).
+- `scheduler.NewSQLExecutionStore(db, opts...)` sobre `*sql.DB` sem CGO (`WithTableName`, `WithPlaceholderStyle`).
+- `scheduler.Migrations()` retorna `fs.FS` com `0001_create_scheduler_tables.sql`.
 
-import (
-	"context"
-	"encoding/json"
-	"time"
+## Controle operacional, retries e notificações
 
-	"github.com/promovaweb/go-sdk/infra/cache"
-	"github.com/promovaweb/go-sdk/infra/queue"
-	"github.com/promovaweb/go-sdk/infra/scheduler"
-)
-
-func runScheduler(ctx context.Context, store cache.Store, q queue.Queue) error {
-	loc, err := time.LoadLocation("America/Sao_Paulo")
-	if err != nil {
-		return err
-	}
-
-	s := scheduler.New(
-		scheduler.WithLocation(loc),
-		scheduler.WithLocker(scheduler.CacheLocker(store)),
-	)
-
-	if err := s.RegisterJob("daily-digest", scheduler.DailyAt(9, 0), q, queue.Job{
-		Type:        "email.digest",
-		TenantID:    "acme",
-		Payload:     json.RawMessage(`{"period":"daily"}`),
-		MaxAttempts: 3,
-	}); err != nil {
-		return err
-	}
-
-	return s.Run(ctx)
-}
-```
+- Opções do `Scheduler`: `WithClock`, `WithLocation`, `WithLocker`, `WithOnError`, `WithLockTTL`, `WithTickInterval`, `WithExecutionStore`, `WithNotifier`, `WithNotifyOnSuccess`.
+- Opções por tarefa em `Register`/`RegisterJob`: `WithMaxRetries(n)`, `WithRetryDelay(d)`.
+- Controle em runtime: `ListTasks()`, `ListRuns(ctx, RunFilter)`, `GetTaskStats(ctx, taskName)`, `PauseTask(name)`, `ResumeTask(name)`, `TriggerNow(ctx, name)`.
+- Notificações: `NotifyFailure` em erro/panic, `NotifyRecovery` no primeiro sucesso após falha, e `NotifySuccess` quando `WithNotifyOnSuccess(true)`.
 
 ## Regras práticas
 
-- Opções de `scheduler.New`: `WithClock`, `WithLocation`, `WithLocker`, `WithOnError`, `WithLockTTL`, `WithTickInterval`.
-- `Tick(ctx)` recupera panics como `ErrTaskPanic`, registra falhas em `TickReport.Failed`, chama `WithOnError` e continua avaliando as demais tarefas.
+- `Tick(ctx)` recupera panics como `ErrTaskPanic`, registra falhas em `TickReport.Failed` e no `ExecutionStore`, chama `WithOnError`/`WithNotifier` e continua avaliando as demais tarefas.
 - `Run(ctx)` encerra de forma graciosa retornando `nil` quando `ctx` é cancelado.
 - Em testes offline, injete o mesmo relógio via `scheduler.WithClock`, `cache.WithClock` e `queue.WithClock` e valide com `go test -race`.

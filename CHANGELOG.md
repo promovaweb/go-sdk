@@ -7,6 +7,14 @@ e este projeto adere ao [Versionamento Semântico](https://semver.org/lang/pt-BR
 
 ## [Unreleased]
 
+## [0.31.0] - 2027-01-02
+
+### Added
+- `infra/scheduler/v0.31.0` (Spec 0067): histórico de execuções persistível (`ExecutionStore`, `MemoryExecutionStore`, `SQLExecutionStore`, `Migrations() fs.FS`), `ListTasks`, `ListRuns`, `GetTaskStats`, `PauseTask`/`ResumeTask`, `TriggerNow`, retries com backoff e alertas `OnFailure`/`OnRecovery`.
+- `infra/notify/v0.31.0` + 4 drivers (Spec 0067): `NotificationStore` (`MemoryStore` + `SQLStore` + `Migrations() fs.FS`), sino in-app (`ReadAt`, `MarkRead`, `MarkAllRead`, `UnreadCount`), severidades e drivers isolados `infra/notify/driver/{mail,orkesio,discord,googlechat}`.
+- `infra/pdf/v0.31.0` + 3 renderers (Spec 0068): motor programático de PDF (`Cover`, `Header`/`Footer`, `Section`, `Columns`, `Table`, `Image`, `Callout`, `PageBreak`) + layouts HTML/CSS e drivers `infra/pdf/renderer/{browserless,chromium,cloudflare}`.
+- `modules/medialibrary/v0.31.0` (Spec 0070): biblioteca de mídias e gestão de cota de armazenamento em `int64` bytes sobre `infra/storage`, `Owner` polimórfico (`account`/`user`), associações em cadeia (`DeleteByTarget`), variantes, `QuotaChecker` para `modules/billing`, `Migrations() fs.FS` e `SQLStore`.
+
 ## [0.30.0] - 2027-01-02
 
 ### Added

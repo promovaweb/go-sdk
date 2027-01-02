@@ -97,6 +97,14 @@ use (
 	./infra/mail/driver/mailersend
 	./infra/media
 	./infra/notify
+	./infra/notify/driver/discord
+	./infra/notify/driver/googlechat
+	./infra/notify/driver/mail
+	./infra/notify/driver/orkesio
+	./infra/pdf
+	./infra/pdf/renderer/browserless
+	./infra/pdf/renderer/chromium
+	./infra/pdf/renderer/cloudflare
 	./infra/queue
 	./infra/queue/store/cloudflare
 	./infra/queue/store/rabbitmq
@@ -124,6 +132,7 @@ use (
 	./modules/chat/provider/orkesio
 	./modules/comments
 	./modules/licensing
+	./modules/medialibrary
 	./modules/contacts
 	./modules/credits
 	./modules/kanban
@@ -147,6 +156,14 @@ use (
 )
 
 replace (
+	github.com/promovaweb/go-sdk/infra/pdf v0.31.0 => ./infra/pdf
+	github.com/promovaweb/go-sdk/infra/notify v0.31.0 => ./infra/notify
+	github.com/promovaweb/go-sdk/infra/mail v0.30.0 => ./infra/mail
+	github.com/promovaweb/go-sdk/connectors/orkesio v0.30.0 => ./connectors/orkesio
+	github.com/promovaweb/go-sdk/core/identity v0.30.0 => ./core/identity
+	github.com/promovaweb/go-sdk/core/tenant v0.30.0 => ./core/tenant
+	github.com/promovaweb/go-sdk/infra/storage v0.30.0 => ./infra/storage
+	github.com/promovaweb/go-sdk/runtime/events v0.30.0 => ./runtime/events
 	github.com/promovaweb/go-sdk/core/identity v0.29.0 => ./core/identity
 	github.com/promovaweb/go-sdk/core/tenant v0.29.0 => ./core/tenant
 	github.com/promovaweb/go-sdk/runtime/events v0.29.0 => ./runtime/events
