@@ -35,7 +35,7 @@ Skill única do monorepo multi-módulo `github.com/promovaweb/go-sdk`. Carregue 
 
 ### `modules/`
 - `modules/users`: [references/modules/users.md](references/modules/users.md)
-- `modules/teams`: [references/modules/teams.md](references/modules/teams.md)
+- `modules/accounts`: [references/modules/accounts.md](references/modules/accounts.md)
 - `modules/activitylog`: [references/modules/activitylog.md](references/modules/activitylog.md)
 - `modules/tags`: [references/modules/tags.md](references/modules/tags.md)
 - `modules/timeline`: [references/modules/timeline.md](references/modules/timeline.md)
