@@ -7,6 +7,17 @@ e este projeto adere ao [Versionamento Semântico](https://semver.org/lang/pt-BR
 
 ## [Unreleased]
 
+## [0.42.0] - 2027-01-02
+
+### Added
+- **6 novos módulos Go (total: 188 módulos sincronizados, 100% com `API.md` AST e `api-catalog.json` atualizado):**
+  - `ai/assistants/v0.42.0` (Spec 0088): `ScheduledAssistant` (cron + deduplicação *alert-only-on-change* + `infra/notify`), `EventAssistant` (`runtime/events.Bus`), `AgentTeam` (Supervisor paralelo + Maker-Checker + `HandoffSummary`) e `ComplexityRouter` (`TierFast` vs `TierStrong`).
+  - `infra/search/v0.42.0` (Spec 0102): busca global unificada `Ctrl+K` com BM25 PT-BR, prefix/autocomplete, fuzzy Levenshtein ≤ 1, highlight anti-XSS, facetas, ACL (`AllowedRoles` + `AccessFilter`), `EventIndexer`, `SQLIndex` e `Migrations() fs.FS`.
+  - `modules/customfields/v0.42.0` (Spec 0092): campos personalizados polimórficos tipados (15 tipos incluindo `money_cents` `int64`), `GetPublicValues`, `FindEntityIDs` (`AND`/`OR`), `ExportJSONSchema`, `SQLStore` e `Migrations() fs.FS`.
+  - `modules/datatables/v0.42.0` (Spec 0093): tabelas dinâmicas e coleções JSON em tempo real (`ModeStructured` + `ModeDocument`), queries *dot-notation*, JSON Merge Patch (RFC 7396), `InferColumns`, `UpsertRow`, `Aggregate` + `GroupBy`, CSV anti Formula Injection, multi-banco `WithDialect`, `SQLStore` e `Migrations() fs.FS`.
+  - `modules/forms/v0.42.0` (Spec 0101): formulários multi-step, lógica condicional `ShowWhen`, honeypot anti-spam, UTM, cálculo oficial de NPS e quiz score, `ExportSubmissionsCSV`, `SQLStore` e `Migrations() fs.FS`.
+  - `modules/onboarding/v0.42.0` (Spec 0103): onboarding dinâmico ponderado por `Weight` e `RuleEvaluator` em tempo real + motor de Setup Wizard passo a passo com ramificação condicional, rascunho persistente e `CompleteWizard` idempotente, `SQLStore` e `Migrations() fs.FS`.
+
 ## [0.41.0] - 2027-01-02
 
 ### Added
