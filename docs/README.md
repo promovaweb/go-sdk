@@ -90,6 +90,8 @@ Os módulos são organizados em **6 famílias oficiais**: `core/`, `runtime/`, `
 - `modules/timeline` — [README](../modules/timeline/README.md) · [Referência](modules/timeline.md)
 - `modules/calendar` — [README](../modules/calendar/README.md) · [Referência](modules/calendar.md)
 - `modules/calendar/sync/google` — [README](../modules/calendar/sync/google/README.md) · [Referência](modules/calendar-google.md)
+- `modules/chat` — [README](../modules/chat/README.md) · [Referência](modules/chat.md)
+- `modules/chat/provider/orkesio` — [README](../modules/chat/provider/orkesio/README.md) · [Referência](modules/chat-orkesio.md)
 - `modules/kanban` — [README](../modules/kanban/README.md) · [Referência](modules/kanban.md)
 - `modules/pipeline` — [README](../modules/pipeline/README.md) · [Referência](modules/pipeline.md)
 - `modules/credits` — [README](../modules/credits/README.md) · [Referência](modules/credits.md)

@@ -112,6 +112,8 @@ use (
 	./modules/activitylog
 	./modules/calendar
 	./modules/calendar/sync/google
+	./modules/chat
+	./modules/chat/provider/orkesio
 	./modules/licensing
 	./modules/contacts
 	./modules/credits
@@ -136,6 +138,11 @@ use (
 )
 
 replace (
+	github.com/promovaweb/go-sdk/modules/chat v0.26.0 => ./modules/chat
+	github.com/promovaweb/go-sdk/connectors/orkesio v0.25.0 => ./connectors/orkesio
+	github.com/promovaweb/go-sdk/core/identity v0.25.0 => ./core/identity
+	github.com/promovaweb/go-sdk/core/tenant v0.25.0 => ./core/tenant
+	github.com/promovaweb/go-sdk/runtime/events v0.25.0 => ./runtime/events
 	github.com/promovaweb/go-sdk/infra/reports v0.25.0 => ./infra/reports
 	github.com/promovaweb/go-sdk/connectors/brevo v0.23.0 => ./connectors/brevo
 	github.com/promovaweb/go-sdk/connectors/hubspot v0.23.0 => ./connectors/hubspot
