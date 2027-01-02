@@ -52,6 +52,7 @@ O repositório é organizado em **famílias claras de módulos independentes** (
 - **[Doctor (`core/doctor`)](core/doctor/README.md)** — Motor de diagnóstico de ambiente com checks paralelos (`EnvCheck`, `BinaryCheck`, `DirWritableCheck`, `HTTPCheck`) e relatórios JSON/Texto. *(stdlib pura)*
 - **[Brand (`core/brand`)](core/brand/README.md)** — Tokens de marca, cálculo de luminância/contraste WCAG AA/AAA e exportação CSS `:root` e JSON. *(stdlib pura)*
 - **[Scaffold (`core/scaffold`)](core/scaffold/README.md)** — Motor de templates sobre `fs.FS` com `DryRun`, helpers de casing e gravação atômica segura. *(stdlib pura)*
+- **[Collections (`core/collections`)](core/collections/README.md)** — Estruturas de dados genéricas em Go: `Queue[T]`, `Stack[T]`, `List[T]`, `Deque[T]`, `PriorityQueue[T]`, `RingBuffer[T]` e `Set[T]`. *(stdlib pura)*
 
 ### [`runtime/`](runtime/README.md) — Superfícies de Entrada e Saída
 

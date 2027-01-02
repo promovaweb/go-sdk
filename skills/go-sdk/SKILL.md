@@ -18,6 +18,7 @@ Skill única do monorepo multi-módulo `github.com/promovaweb/go-sdk`. Carregue 
 - `core/doctor` (motor de diagnóstico de ambiente com checks embutidos e relatório JSON/Texto): [references/doctor.md](references/doctor.md)
 - `core/brand` (tokens de marca, contraste WCAG AA/AAA, CSS `:root` e JSON): [references/brand.md](references/brand.md)
 - `core/scaffold` (motor de templates `fs.FS` com `DryRun` e gravação atômica): [references/scaffold.md](references/scaffold.md)
+- `core/collections` (filas, listas, pilhas, deque, priority queue, ring buffer e set genéricos): [references/collections.md](references/collections.md)
 
 ### `runtime/`
 - `runtime/mcp` e `runtime/mcp/store/sqlite` (servidor MCP stdio/HTTP, OAuth 2.1, permissões, confirmação): [references/mcp.md](references/mcp.md)

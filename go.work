@@ -63,6 +63,7 @@ use (
 	./core/authz
 	./core/brand
 	./core/scaffold
+	./core/collections
 	./core/config
 	./core/doctor
 	./core/identity
