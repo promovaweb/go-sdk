@@ -14,6 +14,11 @@ npx skills add promovaweb/go-sdk
 
 Isso instala **uma única skill orquestradora (`go-sdk`)**, sem poluir a lista de skills do seu agente. Sempre que você pedir algo específico (como um servidor MCP, um cofre cifrado ou uma TUI), o agente carrega automaticamente apenas a referência necessária em `skills/go-sdk/references/`.
 
+Para descoberta rápida direto do GitHub ou no terminal:
+- Índice compacto para agentes: [`llms.txt`](https://raw.githubusercontent.com/promovaweb/go-sdk/main/llms.txt)
+- Catálogo estruturado em JSON: [`catalog.json`](https://raw.githubusercontent.com/promovaweb/go-sdk/main/catalog.json)
+- Exportar migrations no formato Laravel: `gosdk migrations export --modules <lista|all> --format laravel --out database/migrations`
+
 ---
 
 ## Passo 2 — O que o seu agente consegue fazer com o Promovaweb Go SDK
@@ -61,6 +66,24 @@ Com a skill instalada, você pode pedir ao seu agente para:
 
 ### Adicionar multi-tenancy fail-closed numa API Go ou Laravel Go
 > *"Use `github.com/promovaweb/go-sdk/core/tenant` e `github.com/promovaweb/go-sdk/core/identity` para criar o middleware HTTP que valida o header `X-Tenant-ID`, rejeita requisições sem tenant válido com HTTP 400 e injeta o `Actor` no contexto. Inclua testes de sucesso e falha."*
+
+### Billing SaaS com Asaas ou Stripe
+> *"Usando `modules/billing` com `modules/billing/gateway/asaas` (e `gateway/stripe` como alternativa), configure planos, trial, Free Tier, cotas, geração de faturas HTML e auditoria financeira. Exporte as migrations com `gosdk migrations export --modules billing --format laravel --out database/migrations` e crie testes offline com gateway fake."*
+
+### Chat omnichannel com Orkesio e handoff humano ↔ IA
+> *"Usando `modules/chat` e `modules/chat/provider/orkesio` (com `LocalProvider` para testes), implemente o fluxo de conversas com handoff humano ↔ IA, reações, sentimento, SLA, CSAT e resumo de histórico. Inclua `SQLStore` e testes 100% offline."*
+
+### CRM completo com pipelines, propostas e forecast
+> *"Usando `modules/crm`, `modules/contacts` e `modules/kanban`, modele empresas, múltiplos pipelines com `RottenDays`, deals ligados às conversas do chat, propostas em HTML/PDF, atividades, timeline 360° e forecast em `int64`. Crie testes offline cobrindo a passagem de deals entre pipelines."*
+
+### Tickets com SLA dinâmico e primeira resposta por IA
+> *"Usando `modules/tickets`, `modules/billing` e `ai/agents`, configure um helpdesk (`TKT-00001`) com SLA dinâmico por plano, pausa em `waiting_customer`, separação entre visão pública e notas internas, `AIResponder` para primeira resposta e pesquisa CSAT."*
+
+### Webinars e eventos online com fases e waitlist
+> *"Usando `modules/webinars`, crie uma série de eventos online com redirecionamento por fase (`pre`, `live`, `replay`, `expired`), inscrições com waitlist automática, exportação CSV e `.ics`, lembretes e feedback. Escreva testes offline cobrindo a transição entre fases."*
+
+### Geração de PDF com layout HTML/CSS
+> *"Usando `infra/pdf` (com renderer `browserless`, `chromium` ou `cloudflare`), gere um PDF com capa, cabeçalho/rodapé, colunas, tabela e callout a partir de HTML/CSS. Nos testes, use um renderer em memória para manter tudo 100% offline."*
 
 ---
 
