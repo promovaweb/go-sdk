@@ -55,7 +55,7 @@ Skill única do monorepo multi-módulo `github.com/promovaweb/go-sdk`. Carregue 
 - `modules/activitylog`: [references/modules/activitylog.md](references/modules/activitylog.md)
 - `modules/tags`: [references/modules/tags.md](references/modules/tags.md)
 - `modules/timeline`: [references/modules/timeline.md](references/modules/timeline.md)
-- `modules/calendar`: [references/modules/calendar.md](references/modules/calendar.md)
+- `modules/calendar` (+ `sync/google` via `connectors/composio/google-calendar`, múltiplas agendas, slots e blocos livres/ocupados): [references/modules/calendar.md](references/modules/calendar.md)
 - `modules/kanban`: [references/modules/kanban.md](references/modules/kanban.md)
 - `modules/pipeline`: [references/modules/pipeline.md](references/modules/pipeline.md)
 - `modules/credits` (ledger de créditos, lotes FIFO, reservas e `MeteredDebit`): [references/modules/credits.md](references/modules/credits.md)
