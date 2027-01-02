@@ -7,6 +7,14 @@ e este projeto adere ao [Versionamento Semântico](https://semver.org/lang/pt-BR
 
 ## [Unreleased]
 
+## [0.21.0] - 2027-01-01
+
+### Added
+- 3 novos drivers isolados para `infra/mail` em biblioteca padrão pura (`go 1.27`, zero `replace`, testes 100% offline com `-race`, `README.md` com Apoio e `docs/modules/`):
+  - `infra/mail/driver/resend/v0.21.0`: driver Resend REST API com anexos base64, cabeçalhos customizados e redação de `APIKey`.
+  - `infra/mail/driver/mailersend/v0.21.0`: driver MailerSend REST API v1 com anexos base64, `X-Message-Id` e redação de `APIKey`.
+  - `infra/mail/driver/ses/v0.21.0`: driver AWS SES v2 com assinatura AWS SigV4 em biblioteca padrão pura, suporte a `Simple` e `Raw` MIME com anexos e redação de credenciais.
+
 ## [0.20.0] - 2027-01-01
 
 ### Added
