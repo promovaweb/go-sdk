@@ -8,7 +8,7 @@ Os módulos são organizados em **6 famílias oficiais**: `core/`, `runtime/`, `
 
 - **[Arquitetura (`architecture.md`)](architecture.md)** — Como o repositório é organizado em 6 famílias e módulos Go independentes (`go.mod` isolados), grafo de dependências, princípios de segurança (*fail-closed*, zero peso morto) e compatibilidade com **Termfy Go**, **Full-Stack Go** e **Laravel Go**.
 - **[Catálogo de Connectors (`connectors.md`)](connectors.md)** — Lista completa dos **13 connectors diretos** e da **suíte Composio** (base + 17 serviços), com *import paths*, quantidade de operações/escopo e indicação de quais módulos possuem servidor `/mcp`.
-- **Índices das famílias:** [`core/`](../core/README.md) · [`runtime/`](../runtime/README.md) · [`infra/`](../infra/README.md) · [`modules/`](../modules/README.md) · [`connectors/`](../connectors/README.md)
+- **Índices das famílias:** [`core/`](../core/README.md) · [`runtime/`](../runtime/README.md) · [`infra/`](../infra/README.md) · [`ai/`](../ai/README.md) · [`modules/`](../modules/README.md) · [`connectors/`](../connectors/README.md)
 
 ## Referência completa por módulo (`docs/modules/`)
 
@@ -54,6 +54,13 @@ Os módulos são organizados em **6 famílias oficiais**: `core/`, `runtime/`, `
 - `infra/storage/driver/supabase` — [README](../infra/storage/driver/supabase/README.md) · [Referência](modules/storage-supabase.md)
 - `infra/workflow` — [README](../infra/workflow/README.md) · [Referência](modules/workflow.md)
 - `infra/workflow/store/cloudflare` — [README](../infra/workflow/store/cloudflare/README.md) · [Referência](modules/workflow-cloudflare.md)
+
+### `ai/` — Inteligência artificial e provedores
+
+- `ai` — [README](../ai/README.md) · [Referência](modules/ai.md)
+- `ai/provider/openai` — [README](../ai/provider/openai/README.md) · [Referência](modules/ai-openai.md)
+- `ai/provider/openrouter` — [README](../ai/provider/openrouter/README.md) · [Referência](modules/ai-openrouter.md)
+- `ai/provider/opencode` — [README](../ai/provider/opencode/README.md) · [Referência](modules/ai-opencode.md)
 
 ### `modules/` — Módulos de domínio multi-tenant
 

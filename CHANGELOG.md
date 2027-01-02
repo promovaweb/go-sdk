@@ -7,6 +7,15 @@ e este projeto adere ao [Versionamento Semântico](https://semver.org/lang/pt-BR
 
 ## [Unreleased]
 
+## [0.13.0] - 2027-01-01
+
+### Added
+- Inaugurada a família **`ai/`** com 4 módulos independentes em biblioteca padrão pura (`go 1.27`, zero `replace`, testes 100% offline com `-race`, `README.md` com Apoio, `docs/modules/` e referência na skill `go-sdk`):
+  - `ai/v0.13.0`: contratos `Provider`, `StreamProvider`, `Embedder`, `StructuredOutput[T]`, `Router` com fallback e `MockProvider`.
+  - `ai/provider/openai/v0.13.0`: provedor OpenAI (`/chat/completions`, tool calling, `response_format`, SSE e `/embeddings`) com redação automática de `APIKey`.
+  - `ai/provider/openrouter/v0.13.0`: provedor OpenRouter com `HTTP-Referer`, `X-Title`, `FallbackModels`, SSE e `ListModels`.
+  - `ai/provider/opencode/v0.13.0`: provedor OpenCode com modo HTTP (sessões/mensagens/SSE) e modo CLI (`CommandRunner` injetável).
+
 ## [0.12.0] - 2027-01-01
 
 ### Added
