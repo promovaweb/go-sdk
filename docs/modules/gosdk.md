@@ -45,10 +45,11 @@ Usage:
 
 Commands:
   version                                         Print CLI version
-  catalog [--root <dir>] [--json]                 List monorepo modules and connectors
+  catalog [--root <dir>] [--json] [--write]       List or write monorepo catalog.json
+  llms [--root <dir>] [--write] [--out <file>]    Generate canonical llms.txt for AI agents
   spec <list|new|status|check> [flags]            Manage SDKSPEC.md and sdkspec/ files
   scaffold <connector|module> <name> [--root dir] Generate a new stdlib-only skeleton
-  check [--root <dir>]                            Validate go.mod isolation, Go version, and README.md
+  check [--root <dir>]                            Validate go.mod isolation, Go version, README.md, catalog.json, and llms.txt
   migrations <list|export> [flags]                List and export module SQL/Laravel migrations
   help                                            Show this help message
 ```
@@ -68,7 +69,35 @@ Percorre o diretório raiz (ignorando `.git`, `node_modules`, `vendor` e diretó
 **Flags:**
 
 - `--root <dir>` — diretório raiz do repositório (padrão: `.`)
-- `--json` — emite relatório estruturado em JSON (`root`, `total`, `counts`, `entries`)
+- `--json` — emite relatório estruturado em JSON (`root`, `repository`, `total`, `counts`, `family_counts`, `entries` com `path`, `import_path`, `family`, `summary`, `has_mcp`, `has_migrations`, `readme_path`, `doc_path`, `skill_ref_path`, `github_url`, `raw_readme_url`)
+- `--write` — grava `catalog.json` na raiz `--root` (ou no caminho especificado por `--out`)
+- `--out <file>` — caminho customizado de saída quando `--write` está ativo
+
+```bash
+gosdk catalog --root . --write
+gosdk catalog --root . --write --out ./dist/catalog.json
+```
+
+---
+
+### `gosdk llms`
+
+Gera o arquivo `llms.txt` canônico (padrão `https://llmstxt.org/`) para agentes de IA, contendo:
+
+- Cabeçalho do Promovaweb Go SDK (repositório GitHub, comando `npx skills add promovaweb/go-sdk` e URL raw de `catalog.json`)
+- Mapa de Intenções Rápido (`Se você precisa de ... -> use ...`) cobrindo os principais casos de uso do monorepo
+- Listagem completa de 100% dos módulos agrupados nas 6 famílias (`core`, `runtime`, `infra`, `ai`, `modules`, `connectors`) + `cmd` e `examples`, com import path, resumo e links diretos para GitHub (`blob/main` e `raw.githubusercontent.com`), `docs/modules/` e `skills/go-sdk/references/`
+
+**Flags:**
+
+- `--root <dir>` — diretório raiz do repositório (padrão: `.`)
+- `--write` — grava `llms.txt` na raiz `--root` (ou no caminho especificado por `--out`)
+- `--out <file>` — caminho customizado de saída quando `--write` está ativo
+
+```bash
+gosdk llms --root .
+gosdk llms --root . --write
+```
 
 **Exemplo de saída (tabela):**
 
@@ -194,6 +223,9 @@ Audita todos os módulos Go do repositório. Para cada `go.mod` encontrado, vali
 2. Versão exata `go 1.27`.
 3. Ausência total de diretivas `replace` (isolamento estrito entre módulos).
 4. Existência de um arquivo `README.md` **não vazio** no mesmo diretório do `go.mod`.
+5. Quando `catalog.json` existir em `--root`: 100% dos módulos com `go.mod` devem constar em `catalog.json`.
+6. Quando `llms.txt` existir em `--root`: 100% dos módulos com `go.mod` devem constar em `llms.txt`.
+7. Quando `skills/go-sdk/SKILL.md` existir em `--root`: 100% dos módulos principais (`core/*`, `runtime/*`, `infra/*`, `ai`, `ai/*`, `modules/*`) devem estar referenciados em `skills/go-sdk/SKILL.md`.
 
 **Flags:**
 

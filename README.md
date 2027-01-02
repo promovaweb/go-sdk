@@ -156,7 +156,7 @@ Blocos multi-tenant *fail-closed* em biblioteca padrão pura sobre `core/identit
 - **[CLI `gosdk` (`cmd/gosdk`)](cmd/gosdk/README.md)** — Catálogo de módulos (`catalog`), validação de isolamento e READMEs (`check`), scaffold (`scaffold`) e gestão de specs (`spec`). *(stdlib pura)*
 - **[Exemplos práticos (`examples`)](examples/README.md)** — Servidor `super-mcp` multi-connector e API `http-tenant` fail-closed, 100% testados offline.
 
-👉 **[Documentação completa (`docs/`)](docs/README.md)** · **[Catálogo de Connectors (`docs/connectors.md`)](docs/connectors.md)** · **[Exemplos (`examples/`)](examples/README.md)**
+👉 **[Documentação completa (`docs/`)](docs/README.md)** · **[Catálogo de Connectors (`docs/connectors.md`)](docs/connectors.md)** · **[Exemplos (`examples/`)](examples/README.md)** · **[`llms.txt`](llms.txt)** · **[`catalog.json`](catalog.json)**
 
 ---
 

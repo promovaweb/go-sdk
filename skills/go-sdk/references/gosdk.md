@@ -28,16 +28,27 @@ Imprime a versão atual do CLI (`v0.6.0`).
 gosdk version
 ```
 
-### `gosdk catalog [--root <dir>] [--json]`
+### `gosdk catalog [--root <dir>] [--json] [--write] [--out <file>]`
 
-Percorre todos os arquivos `go.mod` do monorepo (ignorando `.git`, `node_modules`, `vendor` e diretórios ocultos) e classifica cada módulo em cinco categorias: `foundation`, `module`, `connector`, `connector-mcp` e `cmd`.
+Percorre todos os arquivos `go.mod` do monorepo (ignorando `.git`, `node_modules`, `vendor` e diretórios ocultos) e retorna metadados completos de 100% dos módulos (`path`, `import_path`, `family`, `summary`, `has_mcp`, `has_migrations`, `readme_path`, `doc_path`, `skill_ref_path`, `github_url`, `raw_readme_url`).
 
 - Sem `--json`: exibe uma tabela alinhada com categoria, caminho relativo, module path, versão do Go e indicador de biblioteca padrão pura (`STDLIB`).
-- Com `--json`: emite um objeto JSON com `root`, `total`, `counts` e `entries`.
+- Com `--json`: emite o objeto JSON estruturado no `stdout`.
+- Com `--write`: grava `catalog.json` na raiz `--root` (ou no caminho indicado por `--out`).
 
 ```bash
 gosdk catalog --root .
 gosdk catalog --root . --json
+gosdk catalog --root . --write
+```
+
+### `gosdk llms [--root <dir>] [--write] [--out <file>]`
+
+Gera o arquivo `llms.txt` canônico para agentes de IA com cabeçalho oficial, Mapa de Intenções Rápido e 100% dos módulos agrupados por família com links diretos no GitHub.
+
+```bash
+gosdk llms --root .
+gosdk llms --root . --write
 ```
 
 ### `gosdk spec <list|new|status|check>`
@@ -74,6 +85,7 @@ Valida o isolamento de todos os arquivos `go.mod` do monorepo:
 
 - Reprova qualquer diretiva `replace` (linha única ou bloco `replace ( ... )`).
 - Confirma que todos os módulos declaram `go 1.27` e possuem diretiva `module`.
+- Quando presentes na raiz `--root`, exige 100% de cobertura dos módulos em `catalog.json`, `llms.txt` e dos módulos principais em `skills/go-sdk/SKILL.md`.
 
 ```bash
 gosdk check --root .

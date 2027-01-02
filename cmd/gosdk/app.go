@@ -28,6 +28,8 @@ func run(args []string, stdout, stderr io.Writer) int {
 		return 0
 	case "catalog":
 		err = runCatalog(rest, stdout)
+	case "llms":
+		err = runLLMs(rest, stdout)
 	case "spec":
 		err = runSpec(rest, stdout)
 	case "scaffold":
@@ -55,10 +57,11 @@ Usage:
 
 Commands:
   version                                         Print CLI version
-  catalog [--root <dir>] [--json]                 List monorepo modules and connectors
+  catalog [--root <dir>] [--json] [--write]       List or write monorepo catalog.json
+  llms [--root <dir>] [--write] [--out <file>]    Generate canonical llms.txt for AI agents
   spec <list|new|status|check> [flags]            Manage SDKSPEC.md and sdkspec/ files
   scaffold <connector|module> <name> [--root dir] Generate a new stdlib-only skeleton
-  check [--root <dir>]                            Validate go.mod isolation, Go version, and README.md
+  check [--root <dir>]                            Validate go.mod isolation, Go version, README.md, catalog.json, and llms.txt
   migrations <list|export> [flags]                List and export module SQL/Laravel migrations
   help                                            Show this help message
 `, Version)
