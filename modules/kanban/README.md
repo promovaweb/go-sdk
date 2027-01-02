@@ -1,0 +1,184 @@
+# `modules/kanban`: Quadros Kanban Multi-Tenant com Limite WIP
+
+[![Go Reference](https://pkg.go.dev/badge/github.com/promovaweb/go-sdk/modules/kanban.svg)](https://pkg.go.dev/github.com/promovaweb/go-sdk/modules/kanban)
+
+O módulo `modules/kanban` fornece um domínio completo para quadros Kanban multi-tenant em Go, com colunas ordenadas, controle de limite WIP (Work In Progress) e movimentação atômica de cartões com reindexação consistente de posições.
+
+Ele foi projetado com política **fail-closed** usando `tenant.FromContext(ctx)`, garantindo isolamento estrito entre tenants, cópias defensivas em leituras e escritas e uma implementação `MemoryStore` thread-safe pronta para testes offline.
+
+---
+
+## Instalação e Dependências
+
+```bash
+go get github.com/promovaweb/go-sdk/modules/kanban
+```
+
+- **Módulo:** `github.com/promovaweb/go-sdk/modules/kanban`
+- **Versão mínima do Go:** `go 1.27`
+- **Dependências:** `github.com/promovaweb/go-sdk/identity` e `github.com/promovaweb/go-sdk/tenant`
+
+---
+
+## Exemplo Completo
+
+```go
+package main
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"log"
+
+	"github.com/promovaweb/go-sdk/modules/kanban"
+	"github.com/promovaweb/go-sdk/tenant"
+)
+
+func main() {
+	svc := kanban.NewService(kanban.NewMemoryStore())
+
+	ctx, err := tenant.WithTenant(context.Background(), "empresa-01")
+	if err != nil {
+		log.Fatal(err)
+	}
+
+	board, err := svc.CreateBoard(ctx, kanban.CreateBoardInput{
+		Name:        "Sprint 14",
+		Description: "Entregas da equipe de produto",
+	})
+	if err != nil {
+		log.Fatal(err)
+	}
+
+	todo, err := svc.AddColumn(ctx, kanban.AddColumnInput{
+		BoardID:  board.ID,
+		Name:     "A Fazer",
+		Position: 0,
+	})
+	if err != nil {
+		log.Fatal(err)
+	}
+
+	doing, err := svc.AddColumn(ctx, kanban.AddColumnInput{
+		BoardID:  board.ID,
+		Name:     "Em Progresso",
+		Position: 1,
+		WIPLimit: 1,
+	})
+	if err != nil {
+		log.Fatal(err)
+	}
+
+	c1, err := svc.CreateCard(ctx, kanban.CreateCardInput{
+		BoardID:    board.ID,
+		ColumnID:   todo.ID,
+		Title:      "Implementar checkout",
+		AssigneeID: "usr_01",
+		Labels:     []string{"pagamentos"},
+	})
+	if err != nil {
+		log.Fatal(err)
+	}
+
+	c2, err := svc.CreateCard(ctx, kanban.CreateCardInput{
+		BoardID:  board.ID,
+		ColumnID: todo.ID,
+		Title:    "Revisar webhook",
+	})
+	if err != nil {
+		log.Fatal(err)
+	}
+
+	if _, err := svc.MoveCard(ctx, c1.ID, doing.ID, 0); err != nil {
+		log.Fatal(err)
+	}
+
+	// Segunda movimentação respeita o WIPLimit=1 da coluna "Em Progresso".
+	if _, err := svc.MoveCard(ctx, c2.ID, doing.ID, 0); errors.Is(err, kanban.ErrWIPLimitReached) {
+		fmt.Println("Coluna Em Progresso atingiu o limite WIP.")
+	}
+
+	view, err := svc.GetBoardView(ctx, board.ID)
+	if err != nil {
+		log.Fatal(err)
+	}
+	for _, col := range view.Columns {
+		fmt.Printf("Coluna %s (%d cartões)\n", col.Name, len(col.Cards))
+	}
+}
+```
+
+---
+
+## Referência da API
+
+### Tipos Principais
+
+- **`Board`:** representa um quadro Kanban (`ID`, `TenantID`, `Name`, `Description`, `CreatedAt`, `UpdatedAt`).
+- **`Column`:** representa uma coluna ordenada (`ID`, `TenantID`, `BoardID`, `Name`, `Position`, `WIPLimit`; valor `0` indica sem limite).
+- **`Card`:** representa um cartão (`ID`, `TenantID`, `BoardID`, `ColumnID`, `Title`, `Description`, `Position`, `AssigneeID`, `Labels`, `DueAt`, `Metadata`, `CreatedAt`, `UpdatedAt`).
+- **`ColumnWithCards`:** combina `Column` com o slice ordenado `Cards`.
+- **`BoardView`:** visão consolidada de leitura com `Board` e `Columns []ColumnWithCards`.
+- **`Store`:** interface de persistência isolada por `TenantID`.
+- **`MemoryStore`:** implementação thread-safe em memória criada com `NewMemoryStore()`.
+
+### Construtor e Opções
+
+- **`NewService(store Store, opts ...Option) *Service`:** cria o serviço; usa `NewMemoryStore()` quando `store` é `nil`.
+- **`WithClock(func() time.Time)`:** injeta relógio determinístico para testes.
+- **`WithIDGenerator(func(prefix string) string)`:** customiza a geração de IDs.
+- **`WithActorMetadata()`:** grava `created_by` e `updated_by` em `Card.Metadata` quando há ator autenticado via `identity.FromContext(ctx)`.
+
+### Operações em `Service`
+
+Todos os métodos exigem tenant válido em `ctx` via `tenant.FromContext(ctx)`, retornando `tenant.ErrMissingTenant` quando ausente:
+
+- **`CreateBoard(ctx, input)`:** cria um novo quadro no tenant.
+- **`GetBoardView(ctx, boardID)`:** retorna o quadro com colunas e cartões ordenados por `Position`.
+- **`AddColumn(ctx, input)`:** adiciona coluna na posição informada e reindexa as colunas do quadro.
+- **`CreateCard(ctx, input)`:** cria um cartão no final da coluna, validando pertencimento ao quadro e `WIPLimit`.
+- **`UpdateCard(ctx, cardID, input)`:** atualiza os campos editáveis do cartão preservando posição e coluna.
+- **`DeleteCard(ctx, cardID)`:** remove o cartão e reindexa os cartões restantes da coluna.
+- **`MoveCard(ctx, cardID, targetColumnID, targetPosition)`:** move o cartão entre colunas ou dentro da mesma coluna, validando tenant, quadro, `WIPLimit` e reindexando posições de forma atômica.
+
+### Erros Sentinelas
+
+- **`tenant.ErrMissingTenant`:** contexto sem tenant válido.
+- **`ErrNotFound`:** quadro, coluna ou cartão inexistente no tenant atual.
+- **`ErrInvalidInput`:** parâmetro obrigatório ausente ou inválido.
+- **`ErrWIPLimitReached`:** coluna destino atingiu o limite máximo de cartões.
+- **`ErrBoardMismatch`:** coluna destino pertence a outro quadro.
+
+---
+
+<!-- apoio:inicio -->
+<!-- markdownlint-capture -->
+<!-- markdownlint-disable MD013 MD033 -->
+
+## Apoio
+
+Este projeto é aberto e gratuito. Obrigado às empresas que apoiam o trabalho da Promovaweb e ajudam a manter este repositório.
+
+<table>
+  <tr>
+    <td width="50%" align="center" valign="top">
+      <a href="https://cart.staycloud.com/aff?aff=343&amp;to=vps-cloud&amp;utm_source=afiliado&amp;utm_campaign=promovaweb&amp;utm_medium=readme&amp;utm_content=go-sdk" rel="sponsored noopener"><img src="https://media.promovaweb.com/apoiadores/staycloud.png" alt="StayCloud: feche o notebook, seus agentes continuam no servidor. VPS em São Paulo, com acesso root e NVMe."></a><br><br>
+      <a href="https://cart.staycloud.com/aff?aff=343&amp;to=vps-cloud&amp;utm_source=afiliado&amp;utm_campaign=promovaweb&amp;utm_medium=readme&amp;utm_content=go-sdk" rel="sponsored noopener"><strong>StayCloud</strong></a><br>
+      VPS no Brasil para aplicações e agentes de código.<br>
+      <sub>Link de afiliado: a Promovaweb recebe comissão pelas contratações.</sub>
+    </td>
+    <td width="50%" align="center" valign="top">
+      <a href="https://orkesio.com/?utm_source=github&amp;utm_medium=readme&amp;utm_campaign=promovaweb&amp;utm_content=go-sdk"><img src="https://media.promovaweb.com/apoiadores/orkesio.png" alt="Orkesio: uma chamada de API, mensagem entregue no WhatsApp. API de WhatsApp com suporte humano."></a><br><br>
+      <a href="https://orkesio.com/?utm_source=github&amp;utm_medium=readme&amp;utm_campaign=promovaweb&amp;utm_content=go-sdk"><strong>Orkesio</strong></a><br>
+      API para integrar o seu sistema ao WhatsApp.
+    </td>
+  </tr>
+</table>
+
+<!-- markdownlint-restore -->
+<!-- apoio:fim -->
+
+## Licença
+
+Licenciado sob a Licença MIT. Consulte o arquivo `LICENSE` na raiz do repositório.
